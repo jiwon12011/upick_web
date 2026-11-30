@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>upick 시안 비교</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; }
+    header { display: flex; gap: 12px; align-items: center; padding: 12px 16px; }
+    header a { color: #9cf; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 16px 16px; }
+    .grid.mobile iframe { width: 390px; justify-self: center; }
+    figure { margin: 0; display: grid; gap: 6px; }
+    figcaption { font-size: 14px; }
+    iframe { width: 100%; height: 80vh; border: 1px solid #333; border-radius: 8px; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>upick 시안 비교</strong>
+    <button id="toggle" type="button">모바일 폭(390)으로 보기</button>
+  </header>
+  <section class="grid" id="grid">
+    <figure><figcaption>시안 A · <a href="a/" target="_blank">새 탭</a></figcaption><iframe src="a/" title="시안 A"></iframe></figure>
+    <figure><figcaption>시안 B · <a href="b/" target="_blank">새 탭</a></figcaption><iframe src="b/" title="시안 B"></iframe></figure>
+    <figure><figcaption>시안 C · <a href="c/" target="_blank">새 탭</a></figcaption><iframe src="c/" title="시안 C"></iframe></figure>
+  </section>
+  <script>
+    const grid = document.getElementById('grid'), btn = document.getElementById('toggle');
+    btn.onclick = () => { const m = grid.classList.toggle('mobile'); btn.textContent = m ? '데스크톱 폭으로 보기' : '모바일 폭(390)으로 보기'; };
+  </script>
+</body>
+</html>

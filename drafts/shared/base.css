@@ -1,0 +1,9 @@
+/* 세 시안 공통 리셋만. 디자인 토큰/스타일은 각 시안 폴더에서 독립적으로. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Pretendard", sans-serif; line-height: 1.5; }
+img, video { max-width: 100%; display: block; }
+.placeholder { min-height: 100vh; display: grid; place-content: center; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
