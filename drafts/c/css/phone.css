@@ -10,21 +10,25 @@
   --ry: 0deg;
   --rz: 0deg;
   --gx: 30%;
+  --slab-count: 8;
   z-index: 2;
   aspect-ratio: 340 / 713.74;
   container-type: inline-size; /* 자식의 cqw = 폰 폭 기준 */
 }
-.c-phone--vote { --rx: 4deg; --ry: -14deg; --rz: 6deg; --po: 100%; }  /* 오른쪽 측면이 보인다 */
-.c-phone--win  { --ry: 14deg; --rz: -6deg; --po: 0%; }               /* 왼쪽 측면이 보인다 */
+.c-phone--vote { --rx: 4deg; --ry: -20deg; --rz: 6deg; --po: 100%; }  /* 오른쪽 측면이 보인다 */
+.c-phone--win  { --ry: 20deg; --rz: -6deg; --po: 0%; }               /* 왼쪽 측면이 보인다 */
 
 /* 폰 340 기준 1px. 모든 치수가 폰 폭에 비례해 768·모바일에서도 같은 비율로 줄어든다 */
-.c-phone > * { --u: calc(100cqw / 340); }
+.c-phone > * {
+  --u: calc(100cqw / 340);
+  --depth: calc(34 * var(--u)); /* 폰 폭 340px에서 34px. 모바일도 같은 비율의 두께 */
+}
 
 .phone-wrap {
   position: absolute;
   inset: 0;
-  perspective: 1600px;
-  /* 시점을 폰 중앙에 두면 원근 때문에 측면이 회전각(14°)보다 덜 보여 두께가 ~2px로 묻힌다.
+  perspective: calc(1600 * var(--u));
+  /* 시점을 폰 중앙에 두면 원근 때문에 측면이 회전각보다 덜 보여 두께가 묻힌다.
      시점 x를 측면 쪽 모서리로 옮겨 측면이 제 각도로 보이게 한다 */
   perspective-origin: var(--po, 50%) 50%;
   /* M3 등장 페이드(opacity)는 여기에만. .phone에 걸면 3D가 깨진다 */
@@ -37,38 +41,42 @@
   transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz));
 }
 
-/* ---------- 적층 슬래브: 같은 둥근 사각형을 2px 간격으로 뒤로 쌓아 측면 두께를 만든다 ---------- */
+/* ---------- 적층 슬래브: 폭에 비례한 총깊이를 8장(모바일 6장)으로 나눈다 ---------- */
 .phone__slab {
   position: absolute;
   inset: 0;
   border-radius: calc(52 * var(--u));
-  /* 깊을수록 어둡게 #2a2c31 → #15161a */
-  background: color-mix(in srgb, #15161a calc(var(--i) / 8 * 100%), #2a2c31);
-  /* 측면에서 보이는 건 각 슬래브의 바깥 ~0.5px 테두리뿐 → 테두리를 살짝 밝혀 금속 측면 띠로 읽히게.
-     (앞판·슬래브가 모두 검정이라 이게 없으면 두께가 베젤에 묻힌다) 앞쪽일수록 밝게 */
-  box-shadow: inset 0 0 0 2px rgba(200, 205, 220, calc(.30 - var(--i) * .025));
-  transform: translateZ(calc(var(--i) * -2px));
+  /* 앞쪽의 쿨 티타늄 → 뒤쪽의 차콜. 세로로 긴 반사는 면 안의 그라디언트만 사용한다. */
+  background:
+    linear-gradient(90deg, rgba(225, 232, 245, .12), transparent 6%, transparent 94%, rgba(225, 232, 245, .12)),
+    linear-gradient(180deg, rgba(239, 243, 251, .03), rgba(239, 243, 251, .16) 19%, transparent 43%, rgba(239, 243, 251, .055) 72%, transparent),
+    color-mix(in srgb, #14171d calc(var(--i) / var(--slab-count) * 100%), #717782);
+  box-shadow:
+    inset 0 0 0 calc(.7 * var(--u)) rgba(225, 232, 245, calc(.28 - var(--i) / var(--slab-count) * .2)),
+    inset 0 calc(1.2 * var(--u)) 0 rgba(246, 249, 255, .13);
+  transform: translateZ(calc(var(--i) * var(--depth) / var(--slab-count) * -1));
 }
 
 /* ---------- 측면 버튼: 측면과 평행한 막대(rotateY 90deg)를 바깥으로 살짝 띄운다 ---------- */
 .phone__btn {
   position: absolute;
-  width: 11px;                 /* 측면 깊이(z) 방향 길이 */
-  border-radius: 3px;
-  background: linear-gradient(90deg, #4a4d55, #2c2e34);
+  width: calc(var(--depth) * .5); /* 측면 깊이(z) 중앙의 절반 폭 */
+  border-radius: calc(3 * var(--u));
+  background: linear-gradient(90deg, #79808a, #464c57 28%, #282d35 80%, #1c2027);
+  box-shadow: inset 0 0 0 calc(.65 * var(--u)) rgba(231, 237, 248, .24);
   transform-origin: 0 50%;
 }
 .phone__btn--power {
   left: 100%;
   top: 27%;
   height: 14%;
-  transform: translateX(2.5px) translateZ(-3px) rotateY(90deg);
+  transform: translateX(calc(1.8 * var(--u))) translateZ(calc(var(--depth) * -.25)) rotateY(90deg);
 }
 .phone__btn--vol-up,
 .phone__btn--vol-down {
   left: 0;
   height: 9%;
-  transform: translateX(-2.5px) translateZ(-3px) rotateY(90deg);
+  transform: translateX(calc(-1.8 * var(--u))) translateZ(calc(var(--depth) * -.25)) rotateY(90deg);
 }
 .phone__btn--vol-up   { top: 24%; }
 .phone__btn--vol-down { top: 35%; }
@@ -82,9 +90,9 @@
   border-radius: calc(52 * var(--u));
   background: #1A1A1D; /* 블랙 티타늄 */
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, .18),  /* 앞면 하이라이트 */
-    0 0 0 1px rgba(255, 255, 255, .22);          /* 외곽 밝은 림 */
-  transform: translateZ(1px);
+    inset 0 0 0 calc(1.5 * var(--u)) rgba(255, 255, 255, .18),  /* 앞면 하이라이트 */
+    0 0 0 calc(.8 * var(--u)) rgba(255, 255, 255, .3);         /* 외곽 밝은 림 */
+  transform: translateZ(var(--u));
   /* 사파리: 앞판 뒷면 깜빡임·계단 현상 방지 */
   backface-visibility: hidden;
   outline: 1px solid transparent;
@@ -137,24 +145,24 @@
 }
 
 /* ---------- 접지 그림자 (3D 밖, filter 없이 radial 두 겹) ---------- */
-/* 폰 아래 약 28px. --ry가 커질수록(옆으로 돌수록) 투영 폭이 줄어드니 scaleX ∝ cos, 가까운 쪽으로 이동 ∝ sin */
+/* 총깊이의 절반만큼 무게중심을 뒤로 옮긴 접지 그림자. 회전과 함께 가까운 측면 쪽으로 이동한다. */
 .phone__shadow {
   position: absolute;
-  left: 5%;
-  width: 90%;
-  top: calc(100% + 28 * var(--u) - 30 * var(--u));
-  height: calc(60 * var(--u));
+  left: 1%;
+  width: 98%;
+  top: calc(100% - 4 * var(--u));
+  height: calc(68 * var(--u));
   background:
-    radial-gradient(closest-side, rgba(60, 20, 90, .32), rgba(60, 20, 90, 0)) center / 62% 42% no-repeat,
-    radial-gradient(closest-side, rgba(255, 79, 168, .16), rgba(255, 79, 168, 0)) center / 100% 100% no-repeat;
+    radial-gradient(closest-side, rgba(48, 23, 72, .34), rgba(48, 23, 72, 0)) center / 68% 45% no-repeat,
+    radial-gradient(closest-side, rgba(255, 79, 168, .14), rgba(255, 79, 168, 0)) center / 100% 100% no-repeat;
   transform:
-    translateX(calc(sin(var(--ry)) * -40 * var(--u)))
+    translateX(calc(sin(var(--ry)) * (-40 * var(--u) - var(--depth) * .5)))
     scaleX(calc(.55 + .45 * cos(var(--ry))));
   pointer-events: none;
 }
 
 @media (max-width: 767px) {
-  .c-flow .c-phone { width: 230px; }
-  /* 모바일은 슬래브 6장 */
+  .c-flow .c-phone { width: 230px; --slab-count: 6; }
+  /* 모바일은 6장으로 같은 총깊이 유지 */
   .phone__slab--deep { display: none; }
 }

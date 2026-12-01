@@ -1,7 +1,7 @@
 // 폰 — CSS 3D 적층. JS는 슬래브 주입 + 자세 변수 제어만 한다.
 // JS가 없으면 슬래브가 없어 앞판만 있는 2.5D 폰으로 보인다(폴백).
 
-const SLABS = 8;        // 2px 간격 → 측면 두께 16px
+const SLABS = 8;        // 총깊이·간격은 phone.css의 --depth / --slab-count로 제어
 const MOBILE_SLABS = 6; // 7·8번은 .phone__slab--deep 으로 모바일 CSS가 숨긴다
 
 // 디버그: ?pose=wide → 회전을 크게(±24°) 줘서 두께감 비교
