@@ -33,14 +33,28 @@
           <h2 class="c-step__title"><span class="c-badge" aria-hidden="true">1</span>VOTE</h2>
           <p class="c-step__desc">좋아하는 아티스트에게 <strong>투표</strong>하고</p>
         </div>
-        <figure class="c-phone" data-phone>
-          <span class="c-phone__ground" aria-hidden="true"></span>
-          <img class="c-phone__screen"
-               src="assets/img/screen-vote.webp"
-               srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
-               sizes="(max-width: 767px) 62vw, 340px"
-               width="600" height="1300" loading="lazy" decoding="async"
-               alt="UPICK 앱 투표 화면">
+        <!-- 폰 구조: 접지 그림자(3D 밖) + wrap(원근) > phone(회전·preserve-3d) > [슬래브는 JS] + 버튼 + 앞판 -->
+        <figure class="c-phone c-phone--vote">
+          <span class="phone__shadow" aria-hidden="true"></span>
+          <div class="phone-wrap">
+            <div class="phone" data-phone>
+              <span class="phone__btn phone__btn--power" aria-hidden="true"></span>
+              <span class="phone__btn phone__btn--vol-up" aria-hidden="true"></span>
+              <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
+              <div class="phone__front">
+                <div class="phone__screen">
+                  <img src="assets/img/screen-vote.webp"
+                       srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
+                       sizes="(max-width: 767px) 210px, 320px"
+                       width="600" height="1300" loading="lazy" decoding="async"
+                       alt="UPICK 앱 투표 화면">
+                  <span class="phone__island" aria-hidden="true"></span>
+                  <span class="phone__home" aria-hidden="true"></span>
+                  <span class="phone__glare" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </div>
         </figure>
       </article>
 
@@ -50,14 +64,27 @@
           <h2 class="c-step__title"><span class="c-badge" aria-hidden="true">2</span>WIN</h2>
           <p class="c-step__desc">팬들의 선택으로 <strong>1위</strong>가 선정되면</p>
         </div>
-        <figure class="c-phone" data-phone>
-          <span class="c-phone__ground" aria-hidden="true"></span>
-          <img class="c-phone__screen"
-               src="assets/img/screen-win.webp"
-               srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
-               sizes="(max-width: 767px) 62vw, 340px"
-               width="600" height="1300" loading="lazy" decoding="async"
-               alt="UPICK 앱 1위 결과 화면">
+        <figure class="c-phone c-phone--win">
+          <span class="phone__shadow" aria-hidden="true"></span>
+          <div class="phone-wrap">
+            <div class="phone" data-phone>
+              <span class="phone__btn phone__btn--power" aria-hidden="true"></span>
+              <span class="phone__btn phone__btn--vol-up" aria-hidden="true"></span>
+              <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
+              <div class="phone__front">
+                <div class="phone__screen">
+                  <img src="assets/img/screen-win.webp"
+                       srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
+                       sizes="(max-width: 767px) 210px, 320px"
+                       width="600" height="1300" loading="lazy" decoding="async"
+                       alt="UPICK 앱 1위 결과 화면">
+                  <span class="phone__island" aria-hidden="true"></span>
+                  <span class="phone__home" aria-hidden="true"></span>
+                  <span class="phone__glare" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </div>
         </figure>
       </article>
 

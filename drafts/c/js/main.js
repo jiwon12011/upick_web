@@ -4,8 +4,8 @@ import { mountPhones } from './phone.js';
 import { mountBlob } from './blob.js';
 
 const lines = mountLines(document.querySelector('[data-lines]'));
-mountPhones(document.querySelectorAll('[data-phone]'));
+const phones = mountPhones(document.querySelectorAll('[data-phone]'));
 mountBlob(document.querySelector('[data-blob]'));
 
-// M3에서 ScrollTrigger가 lines.setProgress(p)를 구동한다
-export { lines };
+// M3에서 ScrollTrigger가 lines.setProgress(p)와 phones[i].setPose()를 구동한다
+export { lines, phones };

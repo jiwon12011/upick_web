@@ -87,9 +87,9 @@ body {
 
 /* ---------- 블록 배치 (좌표계 단위) ---------- */
 .c-step--vote   .c-step__text { --x: 110; --y: 1540; --w: 560; }
-.c-step--vote   .c-phone      { --x: 790; --y: 1332; --w: 340; }   /* 중심 960,1700 */
+.c-step--vote   .c-phone      { --x: 790; --y: 1343; --w: 340; }   /* 중심 960,1700 (높이 713.74) */
 .c-step--win    .c-step__text { --x: 640; --y: 2370; --w: 500; }
-.c-step--win    .c-phone      { --x: 70;  --y: 2132; --w: 340; }   /* 중심 240,2500 */
+.c-step--win    .c-phone      { --x: 70;  --y: 2143; --w: 340; }   /* 중심 240,2500 */
 .c-step--reward .c-step__text { --x: 580; --y: 3790; --w: 560; }
 .c-step--reward .c-blob       { --x: 250; --y: 4190; --w: 700; }   /* M4에서 blob으로 교체 */
 
