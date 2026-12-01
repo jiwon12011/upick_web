@@ -4,15 +4,13 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export const VIEW = { w: 1200, h: 4600, tile: 1600 };
 export const STROKE = 220;
 export const PATHS = {
-  A: 'M200 -160 C320 150 460 520 700 690 C880 820 1080 760 1080 530 C1080 310 880 220 700 300',
-  // A의 마지막 접선(-180,+80)을 그대로 이어 접합부의 꺾임을 없앤다.
-  B: 'M700 300 C520 380 470 480 420 640 C360 830 300 900 400 1040 C560 1260 960 1300 960 1700',
+  A: 'M160 -160 C160 100 530 250 530 500 C530 638 642 750 780 750 C918 750 1030 638 1030 500 C1030 362 918 250 780 250 C642 250 530 362 530 500',
+  // 반경 250의 둥근 고리. 좌측 끝의 수직 접선을 B가 이어받아 한 번에 내려간다.
+  B: 'M530 500 C530 638 400 850 400 1040 C400 1290 960 1300 960 1700',
   C: 'M960 1700 C960 2100 240 2000 240 2500 C240 2850 960 2780 960 3150 C960 3500 300 3400 300 3800 C300 4100 600 4180 600 4480',
 };
 // 모바일은 정해진 높이의 데스크톱 축소본이 아니라 실제 스택 높이로 경로를 만든다.
 export const MOBILE = { view: { w: 600 }, stroke: 110 };
-const SHADOW_OFFSET = [10, 16];
-const SHADOW_SKIP = 230;
 const STOPS = [[0, 'c-stop-1'], [.45, 'c-stop-2'], [.8, 'c-stop-3'], [1, 'c-stop-end']];
 let instance = 0;
 
@@ -96,17 +94,7 @@ function buildTile(index, config, prefix) {
   for (const [kind, d] of Object.entries(config.paths)) {
     nodes[kind] = el('path', { d, stroke: `url(#${gid})`, class: `c-line c-line--${kind.toLowerCase()}` });
   }
-  if (!config.mobile) {
-    // 교차하는 A의 면 안에서만 B 그림자를 보인다. B 전체에 붙던 잘라낸 테두리를 제거한다.
-    const mid = `${prefix}-crossing-${index}`;
-    const mask = el('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: config.w, height: 1200 });
-    mask.append(el('path', { d: config.paths.A, fill: 'none', stroke: '#fff', 'stroke-width': config.stroke, 'stroke-linecap': 'round' }));
-    defs.append(mask);
-    nodes.shadow = el('path', { d: config.paths.B, transform: `translate(${SHADOW_OFFSET.join(' ')})`, class: 'c-line c-line--shadow' });
-    const shadowWrap = el('g', { mask: `url(#${mid})` });
-    shadowWrap.append(nodes.shadow);
-    group.append(nodes.A, shadowWrap, nodes.B, nodes.C);
-  } else group.append(nodes.C);
+  group.append(...Object.values(nodes));
   svg.append(group);
   return { svg, nodes };
 }
@@ -134,15 +122,6 @@ export function mountLines(container) {
     for (const kind of keys) {
       const visible = clamp(drawn - starts[kind], 0, lengths[kind]);
       for (const tile of tiles) show(tile.nodes[kind], visible, lengths[kind], config.stroke);
-    }
-    if (!config.mobile) {
-      const visible = clamp(drawn - starts.B - SHADOW_SKIP, 0, lengths.B - SHADOW_SKIP);
-      for (const tile of tiles) {
-        const path = tile.nodes.shadow;
-        path.style.visibility = visible > 0 ? '' : 'hidden';
-        path.style.strokeDasharray = `${visible} ${lengths.B * 2}`;
-        path.style.strokeDashoffset = `${-SHADOW_SKIP}`;
-      }
     }
   }
 
@@ -222,7 +201,7 @@ export function mountLines(container) {
     }
     buildLookup();
     api.lengths = { ...lengths, total };
-    api.els = Object.fromEntries([...keys, ...(!config.mobile ? ['shadow'] : [])].map((kind) => [kind, tiles.map((tile) => tile.nodes[kind])]));
+    api.els = Object.fromEntries(keys.map((kind) => [kind, tiles.map((tile) => tile.nodes[kind])]));
     const saved = last;
     last = -1;
     setProgress(saved);
