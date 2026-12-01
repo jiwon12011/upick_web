@@ -2,10 +2,11 @@
 import { mountLines } from './lines.js';
 import { mountPhones } from './phone.js';
 import { mountBlob } from './blob.js';
+import { mountScroll } from './scroll.js';
 
 const lines = mountLines(document.querySelector('[data-lines]'));
 const phones = mountPhones(document.querySelectorAll('[data-phone]'));
 mountBlob(document.querySelector('[data-blob]'));
 
-// M3에서 ScrollTrigger가 lines.setProgress(p)와 phones[i].setPose()를 구동한다
-export { lines, phones };
+const scroll = mountScroll({ flow: document.querySelector('.c-flow'), lines, phones });
+export { lines, phones, scroll };

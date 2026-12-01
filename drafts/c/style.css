@@ -40,19 +40,20 @@ body {
   color: rgba(27, 16, 48, .18);
 }
 
-/* ---------- 스크롤 섹션: 1200×4800 좌표계 ---------- */
+/* ---------- 스크롤 섹션: 1200×4600 좌표계 ---------- */
 /* 자식은 --x/--y/--w(좌표계 단위)만 주면 %로 환산된다 → 선과 정렬이 폭에 상관없이 유지 */
 .c-flow {
+  --flow-height: 4600;
   position: relative;
   width: min(100%, 1200px);
   margin-inline: auto;
-  aspect-ratio: 1200 / 4800;
+  aspect-ratio: 1200 / var(--flow-height);
   container-type: inline-size;
 }
 .c-flow > .c-step > * {
   position: absolute;
   left: calc(var(--x) / 1200 * 100%);
-  top: calc(var(--y) / 4800 * 100%);
+  top: calc(var(--y) / var(--flow-height) * 100%);
   width: calc(var(--w) / 1200 * 100%);
   margin: 0;
 }
@@ -60,8 +61,7 @@ body {
 /* ---------- 라인 타일 ---------- */
 .c-lines {
   position: absolute;
-  inset: 0 0 auto;
-  aspect-ratio: 1200 / 4800;
+  inset: 0;
   z-index: 0;
   overflow: hidden; /* 마지막 타일의 +1px이 문서 높이를 늘리지 않게 */
   pointer-events: none;
@@ -70,14 +70,9 @@ body {
   position: absolute;
   left: 0;
   width: 100%;
-  /* 1/3 높이 + 1px: 타일 경계의 서브픽셀 틈을 아래 타일과 겹쳐 메운다.
-     meet + 폭 기준 스케일이라 늘어난 1px엔 viewBox 밖 이어지는 선이 그려진다 */
-  height: calc(100% / 3 + 1px);
+  /* 각 타일의 위치·높이는 실제 좌표계에 맞춰 lines.js가 지정(+1px 겹침). */
   display: block;
 }
-.c-lines svg:nth-child(1) { top: 0; }
-.c-lines svg:nth-child(2) { top: calc(100% / 3); }
-.c-lines svg:nth-child(3) { top: calc(200% / 3); }
 
 .c-stop-1 { stop-color: var(--line-1); }
 .c-stop-2 { stop-color: var(--line-2); }
@@ -90,8 +85,8 @@ body {
 .c-step--vote   .c-phone      { --x: 790; --y: 1343; --w: 340; }   /* 중심 960,1700 (높이 713.74) */
 .c-step--win    .c-step__text { --x: 640; --y: 2370; --w: 500; }
 .c-step--win    .c-phone      { --x: 70;  --y: 2143; --w: 340; }   /* 중심 240,2500 */
-.c-step--reward .c-step__text { --x: 580; --y: 3790; --w: 560; }
-.c-step--reward .c-blob       { --x: 250; --y: 4190; --w: 700; }   /* M4에서 blob으로 교체 */
+.c-step--reward .c-step__text { --x: 580; --y: 3590; --w: 560; }
+.c-step--reward .c-blob       { --x: 250; --y: 3990; --w: 700; }
 
 /* z: 선(0) < 접지 그림자·폰(1~2, phone.css) < 텍스트(3) */
 .c-step__text { z-index: 3; }
@@ -138,11 +133,10 @@ body {
   box-shadow: 0 24px 60px -20px rgba(90, 40, 140, .35);
 }
 
-/* ---------- 모바일: 최소 세로 스택 (M5에서 전용 path·배치로 교체) ---------- */
+/* ---------- 모바일: 스택의 실제 높이에 맞춰 lines.js가 전용 곡선을 만든다 ---------- */
 @media (max-width: 767px) {
   .c-flow {
     aspect-ratio: auto;
-    min-height: 400vw; /* 선 높이(폭×4)만큼은 확보 */
     display: flex;
     flex-direction: column;
     justify-content: space-around;
