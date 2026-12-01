@@ -1,18 +1,53 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>upick 시안 B</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07070a">
+  <link rel="icon" href="data:,">
+  <title>UPICK — Light from Seoul (시안 B)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 폰트 CSS 는 렌더 비차단: media=print 로 받다가 로드되면 all 로 전환 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap"></noscript>
   <link rel="stylesheet" href="../shared/base.css">
-  <style>
-    /* 시안 B 전용 스타일 — 다른 시안 폴더는 건드리지 않는다 */
-  </style>
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/land.js">
+  <link rel="modulepreload" href="js/geo.js">
+  <link rel="modulepreload" href="js/renderer.js">
+  <link rel="modulepreload" href="js/ui.js">
 </head>
 <body>
-  <main class="placeholder">
-    <h1>시안 B</h1>
-    <p>콘셉트: (drafts/BRIEF.md의 시안 B 칸 참고)</p>
-  </main>
+  <h1 class="sr-only">UPICK — K-POP light spreading from Seoul to screens around the world</h1>
+
+  <div class="halo" aria-hidden="true"></div>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <!-- 드래그(마우스)·스와이프(터치)로 지구 회전. 마커/카드/릴은 이 위에 올라간다 -->
+  <div id="drag" class="drag" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="logo" aria-label="UPICK">UPICK</div>
+    <div class="topr">
+      <time id="kst" class="kst" aria-label="Korea Standard Time">KST --:--:--</time>
+      <p id="counter" class="counter" aria-label="Screens and countries"></p>
+    </div>
+  </header>
+  <p id="headline" class="headline" hidden></p>
+
+  <div id="markers" class="markers"></div>
+
+  <p id="hint" class="hint" aria-hidden="true"><span class="h-mouse">DRAG TO ROTATE · SCROLL TO ZOOM</span><span class="h-touch">DRAG TO ROTATE · PINCH TO ZOOM</span></p>
+
+  <div id="reel" class="reel" role="region" aria-label="Screens"><div id="track"></div></div>
+
+  <section class="sr-only" aria-label="Screens on the map">
+    <p>Drag or use the arrow keys to rotate the globe; scroll, pinch or use plus and minus to zoom. Home returns to Seoul at 1x. Activate a marker or a screen in the strip to open its preview.</p>
+    <ul id="sr-list"></ul>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
