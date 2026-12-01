@@ -1,0 +1,172 @@
+/* 시안 C — 페이지·레이아웃·라인·텍스트. 폰은 css/phone.css */
+
+:root {
+  --bg: #FFF2F8;
+  --stripe: rgba(255, 79, 168, .06);
+  --ink: #1B1030;
+  --ink-sub: #4A3A5C;
+  --key: #D42A82;
+  --badge: #FF4FA8;
+
+  /* 라인 그라데이션 정지점 (lines.js의 <stop>이 var()로 읽는다) */
+  --line-1: #FF6FB5;
+  --line-2: #A97BFF;
+  --line-3: #FF6FB5;
+  --line-end: #FFD23F;
+  --line-shadow: rgb(90, 40, 140);
+
+  --font-display: "Unbounded", "Pretendard Variable", system-ui, sans-serif;
+  --font-body: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  /* 120px 주기 세로 줄무늬 1px */
+  background-image: repeating-linear-gradient(90deg, var(--stripe) 0 1px, transparent 1px 120px);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow-x: clip;
+}
+
+/* ---------- 히어로 (미정) ---------- */
+.c-hero {
+  height: 100svh;
+  display: grid;
+  place-items: center;
+}
+.c-hero__ph {
+  font: 600 12px/1 var(--font-body);
+  letter-spacing: .3em;
+  color: rgba(27, 16, 48, .18);
+}
+
+/* ---------- 스크롤 섹션: 1200×4800 좌표계 ---------- */
+/* 자식은 --x/--y/--w(좌표계 단위)만 주면 %로 환산된다 → 선과 정렬이 폭에 상관없이 유지 */
+.c-flow {
+  position: relative;
+  width: min(100%, 1200px);
+  margin-inline: auto;
+  aspect-ratio: 1200 / 4800;
+  container-type: inline-size;
+}
+.c-flow > .c-step > * {
+  position: absolute;
+  left: calc(var(--x) / 1200 * 100%);
+  top: calc(var(--y) / 4800 * 100%);
+  width: calc(var(--w) / 1200 * 100%);
+  margin: 0;
+}
+
+/* ---------- 라인 타일 ---------- */
+.c-lines {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1200 / 4800;
+  z-index: 0;
+  overflow: hidden; /* 마지막 타일의 +1px이 문서 높이를 늘리지 않게 */
+  pointer-events: none;
+}
+.c-lines svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  /* 1/3 높이 + 1px: 타일 경계의 서브픽셀 틈을 아래 타일과 겹쳐 메운다.
+     meet + 폭 기준 스케일이라 늘어난 1px엔 viewBox 밖 이어지는 선이 그려진다 */
+  height: calc(100% / 3 + 1px);
+  display: block;
+}
+.c-lines svg:nth-child(1) { top: 0; }
+.c-lines svg:nth-child(2) { top: calc(100% / 3); }
+.c-lines svg:nth-child(3) { top: calc(200% / 3); }
+
+.c-stop-1 { stop-color: var(--line-1); }
+.c-stop-2 { stop-color: var(--line-2); }
+.c-stop-3 { stop-color: var(--line-3); }
+.c-stop-end { stop-color: var(--line-end); }
+.c-line--shadow { stroke: var(--line-shadow); opacity: .18; }
+
+/* ---------- 블록 배치 (좌표계 단위) ---------- */
+.c-step--vote   .c-step__text { --x: 110; --y: 1540; --w: 560; }
+.c-step--vote   .c-phone      { --x: 790; --y: 1332; --w: 340; }   /* 중심 960,1700 */
+.c-step--win    .c-step__text { --x: 640; --y: 2370; --w: 500; }
+.c-step--win    .c-phone      { --x: 70;  --y: 2132; --w: 340; }   /* 중심 240,2500 */
+.c-step--reward .c-step__text { --x: 580; --y: 3790; --w: 560; }
+.c-step--reward .c-blob       { --x: 250; --y: 4190; --w: 700; }   /* M4에서 blob으로 교체 */
+
+/* z: 선(0) < 접지 그림자·폰(1~2, phone.css) < 텍스트(3) */
+.c-step__text { z-index: 3; }
+
+/* ---------- 텍스트 ---------- */
+.c-step__title {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.5cqw, 18px);
+  margin: 0 0 14px;
+  font: 800 clamp(48px, 8vw, 96px)/.95 var(--font-display);
+  letter-spacing: -.03em;
+  color: var(--ink);
+}
+.c-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  /* 56px 기준. 제목(8vw)처럼 섹션 폭에 비례해 줄어야 768에서 REWARD가 안 넘친다 */
+  width: clamp(40px, 4.667cqw, 56px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--badge);
+  color: #fff;
+  font: 800 clamp(18px, 2cqw, 24px)/1 var(--font-body);
+  letter-spacing: 0;
+  box-shadow: 0 0 0 2px #fff, 0 8px 20px rgba(255, 79, 168, .35);
+}
+.c-step__desc {
+  margin: 0;
+  font: 600 22px/1.45 var(--font-body);
+  color: var(--ink-sub);
+  word-break: keep-all;
+}
+.c-step__desc strong { font-weight: 700; color: var(--key); }
+
+/* ---------- REWARD blob 자리 (M1: 둥근 사각형 이미지) ---------- */
+.c-blob { z-index: 2; }
+.c-blob img {
+  width: 100%;
+  height: auto;
+  border-radius: 4cqw;
+  box-shadow: 0 24px 60px -20px rgba(90, 40, 140, .35);
+}
+
+/* ---------- 모바일: 최소 세로 스택 (M5에서 전용 path·배치로 교체) ---------- */
+@media (max-width: 767px) {
+  .c-flow {
+    aspect-ratio: auto;
+    min-height: 400vw; /* 선 높이(폭×4)만큼은 확보 */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 72px;
+    padding: 56px 20px;
+  }
+  .c-flow > .c-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+  .c-flow > .c-step > * {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+  }
+  .c-step__text { align-self: stretch; }
+  .c-step__title { gap: 12px; margin-bottom: 10px; }
+  .c-badge { width: 44px; height: 44px; font-size: 20px; }
+  .c-step__desc { font-size: 18px; }
+  .c-flow .c-blob { width: 100%; }
+  .c-blob img { border-radius: 20px; }
+
+  .c-line--shadow { display: none; }
+}

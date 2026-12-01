@@ -4,15 +4,78 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>upick 시안 C</title>
+  <link rel="icon" href="data:,">
+  <!-- 제목은 VOTE/WIN/REWARD 글자만 쓰므로 text= 서브셋으로 수 KB만 받는다 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&text=VOTEWINRD&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="../shared/base.css">
-  <style>
-    /* 시안 C 전용 스타일 — 다른 시안 폴더는 건드리지 않는다 */
-  </style>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/phone.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <main class="placeholder">
-    <h1>시안 C</h1>
-    <p>콘셉트: (drafts/BRIEF.md의 시안 C 칸 참고)</p>
+  <!-- 히어로: 내용 미정. 높이만 확보 -->
+  <header class="c-hero" aria-label="히어로 (미정)">
+    <span class="c-hero__ph" aria-hidden="true">HERO (미정)</span>
+  </header>
+
+  <main>
+    <!-- 스크롤 섹션: 1200×4800 좌표계. 선·폰·텍스트가 같은 박스 안에서 %로 배치된다 -->
+    <section class="c-flow" aria-label="UPICK 이용 방법">
+      <!-- 선 타일 3장은 js/lines.js가 채운다 (장식이라 스크린리더에서 숨김) -->
+      <div class="c-lines" data-lines aria-hidden="true"></div>
+
+      <!-- 1 VOTE · 앵커 y1700, 선 x960 → 폰 오른쪽 / 텍스트 왼쪽 -->
+      <article class="c-step c-step--vote">
+        <div class="c-step__text">
+          <h2 class="c-step__title"><span class="c-badge" aria-hidden="true">1</span>VOTE</h2>
+          <p class="c-step__desc">좋아하는 아티스트에게 <strong>투표</strong>하고</p>
+        </div>
+        <figure class="c-phone" data-phone>
+          <span class="c-phone__ground" aria-hidden="true"></span>
+          <img class="c-phone__screen"
+               src="assets/img/screen-vote.webp"
+               srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
+               sizes="(max-width: 767px) 62vw, 340px"
+               width="600" height="1300" loading="lazy" decoding="async"
+               alt="UPICK 앱 투표 화면">
+        </figure>
+      </article>
+
+      <!-- 2 WIN · 앵커 y2500, 선 x240 → 폰 왼쪽 / 텍스트 오른쪽 -->
+      <article class="c-step c-step--win">
+        <div class="c-step__text">
+          <h2 class="c-step__title"><span class="c-badge" aria-hidden="true">2</span>WIN</h2>
+          <p class="c-step__desc">팬들의 선택으로 <strong>1위</strong>가 선정되면</p>
+        </div>
+        <figure class="c-phone" data-phone>
+          <span class="c-phone__ground" aria-hidden="true"></span>
+          <img class="c-phone__screen"
+               src="assets/img/screen-win.webp"
+               srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
+               sizes="(max-width: 767px) 62vw, 340px"
+               width="600" height="1300" loading="lazy" decoding="async"
+               alt="UPICK 앱 1위 결과 화면">
+        </figure>
+      </article>
+
+      <!-- 3 REWARD · 앵커 y4000, 텍스트 위 / blob 자리(M4) 아래 -->
+      <article class="c-step c-step--reward">
+        <div class="c-step__text">
+          <h2 class="c-step__title"><span class="c-badge" aria-hidden="true">3</span>REWARD</h2>
+          <p class="c-step__desc">특별한 <strong>리워드</strong>가 진행됩니다!</p>
+        </div>
+        <figure class="c-blob" data-blob>
+          <img src="assets/img/billboard.webp"
+               srcset="assets/img/billboard-900.webp 900w, assets/img/billboard.webp 1600w"
+               sizes="(max-width: 767px) 92vw, 700px"
+               width="1600" height="770" loading="lazy" decoding="async"
+               alt="1위 아티스트 옥외 광고 리워드 예시">
+        </figure>
+      </article>
+    </section>
   </main>
 </body>
 </html>
