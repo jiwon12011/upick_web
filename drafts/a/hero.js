@@ -164,6 +164,21 @@ const CARD_OVERRIDES = {
   // 0: { img: './img/vote-1.jpg' },
 };
 
+/* ================= 상단 UI 링크 (네비 · 패널) =================
+   주소는 여기만 바꾼다 — 마크업의 [data-link="키"] href에 적용된다. '#' = 아직 미정.
+   외부 링크(SNS·스토어·X)의 target=_blank rel=noopener는 마크업에 직접 있다 */
+const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=com.aheadkorea.upick';
+const APP_STORE = 'https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271';
+const LINKS = {
+  home: '#',
+  nav1: '#', nav2: '#', nav3: '#', nav4: '#', // 네비 텍스트 링크 (임시 문구 "upick")
+  instagram: 'https://www.instagram.com/upick_official_/',
+  youtube: 'https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA',
+  blog: '#',                                  // 블로그 — 주소 미정
+  googlePlay: GOOGLE_PLAY, appStore: APP_STORE, // 앱 다운로드 2분할 카드
+  x: 'https://x.com/UPICK_twt',               // X(트위터) — 미디어 카드
+};
+
 function mulberry32(a) {
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -1102,12 +1117,17 @@ const perf = { ema: 0.016, lastAdapt: 0 };
 function adaptDpr(raw, ms) {
   if (raw <= 0 || raw > 0.25) return;
   perf.ema += (raw - perf.ema) * 0.05;
-  if (perf.ema > 0.024 && ms - perf.lastAdapt > 1500 && view.dpr > CONFIG.u.dprMin) {
+  if (perf.ema > 0.024 && ms - perf.lastAdapt > 1500) {
     perf.lastAdapt = ms;
-    view.dpr = Math.max(CONFIG.u.dprMin, view.dpr - 0.25);
-    view.dprCap = view.dpr;
-    gl?.resize();
     perf.ema = 0.016;
+    // 한 번이라도 느려지면 <html data-lowfx> — CSS가 패널 블러를 끄고 불투명 면으로 떨군다 (되돌리지 않음).
+    // 이미 dprMin인 기기(DPR 1)도 여기서 걸리도록 DPR 하향 여부와 분리
+    document.documentElement.dataset.lowfx = '';
+    if (view.dpr > CONFIG.u.dprMin) {
+      view.dpr = Math.max(CONFIG.u.dprMin, view.dpr - 0.25);
+      view.dprCap = view.dpr;
+      gl?.resize();
+    }
   }
 }
 
@@ -1177,8 +1197,12 @@ function updateFocusRing() {
 }
 
 /* ================= 입력 ================= */
+// 상단 UI(네비·토글·패널·메뉴 버튼)는 [data-ui] — 그 위의 입력은 휠/드래그/카드 클릭·탭/자석으로 새지 않는다
+const onUI = (e) => !!e.target.closest?.('[data-ui]');
+
 // 마우스/펜: 커서 위치(자석·U 접촉광) + U 기울기
 addEventListener('pointermove', (e) => {
+  if (onUI(e)) { if (pointer.active) leaveLight(); return; } // UI 위 = 커서가 히어로를 떠난 것으로 본다
   const lx = e.clientX, ly = e.clientY + scrollY - view.top;
   pointer.clientY = e.clientY;
   isTouchPointer = e.pointerType === 'touch';
@@ -1206,7 +1230,7 @@ addEventListener('pointermove', (e) => {
 
 // 모바일: 탭하면 근처 카드가 잠깐 끌린다 (자석)
 addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || reduced) return;
+  if (e.pointerType !== 'touch' || reduced || onUI(e)) return;
   const lx = e.clientX, ly = e.clientY + scrollY - view.top;
   pointer.x = pointer.tx = lx; pointer.y = pointer.ty = ly;
   pointer.last = performance.now(); pointer.active = true;
@@ -1227,7 +1251,7 @@ addEventListener('pointercancel', leaveLight);
 const F = CONFIG.flow;
 const drag = { id: -1, x: 0, y: 0, dist: 0 };
 hero.addEventListener('wheel', (e) => {
-  if (e.target.closest?.('[data-u-toggle]')) return;
+  if (onUI(e)) return;
   e.preventDefault();
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.h : 1; // deltaMode 정규화
   const dy = Math.max(-F.wheelClamp, Math.min(F.wheelClamp, e.deltaY * unit));
@@ -1238,7 +1262,7 @@ hero.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 hero.addEventListener('pointerdown', (e) => {
-  if (e.button > 0 || e.target.closest?.('[data-u-toggle]')) return; // 토글 클릭은 드래그가 아니다
+  if (e.button > 0 || onUI(e)) return; // UI 클릭은 드래그가 아니다
   drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.dist = 0;
   hero.setPointerCapture?.(e.pointerId);
 });
@@ -1269,6 +1293,67 @@ uToggle.addEventListener('click', () => {
 });
 syncToggle();
 
+/* ================= 상단 UI: 네비 · 패널 · KST 시계 · 모바일 시트 ================= */
+const panel = hero.querySelector('[data-panel]');
+const menuBtn = hero.querySelector('[data-menu]');
+
+// 모바일 시트용 네비 링크 — 원본 목록 하나를 복제해 문구·링크의 진실을 한곳에 둔다.
+// 데스크톱에선 .panel-nav, 모바일에선 .nav__links가 display:none이라 스크린리더에 중복 노출되지 않는다
+{
+  const sheetNav = document.createElement('nav');
+  sheetNav.className = 'panel-nav';
+  sheetNav.setAttribute('aria-label', '주요');
+  const list = hero.querySelector('[data-nav-links]').cloneNode(true);
+  list.removeAttribute('data-nav-links');
+  list.removeAttribute('class');
+  sheetNav.append(list);
+  panel.prepend(sheetNav);
+}
+
+// 링크 주소 적용 (LINKS 상수 → [data-link])
+for (const a of hero.querySelectorAll('[data-link]')) {
+  const url = LINKS[a.dataset.link];
+  if (url != null) a.href = url;
+}
+
+// 서울 시계 (KST, HH:MM:SS) — 매 틱마다 다음 초 경계로 재예약(드리프트 없음), 탭이 숨겨지면 멈춘다.
+// hour12:false는 일부 엔진에서 자정을 '24'로 찍어서 hourCycle 'h23'으로 24시간제를 고정
+const clockEl = panel.querySelector('[data-clock]');
+const fmtKST = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
+let clockTimer = 0;
+let clockText = '';
+function tickClock() {
+  const t = fmtKST.format(Date.now());
+  if (t !== clockText) clockEl.textContent = clockText = t; // 값이 바뀔 때만 DOM 쓰기
+  clockTimer = setTimeout(tickClock, 1000 - (Date.now() % 1000));
+}
+function stopClock() { clearTimeout(clockTimer); clockTimer = 0; }
+function startClock() { stopClock(); tickClock(); }
+document.addEventListener('visibilitychange', () => (document.hidden ? stopClock() : startClock()));
+if (!document.hidden) startClock();
+
+// 모바일(≤ mobileMax): 메뉴 버튼 → 위에서 내려오는 시트. Esc / 바깥 탭으로 닫힘 (디스클로저 패턴 — 포커스는 버튼에 둔다)
+const mqSheet = matchMedia(`(max-width: ${CONFIG.ring.mobileMax}px)`);
+const isSheetOpen = () => panel.hasAttribute('data-open');
+function setSheet(open) {
+  panel.toggleAttribute('data-open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+menuBtn.addEventListener('click', () => setSheet(!isSheetOpen()));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !isSheetOpen()) return;
+  const inside = panel.contains(document.activeElement);
+  setSheet(false);
+  if (inside) menuBtn.focus(); // 시트 안 포커스가 visibility:hidden으로 사라지지 않게 버튼으로 돌려준다
+});
+// 캡처 단계 — 바깥 탭은 시트만 닫는다 (카드 첫 탭은 스냅뿐이라 그대로 흘려도 이동하지 않음)
+document.addEventListener('pointerdown', (e) => {
+  if (isSheetOpen() && !panel.contains(e.target) && !menuBtn.contains(e.target)) setSheet(false);
+}, true);
+mqSheet.addEventListener('change', () => setSheet(false)); // 데스크톱으로 넓어지면 상태 초기화
+
 // 카드: 키보드 포커스 (sr-only 링크) — 포커스 = 정면 스냅 + freeze + 하이라이트 + 링 오버레이
 for (const c of cards) {
   c.a.addEventListener('focus', () => {
@@ -1280,7 +1365,7 @@ for (const c of cards) {
 }
 
 // 마우스 클릭: 호버 중인 카드로 이동 (터치는 아래 touchend가 처리하고 합성 click을 막는다)
-hero.addEventListener('click', (e) => { if (e.target.closest?.('[data-u-toggle]')) return; if (drag.dist <= F.dragSlop && hold.hover) location.href = hold.hover.a.href; }); // 드래그 끝의 click은 무시
+hero.addEventListener('click', (e) => { if (onUI(e)) return; if (drag.dist <= F.dragSlop && hold.hover) location.href = hold.hover.a.href; }); // 드래그 끝의 click은 무시
 
 // 모바일 터치: 첫 탭 = 정면 스냅 + 힌트, 같은 카드 재탭 = 이동
 const tap = { start: null, timer: 0 };
@@ -1303,7 +1388,7 @@ function selectTouch(c) {
 }
 
 hero.addEventListener('touchstart', (e) => {
-  if (e.touches.length !== 1 || e.target.closest?.('[data-u-toggle]')) { tap.start = null; return; }
+  if (e.touches.length !== 1 || onUI(e)) { tap.start = null; return; }
   const t = e.touches[0];
   tap.start = { x: t.clientX, y: t.clientY, moved: false };
 }, { passive: true });
