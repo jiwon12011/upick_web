@@ -19,6 +19,7 @@
   <link rel="modulepreload" href="js/geo.js">
   <link rel="modulepreload" href="js/renderer.js">
   <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/site-nav.js">
 </head>
 <body>
   <h1 class="sr-only">UPICK — K-POP light spreading from Seoul to screens around the world</h1>
@@ -28,13 +29,66 @@
   <!-- 드래그(마우스)·스와이프(터치)로 지구 회전. 마커/카드/릴은 이 위에 올라간다 -->
   <div id="drag" class="drag" aria-hidden="true"></div>
 
-  <header class="top">
-    <div class="logo" aria-label="UPICK">UPICK</div>
-    <div class="topr">
-      <time id="kst" class="kst" aria-label="Korea Standard Time">KST --:--:--</time>
-      <p id="counter" class="counter" aria-label="Screens and countries"></p>
-    </div>
+  <!-- U 마크: 원본 UPICK_로고.svg의 첫 circle + 첫 path 그대로, viewBox만 두 도형에 맞게 자름 (x 11~143, y 54~221).
+       한 번 정의하고 네비에서 <use>로 재사용 — 색은 currentColor (시안 A와 동일) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="u-mark" viewBox="11 54 132 167">
+      <circle cx="118" cy="78.78" r="24.38"/>
+      <path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/>
+    </symbol>
+  </svg>
+
+  <!-- 왼쪽 위: 네비 바 (시안 A와 같은 구조). data-ui = 지구본 휠 줌에서 제외하는 영역. 동작은 js/site-nav.js -->
+  <header class="topbar" lang="ko" data-ui>
+    <nav class="nav" aria-label="주요">
+      <a class="nav__home" href="#" data-link="home" aria-label="UPICK 홈"><svg aria-hidden="true" focusable="false"><use href="#u-mark"/></svg></a>
+      <!-- 문구는 임시 ("upick" × 4). 모바일에선 숨기고 site-nav.js가 시트 안으로 복제한다 -->
+      <ul class="nav__links" data-nav-links>
+        <li><a href="#" data-link="nav1">upick</a></li>
+        <li><a href="#" data-link="nav2">upick</a></li>
+        <li><a href="#" data-link="nav3">upick</a></li>
+        <li><a href="#" data-link="nav4">upick</a></li>
+      </ul>
+      <button class="nav__menu" type="button" aria-expanded="false" aria-controls="site-panel" aria-label="메뉴" data-menu><span></span><span></span></button>
+    </nav>
   </header>
+
+  <!-- 오른쪽 위: 반투명 패널 (모바일 ≤640px = 메뉴 버튼으로 여는 시트). 링크 주소는 site-nav.js LINKS 한곳에서 관리 -->
+  <aside class="panel" id="site-panel" lang="ko" aria-label="UPICK 바로가기" data-panel data-ui>
+    <div class="panel-top">
+      <ul class="panel-social">
+        <li><a href="#" data-link="instagram" target="_blank" rel="noopener">Instagram</a></li>
+        <li><a href="#" data-link="youtube" target="_blank" rel="noopener">YouTube</a></li>
+        <li><a href="#" data-link="blog" target="_blank" rel="noopener">Blog</a></li>
+      </ul>
+      <p class="panel-clock"><span>Seoul</span><time data-clock>--:--:--</time></p>
+    </div>
+
+    <!-- 앱 다운로드 — 독립 블록(data-panel-app), 좌우 2분할 -->
+    <div class="panel-app" data-panel-app>
+      <a class="panel-store" href="#" data-link="googlePlay" target="_blank" rel="noopener" aria-label="Google Play에서 UPICK 받기">
+        <span class="panel-store__name">Google Play</span>
+        <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
+      </a>
+      <a class="panel-store" href="#" data-link="appStore" target="_blank" rel="noopener" aria-label="App Store에서 UPICK 받기">
+        <span class="panel-store__name">App Store</span>
+        <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
+      </a>
+    </div>
+
+    <!-- 미디어 카드 (X 바로가기) — 넣을지 미정: 이 <a> 블록 하나만 지우면 깔끔하게 빠진다.
+         ⚠ 배경은 임시 이미지(시안 A temp-09 복사본) — 최종 시안 후 실제 이미지로 교체 -->
+    <a class="panel-media" href="#" data-link="x" target="_blank" rel="noopener" data-panel-media>
+      <img src="assets/img/temp-09.webp" alt="" width="563" height="317" fetchpriority="low" decoding="async">
+      <span class="panel-media__text">
+        <span class="panel-card-title">X (Twitter)</span>
+        <span class="panel-card-sub">@UPICK_twt</span>
+      </span>
+      <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
+    </a>
+  </aside>
+
+  <!-- 스크린·국가 카운터 (SITES 자동 계산) — 네비 바로 아래, 네비 왼쪽 선에 맞춤 -->
   <p id="headline" class="headline" hidden></p>
 
   <div id="markers" class="markers"></div>

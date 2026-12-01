@@ -1,10 +1,11 @@
-// ui.js — 캔버스 밖 DOM: 하단 마퀴 릴, KST 시계, 카운터, 마커 히트버튼(+병합/도시코드), 영상 카드, 접근성 목록.
+// ui.js — 캔버스 밖 DOM: 하단 마퀴 릴, 카운터, 마커 히트버튼(+병합/도시코드), 영상 카드, 접근성 목록.
 // 캔버스는 aria-hidden 이므로 의미 정보는 여기 DOM 이 대신 전달한다. 데이터는 전부 SITES 파생(CITIES/MARQUEE/STATS).
+// 상단 네비·패널·서울 시계는 site-nav.js (시안 A 이식). 여기서는 Esc 우선순위와 카드 배치 회피만 맞춘다.
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, onFocus, onVideo = () => {}, onSheetOpen = () => {}, onPlayer = () => {}, isMobile }) {
+export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, siteNav, onFocus, onVideo = () => {}, onSheetOpen = () => {}, onPlayer = () => {}, isMobile }) {
   let playerOpen = false; // 마퀴 플레이어(라이트박스)가 열려 있는 동안 마퀴 썸네일 재생 정지
   const NC = CITIES.length;
 
@@ -85,7 +86,7 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
 
   function openPlayer(it, btn) {
     if (playerOpen) return;
-    playerOpen = true; playerFrom = btn; close(); // 열려 있던 호버 카드는 닫는다
+    playerOpen = true; playerFrom = btn; close(); siteNav.close(); // 열려 있던 호버 카드·메뉴 시트는 닫는다(키보드로 열 때 대비)
     ptag.textContent = it.l1; pname.textContent = it.l2; pname.lang = it.ko ? 'ko' : 'en'; partist.textContent = it.l3; partist.hidden = !it.l3;
     player.setAttribute('aria-label', `${it.l1} — ${it.l2}`);
     pfull.hidden = !it.fullUrl; if (it.fullUrl) pfull.href = it.fullUrl;
@@ -131,19 +132,7 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
   });
 
 
-  // ---------------------------------------------------------------- KST 시계 / 카운터 / 헤드라인
-  const clockEl = $('#kst');
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  let clockT = 0, lastTxt = '';
-  const tick = () => {
-    const txt = fmt.format(new Date());
-    if (txt !== lastTxt) { lastTxt = txt; clockEl.textContent = 'KST ' + txt; }
-    clockT = setTimeout(tick, 1000 - (Date.now() % 1000) + 8);
-  };
-  tick();
-  document.addEventListener('visibilitychange', () => { clearTimeout(clockT); if (!document.hidden) tick(); });
-  const counter = $('#counter');
-  counter.append(el('b', '', String(STATS.screens)), document.createTextNode(' SCREENS · '), el('b', '', String(STATS.countries)), document.createTextNode(' COUNTRIES'));
+  // ---------------------------------------------------------------- 카운터 / 헤드라인 (서울 시계는 패널 안 — site-nav.js)
   if (CONFIG.headline.enabled) { const h = $('#headline'); h.textContent = CONFIG.headline.text; h.hidden = false; }
   const hideHint = () => document.body.classList.add('moved');
 
@@ -274,7 +263,13 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
   // 포커스 복귀(접근성)는 하되, 그 focus 가 :focus-visible 로 카드를 다시 열지 않게 억제한다
   let noFocusOpen = false;
   const refocus = (b) => { noFocusOpen = true; b.focus({ preventScroll: true }); noFocusOpen = false; };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && playerOpen) { closePlayer(); return; } if (e.key === 'Escape' && openIdx >= 0) { const b = ms[openIdx].btn; close(); refocus(b); } });
+  // Esc 우선순위 = 화면 위에 있는 순서: 마퀴 플레이어(z20) > 메뉴 시트(z11) > 영상 카드(z5). 한 번에 하나만 닫는다.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (playerOpen) { closePlayer(); return; }
+    if (siteNav.isOpen()) { siteNav.closeByKey(); return; }
+    if (openIdx >= 0) { const b = ms[openIdx].btn; close(); refocus(b); }
+  });
   document.addEventListener('pointerdown', (e) => { if (openIdx >= 0 && !e.target.closest('.mk, .card')) close(); });
 
   function find(k) { while (parent[k] !== k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; }
@@ -425,9 +420,46 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
     }
     return false;
   }
+  // 상단 UI(네비 · 패널) 사각형 [l,t,r,b] — 카드가 그 밑으로 들어가지 않게 배치 후보에서 제외한다.
+  // 레이아웃 읽기는 relayout(리사이즈·폰트 로드) 때만, 배치 계산은 이 캐시만 쓴다(회전 중 강제 리플로우 없음).
+  const uiEls = [$('.topbar'), $('#site-panel')];
+  const UIR = new Float32Array(uiEls.length * 4);
+  let nUI = 0, uiBottom = 64;
+  function measureUI() {
+    nUI = 0; uiBottom = 0;
+    for (const e of uiEls) {
+      if (!e) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 1 || getComputedStyle(e).visibility === 'hidden') continue; // 닫힌 모바일 시트
+      UIR[nUI * 4] = r.left - 8; UIR[nUI * 4 + 1] = r.top - 8; UIR[nUI * 4 + 2] = r.right + 8; UIR[nUI * 4 + 3] = r.bottom + 8; nUI++;
+      if (e !== uiEls[1]) uiBottom = Math.max(uiBottom, r.bottom); // 왼쪽 위 네비의 아래 끝
+    }
+    uiBottom += 8;
+  }
+  function hitsUI(ax, ay) {
+    for (let q = 0; q < nUI; q++) if (ov(ax, ay, cw, ch, UIR[q * 4], UIR[q * 4 + 1], UIR[q * 4 + 2], UIR[q * 4 + 3])) return true;
+    return false;
+  }
+  // 후보가 UI 사각형에 걸리면 버리기 전에 가장 짧은 거리(왼/오른/아래)로 밀어내 본다 → 결과는 _nx/_ny (할당 없음)
+  let _nx = 0, _ny = 0;
+  function nudgeUI(ax, ay, W, pad, bot) {
+    _nx = ax; _ny = ay;
+    for (let q = 0; q < nUI; q++) {
+      const l = UIR[q * 4], t = UIR[q * 4 + 1], r = UIR[q * 4 + 2], b = UIR[q * 4 + 3];
+      if (!ov(_nx, _ny, cw, ch, l, t, r, b)) continue;
+      const toL = l - cw, toR = r, toB = b;
+      let best = 1e9, bx = _nx, by = _ny;
+      if (toL >= pad && _nx - toL < best) { best = _nx - toL; bx = toL; by = _ny; }
+      if (toR + cw <= W - pad && toR - _nx < best) { best = toR - _nx; bx = toR; by = _ny; }
+      if (toB + ch <= bot && toB - _ny < best) { best = toB - _ny; bx = _nx; by = toB; }
+      if (best === 1e9) return false;
+      _nx = bx; _ny = by;
+    }
+    return !hitsUI(_nx, _ny);
+  }
   function place(x, y) {
     if (!card.classList.contains('open') || sheetMQ.matches) return;
-    const W = lastW, gap = 30, pad = 12, top = 64, bot = lastFree - pad;
+    const W = lastW, gap = 30, pad = 12, top = pad, bot = lastFree - pad;
     let fx = -1, fy = 0, found = false;
     for (let c = 0; c < 4 && !found; c++) {
       let ax, ay, ok;
@@ -436,10 +468,17 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
       else if (c === 2) { ax = Math.max(pad, Math.min(W - cw - pad, x - cw / 2)); ay = y + gap + 14; ok = ay + ch <= bot + pad; }
       else { ax = Math.max(pad, Math.min(W - cw - pad, x - cw / 2)); ay = y - gap - 14 - ch; ok = ay >= top; }
       if (!ok) continue;
+      if (hitsUI(ax, ay)) { if (!nudgeUI(ax, ay, W, pad, bot)) continue; ax = _nx; ay = _ny; } // 네비·카운터·패널 밑은 피한다
       if (fx < 0) { fx = ax; fy = ay; }                        // 겹쳐도 쓸 첫 유효 후보(폴백)
       if (!cardHits(ax, ay, x, y)) { _bx = ax; _by = ay; found = true; }
     }
-    if (!found) { if (fx < 0) { fx = Math.max(pad, Math.min(W - cw - pad, x + gap)); fy = Math.max(top, Math.min(bot - ch, y - 24)); } _bx = fx; _by = fy; }
+    if (!found) {
+      if (fx < 0) { // 모든 후보가 화면 밖/UI 밑: 오른쪽 클램프 + 한 번 더 밀어내기(마커가 패널 밑에 숨은 극단적인 경우만)
+        fx = Math.max(pad, Math.min(W - cw - pad, x + gap)); fy = Math.max(uiBottom, Math.min(bot - ch, y - 24));
+        if (hitsUI(fx, fy) && nudgeUI(fx, fy, W, pad, bot)) { fx = _nx; fy = _ny; }
+      }
+      _bx = fx; _by = fy;
+    }
     card.style.setProperty('--ax', _bx.toFixed(1) + 'px'); card.style.setProperty('--ay', _by.toFixed(1) + 'px');
   }
 
@@ -459,5 +498,5 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
     const l = lead[find(cityIdx)]; openAt((l >= 0 ? l : cityIdx) + 1, siteId, 'click');
   }
 
-  return { updateMarkers, noteMotion, setDragging, closeCard: close, openCity, hideHint, relayout: () => { relayout(); slMeasured = false; slDirty = true; } };
+  return { updateMarkers, noteMotion, setDragging, closeCard: close, openCity, hideHint, relayout: () => { relayout(); measureUI(); slMeasured = false; slDirty = true; }, topSafe: () => uiBottom };
 }

@@ -6,6 +6,7 @@ import { LAND_HI, LAND_LO } from './land.js';
 import { clamp, lerp, smooth, easeInOutQuad, D2R, TAU, wrapPi, makeCam, camFromYawPitch, decodeLandDots } from './geo.js';
 import { createRenderer } from './renderer.js';
 import { initUI } from './ui.js';
+import { initSiteNav } from './site-nav.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('c');
@@ -108,7 +109,8 @@ function applyQuality() {
 let videoPlaying = false, playerOpen = false; // 카드/플레이어에서 영상 재생 중이면 지구본 30fps
 let lastInput = 0, idleNow = false;
 const wake = () => { lastInput = performance.now(); markDirty(); };
-const ui = initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, isMobile, onVideo: (on) => { videoPlaying = on; }, onFocus: focusItem, onSheetOpen, onPlayer: (o) => { playerOpen = o; wake(); } });
+const siteNav = initSiteNav(); // 상단 네비 · 패널 · 서울 시계 (시안 A와 동일)
+const ui = initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, siteNav, isMobile, onVideo: (on) => { videoPlaying = on; }, onFocus: focusItem, onSheetOpen, onPlayer: (o) => { playerOpen = o; wake(); } });
 
 // ---------------------------------------------------------------- 입력: 휠 / 드래그(포인터) / 키보드
 function cancelGoal() { goal = null; }
@@ -119,7 +121,7 @@ function setGoal(y, p, done) {
 }
 /** 모바일 바텀시트가 열리면 그 도시가 "시트 위 영역"의 가운데에 오도록 부드럽게 회전(사용자 동작에 대한 반응). */
 function onSheetOpen(lat, lng, h) {
-  const top = 64, sheetTop = freeH - 10 - h, targetY = (top + sheetTop) / 2, up = st.cy - targetY;
+  const top = ui.topSafe(), sheetTop = freeH - 10 - h, targetY = (top + sheetTop) / 2, up = st.cy - targetY;
   const th = Math.asin(clamp(up / st.R, 0, 0.9));   // 도시를 구 중심보다 위로 올리려면 시선을 그만큼 아래(남쪽)로
   setGoal(lng * D2R, lat * D2R - th, null);
 }
@@ -134,6 +136,7 @@ const ZC = CONFIG.zoom, LN_MIN = Math.log(ZC.min), LN_MAX = Math.log(ZC.max);
 let zoomLn = 0, zoomLnT = 0, zoomMoving = false;
 function zoomBy(dLn) { zoomLnT = clamp(zoomLnT + dLn, LN_MIN, LN_MAX); if (reduced) zoomLn = zoomLnT; wake(); ui.hideHint(); }
 addEventListener('wheel', (e) => {
+  if (e.target.closest?.('[data-ui]')) return; // 네비·패널 위 휠 = 패널 자체 스크롤(지구본 줌 아님, 시안 A의 onUI와 같은 규칙)
   let d = e.deltaY; if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= innerHeight;
   d = clamp(d, -160, 160);
   if (e.ctrlKey) { // Ctrl+휠: 지구본 위에서만 지구본 줌, 그 밖에서는 브라우저 기본 동작
