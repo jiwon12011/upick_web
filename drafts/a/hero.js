@@ -174,7 +174,7 @@ const LINKS = {
   nav1: '#', nav2: '#', nav3: '#', nav4: '#', // 네비 텍스트 링크 (임시 문구 "upick")
   instagram: 'https://www.instagram.com/upick_official_/',
   youtube: 'https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA',
-  blog: '#',                                  // 블로그 — 주소 미정
+  blog: 'https://blog.naver.com/upickapp',
   googlePlay: GOOGLE_PLAY, appStore: APP_STORE, // 앱 다운로드 2분할 카드
   x: 'https://x.com/UPICK_twt',               // X(트위터) — 미디어 카드
 };
