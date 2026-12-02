@@ -57,32 +57,41 @@
     </nav>
   </header>
 
-  <!-- 오른쪽 위: 반투명 패널 (모바일 ≤640px = 메뉴 버튼으로 여는 시트). 링크 주소는 site-nav.js LINKS 한곳에서 관리 -->
-  <aside class="panel" id="site-panel" lang="ko" aria-label="UPICK 바로가기" data-panel data-ui>
-    <div class="panel-top">
-      <ul class="panel-social">
-        <li><a href="#" data-link="instagram" target="_blank" rel="noopener">Instagram</a></li>
-        <li><a href="#" data-link="youtube" target="_blank" rel="noopener">YouTube</a></li>
-        <li><a href="#" data-link="blog" target="_blank" rel="noopener">Blog</a></li>
-      </ul>
-      <p class="panel-clock"><span>Seoul</span><time data-clock>--:--:--</time></p>
-    </div>
+  <!-- 오른쪽 위: SNS / 앱 탭과 별도 X 카드. 모바일 ≤640px에서는 메뉴 버튼으로 패널을 연다. -->
+  <div class="panel-stack" lang="ko">
+    <aside class="panel" id="site-panel" aria-label="UPICK 바로가기" data-panel data-ui>
+      <div class="panel-tabs-row">
+        <div class="panel-tabs" role="tablist" aria-label="바로가기 종류">
+          <button class="panel-tab" id="site-tab-social" type="button" role="tab" aria-controls="site-content-social" aria-selected="false" tabindex="-1" data-site-tab="social">소셜</button>
+          <button class="panel-tab" id="site-tab-app" type="button" role="tab" aria-controls="site-content-app" aria-selected="true" tabindex="0" data-site-tab="app">앱 다운로드</button>
+        </div>
+        <button class="panel-close" type="button" aria-label="바로가기 패널 닫기" data-panel-close>×</button>
+      </div>
+      <div class="panel-content" id="site-content-social" role="tabpanel" aria-labelledby="site-tab-social" hidden data-site-content="social">
+        <ul class="panel-social">
+          <li><a href="#" data-link="instagram" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="#" data-link="youtube" target="_blank" rel="noopener">YouTube</a></li>
+          <li><a href="#" data-link="blog" target="_blank" rel="noopener">Blog</a></li>
+        </ul>
+        <p class="panel-clock"><span>Seoul</span><time data-clock>--:--:--</time></p>
+      </div>
+      <div class="panel-content" id="site-content-app" role="tabpanel" aria-labelledby="site-tab-app" data-site-content="app">
+        <div class="panel-app" data-panel-app>
+          <a class="panel-store" href="#" data-link="googlePlay" target="_blank" rel="noopener" aria-label="Google Play에서 UPICK 받기">
+            <span class="panel-store__name">Google Play</span>
+            <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
+          </a>
+          <a class="panel-store" href="#" data-link="appStore" target="_blank" rel="noopener" aria-label="App Store에서 UPICK 받기">
+            <span class="panel-store__name">App Store</span>
+            <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
+          </a>
+        </div>
+      </div>
+    </aside>
+    <button class="panel-reopen" type="button" aria-controls="site-panel" aria-expanded="false" hidden data-panel-reopen data-ui>바로가기 열기 <span aria-hidden="true">↗</span></button>
 
-    <!-- 앱 다운로드 — 독립 블록(data-panel-app), 좌우 2분할 -->
-    <div class="panel-app" data-panel-app>
-      <a class="panel-store" href="#" data-link="googlePlay" target="_blank" rel="noopener" aria-label="Google Play에서 UPICK 받기">
-        <span class="panel-store__name">Google Play</span>
-        <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
-      </a>
-      <a class="panel-store" href="#" data-link="appStore" target="_blank" rel="noopener" aria-label="App Store에서 UPICK 받기">
-        <span class="panel-store__name">App Store</span>
-        <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
-      </a>
-    </div>
-
-    <!-- 미디어 카드 (X 바로가기) — 넣을지 미정: 이 <a> 블록 하나만 지우면 깔끔하게 빠진다.
-         ⚠ 배경은 임시 이미지(시안 A temp-09 복사본) — 최종 시안 후 실제 이미지로 교체 -->
-    <a class="panel-media" href="#" data-link="x" target="_blank" rel="noopener" data-panel-media>
+    <!-- X 카드는 상단 탭 패널과 독립. 패널을 닫아도 남는다. -->
+    <a class="panel-media" href="#" data-link="x" target="_blank" rel="noopener" data-panel-media data-ui>
       <img src="assets/img/temp-09.webp" alt="" width="563" height="317" fetchpriority="low" decoding="async">
       <span class="panel-media__text">
         <span class="panel-card-title">X (Twitter)</span>
@@ -90,7 +99,7 @@
       </span>
       <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
     </a>
-  </aside>
+  </div>
 
   <!-- 스크린·국가 카운터 (SITES 자동 계산) — 네비 바로 아래, 네비 왼쪽 선에 맞춤 -->
   <p id="headline" class="headline" hidden></p>
