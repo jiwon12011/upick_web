@@ -8,8 +8,8 @@
   --ink: rgba(255, 244, 232, .92);
   --ink-dim: rgba(255, 244, 232, .78);    /* 라벨 대비 .75+ */
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sans: ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  --serif: "Instrument Serif", Georgia, serif;   /* 영문 전용 */
+  --sans: "Pretendard Variable", Pretendard, ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --serif: "Lora", Georgia, serif;   /* 영문 전용 */
   --reel-h: 170px;
   --reel-gap: 18px;
   --bar: calc(var(--reel-h) + var(--reel-gap) + env(safe-area-inset-bottom, 0px)); /* 릴이 차지하는 하단 */
@@ -41,7 +41,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--sans); touch
    대비: 패널 뒤로 가장 밝은 빛(--light)이 지나가도 면 합성색 ≈ #74644e → 흰 글자 5.7:1, 흐린 글자(흰 .86) 4.7:1 */
 :root {
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --ui-font: system-ui, -apple-system, "Pretendard", sans-serif; /* 시안 A 본문 폰트(shared/base.css)와 동일 */
+  --ui-font: var(--sans);
   --glass-bg: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .1)), rgba(7, 7, 10, .62);
   /* 블러 8px(A 다크 14px): 패널(420×~430)이 매 프레임 다시 그려지는 지구본 캔버스 위에 상시 떠 있어서
      backdrop-filter가 매 프레임 재계산된다 → 반경을 줄여 비용을 낮춘다. 뒤가 대부분 검은 우주라 8px로도 유리감은 같다 */
