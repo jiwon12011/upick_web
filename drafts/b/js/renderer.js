@@ -315,17 +315,6 @@ export function createRenderer(canvas, { CONFIG, ORIGIN, CITIES, land, light }) 
       ctx.globalAlpha = 0.6 * zf; ctx.strokeStyle = CORE; ctx.beginPath(); ctx.arc(px, py, 6.5 * kk, 0, TAU); ctx.stroke();
       ctx.globalAlpha = 0.95 * zf; ctx.fillStyle = CORE; ctx.beginPath(); ctx.arc(px, py, 2.6 * kk, 0, TAU); ctx.fill();
     }
-    // 도착 점등 중이면 전광판 박스(점멸)
-    for (let s = 0; s < st.flashCity.length; s++) {
-      const k = st.flashCity[s]; if (k < 0) continue;
-      const fl = st.flashAge[s], life = AC.flashLife, z = mk[(k + 1) * 3 + 2]; if (fl < 0 || fl >= life || z <= 0.03 || st.mkFlag[k] === 1) continue;
-      const px = mk[(k + 1) * 3], py = mk[(k + 1) * 3 + 1], zf = clamp(z * 3) * ia, lv = 1 - fl / life;
-      const bl = Math.min(1, fl < 0.8 ? (((fl * 14) | 0) & 1 ? 0.3 : 1) : lv / (1 - 0.8 / life));
-      const bw = 18 * kk, bh = 11 * kk, bx = px - bw / 2, by = py - bh / 2 - 17 * kk;
-      ctx.globalAlpha = bl * 0.35 * zf; ctx.fillStyle = LIGHT; ctx.fillRect(bx, by, bw, bh);
-      ctx.globalAlpha = bl * 0.9 * zf; ctx.lineWidth = 1.3; ctx.strokeStyle = CORE; ctx.strokeRect(bx, by, bw, bh);
-    }
-
     // ---- 빛(lighter) — 최악 약 40회: 점등 ≤4, 파면 ≤10, 펄스 ≤15, 도착 글로우/리플 ≤6, 서울 2, 엠버 ≤8 ----
     ctx.globalCompositeOperation = 'lighter';
 

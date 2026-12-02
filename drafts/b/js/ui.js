@@ -190,7 +190,7 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
   // ---------------------------------------------------------------- 마커(서울 + 도시) : 히트버튼, 배지, 도시코드, 병합
   const ms = [];  // ms[0] = 서울, ms[1+k] = CITIES[k]
   const merged = new Uint8Array(NC * NC); // 이전 프레임의 병합 쌍(해제 히스테리시스용)
-  const parent = new Int16Array(NC), lead = new Int16Array(NC), gsize = new Uint8Array(NC), gsites = new Uint8Array(NC);
+  const parent = new Int16Array(NC), lead = new Int16Array(NC), gsize = new Uint8Array(NC);
   const labX0 = new Float32Array(NC + 1), labX1 = new Float32Array(NC + 1), labY0 = new Float32Array(NC + 1), labY1 = new Float32Array(NC + 1);
   let lastW = 0, lastFree = 0, sx0 = 0, sy0 = 0;
   let openIdx = -1, openBy = '', hoverT = 0, closeT = 0, lastMotion = 0, dragging = false, cw = 0, ch = 0;
@@ -200,13 +200,12 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
     const btn = el('button', 'hit'); btn.type = 'button';
     btn.setAttribute('aria-label', isSeoul ? `${ORIGIN.city} — domestic placements. Open details` : `${name} — ${count} media screens. Open preview`);
     btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'card');
-    btn.append(el('span', 'tip', isSeoul ? `${ORIGIN.city} · KOREA` : `${name} · ${count} SCREENS`));
-    const badge = el('span', 'badge'); badge.setAttribute('aria-hidden', 'true'); badge.hidden = true;
+    btn.append(el('span', 'tip', isSeoul ? `${ORIGIN.city} · KOREA` : `${name} · PREVIEW`));
     const code = el('span', 'code', isSeoul ? '' : CITIES[idx - 1].code); code.setAttribute('aria-hidden', 'true'); code.hidden = true;
-    wrap.append(btn, badge, code);
+    wrap.append(btn, code);
     if (isSeoul) { const sl = el('div', 'slabel'); sl.setAttribute('aria-hidden', 'true'); sl.append(el('b', '', ORIGIN.city), el('span', '', `${ORIGIN.lat}°N ${ORIGIN.lng}°E`)); wrap.append(sl); }
     mkRoot.append(wrap);
-    const m = { wrap, btn, badge, code, x: -1e4, y: -1e4, on: false, label: false, badgeTxt: '', hs: 0, far: false };
+    const m = { wrap, btn, code, x: -1e4, y: -1e4, on: false, label: false, hs: 0, far: false };
     btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'touch') return; clearTimeout(closeT); armHover(idx); });
     btn.addEventListener('pointerleave', () => { clearTimeout(hoverT); if (openIdx === idx && openBy === 'hover') armClose(); });
     btn.addEventListener('click', () => { if (openIdx === idx && openBy !== 'hover') close(); else openAt(idx, '', 'click'); });
@@ -312,7 +311,6 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
     for (let i = 1; i <= NC; i++) {
       const m = ms[i]; if (!m.on) continue;
       OCC[nOcc * 4] = m.x - 15; OCC[nOcc * 4 + 1] = m.y - 15; OCC[nOcc * 4 + 2] = m.x + 15; OCC[nOcc * 4 + 3] = m.y + 15; nOcc++;       // 마커 원(링+히트)
-      if (m.badgeTxt) { OCC[nOcc * 4] = m.x + 8; OCC[nOcc * 4 + 1] = m.y - 34; OCC[nOcc * 4 + 2] = m.x + 36; OCC[nOcc * 4 + 3] = m.y - 8; nOcc++; } // 배지
       if (m.label) { OCC[nOcc * 4] = m.x + 10; OCC[nOcc * 4 + 1] = m.y - 9; OCC[nOcc * 4 + 2] = m.x + 54; OCC[nOcc * 4 + 3] = m.y + 9; nOcc++; }   // 도시코드
     }
     const sx = m0.x, sy = m0.y, ord = mob ? ORD_M : ORD_D;
@@ -340,7 +338,7 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
     lastW = W; lastFree = freeH;
     const mob = isMobile(), thr = mob ? CONFIG.marker.mergePx.mobile : CONFIG.marker.mergePx.desktop, vz = CONFIG.marker.visibleZ;
     // 가시성 + 병합(Union-Find, N≈9 라 O(N²) 무시 가능)
-    for (let k = 0; k < NC; k++) { parent[k] = k; gsize[k] = 0; gsites[k] = 0; lead[k] = -1; }
+    for (let k = 0; k < NC; k++) { parent[k] = k; gsize[k] = 0; lead[k] = -1; }
     for (let a = 0; a < NC; a++) {
       const za = mk[(a + 1) * 3 + 2]; if (!(introDone && za > vz)) continue;
       for (let b = a + 1; b < NC; b++) {
@@ -354,13 +352,13 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
     for (let a = 0; a < NC; a++) { if (!(introDone && mk[(a + 1) * 3 + 2] > vz)) continue; for (let b = a + 1; b < NC; b++) if (mk[(b + 1) * 3 + 2] > vz && find(a) === find(b)) merged[a * NC + b] = 1; }
     for (let k = 0; k < NC; k++) {
       if (!(introDone && mk[(k + 1) * 3 + 2] > vz)) continue;
-      const r = find(k); gsize[r]++; gsites[r] += CITIES[k].sites.length;
+      const r = find(k); gsize[r]++;
       if (lead[r] < 0 || mk[(k + 1) * 3 + 2] > mk[(lead[r] + 1) * 3 + 2]) lead[r] = k;
     }
     let nLab = 0;
     for (let i = 0; i <= NC; i++) {
       const m = ms[i], x = mk[i * 3], y = mk[i * 3 + 1], z = mk[i * 3 + 2];
-      let on = introDone && z > vz && x > -40 && x < W + 40, flag = 0, label = false, badge = '';
+      let on = introDone && z > vz && x > -40 && x < W + 40, flag = 0, label = false;
       if (i > 0) {
         const k = i - 1;
         if (on) {
@@ -368,7 +366,6 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
           if (lead[r] !== k) { flag = 1; on = false; }       // 병합 멤버: 대표만 남김
           else {
             flag = gsize[r] > 1 ? 2 : 0;
-            if (gsize[r] > 1 || CITIES[k].sites.length > 1) badge = String(gsites[r]);
             if (z > CONFIG.marker.labelZ) {                  // 앞면 중앙 쪽만 도시코드, 겹치면 우선순위(서울에서 가까운 순) 낮은 쪽 숨김
               const x0 = x + 12, y0 = y - 7, x1 = x0 + 36, y1 = y0 + 14; let hit = false;
               for (let q = 0; q < nLab; q++) if (x0 < labX1[q] && x1 > labX0[q] && y0 < labY1[q] && y1 > labY0[q]) { hit = true; break; }
@@ -385,7 +382,6 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
       }
       if (!on) continue;
       if (label !== m.label) { m.label = label; m.code.hidden = !label; slDirty = true; }
-      if (badge !== m.badgeTxt) { m.badgeTxt = badge; m.badge.hidden = !badge; m.badge.textContent = badge; slDirty = true; }
       if (i === 0) { sx0 = x; sy0 = y; const far = z < 0.5; if (far !== m.far) { m.far = far; m.wrap.classList.toggle('far', far); } }
       if (Math.abs(x - m.x) >= 0.25 || Math.abs(y - m.y) >= 0.25) {
         slDirty = true; m.x = x; m.y = y; m.wrap.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
@@ -417,7 +413,6 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
       const m = ms[i]; if (!m.on || i === openIdx) continue;
       if (ov(ax, ay, cw, ch, m.x - 15, m.y - 15, m.x + 15, m.y + 15)) return true;
       if (m.label && ov(ax, ay, cw, ch, m.x + 10, m.y - 9, m.x + 54, m.y + 9)) return true;
-      if (m.badgeTxt && ov(ax, ay, cw, ch, m.x + 8, m.y - 34, m.x + 36, m.y - 8)) return true;
     }
     return false;
   }

@@ -303,7 +303,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--sans); touch
 .mk.left .tip { left: auto; right: 100%; margin: 0 4px 0 0; transform: translate(-6px, -50%); }
 .hit:hover .tip, .hit:focus-visible .tip { opacity: 1; transform: translate(0, -50%); }
 .mk.open .tip { opacity: 0; }
-.badge { position: absolute; left: 12px; top: -30px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--light); border-radius: 50%; background: rgba(10, 10, 14, .7); font: 700 12px/1 var(--mono); color: var(--light-core); pointer-events: none; }
 
 /* 영상 카드: 호버(마우스)/탭/포커스로 열림. 마커 옆에 JS 가 --dx/--dy 로 배치(화면 안 클램프).
    등장은 transform/opacity 만, 블러·lighter 없음. */
@@ -389,8 +388,7 @@ html.dragging .drag, html.dragging body { cursor: grabbing; }
 .slabel { position: absolute; left: var(--lx, -230px); top: var(--ly, -17px); display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding: 10px 16px; border-radius: 12px; background: radial-gradient(closest-side, rgba(7, 7, 10, .72), rgba(7, 7, 10, 0)); font: 500 12px/1.2 var(--mono); letter-spacing: .14em; white-space: nowrap; color: var(--ink); text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 20px rgba(0, 0, 0, .9); pointer-events: none; }
 .slabel b { font-weight: 700; letter-spacing: .24em; color: var(--light-core); }
 .code { position: absolute; left: 12px; top: -7px; font: 600 11px/14px var(--mono); letter-spacing: .12em; color: var(--ink); opacity: .78; text-shadow: 0 0 4px #000, 0 0 8px #000; pointer-events: none; }
-.code[hidden], .badge[hidden] { display: none; }
-.mk.seoul .badge { display: none; }
+.code[hidden] { display: none; }
 .artist { font: 500 14px/1.2 var(--sans); letter-spacing: .02em; color: rgba(255, 244, 232, .92); text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 .artist[hidden], .tabs[hidden] { display: none; }
 .mk.far .slabel { opacity: 0; }
