@@ -107,8 +107,8 @@ const CONFIG = {
     reducedFade: 0.4,
   },
   u: {
-    U_SPIN_SPEED: 0.5,      // 토글 ON일 때 U 자전 목표 속도 rad/s (카드와 같은 방향). 기본 OFF = 정면 스웨이
-    spinLerp: 2.2,          // 속도 0↔목표 전환 / OFF 시 가장 가까운 정면 바퀴로 복귀하는 속도
+    U_SPIN_SPEED: 0.5,      // U 자전 목표 속도 rad/s (카드와 같은 방향). 항상 회전, reduced-motion에선 정면 정지
+    spinLerp: 2.2,          // 속도 0↔목표 전환 / reduced 시 가장 가까운 정면 바퀴로 복귀하는 속도
     spinFlowK: 0.25,        // 휠/드래그 진행값이 U 자전에 섞이는 비율 (카드가 U와 함께 도는 느낌)
     chrome: 'C',            // 크롬 톤: C 다크 글로시(기준) · D 순한 · E 새틴 · F 뉴트럴 | J 소프트 · L 쿨실버 · K 하이콘 | M 은펄 · B 펄 | 유리: Q 클리어 · T 아이스 · R 스모크 · S 프로스트 — URL ?chrome=키
     scale: 0.92,            // U 높이 ≈ 화면 높이의 0.5 (1.14 → 0.92로 축소)
@@ -124,7 +124,10 @@ const CONFIG = {
     },
     shadowLocalY: -1.7,     // 접촉 그림자 기준점(U 로컬 바닥)
     shadowWidth: 1.15,
-    dprMobile: 1.25, dprDesktop: 1.5, dprMin: 1, // 적응형 DPR: 프레임 평균이 24ms 넘으면 0.25씩 하향
+    // 적응형 DPR 상한/하한. 모바일 1.25는 카드 이미지가 뭉개져서 2로 (원본 720px은 충분 — 문제는 렌더 해상도)
+    dprMobile: 2, dprDesktop: 1.5, dprMin: 1, dprMinMobile: 1.5,
+    // 하향 조건: 워밍업(인트로 total + warmup초) 뒤, 프레임 평균이 frameMs를 checkMs 간격으로 strikes회 연속 넘을 때만 step씩
+    dprAdapt: { warmup: 2.5, frameMs: 28, checkMs: 1000, strikes: 2, step: 0.15, texQuietMs: 500 },
     camZ: 10.6, camZMobileHalfW: 3.2, // 데스크톱 카메라 거리 / 세로 화면에서 U가 가로로 차지할 반폭(유닛)
   },
   // 배경 밝게/어둡게 (URL ?bg=dark, 패널로 전환). 셰이더의 등장 페이드·안개·헤어라인 색이 배경을 따라간다
@@ -175,6 +178,9 @@ const LINKS = {
   instagram: 'https://www.instagram.com/upick_official_/',
   youtube: 'https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA',
   blog: 'https://blog.naver.com/upickapp',
+  tiktok: 'https://www.tiktok.com/@upick_tv',
+  weibo: 'https://weibo.com/u/2634268565',
+  xiaohongshu: 'https://www.rednote.com/user/profile/64a6a4290000000010037d63', // 공유용 추적 파라미터 제거
   googlePlay: GOOGLE_PLAY, appStore: APP_STORE, // 앱 다운로드 2분할 카드
   x: 'https://x.com/UPICK_twt',               // X(트위터) — 미디어 카드
 };
@@ -272,7 +278,7 @@ const look = {
   contact: CONTACT_KEYS.includes(qs.get('contact')) ? qs.get('contact') : 'rim',
 };
 const ring = { speedScale: 1, boost: 0 };
-const uSpin = { on: false, speed: 0, angle: 0, mix: 0, flowDelta: 0 }; // U 자전 토글 런타임 상태 (저장 안 함, 기본 OFF)
+const uSpin = { speed: 0, angle: 0, mix: 0, flowDelta: 0 }; // U 자전 런타임 상태 (항상 회전, reduced-motion에선 정면 정지)
 const flow = { target: 0, progress: 0 };   // 나선 진행값 (1 = 한 바퀴 + 세로 한 주기)
 const lay = { rx: 0, rz: 0, span: 0 };      // 궤도(px) — placeCards가 채움
 let activeCard = null;
@@ -460,12 +466,30 @@ const CARD_FRAG = `
     if (uHasMap > 0.5) {
       vec2 s = uAspect > uTexAspect ? vec2(1.0, uTexAspect / uAspect) : vec2(uAspect / uTexAspect, 1.0); // cover
       float L = vEdge * uSmear;                          // 가장자리일수록 세로로 길게 번지는 색
-      vec3 acc = vec3(0.0);
-      for (int k = 0; k < SMEAR_N; k++) {
-        float t = (float(k) / float(SMEAR_N - 1) - 0.5) * L;
-        acc += texture2D(uMap, (vec2(uv.x, clamp(uv.y + t, 0.0, 1.0)) - 0.5) * s + 0.5).rgb;
+      // 가운데 샘플(t=0)은 분기 밖(균일 제어흐름)에서 항상 읽는다 — 암시적 미분/LOD가 정의되는 위치
+      vec2 c0 = (vec2(uv.x, clamp(uv.y, 0.0, 1.0)) - 0.5) * s + 0.5;
+      col = texture2D(uMap, c0).rgb;
+      #if __VERSION__ >= 300
+      // 나머지 샘플은 L(varying) 분기 안이라 암시적 미분이 undefined → 미분을 분기 밖에서 구해 textureGrad로 명시.
+      // 샘플 k 좌표의 미분 = 가운데 미분 + f_k * dL * s.y (원래 루프의 암시적 미분과 같은 값)
+      vec2 gx0 = dFdx(c0), gy0 = dFdy(c0);
+      float lx = dFdx(L) * s.y, ly = dFdy(L) * s.y;
+      #endif
+      if (L >= 0.002) {
+        // 스미어 길이 ≈ 0(화면 가운데 카드 대부분)이면 여기 안 들어온다: 모든 샘플이 같은 텍셀이라 가운데 1회로 충분
+        vec3 acc = col;                                  // 가운데 샘플 재사용 (SMEAR_N은 홀수 전제 — CONFIG 5/3)
+        for (int k = 0; k < SMEAR_N; k++) {
+          if (k * 2 == SMEAR_N - 1) continue;            // 가운데(t=0)는 이미 읽음
+          float f = float(k) / float(SMEAR_N - 1) - 0.5;
+          vec2 ck = (vec2(uv.x, clamp(uv.y + f * L, 0.0, 1.0)) - 0.5) * s + 0.5;
+          #if __VERSION__ >= 300
+          acc += textureGrad(uMap, ck, gx0 + vec2(0.0, f * lx), gy0 + vec2(0.0, f * ly)).rgb;
+          #else
+          acc += texture2D(uMap, ck).rgb;                // WebGL1: textureGrad 없음 — 경계(L≈0.002, 오프셋 ≤0.001uv)에서만 이론상 영향
+          #endif
+        }
+        col = acc / float(SMEAR_N);
       }
-      col = acc / float(SMEAR_N);
       gloss *= 0.0;
     } else {
       col = mix(col, col + (1.0 - col) * 0.35, vEdge * vEdge); // 색 박스: 가장자리에서 밝게 번진다
@@ -498,10 +522,14 @@ const GLOW_FRAG = `
   }`;
 const GLOW_SIZE = 2.0;
 
-function buildCards(THREE, scene, camera, uMeshes) {
+function buildCards(THREE, scene, camera, uMeshes, renderer) {
   let FX;   // setFx()가 갱신 (look.fx = 런타임 상태)
   const C = CONFIG.ring, I = CONFIG.intro, E = CONFIG.edge;
   const coarse = mqCoarse.matches;
+  // antialias: true를 요청해도 브라우저/드라이버가 MSAA를 거부할 수 있다. 그러면 alphaToCoverage가 무효라
+  // 모서리가 계단지고 가장자리 알파 페이드도 안 보인다 → 그 경우만 SDF 알파를 블렌딩으로 쓴다 (아래 transparent 경로)
+  const msaa = renderer.getContext().getContextAttributes()?.antialias === true;
+  const maxAniso = Math.min(coarse ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
   const group = new THREE.Group();
   scene.add(group);
   const geo = new THREE.PlaneGeometry(1, 1, coarse ? 16 : 28, coarse ? 8 : 12); // 세로 분할: 가장자리 휘어짐용
@@ -519,11 +547,42 @@ function buildCards(THREE, scene, camera, uMeshes) {
   const hexToVec = (h) => new THREE.Vector3(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
   const meshes = [];
 
+  // 텍스처 캐시: 이미지 11장을 카드 20장에 반복 배치하므로 src당 텍스처 1개를 공유한다 (GPU 업로드·VRAM 중복 제거)
+  // 로드 전에 요청한 카드는 waiters에 쌓아 두고 onLoad에서 한꺼번에 반영. 실패하면 카드는 색 박스(uHasMap=0)로 남는다
+  const texCache = new Map();   // src → { tex, state: 'loading' | 'ready' | 'failed', waiters: [apply] }
+  function useTexture(src, apply) {
+    let e = texCache.get(src);
+    if (!e) {
+      e = { tex: null, state: 'loading', waiters: [] };
+      texCache.set(src, e);
+      e.tex = loader.load(src, (t) => {
+        t.colorSpace = THREE.NoColorSpace;   // 설정은 텍스처당 한 번 — 공유하므로 카드마다 달라질 일 없음
+        // 밉맵은 three 기본값이지만 명시 (휘어진·비스듬한 카드에서 축소 샘플 품질). anisotropy는 모바일 4 / 데스크톱 8 상한
+        t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.anisotropy = maxAniso;
+        perf.quietUntil = performance.now() + CONFIG.u.dprAdapt.texQuietMs;   // 첫 GPU 업로드 스파이크는 DPR 측정에서 제외
+        e.state = 'ready';
+        for (const fn of e.waiters) fn(t);
+        e.waiters.length = 0;
+        dirty = true; kick();
+      }, undefined, (err) => {
+        e.state = 'failed';
+        e.waiters.length = 0;
+        console.warn('[시안 A] 카드 이미지 로드 실패 — 색 박스로 둡니다.', src, err);
+      });
+    }
+    if (e.state === 'ready') { apply(e.tex); dirty = true; kick(); }
+    else if (e.state === 'loading') e.waiters.push(apply);
+  }
+
   for (const c of cards) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: CARD_VERT, fragmentShader: CARD_FRAG,
       defines: { SMEAR_N: coarse ? E.samplesMobile : E.samples },
-      side: THREE.DoubleSide, alphaToCoverage: true,
+      side: THREE.DoubleSide,
+      // MSAA 있음: 불투명 + alphaToCoverage (정렬 불필요). 없음: transparent 블렌딩으로 SDF 알파 사용 — depthWrite는 유지
+      alphaToCoverage: msaa, transparent: !msaa,
       uniforms: {
         ...shared,
         uBend: { value: C.bendRest }, uColor: { value: hexToVec(c.d.color) }, uMap: { value: dummy }, uHasMap: { value: 0 }, uTexAspect: { value: 1 },
@@ -534,17 +593,18 @@ function buildCards(THREE, scene, camera, uMeshes) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.card = c;
     mesh.frustumCulled = false; // 셰이더가 정점을 옮기므로 컬링 박스 신뢰 불가
+    // MSAA 폴백(transparent)일 때: 투명 큐에서 유리 U pre-pass(0)·유리/글로우(1)보다 먼저 그려야
+    // 기존처럼 U 뒤 카드가 비치고, 카드 깊이로 앞 카드가 U를 가린다. 카드끼리는 three가 z로 뒤→앞 정렬
+    if (!msaa) mesh.renderOrder = -1;
     group.add(mesh);
     meshes.push(mesh);
     mesh.rotation.order = 'YXZ';
     c.mesh = mesh; c.mat = mat; c.ww = 1; c.hw = 1; c.yw = 0;
     if (c.d.img) {
-      loader.load(c.d.img, (t) => {
-        t.colorSpace = THREE.NoColorSpace;
+      useTexture(c.d.img, (t) => {
         mat.uniforms.uMap.value = t;
-        mat.uniforms.uTexAspect.value = t.image.width / t.image.height;
+        mat.uniforms.uTexAspect.value = t.image.width / t.image.height;   // 카드별 유니폼은 공유 텍스처 로드 후 카드마다 반영
         mat.uniforms.uHasMap.value = 1;
-        dirty = true; kick();
       });
     }
   }
@@ -950,7 +1010,7 @@ function createChromeU(THREE) {
 
   const rc = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const cardsApi = buildCards(THREE, scene, camera, hitMeshes);
+  const cardsApi = buildCards(THREE, scene, camera, hitMeshes, renderer);
   const hitNormal = new THREE.Vector3(), viewAtHit = new THREE.Vector3(), desiredLight = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   const cur = { x: 0, y: 0 };
@@ -1007,8 +1067,8 @@ function createChromeU(THREE) {
     const e = motion ? easeOutCubic(clamp01(uT / I.uDur)) : 1;
     U.uFade.value = e;
     holder.scale.setScalar(C.scale * (I.uScaleFrom + (1 - I.uScaleFrom) * e));
-    // U 자전 토글: ON이면 속도 0→목표로 lerp, OFF면 속도를 줄이며 가장 가까운 정면 바퀴로 복귀 (툭 끊기지 않게)
-    const spinOn = uSpin.on && motion;
+    // U 자전: 항상 켜짐 — 속도 0→목표로 lerp. reduced-motion이면 속도를 줄이며 가장 가까운 정면 바퀴로 복귀 (툭 끊기지 않게)
+    const spinOn = motion;
     uSpin.speed += ((spinOn ? C.U_SPIN_SPEED : 0) - uSpin.speed) * approach(C.spinLerp, dt);
     if (spinOn) uSpin.angle += uSpin.speed * dt + uSpin.flowDelta * C.spinFlowK * TAU;
     else uSpin.angle += (Math.round(uSpin.angle / TAU) * TAU - uSpin.angle) * approach(C.spinLerp, dt) + uSpin.speed * dt;
@@ -1112,22 +1172,33 @@ const canRun = () => heroVisible && !document.hidden && !(gl && gl.lost);
 const keepRunning = () =>
   canRun() && (!reduced || introT < CONFIG.intro.reducedFade || Math.abs(flow.target - flow.progress) > 1e-4 || dirty);
 
-// 적응형 DPR: 프레임 평균이 24ms를 넘으면 0.25씩 낮춘다 (최소 dprMin)
-const perf = { ema: 0.016, lastAdapt: 0 };
+// 적응형 DPR: 워밍업이 끝난 뒤 프레임 평균이 frameMs를 strikes회 연속 넘으면 step씩 낮춘다 (바닥 = 플랫폼별 하한)
+// 인트로·셰이더 컴파일·텍스처 첫 업로드의 일시적 스파이크로 화질을 영구히 깎지 않기 위해 조건을 완화했다
+const perf = { ema: 0.016, lastCheck: 0, strikes: 0, quietUntil: 0 };
 function adaptDpr(raw, ms) {
   if (raw <= 0 || raw > 0.25) return;
+  const A = CONFIG.u.dprAdapt;
+  // 워밍업 / 텍스처 업로드 직후: 측정 제외 (ema도 초기화해 스파이크가 이월되지 않게)
+  if (introT < CONFIG.intro.total + A.warmup || ms < perf.quietUntil) {
+    perf.ema = 0.016; perf.strikes = 0; perf.lastCheck = ms;
+    return;
+  }
   perf.ema += (raw - perf.ema) * 0.05;
-  if (perf.ema > 0.024 && ms - perf.lastAdapt > 1500) {
-    perf.lastAdapt = ms;
-    perf.ema = 0.016;
-    // 한 번이라도 느려지면 <html data-lowfx> — CSS가 패널 블러를 끄고 불투명 면으로 떨군다 (되돌리지 않음).
-    // 이미 dprMin인 기기(DPR 1)도 여기서 걸리도록 DPR 하향 여부와 분리
-    document.documentElement.dataset.lowfx = '';
-    if (view.dpr > CONFIG.u.dprMin) {
-      view.dpr = Math.max(CONFIG.u.dprMin, view.dpr - 0.25);
-      view.dprCap = view.dpr;
-      gl?.resize();
-    }
+  if (ms - perf.lastCheck < A.checkMs) return;
+  perf.lastCheck = ms;
+  perf.strikes = perf.ema > A.frameMs / 1000 ? perf.strikes + 1 : 0;
+  if (perf.strikes < A.strikes) return;
+  perf.strikes = 0;
+  perf.ema = 0.016;
+  // 지속적으로 느리면 <html data-lowfx> — CSS가 패널 블러를 끄고 불투명 면으로 떨군다 (되돌리지 않음).
+  // 이미 하한인 기기도 여기서 걸리도록 DPR 하향 여부와 분리 (같은 완화 조건을 따른다)
+  document.documentElement.dataset.lowfx = '';
+  // 하한은 플랫폼별(모바일 1.5 / 데스크톱 1). 기기 DPR이 하한보다 낮으면 그 값이 바닥 — 올려 잡지 않는다
+  const floor = Math.min(mqCoarse.matches ? CONFIG.u.dprMinMobile : CONFIG.u.dprMin, view.dpr);
+  if (view.dpr > floor) {
+    view.dpr = Math.max(floor, Math.round((view.dpr - A.step) * 100) / 100);
+    view.dprCap = view.dpr;
+    gl?.resize();
   }
 }
 
@@ -1280,19 +1351,6 @@ const endDrag = (e) => { if (e.pointerId === drag.id) drag.id = -1; };
 hero.addEventListener('pointerup', endDrag);
 hero.addEventListener('pointercancel', endDrag);
 
-// U 자전 토글 (라벨 없는 스위치) — reduced-motion이면 비활성
-const uToggle = hero.querySelector('[data-u-toggle]');
-function syncToggle() {
-  uToggle.disabled = reduced;
-  if (reduced && uSpin.on) { uSpin.on = false; uToggle.setAttribute('aria-checked', 'false'); }
-}
-uToggle.addEventListener('click', () => {
-  uSpin.on = !uSpin.on;
-  uToggle.setAttribute('aria-checked', String(uSpin.on));
-  dirty = true; kick();
-});
-syncToggle();
-
 /* ================= 상단 UI: 네비 · 패널 · KST 시계 · 모바일 시트 ================= */
 const panel = hero.querySelector('[data-panel]');
 const menuBtn = hero.querySelector('[data-menu]');
@@ -1432,7 +1490,6 @@ mqReduce.addEventListener('change', (e) => {
   reduced = e.matches;
   stage.style.opacity = '';
   gl?.applyEdgeStrength();
-  syncToggle();
   if (reduced) flow.progress = flow.target;
   if (reduced) { resetMagnet(); leaveLight(); }  // 자석 끄기 — 오프셋·기울기를 0으로
   dirty = true;

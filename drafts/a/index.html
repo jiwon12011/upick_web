@@ -5,9 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>UPICK — 시안 A</title>
   <link rel="icon" href="data:,">
+  <!-- jsdelivr 연결 2개: crossorigin = three 모듈·Pretendard 폰트 파일(CORS), 무속성 = Pretendard CSS(no-cors) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js" crossorigin>
   <link rel="modulepreload" href="./hero.js">
+  <!-- Pretendard (시안 C와 같은 CDN·버전). base.css는 @font-face가 없어 Windows에서 맑은 고딕으로 떨어지므로 여기서 로드 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="../shared/base.css">
   <style>
     /* 시안 A 전용 스타일 — 다른 시안 폴더는 건드리지 않는다 */
@@ -16,6 +20,8 @@
       --ink: #12152a;
       --ease: cubic-bezier(.22, 1, .36, 1);
       --glow: #f1f3f9;              /* 히어로 중앙 옅은 하이라이트 */
+      /* 공용 base.css(system-ui 우선)를 덮어 Pretendard 우선 — 네비 자간 등은 Pretendard 기준 값 */
+      --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     }
     /* 배경 어둡게 (hero.js가 <html data-bg="dark"> — ?bg=dark / 비교 패널) */
     :root[data-bg="dark"] {
@@ -25,15 +31,16 @@
       color-scheme: dark;
     }
     html, body { overflow: hidden; overscroll-behavior: none; }
-    body { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+    body { background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
 
     /* ---------- 히어로 ---------- */
+    /* 높이는 실제 뷰포트(100svh) 그대로 — 최소 높이를 두면 overflow:hidden인 페이지에서 낮은 화면(폰 가로 등)이
+       잘린 채 스크롤도 못 한다. 넘치는 내용은 패널·푸터 시트가 각자 안에서 스크롤한다 */
     .hero {
       position: relative;
       touch-action: none;           /* 세로 스와이프 = 나선 진행 (페이지는 스크롤되지 않는다) */
       overscroll-behavior: none;
       height: 100svh;
-      min-height: 560px;
       overflow: hidden;
       /* 흰 배경 + 중앙에만 아주 옅은 쿨톤 — U 크롬 반사가 뜨지 않게 받쳐줌 */
       background:
@@ -90,9 +97,11 @@
     /* ---------- 상단 UI 공통 토큰 (네비 · 패널) ----------
        네비·패널 = 같은 반투명 면(--glass-bg) + 같은 블러(--glass-blur). 투명도는 --glass-bg 하나로 둘 다 바뀐다.
        밝은 배경 = 화이트 프로스트(잉크 글자), 다크 = 어두운 유리(흰 글자). 선·면 색은 --tint(RGB) 하나에서 파생.
-       대비: 라이트 면 흰 .62 + 흐린 글자 잉크 .7 → 뒤로 어두운 카드가 지나가도 ≈4.5:1 */
+       대비(최악 = 검은 카드가 바로 뒤): 라이트 면 흰 .62 위 흐린 글자 잉크 .78 ≈ 4.6:1 (기존 .7은 ≈3.9:1로 미달).
+       면을 .72로 올려도(≈4.7:1) 통과하지만 네비·패널 유리감이 같이 죽는다 → 면은 두고 흐린 글자만 진하게 했다.
+       본문 글자(잉크 100%)는 같은 조건에서 ≈6.7:1 */
     :root {
-      --glass-bg: rgba(255, 255, 255, .62);   /* 네비·패널 공통 반투명 면 (둘 다 같은 값) */
+      --glass-bg: rgba(255, 255, 255, .62);   /* 네비·패널·푸터 시트 공통 반투명 면 (모두 같은 값) */
       --glass-blur: blur(18px) saturate(1.2);
       --tint: 18, 21, 42;           /* 패널 안 선·면·흐린 글자의 기준색 (라이트 = 잉크) */
       --nav-bg: var(--glass-bg);
@@ -100,7 +109,7 @@
       --nav-edge: transparent;
       --panel-bg: var(--glass-bg);
       --panel-fg: var(--ink);
-      --panel-dim: rgba(var(--tint), .7);
+      --panel-dim: rgba(var(--tint), .78);    /* 4.5:1 하한 — 위 대비 주석 참고 */
       --panel-card: rgba(255, 255, 255, .07);
       --panel-card-h: rgba(255, 255, 255, .11);
       --panel-solid: rgba(250, 251, 253, .97); /* 블러 없는 경로(모바일 시트·lowfx·미지원)용 불투명 면 */
@@ -109,6 +118,11 @@
       --ui-gap: max(20px, env(safe-area-inset-top));
       --nav-h: 60px;                /* 네비 높이 — 모바일 시트 위치 계산용 */
       --panel-top: var(--ui-gap);   /* 패널 위쪽 오프셋 — max-height 계산에도 쓴다 */
+      /* 오른쪽 아래 푸터 버튼 자리. 패널은 낮은 화면에서도 이 버튼을 덮지 않도록 그 위에서 멈춘다 */
+      --edge-x: max(20px, env(safe-area-inset-right));
+      --edge-y: max(20px, env(safe-area-inset-bottom));
+      --foot-btn: 44px;
+      --panel-bottom: calc(var(--edge-y) + var(--foot-btn) + 12px);
     }
     /* 다크: 흰 10% 면 + 1px 헤어라인. 네비는 '흰 10% over 배경'을 불투명 색으로 미리 합성해
        카드가 뒤를 지나가도 글자 대비가 무너지지 않게 한다 (패널은 어두운 바탕 위에 흰 10%를 한 겹 더 얹음) */
@@ -127,7 +141,7 @@
       --ui-shadow: 0 14px 34px -16px rgba(0, 0, 0, .7);
     }
 
-    /* ---------- 왼쪽 위: 네비 바 + U 토글 (+ 모바일 메뉴 버튼) ---------- */
+    /* ---------- 왼쪽 위: 네비 바 (+ 모바일 메뉴 버튼) ---------- */
     .topbar {
       position: absolute; z-index: 11; top: var(--ui-gap); left: max(20px, env(safe-area-inset-left));
       display: flex; align-items: center; gap: 14px;
@@ -172,8 +186,8 @@
     .panel {
       position: absolute; z-index: 11; top: var(--panel-top); right: max(20px, env(safe-area-inset-right));
       width: 420px; padding: 24px; border: 1px solid var(--hairline); border-radius: 12px;
-      /* 낮은 높이(가로 모드·태블릿 구간·시트)에서 잘리지 않게 — 히어로 최소 높이 560px 기준 */
-      max-height: calc(max(100svh, 560px) - var(--panel-top) - 16px);
+      /* 낮은 높이(가로 모드·태블릿 구간·시트)에서 잘리지 않게 — 실제 뷰포트 기준, 넘치면 패널 안에서 스크롤 */
+      max-height: calc(100svh - var(--panel-top) - var(--panel-bottom));
       overflow: auto; overscroll-behavior: contain;
       scrollbar-width: thin; scrollbar-color: rgba(var(--tint), .22) transparent;
       background: var(--panel-bg); color: var(--panel-fg);
@@ -185,9 +199,9 @@
     .panel::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(var(--tint), .22); }
     /* 블러를 못 쓰는 경우 → 불투명 면: 미지원 브라우저 / 적응형 DPR이 한 번이라도 내려간 기기(hero.js가 <html data-lowfx>) */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .panel, .nav { background: var(--panel-solid); }
+      .panel, .nav { background: var(--panel-solid); }  /* 푸터 버튼·시트 폴백은 그 기본 규칙 뒤에 따로 둔다 (순서상 덮이지 않게) */
     }
-    :root[data-lowfx] .panel, :root[data-lowfx] .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel-solid); }
+    :root[data-lowfx] :is(.panel, .nav, .foot-btn, .foot-sheet) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel-solid); }
     .panel a { color: inherit; }
     .panel a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     .panel-nav { display: none; }   /* 네비 링크 복제본 — 모바일 시트에서만 보인다 (hero.js가 생성) */
@@ -261,7 +275,11 @@
     }
     /* 모바일: 네비 = U 아이콘 + 메뉴 버튼, 패널 = 위에서 내려오는 시트 (미디어 카드 숨김) */
     @media (max-width: 640px) {
-      :root { --ui-gap: max(16px, env(safe-area-inset-top)); --nav-h: 52px; --panel-top: calc(var(--ui-gap) + var(--nav-h) + 8px); }
+      :root {
+        --ui-gap: max(16px, env(safe-area-inset-top)); --nav-h: 52px; --panel-top: calc(var(--ui-gap) + var(--nav-h) + 8px);
+        --edge-x: max(16px, env(safe-area-inset-right)); --edge-y: max(16px, env(safe-area-inset-bottom));
+        --panel-bottom: var(--edge-y); /* 시트는 열린 동안만 떠 있고 바깥 탭으로 닫히니 푸터 버튼 자리까지 써도 된다 */
+      }
       .topbar { left: max(16px, env(safe-area-inset-left)); gap: 12px; }
       .nav { gap: 18px; padding: 0 16px; }
       .nav__links { display: none; }
@@ -290,40 +308,118 @@
       .panel-media:hover img, .panel-store:hover .panel-arrow, .panel-media:hover .panel-arrow { transform: none; }
     }
 
-    /* ---------- U 자전 토글 (텍스트 없는 미니 스위치 — 네비 바로 오른쪽) ---------- */
-    .u-toggle {
-      position: relative; flex: none;
-      width: 40px; height: 24px; padding: 0; border: 0; border-radius: 999px;
-      background: #dfe2ea; cursor: pointer; touch-action: manipulation;
-      transition: background-color .3s var(--ease);
-      -webkit-tap-highlight-color: transparent;
+    /* ---------- 오른쪽 아래: 사이트 정보 버튼 + 푸터 시트 (Popover API) ----------
+       열기/닫기·Esc·바깥 클릭 닫힘·aria-expanded는 브라우저가 처리한다 (JS는 아래 인라인 스크립트의 공존 처리뿐).
+       시트는 버튼 바로 위로 올라와 버튼을 덮지 않는다 → 버튼이 그대로 닫기(×) 역할.
+       둘 다 data-ui — hero.js가 그 위의 휠·드래그·카드 클릭을 무시하므로 시트 안 휠은 시트 스크롤로만 쓰인다 */
+    .foot-btn {
+      position: absolute; z-index: 10; right: var(--edge-x); bottom: var(--edge-y);
+      display: grid; place-items: center; width: var(--foot-btn); height: var(--foot-btn);
+      padding: 0; border: 0; border-radius: 12px;
+      background: var(--nav-bg); color: var(--nav-fg);
+      -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+      box-shadow: 0 0 0 1px var(--hairline), var(--ui-shadow);
+      cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     }
-    .u-toggle::before { content: ""; position: absolute; inset: -10px; } /* 터치 영역 확장 */
-    .u-toggle__knob {
-      position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
-      background: #fff; box-shadow: 0 1px 3px rgba(18, 21, 42, .28);
-      transition: transform .3s var(--ease);
+    /* hover = 테두리만 진하게(면 색은 그대로), 눌림 = 살짝 축소 */
+    .foot-btn { transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+    @media (hover: hover) {
+      .foot-btn:hover { box-shadow: 0 0 0 1px rgba(var(--tint), .22), 0 0 0 1px var(--hairline), var(--ui-shadow); }
     }
-    .u-toggle[aria-checked="true"] { background: var(--ink); }
-    .u-toggle[aria-checked="true"] .u-toggle__knob { transform: translateX(16px); }
-    .u-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
-    :root[data-bg="dark"] .u-toggle { background: rgba(255, 255, 255, .16); }
-    :root[data-bg="dark"] .u-toggle[aria-checked="true"] { background: var(--ink); }
-    :root[data-bg="dark"] .u-toggle[aria-checked="true"] .u-toggle__knob { background: var(--bg); box-shadow: none; }
-    .u-toggle:disabled { opacity: .4; cursor: default; }
+    .foot-btn:active { transform: scale(.96); }
+    .foot-btn svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+    /* 열림 상태에선 아이콘이 i → × 로 바뀐다 (상태 자체는 브라우저가 aria-expanded로 알린다) */
+    .foot-btn .foot-btn__x,
+    .hero:has(.foot-sheet:popover-open) .foot-btn .foot-btn__i { display: none; }
+    .hero:has(.foot-sheet:popover-open) .foot-btn .foot-btn__x { display: block; }
+    .foot-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    .foot-sheet {
+      /* UA popover 기본값(가운데 정렬·테두리·Canvas 색) 덮기 */
+      position: fixed; inset: auto var(--edge-x) calc(var(--edge-y) + var(--foot-btn) + 12px) auto; margin: 0;
+      width: min(720px, calc(100vw - 2 * var(--edge-x)));
+      max-height: calc(100svh - var(--ui-gap) - var(--edge-y) - var(--foot-btn) - 12px);
+      padding: 24px; border: 1px solid var(--hairline); border-radius: 12px;
+      overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
+      scrollbar-width: thin; scrollbar-color: rgba(var(--tint), .22) transparent;
+      background: var(--panel-bg); color: var(--panel-fg);
+      -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+      box-shadow: var(--ui-shadow);
+      font-size: 13px; line-height: 1.5; cursor: default;
+      /* 짧은 슬라이드업 — 닫힐 때도 display/overlay를 늦춰 같은 길로 내려간다 (미지원 브라우저는 즉시 전환) */
+      opacity: 0; transform: translateY(12px);
+      transition: opacity .26s var(--ease), transform .26s var(--ease),
+        overlay .26s allow-discrete, display .26s allow-discrete;
+    }
+    .foot-sheet:popover-open { opacity: 1; transform: none; }
+    @starting-style { .foot-sheet:popover-open { opacity: 0; transform: translateY(12px); } }
+    .foot-sheet::backdrop { background: none; }
+    .foot-sheet::-webkit-scrollbar { width: 4px; }
+    .foot-sheet::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(var(--tint), .22); }
+    /* 블러 미지원 → 불투명 면 (기본 규칙보다 뒤에 있어야 적용된다) */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .foot-btn, .foot-sheet { background: var(--panel-solid); }
+    }
+    /* Popover 미지원이면 시트가 일반 블록으로 드러나므로 버튼째 숨긴다 */
+    @supports not selector(:popover-open) { .foot-btn, .foot-sheet { display: none; } }
+
+    .foot { display: grid; grid-template-columns: auto 1fr auto; gap: 18px 32px; align-items: start; }
+    .foot a { color: inherit; border-radius: 2px; }
+    .foot a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    .foot-brand { display: flex; align-items: center; gap: 10px; margin: 0; }
+    .foot-brand svg { display: block; width: 20.6px; height: 26px; fill: currentColor; }
+    .foot-brand span { font-size: 18px; font-weight: 700; letter-spacing: 0; line-height: 1; }
+    .foot-biz { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+    .foot-biz dt { color: var(--panel-dim); }
+    .foot-biz dd { margin: 0; }
+    .foot-legal { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .foot-legal a { text-decoration: none; }
+    .foot-legal a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .foot-legal li:last-child a { font-weight: 700; }  /* 개인정보처리방침은 굵게 (국내 관례) */
+    .foot-bottom {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+      padding-top: 14px; border-top: 1px solid var(--hairline);
+    }
+    .foot-copy { margin: 0; color: var(--panel-dim); }
+
+    @media (max-width: 640px) {
+      /* 모바일: 패널 시트와 같은 규칙 — 블러 없이 불투명 면 */
+      .foot-btn, .foot-sheet { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel-solid); }
+      .foot-sheet { left: max(16px, env(safe-area-inset-left)); width: auto; padding: 20px; }
+      .foot { grid-template-columns: 1fr; gap: 16px; }
+      /* 터치 영역 — 약관 링크는 줄 전체, SNS는 위아래로 넓힌다 */
+      .foot-legal { gap: 0; }
+      .foot-legal a { display: block; padding: 10px 0; }
+      .foot .panel-social a { display: inline-block; padding: 6px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      /* 슬라이드 없이 페이드만 (base.css가 전환 시간도 거의 0으로 줄인다) */
+      .foot-sheet, .foot-sheet:popover-open, .foot-btn:active { transform: none; }
+      @starting-style { .foot-sheet:popover-open { transform: none; } }
+    }
 
     /* ---------- 모바일 탭 힌트 ---------- */
+    /* 오른쪽 아래 푸터 버튼과 같은 중심선 (한 줄 기준 높이 = 20 + 10*2 = 40px) */
     .hint {
-      position: absolute; z-index: 9; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+      --hint-h: 40px;
+      position: absolute; z-index: 9; left: 50%; bottom: calc(var(--edge-y) + (var(--foot-btn) - var(--hint-h)) / 2);
       margin: 0; padding: 10px 18px; border-radius: 999px;
       background: rgba(18, 21, 42, .9); color: #fff;
-      font-size: 13px; font-weight: 600; white-space: nowrap;
+      font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap;
       pointer-events: none;
       opacity: 0; transform: translate(-50%, 8px);
       transition: opacity .3s var(--ease), transform .3s var(--ease);
     }
     .hint.is-on { opacity: 1; transform: translate(-50%, 0); }
     :root[data-bg="dark"] .hint { background: rgba(233, 236, 246, .92); color: #0b0d14; }
+    @media (max-width: 640px) {
+      /* 좁은 폭: 양옆 푸터 버튼 자리(버튼 + 12px)를 비우고 줄바꿈 — 320px에서도 버튼을 침범하지 않는다.
+         width:max-content — left:50%라 가용 폭이 반으로 잡혀 일찍 줄바꿈되는 걸 막는다 */
+      .hint {
+        width: max-content; max-width: calc(100vw - 2 * var(--edge-x) - 2 * (var(--foot-btn) + 12px));
+        white-space: normal; text-align: center;
+      }
+    }
 
   </style>
 </head>
@@ -341,7 +437,7 @@
         </symbol>
       </svg>
 
-      <!-- 왼쪽 위: 네비 바 + U 토글. data-ui = hero.js가 드래그·카드 클릭·자석에서 제외하는 영역 -->
+      <!-- 왼쪽 위: 네비 바. data-ui = hero.js가 드래그·카드 클릭·자석에서 제외하는 영역 -->
       <header class="topbar" data-ui>
         <nav class="nav" aria-label="주요">
           <a class="nav__home" href="#" data-link="home" aria-label="UPICK 홈"><svg aria-hidden="true" focusable="false"><use href="#u-mark"/></svg></a>
@@ -354,7 +450,6 @@
           </ul>
           <button class="nav__menu" type="button" aria-expanded="false" aria-controls="site-panel" aria-label="메뉴" data-menu><span></span><span></span></button>
         </nav>
-        <button class="u-toggle" type="button" role="switch" aria-checked="false" aria-label="U 회전" data-u-toggle><span class="u-toggle__knob"></span></button>
       </header>
 
       <!-- 오른쪽 위: 반투명 패널 (모바일 ≤640px = 메뉴 버튼으로 여는 시트). 링크 주소는 hero.js LINKS 한곳에서 관리 -->
@@ -397,9 +492,78 @@
         <canvas class="u-canvas" data-u aria-hidden="true"></canvas>
       </div>
       <p class="hint" data-hint aria-live="polite"></p>
+
+      <!-- 오른쪽 아래: 사이트 정보(푸터) — Popover API. 왼쪽 아래는 hero.js 시안 비교 패널 자리.
+           히어로 안에 두는 이유: hero.js가 [data-link] 주소를 히어로 범위에서 채우고, [data-ui] 입력 예외도 그대로 탄다 -->
+      <button class="foot-btn" type="button" popovertarget="site-footer" aria-label="사이트 정보" data-ui>
+        <svg class="foot-btn__i" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="5" r=".6"/><path d="M10 8.6v6.8"/></svg>
+        <svg class="foot-btn__x" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>
+      </button>
+      <div class="foot-sheet" id="site-footer" popover data-ui data-foot>
+        <footer class="foot">
+          <h2 class="sr-only">사이트 정보</h2>
+          <p class="foot-brand"><svg aria-hidden="true" focusable="false"><use href="#u-mark"/></svg><span>UPICK</span></p>
+          <dl class="foot-biz">
+            <dt>상호</dt><dd>(주) 어헤드 코리아</dd>
+            <dt>주소</dt><dd>서울특별시 강남구 도산대로 12길 25-1, 5층</dd>
+            <dt>사업자등록번호</dt><dd>784-88-02180</dd>
+            <dt>통신판매업신고</dt><dd>제 2022-서울강남-05684 호</dd>
+            <dt>이메일</dt><dd><a href="mailto:help.upick@gmail.com">help.upick@gmail.com</a></dd>
+          </dl>
+          <!-- TODO: 약관 페이지 주소 확정 시 href 교체 -->
+          <ul class="foot-legal">
+            <li><a href="#">이용약관</a></li>
+            <li><a href="#">개인정보처리방침</a></li>
+          </ul>
+          <div class="foot-bottom">
+            <!-- SNS 주소는 패널과 같은 hero.js LINKS(data-link)에서 채워진다 -->
+            <ul class="panel-social" aria-label="UPICK 채널">
+              <li><a href="#" data-link="instagram" target="_blank" rel="noopener">Instagram</a></li>
+              <li><a href="#" data-link="tiktok" target="_blank" rel="noopener">TikTok</a></li>
+              <li><a href="https://blog.naver.com/upickapp" data-link="blog" target="_blank" rel="noopener">Blog</a></li>
+              <li><a href="#" data-link="weibo" target="_blank" rel="noopener">Weibo</a></li>
+              <li><a href="#" data-link="xiaohongshu" target="_blank" rel="noopener">Xiaohongshu</a></li>
+            </ul>
+            <p class="foot-copy">Copyright (c) 2022 AHEAD Korea Corp. All rights reserved.</p>
+          </div>
+        </footer>
+      </div>
     </section>
   </main>
 
+  <script>
+    // 푸터 시트 보조 — 열기/닫기·Esc·바깥 클릭은 Popover API 몫. 여기선 두 가지만 맞춘다.
+    (() => {
+      const sheet = document.querySelector('[data-foot]');
+      if (!sheet || !sheet.togglePopover) return; // Popover 미지원 → CSS가 버튼째 숨김
+      const menuBtn = document.querySelector('[data-menu]');
+      const panel = document.querySelector('[data-panel]');
+
+      // ① 모바일 메뉴 시트와 동시에 열리지 않게. 메뉴 시트 상태는 hero.js가 관리하므로
+      //    닫을 땐 버튼 클릭으로 위임(aria-expanded 동기화 유지), 열림 감지는 aria-expanded 관찰로 — 리스너 순서에 기대지 않는다
+      sheet.addEventListener('toggle', (e) => {
+        if (e.newState === 'open' && panel?.hasAttribute('data-open')) menuBtn?.click();
+      });
+      if (menuBtn) {
+        new MutationObserver(() => {
+          if (menuBtn.getAttribute('aria-expanded') === 'true' && sheet.matches(':popover-open')) sheet.hidePopover();
+        }).observe(menuBtn, { attributes: true, attributeFilter: ['aria-expanded'] });
+      }
+
+      // ② 바깥 클릭으로 시트를 닫을 때, 그 클릭이 캔버스로 흘러 카드 이동이 되지 않게 한 번 삼킨다.
+      //    UI([data-ui]) 위 클릭은 그대로 둔다 — 시트가 열린 채 메뉴·네비를 바로 눌러도 동작해야 하므로
+      let swallow = false;
+      document.addEventListener('pointerdown', (e) => {
+        swallow = sheet.matches(':popover-open') && !e.target.closest?.('[data-ui]');
+      }, true);
+      document.addEventListener('pointerup', () => { setTimeout(() => { swallow = false; }); }, true); // 드래그 등 click 없이 끝난 경우 해제
+      document.addEventListener('click', (e) => {
+        if (!swallow) return;
+        swallow = false;
+        e.preventDefault(); e.stopPropagation();
+      }, true);
+    })();
+  </script>
   <script type="module" src="./hero.js"></script>
 </body>
 </html>
