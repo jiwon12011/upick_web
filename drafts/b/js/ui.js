@@ -5,7 +5,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, siteNav, onFocus, onVideo = () => {}, onSheetOpen = () => {}, onPlayer = () => {}, isMobile }) {
+export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, siteNav, onFocus, onCitySelect = () => {}, onVideo = () => {}, onSheetOpen = () => {}, onPlayer = () => {}, isMobile }) {
   let playerOpen = false; // 마퀴 플레이어(라이트박스)가 열려 있는 동안 마퀴 썸네일 재생 정지
   const NC = CITIES.length;
 
@@ -246,6 +246,7 @@ export function initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQU
       for (let k = 0; k < NC; k++) if (find(k) === root) CITIES[k].sites.forEach((s) => list.push(siteEntry(CITIES[k], s)));
     }
     openIdx = i; openBy = by;
+    if (by === 'click' || by === 'focus') onCitySelect(i === 0 ? ORIGIN.country : CITIES[i - 1].country);
     setEntries(list);
     const j = siteId ? Math.max(0, list.findIndex((e) => e.siteId === siteId)) : 0;
     show(j);

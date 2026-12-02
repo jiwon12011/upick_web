@@ -24,6 +24,7 @@
   <link rel="modulepreload" href="js/renderer.js">
   <link rel="modulepreload" href="js/ui.js">
   <link rel="modulepreload" href="js/site-nav.js">
+  <link rel="modulepreload" href="js/country-nav.js">
 </head>
 <body>
   <h1 class="sr-only">UPICK — K-POP light spreading from Seoul to screens around the world</h1>
@@ -56,6 +57,20 @@
       <button class="nav__menu" type="button" aria-expanded="false" aria-controls="site-panel" aria-label="메뉴" data-menu><span></span><span></span></button>
     </nav>
   </header>
+
+  <!-- 나라 선택은 지구본만 회전한다. 실제 집행 도시를 대표점으로 사용하며 영상은 자동으로 열지 않는다. -->
+  <nav class="country-nav" data-country-nav data-ui aria-label="Countries">
+    <p class="country-nav__title">Countries</p>
+    <button class="country-nav__toggle" type="button" data-country-toggle aria-expanded="false" aria-controls="country-options">
+      <span class="country-nav__label">Countries</span>
+      <span class="country-nav__current" data-country-current>Korea</span>
+      <svg class="country-nav__chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="m1 1 5 5 5-5"/></svg>
+    </button>
+    <div class="country-nav__body" id="country-options">
+      <ul class="country-nav__list" data-country-list></ul>
+    </div>
+    <p class="sr-only" data-country-status role="status" aria-live="polite"></p>
+  </nav>
 
   <!-- 오른쪽 위: 기존 바로가기 패널과 별도 X 카드. 모바일 ≤640px에서는 메뉴 버튼으로 패널을 연다. -->
   <div class="panel-stack" lang="ko">

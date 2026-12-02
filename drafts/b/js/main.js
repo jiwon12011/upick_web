@@ -1,12 +1,13 @@
 // main.js — 진입점: 입력(휠/드래그/키)→자유 회전(yaw/pitch), 시뮬레이션(파면/펄스/점등), rAF 루프, 적응형 품질.
 // 지구 중심·크기는 고정. 회전은 yaw(경도, 무제한)/pitch(위도, ±pitchMax)만. 서울이 어디 있든 빛은 서울에서 출발한다.
 
-import { CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS } from './data.js';
+import { CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, SITES, CITIES, MARQUEE, STATS } from './data.js';
 import { LAND_HI, LAND_LO } from './land.js';
 import { clamp, lerp, smooth, easeInOutQuad, D2R, TAU, wrapPi, makeCam, camFromYawPitch, decodeLandDots } from './geo.js';
 import { createRenderer } from './renderer.js';
 import { initUI } from './ui.js';
 import { initSiteNav } from './site-nav.js';
+import { initCountryNav } from './country-nav.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('c');
@@ -110,14 +111,34 @@ let videoPlaying = false, playerOpen = false; // 카드/플레이어에서 영�
 let lastInput = 0, idleNow = false;
 const wake = () => { lastInput = performance.now(); markDirty(); };
 const siteNav = initSiteNav(); // 상단 네비 · 패널 · 서울 시계 (시안 A와 동일)
-const ui = initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, siteNav, isMobile, onVideo: (on) => { videoPlaying = on; }, onFocus: focusItem, onSheetOpen, onPlayer: (o) => { playerOpen = o; wake(); } });
+const countryNavRoot = document.querySelector('[data-country-nav]');
+const ui = initUI({ CONFIG, ORIGIN, DOMESTIC, DOMESTIC_SITES, CITIES, MARQUEE, STATS, siteNav, isMobile, onVideo: (on) => { videoPlaying = on; }, onFocus: focusItem, onCitySelect: (country) => countryNav.setSelected(country), onSheetOpen, onPlayer: (o) => { playerOpen = o; if (countryNavRoot) countryNavRoot.inert = o; wake(); } });
+const countryNav = initCountryNav({ root: countryNavRoot, origin: ORIGIN, sites: SITES, cities: CITIES, onSelect: focusCountry });
+
+function focusCountry(country) {
+  if (playerOpen) return;
+  ui.closeCard();
+  ui.hideHint();
+  // 나라 탐색은 실제 시간 기준으로 이동한다. 저프레임 환경에서도 이동이 길게 늘어지지 않는다.
+  const distance = Math.hypot(wrapPi(country.lng * D2R - yaw), country.lat * D2R - pitch);
+  const travelMs = clamp(600 + distance * 220, 700, 1200);
+  setGoal(country.lng * D2R, country.lat * D2R, () => {
+    if (!reduced) {
+      if (country.cityIdx >= 0) { st.flashCity[NF - 1] = country.cityIdx; st.flashAge[NF - 1] = 0; }
+      else lastSpawn = st.clock; // 서울은 기존 비컨의 한 번 밝아지는 효과를 재사용한다.
+    }
+    countryNav.announce(`${country.name} — ${country.city} is centered.`);
+  }, travelMs);
+}
 
 // ---------------------------------------------------------------- 입력: 휠 / 드래그(포인터) / 키보드
-function cancelGoal() { goal = null; }
-function setGoal(y, p, done) {
+function cancelGoal() { if (goal?.travelMs) countryNav.clearSelection(); goal = null; }
+function setGoal(y, p, done, travelMs = 0) {
   const tp = clamp(p, -PITCH_MAX, PITCH_MAX);
   if (reduced) { yaw = y; pitch = tp; yawV = pitchV = 0; goal = null; wake(); if (done) done(); return; }
-  goal = { yaw: yaw + wrapPi(y - yaw), pitch: tp, done }; yawV = pitchV = 0; wake();
+  goal = { yaw: yaw + wrapPi(y - yaw), pitch: tp, done,
+    ...(travelMs ? { fromYaw: yaw, fromPitch: pitch, startedAt: performance.now(), travelMs } : {}),
+  }; yawV = pitchV = 0; wake();
 }
 /** 모바일 바텀시트가 열리면 그 도시가 "시트 위 영역"의 가운데에 오도록 부드럽게 회전(사용자 동작에 대한 반응). */
 function onSheetOpen(lat, lng, h) {
@@ -128,6 +149,7 @@ function onSheetOpen(lat, lng, h) {
 function focusItem(it) { // 마퀴 항목 클릭(플레이어가 열림): 지구본은 배경에서 그 도시로 회전만(줌 유지), 마커 펄스 한 번
   ui.hideHint();
   const c = it.cityIdx >= 0 ? CITIES[it.cityIdx] : ORIGIN;
+  countryNav.setSelected(c.country);
   setGoal(c.lng * D2R, c.lat * D2R, () => { if (it.cityIdx >= 0 && !reduced) { st.flashCity[NF - 1] = it.cityIdx; st.flashAge[NF - 1] = 0; } });
 }
 
@@ -166,7 +188,7 @@ dragEl.addEventListener('pointermove', (e) => {
   if (e.pointerId !== pid) return;
   if (!moved) {
     if (Math.hypot(e.clientX - sx0, e.clientY - sy0) < IN.dragDeadPx) return; // 6px 미만은 클릭
-    moved = true; dragging = true; yawV = pitchV = 0; cancelGoal(); root.classList.add('dragging'); ui.setDragging(true); ui.hideHint();
+    moved = true; dragging = true; yawV = pitchV = 0; cancelGoal(); countryNav.clearSelection(); root.classList.add('dragging'); ui.setDragging(true); ui.hideHint();
   }
   const dx = e.clientX - lx, dy = e.clientY - ly, dt = Math.max(0.001, (e.timeStamp - lt) / 1000);
   lx = e.clientX; ly = e.clientY; lt = e.timeStamp;
@@ -189,11 +211,14 @@ dragEl.addEventListener('pointercancel', endDrag);
 
 addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (playerOpen) return;
+  if (e.defaultPrevented || e.target.closest?.('[data-country-nav]')) return;
   const k = e.key;
   if (k === '+' || k === '=' || k === '-' || k === '_') { e.preventDefault(); cancelGoal(); zoomBy((k === '+' || k === '=' ? 1 : -1) * Math.log(ZC.keyStep)); return; }
   if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'ArrowUp' && k !== 'ArrowDown' && k !== 'Home') return;
   e.preventDefault(); cancelGoal(); wake(); ui.hideHint();
-  if (k === 'Home') { zoomLnT = 0; if (reduced) zoomLn = 0; setGoal(HOME_YAW, HOME_PITCH); return; } // 서울 정면 + 줌 1.0
+  if (k === 'Home') { zoomLnT = 0; if (reduced) zoomLn = 0; countryNav.setSelected(ORIGIN.country); setGoal(HOME_YAW, HOME_PITCH); return; } // 서울 정면 + 줌 1.0
+  countryNav.clearSelection();
   const sy = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, sp = k === 'ArrowUp' ? 1 : k === 'ArrowDown' ? -1 : 0;
   if (reduced) { yaw += sy * IN.keyYaw; pitch = clamp(pitch + sp * IN.keyPitch, -PITCH_MAX, PITCH_MAX); }
   else { yawV = clamp(yawV + sy * IN.keyYaw * IN.damp, -IN.maxYawV, IN.maxYawV); pitchV = clamp(pitchV + sp * IN.keyPitch * IN.damp, -IN.maxYawV, IN.maxYawV); }
@@ -218,10 +243,19 @@ let curSet = '';
 let moving = false;
 function stepCamera(dt) {
   if (goal && !dragging) {
-    const ky = 1 - Math.exp(-dt * IN.goalK), mx = IN.goalMaxV * dt;
-    const dy = clamp(wrapPi(goal.yaw - yaw) * ky, -mx, mx), dp = clamp((goal.pitch - pitch) * ky, -mx, mx);
-    yaw += dy; pitch += dp; yawV = pitchV = 0;
-    if (Math.abs(wrapPi(goal.yaw - yaw)) < 0.004 && Math.abs(goal.pitch - pitch) < 0.004) { yaw = goal.yaw; pitch = goal.pitch; const d = goal.done; goal = null; if (d) d(); }
+    if (goal.travelMs) {
+      const t = clamp((performance.now() - goal.startedAt) / goal.travelMs, 0, 1);
+      const e = easeInOutQuad(t);
+      yaw = goal.fromYaw + (goal.yaw - goal.fromYaw) * e;
+      pitch = goal.fromPitch + (goal.pitch - goal.fromPitch) * e;
+      yawV = pitchV = 0;
+      if (t === 1) { const d = goal.done; goal = null; if (d) d(); }
+    } else {
+      const ky = 1 - Math.exp(-dt * IN.goalK), mx = IN.goalMaxV * dt;
+      const dy = clamp(wrapPi(goal.yaw - yaw) * ky, -mx, mx), dp = clamp((goal.pitch - pitch) * ky, -mx, mx);
+      yaw += dy; pitch += dp; yawV = pitchV = 0;
+      if (Math.abs(wrapPi(goal.yaw - yaw)) < 0.004 && Math.abs(goal.pitch - pitch) < 0.004) { yaw = goal.yaw; pitch = goal.pitch; const d = goal.done; goal = null; if (d) d(); }
+    }
   } else if (!dragging && !reduced) {
     yaw += yawV * dt; pitch += pitchV * dt;
     const f = Math.exp(-dt * IN.damp); yawV *= f; pitchV *= f; // 프레임률과 무관한 감쇠
