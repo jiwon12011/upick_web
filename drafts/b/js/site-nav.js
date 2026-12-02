@@ -20,42 +20,9 @@ const SHEET_MAX = 640; // 이 폭 이하 = 메뉴 버튼 + 시트 (style.css 의
 export function initSiteNav({ onSheet = () => {} } = {}) {
   const panel = document.querySelector('[data-panel]');
   const menuBtn = document.querySelector('[data-menu]');
-  const tabs = [...panel.querySelectorAll('[data-site-tab]')];
-  const contents = [...panel.querySelectorAll('[data-site-content]')];
-  const closeBtn = panel.querySelector('[data-panel-close]');
-  const reopenBtn = document.querySelector('[data-panel-reopen]');
-
-  function selectTab(name, focus = false) {
-    for (const tab of tabs) {
-      const selected = tab.dataset.siteTab === name;
-      tab.setAttribute('aria-selected', String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      if (selected && focus) tab.focus();
-    }
-    for (const content of contents) content.hidden = content.dataset.siteContent !== name;
-  }
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => selectTab(tab.dataset.siteTab));
-    tab.addEventListener('keydown', (e) => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-      e.preventDefault();
-      const index = tabs.indexOf(tab);
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
-        : (index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      selectTab(tabs[next].dataset.siteTab, true);
-    });
-  }
-  closeBtn.addEventListener('click', () => {
-    panel.hidden = true;
-    reopenBtn.hidden = false;
-    reopenBtn.setAttribute('aria-expanded', 'false');
-    reopenBtn.focus();
-  });
-  reopenBtn.addEventListener('click', () => {
-    panel.hidden = false;
-    reopenBtn.hidden = true;
-    reopenBtn.setAttribute('aria-expanded', 'true');
-    tabs.find((tab) => tab.getAttribute('aria-selected') === 'true').focus();
+  const mediaWrap = document.querySelector('[data-panel-media-wrap]');
+  mediaWrap.querySelector('[data-panel-media-close]').addEventListener('click', () => {
+    mediaWrap.hidden = true;
   });
 
   // 모바일 시트용 네비 링크 — 원본 목록 하나를 복제해 문구·링크의 진실을 한곳에 둔다.
@@ -115,12 +82,7 @@ export function initSiteNav({ onSheet = () => {} } = {}) {
   document.addEventListener('pointerdown', (e) => {
     if (isOpen() && !panel.contains(e.target) && !menuBtn.contains(e.target)) setSheet(false);
   }, true);
-  mqSheet.addEventListener('change', () => {
-    setSheet(false);
-    panel.hidden = false;
-    reopenBtn.hidden = true;
-    reopenBtn.setAttribute('aria-expanded', 'true');
-  }); // 화면 모드가 바뀌면 시트·데스크톱 닫힘 상태 초기화
+  mqSheet.addEventListener('change', () => setSheet(false)); // 화면 모드가 바뀌면 시트 상태 초기화
 
   return { isOpen, close: () => setSheet(false), closeByKey };
 }
