@@ -69,9 +69,23 @@
   height: 100%;
   overflow: visible;
 }
-.c-chip--crown { --x: .86;  --y: -.18; --w: 14; --h: 14; --r: 12deg; }
-.c-chip--heart { --x: .70;  --y: 1.14; --w: 13; --h: 13; --r: -8deg; }
-.c-chip--stick { --x: -.06; --y: 1.00; --w: 9;  --h: 19; --r: -28deg; }
+.c-chip__box {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .88);
+  border-radius: 999px;
+  background: linear-gradient(155deg, #faf5fa 0%, #eee4ee 42%, #d9cfdf 100%);
+  box-shadow: 0 16px 28px -14px rgba(87, 59, 104, .2), inset 0 2px 3px rgba(255, 255, 255, .95), inset 0 -3px 6px rgba(131, 101, 143, .1);
+}
+.c-chip__box::before { content: ""; position: absolute; inset: 5% 3% 44%; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.58), transparent); }
+.c-chip--crown { --x: .72; --y: -.34; --w: 16; --h: 16; --r: 0deg; }
+.c-chip--heart { --x: 1.04; --y: -.15; --w: 45; --h: 16; --r: 8deg; }
+.c-chip--stick { --x: -.12; --y: 1.10; --w: 58; --h: 16; --r: 12deg; }
+.c-chip--heart .c-chip__box { background: linear-gradient(155deg, #faf4fa, #e9deee 58%, #d6c8e2); }
+.c-chip--stick .c-chip__box { background: linear-gradient(155deg, #fff6f5, #eee2e9 58%, #d7ceda); }
 
 /* ---------- 모바일 ---------- */
 @media (max-width: 767px) {
@@ -80,9 +94,9 @@
     --lw: 78vw;
     --lcy: 50%;
   }
-  .c-chip--crown { --x: .80; --y: -.26; --w: 17; --h: 17; --r: 10deg; }
-  .c-chip--heart { --x: .68; --y: 1.20; --w: 16; --h: 16; --r: -8deg; }
-  .c-chip--stick { --x: 0;   --y: 1.12; --w: 11; --h: 23; --r: -24deg; }
+  .c-chip--crown { --x: .66; --y: -.42; --w: 16; --h: 16; --r: 0deg; }
+  .c-chip--heart { --x: .85; --y: -.27; --w: 45; --h: 16; --r: 8deg; }
+  .c-chip--stick { --x: .13; --y: 1.23; --w: 58; --h: 16; --r: 12deg; }
 }
 
 /* 핀 없음: reduced-motion · 낮은 가로 화면. 래퍼 auto, 완성 로고 정지 */

@@ -3,131 +3,12 @@
 // GSAP가 없으면 blob 모프·U 드로잉 없이, onSection이 없으면 알림이 전부 보인 정지 화면으로 동작한다.
 // 자체 scroll 리스너는 쓰지 않는다(진행원은 scroll.js 하나).
 import { mountPhones } from './phone.js';
+import { mountReel } from './reel.js';
+import { mountBentoDrag } from './bento-drag.js';
 
 const YT_CHANNEL = 'https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA';
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const NO_MOTION = '(prefers-reduced-motion: no-preference)';
-
-/* =================== 1. 영상 캐러셀 =================== */
-// 슬라이드 데이터. 포스터는 임시 이미지.
-// video(mp4 URL)를 넣으면 가운데 카드에 재생 버튼이 생기고 인라인 재생된다. youtube를 넣으면 버튼이 그 영상으로 간다.
-// fit: 'contain' = 세로형 앱 화면. 16:9 카드에서 cover로 자르면 얼굴만 남으므로 브랜드 그라데이션 위에 통째로 세운다
-const POSTER_WIDE = { src: 'assets/img/billboard.webp', srcset: 'assets/img/billboard-900.webp 900w, assets/img/billboard.webp 1600w', w: 1600, h: 770 };
-const POSTER_WIN = { src: 'assets/img/screen-win.webp', srcset: 'assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w', w: 600, h: 1300, fit: 'contain' };
-const POSTER_VOTE = { src: 'assets/img/screen-vote.webp', srcset: 'assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w', w: 600, h: 1300, fit: 'contain' };
-
-export const SLIDES = [
-  { artist: 'ZEROBASEONE KIM JIWOONG', campaign: '2024 Best Position Awards', place: 'GCC Billboard', city: 'Philippines', date: '', poster: POSTER_WIDE },
-  { artist: 'ENHYPEN NI-KI', campaign: 'Best Pick Special Badge', place: 'Nanjing East Road Century Plaza', city: 'Shanghai, China', date: '', poster: POSTER_WIN },
-  { artist: 'CORTIS JAMES', campaign: 'Best Position Match Final', place: 'Times Square Yeongdeungpo', city: 'Seoul, Korea', date: '', poster: POSTER_WIDE },
-  { artist: 'ENHYPEN NI-KI', campaign: 'October Monthly Best Pick', place: 'Times Square', city: 'New York, USA', date: '', poster: POSTER_VOTE },
-  { artist: 'BTS JIMIN', campaign: 'Best Pick Special Badge', place: 'CITADIUM Beaubourg', city: 'Paris, France', date: '', badge: 'x5', poster: POSTER_WIDE },
-  { artist: 'ENHYPEN NI-KI', campaign: 'Best Pick Special Badge', place: 'META LED', city: 'Jakarta, Indonesia', date: '', poster: POSTER_WIN },
-  { artist: 'ENHYPEN NI-KI', campaign: 'Best Pick Special Badge', place: 'Yunika Vision', city: 'Tokyo, Japan', date: '', poster: POSTER_WIDE },
-  // 영상 예: { ..., video: 'https://.../niki-tokyo.mp4', youtube: 'https://youtu.be/...' }
-];
-
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5Z"/></svg>';
-
-function mountReel(root) {
-  if (!root) return;
-  const track = root.querySelector('[data-reel-track]');
-  const dotsBox = root.querySelector('[data-reel-dots]');
-  const title = root.querySelector('[data-reel-title]');
-  const meta = root.querySelector('[data-reel-meta]');
-  const yt = root.querySelector('[data-reel-yt]');
-  const prev = root.querySelector('[data-reel-prev]');
-  const next = root.querySelector('[data-reel-next]');
-  const n = SLIDES.length;
-  if (!track || !n) return;
-
-  track.innerHTML = SLIDES.map((s, i) => {
-    const alt = `${s.artist} ${s.campaign} 광고, ${s.place} (${s.city}) — 임시 이미지`;
-    const play = s.video ? `<button class="c-reel__play" type="button" data-reel-play aria-label="${esc(s.artist)} 영상 재생">${PLAY_SVG}</button>` : '';
-    return `<li class="c-reel__slide" data-pos="9" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${n}: ${esc(s.artist)}">
-      <div class="c-reel__media${s.poster.fit === 'contain' ? ' is-contain' : ''}">
-        <img src="${s.poster.src}" srcset="${s.poster.srcset}" sizes="${s.poster.fit === 'contain' ? '(max-width: 767px) 20vw, 180px' : '(max-width: 767px) 78vw, min(720px, 62vw)'}"
-             width="${s.poster.w}" height="${s.poster.h}" loading="lazy" decoding="async" alt="${esc(alt)}">
-        ${s.badge ? `<span class="c-reel__badge">${esc(s.badge)}</span>` : ''}
-        ${play}
-      </div>
-    </li>`;
-  }).join('');
-  const slides = [...track.children];
-
-  dotsBox.innerHTML = SLIDES.map((s, i) => `<button class="c-reel__dot" type="button" aria-controls="${track.id}" aria-label="${i + 1}번 슬라이드: ${esc(s.artist)}"></button>`).join('');
-  const dots = [...dotsBox.children];
-  if (n < 2) { prev.hidden = next.hidden = dotsBox.hidden = true; }
-
-  let current = -1;
-  function go(index) {
-    const to = ((index % n) + n) % n;
-    if (to === current) return;
-    current = to;
-    slides.forEach((slide, k) => {
-      // 원형 거리: -n/2 ~ n/2. ±2 밖은 숨김 위치(9)
-      let rel = k - to;
-      if (rel > n / 2) rel -= n;
-      if (rel < -n / 2) rel += n;
-      slide.dataset.pos = Math.abs(rel) <= 2 ? rel : 9;
-      const active = rel === 0;
-      slide.setAttribute('aria-hidden', String(!active));
-      slide.inert = !active;
-      if (!active) slide.querySelector('video')?.pause();
-    });
-    dots.forEach((dot, k) => dot.setAttribute('aria-current', String(k === to)));
-    const s = SLIDES[to];
-    title.innerHTML = `${esc(s.artist)} <span>· ${esc(s.campaign)}</span>`;
-    meta.textContent = [s.place, s.city, s.date].filter(Boolean).join(' · ');
-    if (yt) yt.href = s.youtube || YT_CHANNEL;
-  }
-
-  prev.addEventListener('click', () => go(current - 1));
-  next.addEventListener('click', () => go(current + 1));
-  dots.forEach((dot, k) => dot.addEventListener('click', () => go(k)));
-  // 좌우 화살표 키: 캐러셀 안에 포커스가 있을 때
-  root.addEventListener('keydown', (e) => {
-    if (e.target.closest('video')) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
-  });
-
-  const stage = root.querySelector('[data-reel-stage]');
-  // 옆 카드 클릭 → 그 슬라이드로 (inert라 이벤트를 받지 않으므로 스테이지에서 좌표로 판정)
-  stage.addEventListener('click', (e) => {
-    if (e.target.closest('button, a, video')) return;
-    const center = slides[current].getBoundingClientRect();
-    if (e.clientX < center.left) go(current - 1);
-    else if (e.clientX > center.right) go(current + 1);
-  });
-  // 터치 스와이프(가로 48px 이상). 세로 스크롤은 touch-action: pan-y로 브라우저가 맡는다
-  let startX = null, startY = 0;
-  stage.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { startX = e.clientX; startY = e.clientY; } });
-  stage.addEventListener('pointerup', (e) => {
-    if (startX === null) return;
-    const dx = e.clientX - startX, dy = e.clientY - startY;
-    startX = null;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) go(current + (dx < 0 ? 1 : -1));
-  });
-  stage.addEventListener('pointercancel', () => { startX = null; });
-
-  // video가 있는 슬라이드: 재생 버튼 → 포스터를 video로 교체(사용자 동작이라 소리 있는 재생 허용)
-  track.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-reel-play]');
-    if (!btn) return;
-    const s = SLIDES[slides.indexOf(btn.closest('.c-reel__slide'))];
-    const media = btn.parentElement;
-    const video = Object.assign(document.createElement('video'), { src: s.video, controls: true, playsInline: true, poster: s.poster.src });
-    video.setAttribute('aria-label', `${s.artist} ${s.campaign} 영상`);
-    media.querySelector('img').replaceWith(video);
-    btn.remove();
-    video.play().catch(() => {});
-    video.focus();
-  });
-
-  go(0);
-}
 
 /* =================== 2. 벤토 blob =================== */
 // 레퍼런스(유픽 벤토그리드.html)의 둥근 사각 ↔ 유기적 실루엣. 두 path는 명령 수(큐빅 12개)가 같아 GSAP attr 트윈으로 숫자만 보간된다.
@@ -148,9 +29,9 @@ function blobPaths(W, H, variant = 0) {
     const R = hover ? c : r;
     const I = hover ? e : 0;
     // 안쪽으로 파고드는 깊이를 px로도 제한 → 큰 카드에서도 pill·텍스트를 삼키지 않는다
-    const topDepth = Math.min(15, q.top * m * 0.58);
-    const sideDepth = Math.min(11, m * 0.047);
-    const bottomDepth = Math.min(13, q.bottom * m * 0.55);
+    const topDepth = Math.min(8, q.top * m * 0.32);
+    const sideDepth = Math.min(7, m * 0.03);
+    const bottomDepth = Math.min(8, q.bottom * m * 0.32);
     const T = I + (hover ? topDepth : 0);
     const L = I + (hover ? Math.min(sideDepth, q.left * m * 0.65) : 0);
     const B = H - I - (hover ? bottomDepth : 0);
@@ -402,6 +283,7 @@ function mountGet(root, scroll) {
 export function mountSections({ scroll } = {}) {
   mountReel(document.querySelector('[data-reel]'));
   const bento = mountBento(document.querySelector('[data-bento-grid]'));
+  mountBentoDrag(document.querySelector('[data-bento-grid]'));
   mountAlert(document.querySelector('[data-alert]'), scroll);
   const get = mountGet(document.querySelector('[data-get]'), scroll);
   mountStoreSignal([document.querySelector('[data-get]'), document.querySelector('.c-foot')]);

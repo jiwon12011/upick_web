@@ -1,4 +1,4 @@
-// 리본: 일정 굵기의 3D 튜브. 새로 그린 중심선 1개를 같은 path 3겹(그림자 / 본색 그라데이션 / 하이라이트)으로 그린다.
+// 리본: 넓고 평평한 그라데이션 띠. 가장자리의 낮은 그림자와 넓은 면광만 더한다.
 // 진행은 3겹 모두 stroke-dashoffset으로 동기화한다(마스크·가변 폭 없음, blur 없음).
 // paint 최적화: 세로 타일로 나누고, 선단이 걸친 타일만 dash를 다시 쓴다(위쪽 타일은 완성 고정, 아래쪽은 hidden).
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -6,12 +6,9 @@ const TILE_DESKTOP = 560;   // 타일 높이(px): 모바일은 DPR3라 300으로
 const TILE_MOBILE = 300;
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 
-// 튜브 3겹: 굵기 비율(굵기 w 대비)과 y 오프셋 비율. 그림자는 아래, 하이라이트는 위로 어긋난다.
-// designer v3: 그림자 rgba(150,40,100,.40) +7(데스크톱 84) / +4(모바일 44), 하이라이트 흰 .5 폭 .28W, y −15 / −8.
-const SHADOW = { width: 1, dy: 0.083, color: '#962864', opacity: 0.40 };
-const HILITE = { width: 0.28, dy: -0.18, color: '#ffffff', opacity: 0.50 };
-// 하이라이트 위의 더 가늘고 밝은 광택 한 줄(약간의 3D 느낌 보강). 선단 타일만 늘어나므로 paint 비용은 미미하다.
-const GLINT = { width: 0.10, dy: -0.21, color: '#ffffff', opacity: 0.70 };
+// 선형 광택을 없애고, 넓은 면광을 낮은 투명도로 얹어 띠의 표면만 살린다.
+const SHADOW = { width: 1.04, dy: 0.035, color: '#8F5B9B', opacity: 0.18 };
+const HILITE = { width: 0.92, dy: -0.025, color: '#ffffff', opacity: 0.08 };
 
 // 색: 브랜드 그라데이션 -> 라벤더(designer v3). path 시작 -> 끝 방향(userSpaceOnUse). --b1~b4 변수로 바꿀 수 있다.
 const GRAD_STOPS = [
@@ -19,11 +16,10 @@ const GRAD_STOPS = [
 ];
 
 // 데스크톱 중심선(박스 비율). 왼쪽 화면 밖(세로 중간쯤)에서 들어와 오른쪽 헤어핀(카드 뒤) -> 왼쪽 S자 ->
-// 오른쪽 아래(리워드 쪽)로 빠진다. y 단조 증가.
+// 왼쪽 화면 밖에서 끝난다. 1위 폰과 리워드 장면에는 선을 그리지 않는다.
 const DESKTOP_POINTS = [
   [-0.14, 0.085], [0.07, 0.105], [0.29, 0.185], [0.67, 0.225], [0.91, 0.29],
-  [0.94, 0.37], [0.83, 0.47], [0.63, 0.52], [0.29, 0.54], [0.07, 0.60],
-  [0.02, 0.69], [0.15, 0.76], [0.48, 0.80], [0.83, 0.85], [1.1, 0.935],
+  [0.94, 0.37], [0.83, 0.47], [0.63, 0.52], [0.29, 0.54], [-0.32, 0.56],
 ];
 
 const el = (tag, attrs = {}) => {
@@ -64,73 +60,40 @@ function finish(points, cmds, extra) {
   return { head, cmds, d: head + cmds.join(''), start: points[0], end: points[points.length - 1], minY: Math.min(...ys), maxY: Math.max(...ys), ...extra };
 }
 
-// 리워드 꼬리: 프레임 왼쪽 옆을 따라 내려오다 ¼원으로 휘어, 프레임 왼쪽 가장자리 세로 중앙으로 수평에 가깝게 들어가 뒤(프레임 z 위)로 숨는다.
-// 프레임 위쪽에는 줄기가 남지 않는다(세로 구간은 프레임 옆에만 있다). 공간이 모자라면 null.
-// 반환: { pts, vertical } — pts는 [세로 시작, 세로 끝, 호 중간, 가장자리(수평), 프레임 안쪽]
-function tailPoints(frame, stroke, prevY) {
-  const edge = frame.x, cy = frame.y + frame.h / 2;
-  const xc = Math.max(stroke * 0.7, edge - stroke * 1.1);   // 프레임 옆 세로 구간 중심 x
-  const R = Math.max(stroke * 1.1, edge - xc);               // 휘는 반경: 가장자리에서 수평이 되게
-  const y2 = cy - R;
-  const y1 = Math.max(prevY + stroke * 1.5, y2 - 220);
-  if (y2 < y1 + stroke) return null;
-  return {
-    pts: [[xc, y1], [xc, y2], [xc + R * 0.707, cy - R * 0.293], [xc + R, cy], [xc + R + 90, cy]],
-    vertical: [0, 1],
-  };
-}
-
 function desktopGeometry(root, origin, W, H) {
-  const stroke = 84;   // 고정 굵기(designer v3)
-  let pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * H]);
-  let vertical = [];
-  // 리워드 프레임([data-ribbon-tail])이 있으면 왼쪽 S자 뒤로 꼬리가 프레임 옆에서 휘어 들어간다.
-  // 없거나 공간이 모자라면 기본 출구(오른쪽 아래)를 유지한다.
-  const frame = boxOf(root.querySelector('[data-ribbon-tail]'), origin);
-  const lastKeep = 11;   // DESKTOP_POINTS[11] = [.15, .76]
-  const tail = frame && tailPoints(frame, stroke, pts[lastKeep][1]);
-  if (tail) {
-    pts = pts.slice(0, lastKeep + 1).concat(tail.pts);
-    vertical = tail.vertical.map((i) => i + lastKeep + 1);
-  }
-  return finish(pts, smoothCommands(pts, 0.5, vertical), { stroke, tailStart: Infinity, pad: Math.ceil(W * 0.16) });
+  const stroke = Math.min(200, W * 0.16);
+  // 두꺼운 띠가 되돌아오는 구간은 완전히 화면 밖에 두고 끝낸다.
+  const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * H]);
+  return finish(pts, smoothCommands(pts), { stroke, tailStart: Infinity, pad: Math.ceil(W * 0.16) });
 }
 
-// 모바일: 실제 앵커(투표폰·카드·점2·1위폰·리워드 프레임)에서 경로를 만든다. 앵커의 수직 접선을 공유하고, 꼬리는 ¼원으로 휘어 들어간다.
+// 모바일: 투표폰과 카드의 앵커를 지나 마지막에는 왼쪽 화면 밖으로 빠진다.
 function mobileGeometry(root, origin, W, H) {
-  const stroke = 44;   // 고정 굵기(designer v3)
-  const right = W + stroke * 0.55, left = -stroke * 0.55;
+  const stroke = Math.min(72, W * 0.18);
+  // 두꺼운 띠의 회전 중심을 화면 밖으로 보내 가장자리에서 겹치지 않게 한다.
+  const right = W + stroke * 1.8, left = -stroke * 1.8;
   const phones = root.querySelectorAll('[data-phone]');
   const stops = root.querySelectorAll('[data-stop]');
   const vote = boxOf(phones[0], origin);
-  const win = boxOf(phones[1], origin);
   const cards = boxOf(root.querySelector('[data-cards]'), origin);
   const stop2 = boxOf(stops[1], origin);
-  const frame = boxOf(root.querySelector('[data-ribbon-tail]'), origin);
-  if (![vote, win, cards].every(Boolean)) return null;
+  if (![vote, cards].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
   const raw = [
     [-stroke * 1.2, cy(vote) * 0.5],              // 왼쪽 화면 밖에서 진입
     [cx(vote), cy(vote)],
     [right, cy(cards)],
-    stop2 ? [left, stop2.y + stop2.h * 0.5] : null,
-    [cx(win), cy(win)],
+    stop2 ? [left, stop2.y + stop2.h * 0.5] : [left, cy(cards) + stroke * 2],
   ].filter(Boolean);
   // y가 거꾸로 가면 선이 접힌다. 최소 간격을 강제해 단조 증가로 보정한다.
   const points = [];
   for (const p of raw) {
     const prev = points[points.length - 1];
-    points.push(prev && p[1] < prev[1] + stroke ? [p[0], prev[1] + stroke] : p);
+    points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
   const nA = points.length;
-  let tail = frame && tailPoints(frame, stroke, points[nA - 1][1]);
-  // 꼬리: 프레임이 없거나 공간이 모자라면 오른쪽 아래로 빠진다
-  if (!tail) {
-    const exit = [right, Math.max(H, points[nA - 1][1] + stroke * 4) + stroke * 2];
-    points.push(exit);
-  } else points.push(...tail.pts);
   // 접선: 앵커·세로 구간은 수직(이웃 간격의 .42), 호 구간은 Catmull
-  const vertIdx = new Set(Array.from({ length: nA + (tail ? 2 : 1) }, (_, i) => i));
+  const vertIdx = new Set(Array.from({ length: nA + 1 }, (_, i) => i));
   const tangent = points.map((p, i) => {
     if (vertIdx.has(i)) {
       const before = i ? p[1] - points[i - 1][1] : Infinity;
@@ -145,7 +108,7 @@ function mobileGeometry(root, origin, W, H) {
     const a = points[i - 1], b = points[i], ta = tangent[i - 1], tb = tangent[i];
     cmds.push(` C${round(a[0] + ta[0] / 3)} ${round(a[1] + ta[1] / 3)} ${round(b[0] - tb[0] / 3)} ${round(b[1] - tb[1] / 3)} ${round(b[0])} ${round(b[1])}`);
   }
-  return finish(points, cmds, { stroke, mobile: true, tailStart: tail ? Infinity : points[nA - 1][1] + stroke * 2, pad: Math.ceil(stroke * 1.6) });
+  return finish(points, cmds, { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 1.6) });
 }
 
 export function mountRibbon(container) {
@@ -185,16 +148,15 @@ export function mountRibbon(container) {
       const defs = el('defs');
       defs.append(grad);
       const layer = (stroke, width, dy, extra = {}) => {
-        const p = el('path', { d: geo.d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: `translate(0 ${round(dy)})`, ...extra });
+        const p = el('path', { d: geo.d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round', transform: `translate(0 ${round(dy)})`, ...extra });
         p.style.visibility = 'hidden';   // 첫 setDrawn 전에 완성 상태로 번쩍이지 않게
         return p;
       };
       const shadow = layer(SHADOW.color, w * SHADOW.width, w * SHADOW.dy, { 'stroke-opacity': SHADOW.opacity });
       const body = layer(`url(#${gid})`, w, 0);
       const hilite = layer(HILITE.color, w * HILITE.width, w * HILITE.dy, { 'stroke-opacity': HILITE.opacity });
-      const glint = layer(GLINT.color, w * GLINT.width, w * GLINT.dy, { 'stroke-opacity': GLINT.opacity });
-      svg.append(defs, shadow, body, hilite, glint);
-      return { svg, paths: [shadow, body, hilite, glint], t0: top, t1: top + span, state: '' };
+      svg.append(defs, shadow, body, hilite);
+      return { svg, paths: [shadow, body, hilite], t0: top, t1: top + span, state: '' };
     });
     container.replaceChildren(...tiles.map((t) => t.svg));
   }

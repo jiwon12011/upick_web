@@ -16,7 +16,7 @@
   --grid-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
 
   /* 리본 토큰(ribbon.js 고정값과 같은 값 — 참고·연동용) */
-  --ribbon-w: 84px;
+  --ribbon-w: min(200px, 16vw);
   --ribbon-c0: #FF9B63; /* 리본 시작색 = 전환 화면 첫 색 */
 
   --font-body: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -236,6 +236,18 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   .c-store__btn { height: 44px; gap: 6px; padding: 0 12px; }
   .c-store__btn svg { width: 18px; height: 18px; }
   .c-store__label { font-size: 12px; }
+  .c-step__anchor { scroll-margin-top: 160px; }
+}
+
+@media (max-width: 359px) {
+  .c-bookmark { left: 12px; width: 78px; height: 120px; --notch: 16px; }
+  .c-bookmark__mark { top: 20px; font-size: 22px; }
+  .c-nav { left: 104px; right: 12px; top: 10px; height: 42px; }
+  .c-nav__list { padding: 0 5px; }
+  .c-nav__list a { padding: 12px 1px; font-size: 11px; }
+  .c-store { top: 58px; right: 12px; gap: 6px; }
+  .c-store__btn { width: 40px; height: 40px; justify-content: center; padding: 0; }
+  .c-store__label { display: none; }
 }
 
 /* =================== flow =================== */
@@ -509,6 +521,26 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   transform: rotate(-14deg);
 }
 
+/* 리워드 끝 장면: 제공된 비정형 벡터 외곽선 */
+.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; }
+.c-reward__frame {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(83, 43, 110, .12)); }
+.c-reward__vector image { width: 100%; height: 100%; }
+.c-reward__screen { position: absolute; inset: 7% 4%; height: auto; overflow: visible; border-radius: 0; background: none; }
+.c-reward__screen::before { display: none; }
+.c-reward__copy { max-width: min(1040px, 88vw); margin: 0 auto 28px; padding: 0; color: #241830; }
+.c-reward__eyebrow { color: #d35199; }
+.c-reward__leg, .c-reward__floor { display: none; }
+.c-reward .c-phone--reward { right: 4%; bottom: 42%; margin: 0; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .c-reward__copy { max-width: calc(100% - 220px); margin-left: 196px; }
+}
+
 /* =================== 모바일 =================== */
 @media (max-width: 767px) {
   /* 모바일 박스: 세로로 길게. 같은 변수, 값만 좁은 화면에 맞춘다 */
@@ -533,7 +565,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 
 /* 리워드·리본 토큰 모바일 */
 @media (max-width: 767px) {
-  :root { --ribbon-w: 44px; }
+  :root { --ribbon-w: min(72px, 18vw); }
   .c-reward__scene { --rp-w: 34%; width: calc(100vw - 40px); aspect-ratio: 3 / 4; }
   .c-reward__frame { padding: 10px; border-radius: 22px; }
   .c-reward__screen { align-items: flex-start; border-radius: 14px; }
@@ -541,7 +573,18 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   .c-reward__copy { max-width: none; padding: 9% 8% 0; }
   .c-reward__eyebrow { margin-bottom: 10px; font-size: 12px; }
   .c-reward__title { margin-bottom: 10px; font-size: 26px; }
+  .c-reward__title { scroll-margin-top: 180px; }
   .c-reward__sub { font-size: 14px; }
   .c-reward__leg { width: 10px; }
   .c-reward .c-phone--reward { right: 5%; }
+  .c-reward__scene { aspect-ratio: 3 / 4; }
+  .c-reward__frame { padding: 0; border-radius: 0; }
+  .c-reward__screen { inset: 15% 5%; }
+  .c-reward__copy { max-width: calc(100vw - 40px); padding: 0; }
+  .c-reward .c-phone--reward { right: 3%; bottom: 52%; }
+}
+
+/* 마지막 장면은 원본 벡터 비율을 유지하고, 별도 폰이나 설명을 두지 않는다. */
+@media (max-width: 767px) {
+  .c-reward__scene { aspect-ratio: 1709 / 967; }
 }

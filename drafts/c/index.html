@@ -110,9 +110,9 @@
 
       <!-- 칩 3개(장식) = 떠 있는 3D 아이콘만. 순서: 1 왕관 · 2 하트 말풍선 · 3 응원봉.
            래퍼[data-chip] 중심이 로고 박스 비율 좌표(--x,--y)에 온다 -->
-      <div class="c-chip c-chip--crown" data-chip aria-hidden="true"><svg class="c-chip__icon" viewBox="0 0 64 64"><use href="#ic-crown-sym"/></svg></div>
-      <div class="c-chip c-chip--heart" data-chip aria-hidden="true"><svg class="c-chip__icon" viewBox="0 0 64 64"><use href="#ic-heart-sym"/></svg></div>
-      <div class="c-chip c-chip--stick" data-chip aria-hidden="true"><svg class="c-chip__icon" viewBox="0 0 48 100"><use href="#ic-stick-sym"/></svg></div>
+      <div class="c-chip c-chip--crown" data-chip aria-hidden="true"><span class="c-chip__box"></span></div>
+      <div class="c-chip c-chip--heart" data-chip aria-hidden="true"><span class="c-chip__box"></span></div>
+      <div class="c-chip c-chip--stick" data-chip aria-hidden="true"><span class="c-chip__box"></span></div>
 
       <!-- 로고: 글자 5그룹이 같은 viewBox를 겹쳐 쓴다. 레이어 아래→위: 압출(그림자 +8 · 옆면 +6) · 본면 · 광택 -->
       <h1 class="c-logo" data-logo aria-label="UPICK">
@@ -239,48 +239,16 @@
         </section>
       </div>
 
-      <!-- 3 REWARD: 빌보드 프레임(CSS 일러스트) + 1위 화면 폰. 리본 꼬리는 프레임 왼쪽 뒤로 숨는다
-           계약: [data-reward](씬) > [data-reward-frame][data-ribbon-tail](프레임, 리본 끝 = 프레임 왼쪽 +20px·세로 중앙)
-                 · [data-reward-phone](폰, 프레임 밖 형제 — 프레임의 --ry가 폰 자세 변수로 상속되지 않게) -->
-      <section class="c-reward" aria-labelledby="reward">
+      <!-- 리본은 이전 장면에서 끝나고, 전광판 이미지 벡터만 보인다. -->
+      <section class="c-reward" id="reward" aria-label="팬 투표 광고 전광판">
         <div class="c-reward__scene" data-reward>
           <div class="c-reward__frame" data-reward-frame data-ribbon-tail>
-            <div class="c-reward__screen">
-              <div class="c-reward__copy">
-                <p class="c-reward__eyebrow">REWARD</p>
-                <h2 class="c-reward__title" id="reward">1위의 한 표가,<br>진짜 광고가 됩니다.</h2>
-                <p class="c-reward__sub">팬 투표 1위 아티스트에게 옥외 광고를 선물해요.</p>
-              </div>
-            </div>
+            <svg class="c-reward__vector" viewBox="0 0 1709 967" preserveAspectRatio="none" role="img" aria-label="팬 투표 광고가 걸린 도심 전광판">
+              <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z"/></clipPath></defs>
+              <image href="assets/img/billboard.webp" x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice" clip-path="url(#reward-shape)"/>
+            </svg>
           </div>
-          <span class="c-reward__leg c-reward__leg--l" aria-hidden="true"></span>
-          <span class="c-reward__leg c-reward__leg--r" aria-hidden="true"></span>
-          <span class="c-reward__floor" aria-hidden="true"></span>
 
-          <!-- 장식 폰: [data-phone]이 아니라 [data-phone-deco] → 스크롤 자세·모바일 리본 앵커 대상에서 빠진다(슬래브는 phone.js가 주입) -->
-          <figure class="c-phone c-phone--reward" data-reward-phone>
-            <span class="phone__shadow" aria-hidden="true"></span>
-            <div class="phone-wrap">
-              <div class="phone" data-phone-deco>
-                <span class="phone__btn phone__btn--power" aria-hidden="true"></span>
-                <span class="phone__btn phone__btn--vol-up" aria-hidden="true"></span>
-                <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
-                <div class="phone__front">
-                  <div class="phone__screen">
-                    <img src="assets/img/screen-win-360.webp"
-                         srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
-                         sizes="(max-width: 767px) 38vw, 230px"
-                         width="360" height="780" loading="lazy" decoding="async"
-                         alt="UPICK 앱 1위 결과 화면">
-                    <span class="phone__island" aria-hidden="true"></span>
-                    <span class="phone__home" aria-hidden="true"></span>
-                    <span class="phone__glare" aria-hidden="true"></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <svg class="c-reward__crown" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#ic-crown-sym"/></svg>
-          </figure>
         </div>
       </section>
     </section>
@@ -319,6 +287,7 @@
     <!-- 5 벤토: 링크·글은 HTML, blob 배경·일러스트는 sections.js가 덧붙인다(장식) -->
     <section class="c-sec c-bento" aria-labelledby="bento-title">
       <div class="c-bento__wrap">
+        <div class="c-bento__tools"><button type="button" data-bento-reset>Reset</button></div>
         <ul class="c-bento__grid" role="list" data-bento-grid>
           <li class="c-bento__card c-bento__card--hero" data-bento="hero" data-variant="0">
             <div class="c-bento__body">
@@ -516,7 +485,6 @@
           <span aria-hidden="true">It starts with <svg class="c-get__u" viewBox="8 52 138 172" data-get-u focusable="false"><path data-get-stroke d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle data-get-udot cx="118" cy="78.78" r="24.38"/></svg><span class="c-get__dot" data-get-dot></span></span>
           <span class="sr-only">It starts with U.</span>
         </h2>
-        <p class="c-get__sub">당신의 한 표가,<br>아티스트의 더 큰 무대와 특별한 광고로 이어집니다.</p>
         <ul class="c-get__stores" aria-label="앱 다운로드">
           <li>
             <a class="c-get__btn" href="https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271" target="_blank" rel="noopener">
