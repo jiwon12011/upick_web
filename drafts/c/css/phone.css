@@ -10,13 +10,15 @@
   --ry: 0deg;
   --rz: 0deg;
   --gx: 30%;
-  --slab-count: 8;
+  --slab-count: 12; /* phone.js SLABS와 맞춘다 */
   z-index: 2;
   aspect-ratio: 340 / 713.74;
   container-type: inline-size; /* 자식의 cqw = 폰 폭 기준 */
 }
-.c-phone--vote { --rx: 4deg; --ry: -20deg; --rz: 6deg; --po: 100%; }  /* 오른쪽 측면이 보인다 */
-.c-phone--win  { --ry: 20deg; --rz: -6deg; --po: 0%; }               /* 왼쪽 측면이 보인다 */
+/* 목업 자세: 투표폰 +12°, 1위폰 −8° (rz). ry는 측면 두께가 보일 만큼만 */
+.c-phone--vote { --rx: 4deg; --ry: -18deg; --rz: 12deg; --po: 100%; }  /* 오른쪽 측면이 보인다 */
+.c-phone--win  { --rx: 4deg; --ry: 18deg; --rz: -8deg; --po: 0%; }   /* 왼쪽 측면이 보인다 */
+.c-phone--reward { --rx: 2deg; --ry: -16deg; --rz: 6deg; --po: 100%; } /* 리워드 장식 폰: 오른쪽 측면 */
 
 /* 폰 340 기준 1px. 모든 치수가 폰 폭에 비례해 768·모바일에서도 같은 비율로 줄어든다 */
 .c-phone > * {
@@ -41,7 +43,7 @@
   transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz));
 }
 
-/* ---------- 적층 슬래브: 폭에 비례한 총깊이를 8장(모바일 6장)으로 나눈다 ---------- */
+/* ---------- 적층 슬래브: 폭에 비례한 총깊이를 12장(모바일 6장)으로 나눈다 ---------- */
 .phone__slab {
   position: absolute;
   inset: 0;
@@ -162,7 +164,5 @@
 }
 
 @media (max-width: 767px) {
-  .c-flow .c-phone { width: 230px; --slab-count: 6; }
-  /* 모바일은 6장으로 같은 총깊이 유지 */
-  .phone__slab--deep { display: none; }
+  .c-flow .c-phone { --slab-count: 6; } /* 폭은 style.css --phone-w(min 190px) */
 }

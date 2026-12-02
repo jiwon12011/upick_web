@@ -1,17 +1,24 @@
 // 폰 — CSS 3D 적층. JS는 슬래브 주입 + 자세 변수 제어만 한다.
 // JS가 없으면 슬래브가 없어 앞판만 있는 2.5D 폰으로 보인다(폴백).
 
-const SLABS = 8;        // 총깊이·간격은 phone.css의 --depth / --slab-count로 제어
-const MOBILE_SLABS = 6; // 7·8번은 .phone__slab--deep 으로 모바일 CSS가 숨긴다
+import { dev } from './dev.js';
 
-// 디버그: ?pose=wide → 회전을 크게(±24°) 줘서 두께감 비교
-const WIDE = new URLSearchParams(location.search).get('pose') === 'wide';
+// 슬래브 수는 phone.css의 --slab-count(데스크톱 12 / 모바일 6)와 맞춘다. 총깊이는 --depth
+const SLABS = 12;
+const MOBILE_SLABS = 6; // 모바일은 6장만 만든다(숨김이 아니라 3D 레이어 수 자체를 줄임)
+const mobileQuery = matchMedia('(max-width: 767px)');
 
+// 디버그(로컬 전용, js/dev.js): ?pose=wide → 회전을 크게(±24°) 줘서 두께감 비교
+const WIDE = dev.get('pose') === 'wide';
+
+// 브레이크포인트를 넘으면 다시 부른다 → 기존 슬래브를 지우고 해당 장수만큼 새로 주입
 function addSlabs(phone) {
+  phone.querySelectorAll(':scope > .phone__slab').forEach((s) => s.remove());
+  const count = mobileQuery.matches ? MOBILE_SLABS : SLABS;
   const frag = document.createDocumentFragment();
-  for (let i = 1; i <= SLABS; i++) {
+  for (let i = 1; i <= count; i++) {
     const s = document.createElement('span');
-    s.className = i > MOBILE_SLABS ? 'phone__slab phone__slab--deep' : 'phone__slab';
+    s.className = 'phone__slab';
     s.style.setProperty('--i', i);
     s.setAttribute('aria-hidden', 'true');
     frag.append(s);
@@ -20,9 +27,38 @@ function addSlabs(phone) {
   phone.classList.add('is-3d');
 }
 
+// 화면에서 멀어진 3D 폰(슬래브 12장 = 3D 레이어 다수)은 visibility:hidden으로 합성 대상에서 뺀다.
+// 모든 폰([data-phone]·[data-phone-deco]·sections.js의 [data-alert-phone])이 IO 하나를 공유한다.
+// rootMargin 100% = 위아래 한 화면 여유 → 들어오기 전에 미리 보이므로 깜빡임 없음. will-change는 쓰지 않는다.
+let cullObserver = null;
+function cullOffscreen(target) {
+  if (!('IntersectionObserver' in window)) return;
+  cullObserver ??= new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.style.visibility = e.isIntersecting ? '' : 'hidden';
+  }, { rootMargin: '100% 0px' });
+  cullObserver.observe(target);
+}
+
+// 폰 하나 준비(중복 호출 안전): 슬래브 주입 · 브레이크포인트 재주입 · 화면 밖 숨김
+const prepared = new WeakSet();
+function prepare(phone) {
+  if (prepared.has(phone)) return;
+  prepared.add(phone);
+  addSlabs(phone);
+  mobileQuery.addEventListener('change', () => addSlabs(phone));
+  cullOffscreen(phone.closest('.c-phone') || phone);
+}
+
+// 장식 폰([data-phone-deco], 예: 리워드): 준비만 하고 반환 목록에는 넣지 않는다
+// → scroll.js의 자세 제어·ribbon.js의 [data-phone] 앵커(투표→1위 2개 가정)에 끼어들지 않는다
+function mountDecoPhones() {
+  document.querySelectorAll('[data-phone-deco]').forEach(prepare);
+}
+
 export function mountPhones(nodes) {
+  mountDecoPhones();
   return Array.from(nodes || [], (phone) => {
-    addSlabs(phone);
+    prepare(phone);
 
     // M3에서 회전이 시작될 때 디코드 지연으로 끊기지 않게 미리 디코드 (lazy면 로드 후 resolve)
     const img = phone.querySelector('.phone__screen img');

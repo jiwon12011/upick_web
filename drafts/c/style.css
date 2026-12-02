@@ -1,166 +1,547 @@
-/* 시안 C — 페이지·레이아웃·라인·텍스트. 폰은 css/phone.css */
+/* 시안 C — 페이지·히어로·flow 배치(정지 레이아웃). 폰은 css/phone.css, 모션은 css/motion.css */
 
 :root {
-  --bg: #FFF2F8;
-  --stripe: rgba(255, 79, 168, .06);
   --ink: #1B1030;
   --ink-sub: #4A3A5C;
-  --key: #D42A82;
-  --badge: #FF4FA8;
+  --pink: #FF5FA2;
+  --paper: #FFFBE3;
+  --chip-light: #D6D8DC;
 
-  /* 라인 그라데이션 정지점 (lines.js의 <stop>이 var()로 읽는다) */
-  --line-1: #FF6FB5;
-  --line-2: #A97BFF;
-  --line-3: #FF6FB5;
-  --line-end: #FFD23F;
-  --line-shadow: rgb(90, 40, 140);
+  /* 모눈(히어로 stage·리본 섹션 공용) */
+  --grid:
+    linear-gradient(rgba(120, 110, 60, .16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 110, 60, .16) 1px, transparent 1px),
+    linear-gradient(rgba(120, 110, 60, .10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 110, 60, .10) 1px, transparent 1px);
+  --grid-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
 
-  --font-display: "Unbounded", "Pretendard Variable", system-ui, sans-serif;
+  /* 리본 토큰(ribbon.js 고정값과 같은 값 — 참고·연동용) */
+  --ribbon-w: 84px;
+  --ribbon-c0: #FF9B63; /* 리본 시작색 = 전환 화면 첫 색 */
+
   --font-body: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 
 body {
-  background-color: var(--bg);
-  /* 120px 주기 세로 줄무늬 1px */
-  background-image: repeating-linear-gradient(90deg, var(--stripe) 0 1px, transparent 1px 120px);
+  background: #fff;
   color: var(--ink);
   font-family: var(--font-body);
-  overflow-x: clip;
+  overflow-x: clip; /* 카드 스트립·리본이 오른쪽 화면 밖으로 잘린다 */
+}
+/* body만 clip하면 루트 scrollWidth는 그대로 늘어나 모바일에서 줌아웃될 수 있다 → 루트에도 건다(clip은 스크롤 컨테이너를 만들지 않아 sticky 안전) */
+html { overflow-x: clip; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
 
-/* ---------- 히어로 (미정) ---------- */
-.c-hero {
-  height: 100svh;
-  display: grid;
-  place-items: center;
-}
-.c-hero__ph {
-  font: 600 12px/1 var(--font-body);
-  letter-spacing: .3em;
-  color: rgba(27, 16, 48, .18);
-}
-
-/* ---------- 스크롤 섹션: 1200×4600 좌표계 ---------- */
-/* 자식은 --x/--y/--w(좌표계 단위)만 주면 %로 환산된다 → 선과 정렬이 폭에 상관없이 유지 */
-.c-flow {
-  --flow-height: 4600;
-  position: relative;
-  width: min(100%, 1200px);
-  margin-inline: auto;
-  aspect-ratio: 1200 / var(--flow-height);
-  container-type: inline-size;
-}
-.c-flow > .c-step > * {
+.sr-only {
   position: absolute;
-  left: calc(var(--x) / 1200 * 100%);
-  top: calc(var(--y) / var(--flow-height) * 100%);
-  width: calc(var(--w) / 1200 * 100%);
-  margin: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-/* ---------- 라인 타일 ---------- */
-.c-lines {
+/* 포커스 링: 밝은 모눈·흰 바탕·짙은 pill 어디서나 보이도록 잉크 + 흰 테 이중 링 */
+:where(a, button):focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #fff;
+}
+
+.c-skip {
+  position: fixed;
+  left: 50%;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 14px/1 var(--font-body);
+  text-decoration: none;
+  transform: translate(-50%, -150%);
+}
+.c-skip:focus-visible { transform: translate(-50%, 0); }
+
+/* =================== 고정 UI =================== */
+/* .is-on-fill: 히어로 색면(F1)이 화면을 덮는 동안 motion이 붙인다(요소 자신 또는 조상 어디든).
+   잉크를 흰색으로, 네비는 blur를 끄고 평평한 반투명 배경(단색 위라 blur가 필요 없다) */
+
+/* ---------- 책갈피: 그림자는 부모 filter(자식 clip-path 모양을 따라감). 고정 요소라 filter 유지 ---------- */
+.c-bookmark {
+  --notch: 28px;
+  position: fixed;
+  left: 40px;
+  top: 0;
+  z-index: 60;
+  display: block;
+  width: 132px;
+  height: 188px;
+  filter: drop-shadow(0 6px 8px rgba(27, 16, 48, .25));
+}
+.c-bookmark__tab {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--notch)), 0 100%);
+  transition: background-color .25s ease;
+}
+.c-bookmark__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--pink);
+  /* 초기값: JS 전에는 비어 있어야 한다(없으면 기본이 꽉 찬 분홍). 이후 scroll.js가 인라인으로 덮는다 */
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+}
+.c-bookmark__mark {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #fff;
+  font: 800 36px/1 var(--font-body);
+  letter-spacing: -.04em;
+  transition: color .25s ease;
+}
+:is(.is-on-fill .c-bookmark, .c-bookmark.is-on-fill) .c-bookmark__tab { background: #fff; }
+:is(.is-on-fill .c-bookmark, .c-bookmark.is-on-fill) .c-bookmark__mark { color: var(--ink); }
+
+/* ---------- 글래스 네비 ---------- */
+.c-nav {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  z-index: 50;
+  width: min(680px, 48vw, calc(100% - 760px)); /* 가운데 정렬 유지하며 스토어(오른쪽 ~380px)와 안 닿게 */
+  height: 68px;
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .74);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 8px 24px -8px rgba(27, 16, 48, .18), inset 0 1px 0 rgba(255, 255, 255, .8);
+  transform: translateX(-50%);
+  transition: background-color .25s ease, border-color .25s ease;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .c-nav { background: rgba(255, 255, 255, .92); }
+}
+.c-nav__list {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  height: 100%;
+  margin: 0;
+  padding: 0 36px;
+  list-style: none;
+}
+.c-nav__list a {
+  position: relative;
+  display: block;
+  padding: 10px 2px;
+  border-radius: 4px;
+  color: var(--ink);
+  font: 600 17px/1 var(--font-body);
+  text-decoration: none;
+  transition: color .25s ease;
+}
+.c-nav__list a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pink);
+  transform: scaleX(0);
+  transition: transform .2s ease;
+}
+.c-nav__list a:hover::after { transform: scaleX(1); }
+:is(.is-on-fill .c-nav, .c-nav.is-on-fill) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(27, 16, 48, .45); /* 흰 글자 대비: 전환 그라데이션 가장 밝은 곳(광택 포함 ≈#FF9AA5) 위 ≈5.2:1 */
+  border-color: rgba(255, 255, 255, .28);
+}
+:is(.is-on-fill .c-nav, .c-nav.is-on-fill) a { color: #fff; }
+:is(.is-on-fill .c-nav, .c-nav.is-on-fill) a::after { background: #fff; }
+
+/* ---------- 스토어: 네비와 세로 중심 맞춤(y=54) ---------- */
+.c-store {
+  position: fixed;
+  top: 28px;
+  right: 40px;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-store__btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -10px rgba(27, 16, 48, .55);
+  transition: background-color .2s ease;
+}
+.c-store__btn:hover { background: #2E1F4A; }
+.c-store__btn svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
+.c-store__label { font: 700 14px/1 var(--font-body); white-space: nowrap; }
+/* 다운로드 섹션이 보이는 동안 고정 스토어를 숨긴다(클래스는 sections.js가 html에 토글) */
+.c-store { transition: opacity .25s ease, visibility .25s; }
+html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
+
+/* 768~1179: 가운데 정렬을 풀고 책갈피(오른쪽 끝 172) ~ 스토어 사이에 끼운다 */
+@media (max-width: 1179px) and (min-width: 768px) {
+  .c-nav { left: 196px; right: 380px; width: auto; transform: none; }
+  .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 16px; }
+  .c-nav__list a { font-size: 15px; }
+}
+@media (max-width: 1023px) and (min-width: 768px) {
+  .c-store__label { display: none; }
+  .c-store__btn { width: 52px; padding: 0; justify-content: center; }
+  .c-nav { right: 180px; }
+}
+
+@media (max-width: 767px) {
+  .c-bookmark { --notch: 20px; left: 20px; width: 96px; height: 148px; }
+  .c-bookmark__mark { top: 22px; font-size: 26px; }
+
+  /* 책갈피(오른쪽 끝 116px) 옆으로: 네비·스토어 모두 x ≥ 128 */
+  .c-nav { top: 12px; left: 128px; right: 16px; width: auto; height: 48px; transform: none; }
+  .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 8px; }
+  .c-nav__list a { padding: 14px 4px; font-size: 13.5px; } /* 터치 높이 ≈ 44 */
+  .c-nav__list a::after { bottom: 8px; }
+
+  .c-store { top: 66px; right: 16px; gap: 8px; }
+  .c-store__btn { height: 44px; gap: 6px; padding: 0 12px; }
+  .c-store__btn svg { width: 18px; height: 18px; }
+  .c-store__label { font-size: 12px; }
+}
+
+/* =================== flow =================== */
+/* 박스 = 리본 좌표계. 앵커는 박스 기준 %(x는 폭, y는 높이). ribbon.js·qa가 같은 변수를 본다 */
+/* 리본 섹션 배경: 히어로 모눈을 이어 붙이고 리본 뒤에 옅은 radial 틴트 */
+.c-flow {
+  position: relative;
+  overflow-x: clip; /* 카드 스트립·리본이 만드는 가로 넘침을 섹션에서 자른다 */
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(48% 30% at 25% 18%, rgba(255, 155, 99, .16), transparent 70%),
+    radial-gradient(46% 32% at 72% 62%, rgba(185, 155, 242, .18), transparent 70%),
+    var(--grid);
+  background-size: 100% 100%, 100% 100%, var(--grid-size);
+  background-position: center top;
+}
+.c-flow__box {
+  --flow-ratio: 1.6111;          /* 높이/폭 (1440 → 2320px) */
+  --a-vote-x: 23%;  --a-vote-y: 24%;   /* 투표폰 중심 */
+  --a-cards-x: 54%; --a-cards-y: 37%;  /* 카드 스트립 왼쪽 위 */
+  --a-win-x: 74%;   --a-win-y: 74%;    /* 1위폰 중심 */
+  --phone-w: max(190px, 20%);
+  --card-w: 17cqw;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / var(--flow-ratio);
+  container-type: inline-size; /* 카드 치수 cqw = 박스 폭 */
+}
+
+.c-ribbon {
   position: absolute;
   inset: 0;
   z-index: 0;
-  overflow: hidden; /* 마지막 타일의 +1px이 문서 높이를 늘리지 않게 */
   pointer-events: none;
 }
-.c-lines svg {
+
+/* 단계 제목은 sr-only. top만 줘서 네비 앵커가 해당 폰 위로 스크롤되게 한다 */
+.c-step__anchor { scroll-margin-top: 88px; }
+.c-step__anchor--vote { top: calc(var(--a-vote-y) - 14%); }
+.c-step__anchor--win  { top: calc(var(--a-win-y) - 14%); }
+
+/* ---------- 폰 배치: 중심을 앵커에 맞춘다(margin %도 박스 폭 기준이라 width와 같은 단위) ---------- */
+.c-flow .c-phone {
   position: absolute;
-  left: 0;
-  width: 100%;
-  /* 각 타일의 위치·높이는 실제 좌표계에 맞춰 lines.js가 지정(+1px 겹침). */
-  display: block;
+  width: var(--phone-w);
+  margin: calc(var(--phone-w) * -1.0496) 0 0 calc(var(--phone-w) / -2); /* 높이 = 폭 × 713.74/340 */
+}
+.c-phone--vote { left: var(--a-vote-x); top: var(--a-vote-y); }
+.c-phone--win  { left: var(--a-win-x);  top: var(--a-win-y); }
+
+/* 아바타(임시): 1위 화면 속 원형 사진을 잘라 쓴다. CSS 배경은 첫 화면에서 바로 받아지므로 lazy img로 */
+.c-avatar {
+  position: absolute;
+  left: 60%;
+  top: -2%;
+  z-index: 3;
+  width: 22%;
+  aspect-ratio: 1;
+  margin: -11% 0 0 -11%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #2a2340;
+  box-shadow: 0 0 0 3px #3a3a42, 0 10px 20px -8px rgba(27, 16, 48, .45);
+}
+/* 원본 360×780에서 얼굴 원(중심 185,265 · 지름 140)만 보이게: 폭 360/140 = 257%, 위치 -115/140 · -195/140 */
+.c-avatar img {
+  position: absolute;
+  left: -82%;
+  top: -139%;
+  width: 257%;
+  max-width: none;
+  height: auto;
 }
 
-.c-stop-1 { stop-color: var(--line-1); }
-.c-stop-2 { stop-color: var(--line-2); }
-.c-stop-3 { stop-color: var(--line-3); }
-.c-stop-end { stop-color: var(--line-end); }
-.c-line--shadow { stroke: var(--line-shadow); opacity: .18; }
-
-/* ---------- 블록 배치 (좌표계 단위) ---------- */
-.c-step--vote   .c-step__text { --x: 110; --y: 1540; --w: 560; }
-.c-step--vote   .c-phone      { --x: 790; --y: 1343; --w: 340; }   /* 중심 960,1700 (높이 713.74) */
-.c-step--win    .c-step__text { --x: 640; --y: 2370; --w: 500; }
-.c-step--win    .c-phone      { --x: 70;  --y: 2143; --w: 340; }   /* 중심 240,2500 */
-.c-step--reward .c-step__text { --x: 580; --y: 3590; --w: 560; }
-.c-step--reward .c-blob       { --x: 250; --y: 3990; --w: 700; }
-
-/* z: 선(0) < 접지 그림자·폰(1~2, phone.css) < 텍스트(3) */
-.c-step__text { z-index: 3; }
-
-/* ---------- 텍스트 ---------- */
-.c-step__title {
+/* ---------- X 카드 스트립: 오른쪽 화면 밖으로 잘린다(body overflow-x: clip) ---------- */
+.c-cards {
+  position: absolute;
+  left: var(--a-cards-x);
+  top: var(--a-cards-y);
+  z-index: 2;
+  display: flex;
+  gap: 1.1cqw;
+  width: max-content;
+  margin: 0;
+  padding: 1.1cqw;
+  list-style: none;
+  border: 1px solid rgba(27, 16, 48, .06);
+  border-radius: 1.4cqw;
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 24px 48px -28px rgba(59, 47, 143, .35);
+}
+.c-card {
+  display: flex;
+  flex-direction: column;
+  gap: .8cqw;
+  width: var(--card-w);
+}
+.c-card__post {
+  overflow: hidden;
+  border: 1px solid rgba(27, 16, 48, .08);
+  border-radius: 1cqw;
+  background: #fff;
+}
+.c-card__head {
   display: flex;
   align-items: center;
-  gap: clamp(12px, 1.5cqw, 18px);
-  margin: 0 0 14px;
-  font: 800 clamp(48px, 8vw, 96px)/.95 var(--font-display);
-  letter-spacing: -.03em;
-  color: var(--ink);
+  gap: .5cqw;
+  padding: .7cqw .8cqw;
+  font-size: clamp(10px, .9cqw, 13px);
+  line-height: 1.2;
 }
-.c-badge {
+.c-card__icon {
   flex: none;
   display: grid;
   place-items: center;
-  /* 56px 기준. 제목(8vw)처럼 섹션 폭에 비례해 줄어야 768에서 REWARD가 안 넘친다 */
-  width: clamp(40px, 4.667cqw, 56px);
-  height: auto;
+  width: 1.9cqw;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--badge);
+  border-radius: 28%;
+  background: linear-gradient(135deg, #FF8A4C, var(--pink));
   color: #fff;
-  font: 800 clamp(18px, 2cqw, 24px)/1 var(--font-body);
-  letter-spacing: 0;
-  box-shadow: 0 0 0 2px #fff, 0 8px 20px rgba(255, 79, 168, .35);
+  font-weight: 800;
+  font-size: 1.1cqw;
 }
-.c-step__desc {
+.c-card__who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.c-card__who span { color: #6B6478; }
+.c-card__x { flex: none; width: 1.3cqw; height: auto; fill: var(--ink); }
+.c-card__img {
+  width: 100%;
+  height: auto; /* width/height 속성(CLS 방지)이 비율을 덮지 않게 */
+  aspect-ratio: 1 / 1.05;
+  object-fit: cover;
+  object-position: 50% 12%;
+  background: #1b1030;
+}
+.c-card__img--mid { object-position: 50% 24%; }
+.c-card__img--final { object-position: 50% 50%; }
+.c-card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4cqw;
   margin: 0;
-  font: 600 22px/1.45 var(--font-body);
+}
+.c-card__pill {
+  padding: .35cqw 1.2cqw;
+  border-radius: 999px;
+  background: #E4E1FF;
+  color: #3B2F8F;
+  font: 700 clamp(11px, .85cqw, 12px)/1.2 var(--font-body);
+  letter-spacing: .04em;
+}
+.c-card__cap {
   color: var(--ink-sub);
+  font: 500 clamp(11px, .85cqw, 12px)/1.3 var(--font-body);
+}
+
+/* =================== 리워드: 빌보드 프레임 일러스트 + 1위 폰 =================== */
+/* 리본 꼬리가 프레임 왼쪽 가장자리 +20px 안쪽(세로 중앙)으로 들어가 숨는다 → 프레임 z(3) > 리본(0).
+   진입 모션은 motion.css가 --rs/--ry/--py를 scale/translate 개별 속성으로 읽는다 → 여기선 그 속성을 쓰지 않는다 */
+.c-reward {
+  position: relative;
+  padding: clamp(40px, 5vw, 80px) 0 clamp(96px, 10vw, 160px);
+}
+.c-reward__scene {
+  --rp-w: 22%;      /* 폰 폭 = 씬 폭 비율 */
+  --frame-h: 86%;   /* 프레임 높이(나머지는 지지대) */
+  position: relative;
+  width: min(1040px, 88vw);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+}
+.c-reward__frame {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: var(--frame-h);
+  padding: 14px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #2A1D45, #1B1030);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 40px 80px -30px rgba(27, 16, 48, .35);
+}
+.c-reward__screen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(55% 50% at 78% 0%, rgba(255, 255, 255, .16), transparent 70%), /* 광택은 글자 반대편(오른쪽 위) */
+    linear-gradient(135deg, #C9432E 0%, #C93A6E 45%, #A98AE8 100%);
+}
+/* 흰 글자 대비(서브카피 기준): 네이비 틴트 대신 진한 코랄→핑크 베이스 + 글자 뒤 국소 와인 radial.
+   베이스만으로 #C9432E 4.8:1 · #C93A6E 4.8:1 · 글자 오른쪽 끝(라벤더 18% 섞임) ≈4.6:1 → radial로 ≥5:1 */
+.c-reward__screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 75% at 26% 50%, rgba(110, 18, 52, .22), rgba(110, 18, 52, 0) 72%);
+}
+.c-reward__copy {
+  position: relative;
+  max-width: 56%;
+  padding-left: 7%;
+  color: #fff;
+}
+.c-reward__eyebrow {
+  margin: 0 0 14px;
+  font: 700 13px/1 var(--font-body);
+  letter-spacing: .08em;
+}
+.c-reward__title {
+  margin: 0 0 16px;
+  font: 800 clamp(28px, 3.8vw, 54px)/1.12 var(--font-body);
+  letter-spacing: -.03em;
+  word-break: keep-all;
+  scroll-margin-top: 120px;
+}
+.c-reward__sub {
+  margin: 0;
+  font: 500 clamp(14px, 1.3vw, 18px)/1.5 var(--font-body);
   word-break: keep-all;
 }
-.c-step__desc strong { font-weight: 700; color: var(--key); }
-
-/* ---------- REWARD blob 자리 (M1: 둥근 사각형 이미지) ---------- */
-.c-blob { z-index: 2; }
-.c-blob img {
-  width: 100%;
+/* 지지대 2개 + 바닥 그림자 (프레임 뒤) */
+.c-reward__leg {
+  position: absolute;
+  top: calc(var(--frame-h) - 2%);
+  z-index: 2;
+  width: 14px;
+  height: 16%;
+  border-radius: 0 0 4px 4px;
+  background: #2A1D45;
+}
+.c-reward__leg--l { left: 26%; }
+.c-reward__leg--r { right: 26%; }
+.c-reward__floor {
+  position: absolute;
+  bottom: -11px;
+  left: 15%;
+  z-index: 1;
+  width: 70%;
+  height: 22px;
+  background: radial-gradient(closest-side, rgba(27, 16, 48, .25), rgba(27, 16, 48, 0));
+}
+/* 1위 폰: 프레임 밖으로 폰 높이의 18% 튀어나온다(우하단). margin %는 씬 폭 기준 → 높이 = 폭 × 2.0992 */
+.c-reward .c-phone--reward {
+  position: absolute;
+  right: 6%;
+  bottom: calc(100% - var(--frame-h));
+  z-index: 4;
+  width: var(--rp-w);
+  margin: 0 0 calc(var(--rp-w) * 2.0992 * -.18);
+}
+.c-reward__crown {
+  position: absolute;
+  left: -16%;
+  top: -9%;
+  z-index: 5;
+  width: 36%;
   height: auto;
-  border-radius: 4cqw;
-  box-shadow: 0 24px 60px -20px rgba(90, 40, 140, .35);
+  aspect-ratio: 1;
+  overflow: visible;
+  transform: rotate(-14deg);
 }
 
-/* ---------- 모바일: 스택의 실제 높이에 맞춰 lines.js가 전용 곡선을 만든다 ---------- */
+/* =================== 모바일 =================== */
 @media (max-width: 767px) {
-  .c-flow {
-    aspect-ratio: auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    gap: 72px;
-    padding: 56px 20px;
+  /* 모바일 박스: 세로로 길게. 같은 변수, 값만 좁은 화면에 맞춘다 */
+  .c-flow__box {
+    --flow-ratio: 3.6;
+    --a-vote-x: 36%;  --a-vote-y: 18%;
+    --a-cards-x: 5%;  --a-cards-y: 34%;  /* 3번째 카드가 ~30% 보이게 */
+    --a-win-x: 58%;   --a-win-y: 80%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
+    --card-w: 38cqw;
   }
-  .c-flow > .c-step {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 28px;
-  }
-  .c-flow > .c-step > * {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-  }
-  .c-step__text { align-self: stretch; }
-  .c-step__title { gap: 12px; margin-bottom: 10px; }
-  .c-badge { width: 44px; height: 44px; font-size: 20px; }
-  .c-step__desc { font-size: 18px; }
-  .c-flow .c-blob { width: 100%; }
-  .c-blob img { border-radius: 20px; }
+  .c-cards { gap: 2.4cqw; padding: 2.4cqw; border-radius: 4cqw; }
+  .c-card { gap: 2cqw; }
+  .c-card__post { border-radius: 3cqw; }
+  .c-card__head { gap: 1.2cqw; padding: 2cqw; font-size: 10px; }
+  .c-card__icon { width: 5cqw; font-size: 3cqw; }
+  .c-card__x { width: 3.4cqw; }
+  .c-card__meta { gap: 1.2cqw; }
+  .c-card__pill { padding: 1cqw 3.4cqw; font-size: 11px; }
+  .c-card__cap { font-size: 11px; }
 
-  .c-line--shadow { display: none; }
+}
+
+/* 리워드·리본 토큰 모바일 */
+@media (max-width: 767px) {
+  :root { --ribbon-w: 44px; }
+  .c-reward__scene { --rp-w: 34%; width: calc(100vw - 40px); aspect-ratio: 3 / 4; }
+  .c-reward__frame { padding: 10px; border-radius: 22px; }
+  .c-reward__screen { align-items: flex-start; border-radius: 14px; }
+  .c-reward__screen::before { background: radial-gradient(90% 55% at 40% 22%, rgba(110, 18, 52, .22), rgba(110, 18, 52, 0) 72%); }
+  .c-reward__copy { max-width: none; padding: 9% 8% 0; }
+  .c-reward__eyebrow { margin-bottom: 10px; font-size: 12px; }
+  .c-reward__title { margin-bottom: 10px; font-size: 26px; }
+  .c-reward__sub { font-size: 14px; }
+  .c-reward__leg { width: 10px; }
+  .c-reward .c-phone--reward { right: 5%; }
 }
