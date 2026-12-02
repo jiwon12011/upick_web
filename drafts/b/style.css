@@ -128,7 +128,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--sans); touch
 }
 :root[data-q]:not([data-q="0"]) .panel, :root[data-q]:not([data-q="0"]) .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel-solid); }
 .panel a { color: inherit; }
-.panel a:focus-visible, .panel-media:focus-visible, .panel-media-close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.panel a:focus-visible, .panel-media:focus-visible, .panel-media-close:focus-visible, .panel-media-reopen:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .panel-nav { display: none; }   /* 네비 링크 복제본 — 모바일 시트에서만 보인다 (site-nav.js가 생성) */
 .panel-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .panel-social { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
@@ -176,12 +176,17 @@ body { background: var(--bg); color: var(--ink); font-family: var(--sans); touch
 }
 .panel-store:hover .panel-arrow { transform: translate(2px, -2px); }
 
-/* X 카드는 상단 패널과 별도. 닫기 버튼은 링크 바깥에 둔다. */
+/* X 카드는 상단 패널과 별도. 안쪽 글자와 토글의 기준선을 위 패널에 맞춘다. */
 .panel-media-wrap { position: relative; flex: none; height: 210px; }
-.panel-media-wrap[hidden] { display: none !important; }
+.panel-media-wrap[data-collapsed] { height: 44px; }
+.panel-media-wrap[data-collapsed] .panel-media, .panel-media-wrap[data-collapsed] .panel-media-close { display: none; }
 .panel-media { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: #2a2b31; color: #fff; isolation: isolate; } /* 이미지 위라 글자는 항상 흰색 */
-.panel-media-close { position: absolute; z-index: 2; top: 8px; right: 8px; width: 36px; height: 36px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 50%; background: rgba(8, 8, 12, .65); color: #fff; font: 300 24px/1 var(--ui-font); cursor: pointer; }
+.panel-media-close { position: absolute; z-index: 2; top: 14px; right: 17px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0 0 2px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 50%; background: rgba(8, 8, 12, .7); color: #fff; font: 400 24px/1 var(--ui-font); cursor: pointer; }
 .panel-media-close:hover { background: rgba(8, 8, 12, .85); }
+.panel-media-reopen { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 44px; padding: 0 24px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--panel-solid); color: #fff; font: 600 14px/1 var(--ui-font); cursor: pointer; }
+.panel-media-reopen[hidden] { display: none; }
+.panel-media-reopen span:last-child { display: grid; place-items: center; width: 24px; height: 24px; font-size: 22px; font-weight: 400; }
+.panel-media-reopen:hover { background: #303034; }
 .panel-media img {
   position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover;
   transition: transform .6s var(--ease);
@@ -191,7 +196,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--sans); touch
   background: linear-gradient(to top, rgba(0, 0, 0, .74) 0%, rgba(0, 0, 0, .38) 42%, rgba(0, 0, 0, 0) 72%);
 }
 .panel-media:hover img { transform: scale(1.03); }
-.panel-media__text { position: absolute; left: 16px; right: 16px; bottom: 14px; }
+.panel-media__text { position: absolute; left: 24px; right: 24px; bottom: 16px; }
 .panel-media .panel-card-sub { color: rgba(255, 255, 255, .8); }
 .panel-media .panel-arrow { position: absolute; top: 14px; right: 14px; }
 

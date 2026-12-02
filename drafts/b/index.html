@@ -80,9 +80,9 @@
       </div>
     </aside>
 
-    <!-- X 카드는 상단 바로가기 패널과 독립이며 자체 닫기 버튼을 갖는다. -->
+    <!-- X 카드는 상단 바로가기 패널과 독립이며 접고 다시 펼칠 수 있다. -->
     <div class="panel-media-wrap" data-panel-media-wrap data-ui>
-      <a class="panel-media" href="#" data-link="x" target="_blank" rel="noopener" data-panel-media>
+      <a class="panel-media" id="twitter-card" href="#" data-link="x" target="_blank" rel="noopener" data-panel-media>
         <img src="assets/img/temp-09.webp" alt="" width="563" height="317" fetchpriority="low" decoding="async">
         <span class="panel-media__text">
           <span class="panel-card-title">X (Twitter)</span>
@@ -90,7 +90,8 @@
         </span>
         <svg class="panel-arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 10.5l7-7M5 3.5h5.5V9"/></svg>
       </a>
-      <button class="panel-media-close" type="button" aria-label="X 카드 닫기" data-panel-media-close>×</button>
+      <button class="panel-media-close" type="button" aria-label="트위터 카드 접기" aria-controls="twitter-card" aria-expanded="true" data-panel-media-close>−</button>
+      <button class="panel-media-reopen" type="button" aria-label="트위터 카드 펼치기" aria-controls="twitter-card" aria-expanded="false" data-panel-media-reopen hidden><span>X (Twitter)</span><span aria-hidden="true">+</span></button>
     </div>
   </div>
 

@@ -21,8 +21,19 @@ export function initSiteNav({ onSheet = () => {} } = {}) {
   const panel = document.querySelector('[data-panel]');
   const menuBtn = document.querySelector('[data-menu]');
   const mediaWrap = document.querySelector('[data-panel-media-wrap]');
-  mediaWrap.querySelector('[data-panel-media-close]').addEventListener('click', () => {
-    mediaWrap.hidden = true;
+  const mediaClose = mediaWrap.querySelector('[data-panel-media-close]');
+  const mediaReopen = mediaWrap.querySelector('[data-panel-media-reopen]');
+  mediaClose.addEventListener('click', () => {
+    mediaWrap.toggleAttribute('data-collapsed', true);
+    mediaClose.setAttribute('aria-expanded', 'false');
+    mediaReopen.hidden = false;
+    mediaReopen.focus();
+  });
+  mediaReopen.addEventListener('click', () => {
+    mediaWrap.toggleAttribute('data-collapsed', false);
+    mediaClose.setAttribute('aria-expanded', 'true');
+    mediaReopen.hidden = true;
+    mediaClose.focus();
   });
 
   // 모바일 시트용 네비 링크 — 원본 목록 하나를 복제해 문구·링크의 진실을 한곳에 둔다.
