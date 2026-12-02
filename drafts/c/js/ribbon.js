@@ -15,8 +15,8 @@ const GRAD_STOPS = [
   [0, 'var(--b1, #FF9B63)'], [0.30, 'var(--b2, #FF6F8E)'], [0.65, 'var(--b3, #E96AB4)'], [1, 'var(--b4, #B99BF2)'],
 ];
 
-// 데스크톱 중심선(박스 비율). 왼쪽 화면 밖(세로 중간쯤)에서 들어와 오른쪽 헤어핀(카드 뒤) -> 왼쪽 S자 ->
-// 왼쪽 화면 밖에서 끝난다. 1위 폰과 리워드 장면에는 선을 그리지 않는다.
+// 데스크톱 중심선(상단 플로 박스 비율). 카드 뒤에서 화면 밖으로 나갔다가
+// 마지막 전광판 벡터 아래로 다시 들어간다.
 const DESKTOP_POINTS = [
   [-0.14, 0.085], [0.07, 0.105], [0.29, 0.185], [0.67, 0.225], [0.91, 0.29],
   [0.94, 0.37], [0.83, 0.47], [0.63, 0.52], [0.29, 0.54], [-0.32, 0.56],
@@ -62,12 +62,16 @@ function finish(points, cmds, extra) {
 
 function desktopGeometry(root, origin, W, H) {
   const stroke = Math.min(200, W * 0.16);
-  // 두꺼운 띠가 되돌아오는 구간은 완전히 화면 밖에 두고 끝낸다.
-  const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * H]);
+  const flow = boxOf(root.querySelector('.c-flow__box'), origin);
+  const reward = boxOf(root.querySelector('[data-reward-frame]'), origin);
+  if (!flow || !reward) return null;
+  const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * flow.h]);
+  pts.push([-W * .32, reward.y + reward.h * .42]);
+  pts.push([reward.x + reward.w * .27, reward.y + reward.h * .61]);
   return finish(pts, smoothCommands(pts), { stroke, tailStart: Infinity, pad: Math.ceil(W * 0.16) });
 }
 
-// 모바일: 투표폰과 카드의 앵커를 지나 마지막에는 왼쪽 화면 밖으로 빠진다.
+// 모바일: 투표폰과 카드를 지나 화면 밖으로 나간 다음 전광판 아래로 다시 들어간다.
 function mobileGeometry(root, origin, W, H) {
   const stroke = Math.min(72, W * 0.18);
   // 두꺼운 띠의 회전 중심을 화면 밖으로 보내 가장자리에서 겹치지 않게 한다.
@@ -77,7 +81,8 @@ function mobileGeometry(root, origin, W, H) {
   const vote = boxOf(phones[0], origin);
   const cards = boxOf(root.querySelector('[data-cards]'), origin);
   const stop2 = boxOf(stops[1], origin);
-  if (![vote, cards].every(Boolean)) return null;
+  const reward = boxOf(root.querySelector('[data-reward-frame]'), origin);
+  if (![vote, cards, reward].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
   const raw = [
     [-stroke * 1.2, cy(vote) * 0.5],              // 왼쪽 화면 밖에서 진입
@@ -92,6 +97,8 @@ function mobileGeometry(root, origin, W, H) {
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
   const nA = points.length;
+  points.push([left, reward.y + reward.h * .38]);
+  points.push([reward.x + reward.w * .3, reward.y + reward.h * .58]);
   // 접선: 앵커·세로 구간은 수직(이웃 간격의 .42), 호 구간은 Catmull
   const vertIdx = new Set(Array.from({ length: nA + 1 }, (_, i) => i));
   const tangent = points.map((p, i) => {

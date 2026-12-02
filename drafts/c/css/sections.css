@@ -76,6 +76,8 @@
 }
 @media (prefers-reduced-motion: reduce) { .c-reel__track { animation: none; } .c-reel__stage { overflow-x: auto; } }
 /* =================== 2. 벤토 =================== */
+.c-bento-frame { background: #f8f8fa; }
+.c-bento-frame iframe { display: block; width: 100%; height: 1200px; border: 0; }
 .c-bento { background: var(--s-soft); padding-top: 0; }
 @media (max-width: 767px) { .c-bento { padding-top: 32px; } } /* 카드 상단이 고정 UI(책갈피·네비·스토어 ≈ 150px)에 바로 붙지 않게 */
 .c-bento__wrap { max-width: var(--s-max); margin: 0 auto; container-type: inline-size; }
