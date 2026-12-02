@@ -14,7 +14,10 @@
 /* ---------- stage: 모눈 + 로고 좌표계 ---------- */
 .c-hero__stage {
   /* 로고 박스: 폭 --lw, 높이 --lh(viewBox 비율), 중심 y --lcy. 아이콘 크기 단위 --u = 로고폭/100 */
-  --lw: clamp(260px, 46vw, 760px);
+  /* 높이 상한: 크라운 칩 윗변이 고정 네비(하단 88px) 아래 +40px(여유 24 + 물리 흔들림 16)에 오도록 로고 폭 제한.
+     윗변 = 52svh − 0.452·lw  →  lw ≤ (52svh − 128px)/.452 */
+  --lw-h: calc((52svh - 128px) / .452);
+  --lw: min(clamp(260px, 46vw, 760px), var(--lw-h));
   --lh: calc(var(--lw) * .49138); /* 318.54 / 648.26 */
   --lcy: 52%;
   --u: calc(var(--lw) / 100);
@@ -81,22 +84,75 @@
   box-shadow: 0 16px 28px -14px rgba(87, 59, 104, .2), inset 0 2px 3px rgba(255, 255, 255, .95), inset 0 -3px 6px rgba(131, 101, 143, .1);
 }
 .c-chip__box::before { content: ""; position: absolute; inset: 5% 3% 44%; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.58), transparent); }
-.c-chip--crown { --x: .72; --y: -.34; --w: 16; --h: 16; --r: 0deg; }
+.c-chip--crown { --x: .66; --y: -.26; --w: 16; --h: 16; --r: 0deg; }
 .c-chip--heart { --x: 1.04; --y: -.15; --w: 45; --h: 16; --r: 8deg; }
 .c-chip--stick { --x: -.12; --y: 1.10; --w: 58; --h: 16; --r: 12deg; }
 .c-chip--heart .c-chip__box { background: linear-gradient(155deg, #faf4fa, #e9deee 58%, #d6c8e2); }
 .c-chip--stick .c-chip__box { background: linear-gradient(155deg, #fff6f5, #eee2e9 58%, #d7ceda); }
 
-/* ---------- 모바일 ---------- */
+/* 안쪽 링(살짝 눌린 테) — 칩·다운로드 장식 공용 */
+.c-chip__box::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(131, 101, 143, .14); border-radius: inherit; pointer-events: none; }
+
+/* pill 글자: 박스 안에 있어 칩 회전을 그대로 따른다. 음각(위 흰 하이라이트 + 아래 옅은 그늘) */
+.c-chip__word {
+  --ch: calc(var(--u) * var(--h)); /* pill 높이 */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: .14em; /* 마지막 글자 뒤 자간만큼 보정 → 시각 중앙 */
+  font: 850 calc(var(--ch) * .44) / 1 var(--font-body);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #8F7AA8;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .95), 0 -1px 0 rgba(87, 59, 104, .18);
+  white-space: nowrap;
+}
+/* 작은 광택 점(높이 6%) */
+.c-chip__word::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: 24%;
+  width: calc(var(--ch) * .06);
+  height: calc(var(--ch) * .06);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .7);
+}
+/* 원형 칩: 로고 u(브랜드 그라데이션) */
+.c-chip__u {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52%;
+  height: auto;
+  aspect-ratio: 138 / 172;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 0 rgba(185, 155, 242, .5));
+}
+
+/* ---------- 태블릿(768~1279): 로고 폭 50vw. 칩이 로고 좌 .41·우 .80 폭만큼 퍼지므로 좌우 여백이 남는 한계 ---------- */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .c-hero__stage { --lw: min(50vw, var(--lw-h)); }
+}
+
+/* ---------- 와이드(1600+): 로고·칩을 화면 비율에 맞춰 키운다(1440은 그대로). 상한 1000px ---------- */
+@media (min-width: 1600px) {
+  .c-hero__stage { --lw: min(50vw, 1000px, var(--lw-h)); }
+}
+
+/* ---------- 모바일: 칩이 로고 폭 안쪽으로 모인다. 좌우 최소 ~16px 여백(CHOICE가 잘리지 않게 pill 폭도 줄임) ---------- */
 @media (max-width: 767px) {
   .c-hero { --pin: 110vh; }
   .c-hero__stage {
-    --lw: 78vw;
+    --lw: 72vw;   /* 모바일은 네비가 컴팩트(≤72px)하고 칩이 낮아 높이 상한 불필요 */
     --lcy: 50%;
   }
-  .c-chip--crown { --x: .66; --y: -.42; --w: 16; --h: 16; --r: 0deg; }
-  .c-chip--heart { --x: .85; --y: -.27; --w: 45; --h: 16; --r: 8deg; }
-  .c-chip--stick { --x: .13; --y: 1.23; --w: 58; --h: 16; --r: 12deg; }
+  .c-chip--crown { --x: .50; --y: -.66; --w: 16; --h: 16; --r: 0deg; }
+  .c-chip--heart { --x: .84; --y: -.40; --w: 40; --h: 15; --r: 8deg; }
+  .c-chip--stick { --x: .30; --y: 1.32; --w: 46; --h: 15; --r: 12deg; }
 }
 
 /* 핀 없음: reduced-motion · 낮은 가로 화면. 래퍼 auto, 완성 로고 정지 */

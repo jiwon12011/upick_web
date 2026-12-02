@@ -3,6 +3,14 @@
    주의: .phone과 슬래브에 overflow·opacity<1·filter·clip-path·blend·backdrop을 걸면 3D가 평탄화된다.
          그런 효과는 .phone__front 안의 평면 자식에서만 쓴다. */
 
+/* 스크롤 자세(phone.js setPose): 비상속(inherits:false) 변수를 소비하는 잎 요소에만 쓴다.
+   상속 변수(--rx…)를 상자에 매 프레임 쓰면 폰 서브트리 전체가 스타일 재계산된다.
+   '*' 문법이라 초기값이 없어(=미설정) 아래 var(--prx, var(--rx))가 상자의 정지 자세로 폴백한다. */
+@property --prx { syntax: '*'; inherits: false; }
+@property --pry { syntax: '*'; inherits: false; }
+@property --prz { syntax: '*'; inherits: false; }
+@property --pgx { syntax: '*'; inherits: false; }
+
 /* 배치 상자. 폰 외곽 = 화면(393:852, 원본 스크린샷 1179×2556과 동일 비율) + 베젤 10×2
    → 340 × (320×852/393 + 20) = 340 × 713.74 */
 .c-phone {
@@ -40,7 +48,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz));
+  transform: rotateX(var(--prx, var(--rx))) rotateY(var(--pry, var(--ry))) rotateZ(var(--prz, var(--rz)));
 }
 
 /* ---------- 적층 슬래브: 폭에 비례한 총깊이를 12장(모바일 6장)으로 나눈다 ---------- */
@@ -142,7 +150,7 @@
   inset: 0;
   background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .14) 48%, transparent 60%);
   background-size: 250% 250%;
-  background-position: var(--gx) 0;
+  background-position: var(--pgx, var(--gx)) 0;
   pointer-events: none;
 }
 
@@ -158,8 +166,8 @@
     radial-gradient(closest-side, rgba(48, 23, 72, .34), rgba(48, 23, 72, 0)) center / 68% 45% no-repeat,
     radial-gradient(closest-side, rgba(255, 79, 168, .14), rgba(255, 79, 168, 0)) center / 100% 100% no-repeat;
   transform:
-    translateX(calc(sin(var(--ry)) * (-40 * var(--u) - var(--depth) * .5)))
-    scaleX(calc(.55 + .45 * cos(var(--ry))));
+    translateX(calc(sin(var(--pry, var(--ry))) * (-40 * var(--u) - var(--depth) * .5)))
+    scaleX(calc(.55 + .45 * cos(var(--pry, var(--ry)))));
   pointer-events: none;
 }
 

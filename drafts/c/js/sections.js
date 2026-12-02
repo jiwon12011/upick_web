@@ -1,8 +1,7 @@
-// 시안 C 하단 섹션 — 영상 캐러셀 · 벤토 blob · X 알림 · 다운로드(U 드로잉 + 스토어 숨김 신호)
+// 시안 C 하단 섹션 — 영상 캐러셀 · 벤토 blob · 다운로드(U 드로잉 + 스토어 숨김 신호)
 // 주입식: mountSections({ scroll })로 즉시 마운트하고, GSAP는 도착하면 setGsap(gsap)으로 넣는다.
-// GSAP가 없으면 blob 모프·U 드로잉 없이, onSection이 없으면 알림이 전부 보인 정지 화면으로 동작한다.
+// GSAP가 없으면 blob 모프·U 드로잉 없이 동작한다. (X 알림은 js/alert.js)
 // 자체 scroll 리스너는 쓰지 않는다(진행원은 scroll.js 하나).
-import { mountPhones } from './phone.js';
 import { mountReel } from './reel.js';
 import { mountBentoDrag } from './bento-drag.js';
 
@@ -190,50 +189,6 @@ function mountBento(root) {
   };
 }
 
-/* =================== 3. X 알림 =================== */
-const ALERT_STEPS = [.12, .38, .64];
-const ALERT_GAP = 450; // 빠르게 스크롤해도 한 장씩 차례로(ms)
-
-function mountAlert(root, scroll) {
-  if (!root) return;
-  const cards = [...root.querySelectorAll('[data-alert-card]')];
-  // 3D 폰 슬래브 주입은 phone.js를 그대로 쓴다. [data-phone]이 아닌 별도 속성이라 scroll.js 폰 자세 엔진과 섞이지 않는다
-  const [phone] = mountPhones(root.querySelectorAll('[data-alert-phone]'));
-  if (typeof scroll?.onSection !== 'function') return; // 훅 없음 → CSS 정지 화면(전부 보임)
-
-  // 런웨이(높이)를 먼저 만들고 구독해야 측정이 맞다
-  root.classList.add('is-live');
-  let active = 0, target = 0, timer = 0, last = -Infinity;
-  function step() {
-    clearTimeout(timer); timer = 0;
-    if (active > target) {
-      while (active > target) cards[--active].classList.remove('is-shown');
-      if (!active) last = -Infinity;
-      return;
-    }
-    if (active === target) return;
-    const wait = ALERT_GAP - (performance.now() - last);
-    if (wait > 0) { timer = setTimeout(step, wait); return; }
-    cards[active++].classList.add('is-shown');
-    last = performance.now();
-    if (active < target) timer = setTimeout(step, ALERT_GAP);
-  }
-
-  scroll.onSection(root, (p, info) => {
-    if (info.reduced) {
-      clearTimeout(timer); timer = 0;
-      cards.forEach((c) => c.classList.add('is-shown'));
-      active = target = cards.length;
-      phone?.setPose({ ry: -16, rz: 5 });
-      return;
-    }
-    const next = ALERT_STEPS.filter((t) => p >= t).length;
-    if (next !== target || active > next) { target = next; step(); }
-    // 폰이 살짝 돌아서며 정면에 가까워진다(측면 두께가 보이는 범위 안)
-    if (info.visible) phone?.setPose({ ry: +(-22 + p * 10).toFixed(2), rz: +(6 - p * 2).toFixed(2), gx: +(20 + p * 30).toFixed(1) });
-  }, { mode: 'pin' });
-}
-
 /* =================== 4. 다운로드: 스토어 숨김 신호 + U 드로잉 =================== */
 // 다운로드 섹션(또는 그 아래 푸터)이 보이는 동안 html.is-download-visible → style.css가 고정 .c-store를 숨긴다
 function mountStoreSignal(targets) {
@@ -250,9 +205,14 @@ function mountGet(root, scroll) {
   const u = root.querySelector('[data-get-u]');
   const dot = root.querySelector('[data-get-dot]');
   let p = 0;
+  let info = null;
   // 진입 판단은 scroll.js 진행률로(자체 리스너 없음). 없으면 드로잉 없음
   const listeners = new Set();
-  scroll?.onSection?.(root, (v) => { p = v; listeners.forEach((fn) => fn(v)); });
+  scroll?.onSection?.(root, (v, i) => { p = v; info = i; listeners.forEach((fn) => fn(v)); });
+  // 제목 윗변이 화면 아래 15% 선을 넘으면 시작(섹션 높이·뷰포트와 무관). 고정 진행률(.25)은 큰 화면에서
+  // 제목이 이미 보인 뒤에 시작돼 U 자리가 비어 보였다
+  const titleOff = () => (u ? u.getBoundingClientRect().top - root.getBoundingClientRect().top : 0);
+  const reached = () => !info || info.y + info.vh * .85 >= info.top + titleOff();
 
   return {
     setGsap(gsap) {
@@ -270,7 +230,7 @@ function mountGet(root, scroll) {
           .fromTo(uDot, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: .45, ease: 'back.out(3)' }, '-=.2')
           .fromTo(dot, { scale: 0 }, { scale: 1, duration: .4, ease: 'back.out(4)' }, '-=.25');
         tl.progress(0).pause();
-        const onP = (v) => { if (v >= .25) { tl.play(); listeners.delete(onP); } };
+        const onP = () => { if (reached()) { tl.play(); listeners.delete(onP); } };
         listeners.add(onP);
         onP(p);
         return () => { listeners.delete(onP); tl.progress(1).kill(); gsap.set([stroke, uDot, dot], { clearProps: 'all' }); };
@@ -284,7 +244,6 @@ export function mountSections({ scroll } = {}) {
   mountReel(document.querySelector('[data-reel]'));
   const bento = mountBento(document.querySelector('[data-bento-grid]'));
   mountBentoDrag(document.querySelector('[data-bento-grid]'));
-  mountAlert(document.querySelector('[data-alert]'), scroll);
   const get = mountGet(document.querySelector('[data-get]'), scroll);
   mountStoreSignal([document.querySelector('[data-get]'), document.querySelector('.c-foot')]);
   return {

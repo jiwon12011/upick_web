@@ -6,6 +6,9 @@ import { mountPhones } from './phone.js';
 import { mountScroll } from './scroll.js';
 import { dev } from './dev.js';
 import { mountSections } from './sections.js';
+import { mountAlert } from './alert.js';
+import { mountHeroPhysics } from './hero-physics.js';
+import { markOffscreen } from './inview.js';
 
 const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
@@ -23,11 +26,20 @@ const ribbon = mountRibbon(document.querySelector('[data-ribbon]'));
 const phones = mountPhones(document.querySelectorAll('[data-phone]'));
 const heroWrap = document.querySelector('[data-hero]');
 const heroStage = document.querySelector('[data-hero-stage]');
+// 핀 길이(.is-pin)를 GSAP 도착 전에 미리 잡아 둔다(CLS 방지): 늦게 붙이면 문서가 ~1.2화면 늘며
+// 히어로 아래(리본 첫 타일 등)가 밀린다. 모션이 꺼지면(reduced) hero.css가 높이를 auto로 되돌리고,
+// GSAP 실패 시엔 아래 catch에서 뗀다. 이후 토글은 motion.js heroLayout()이 소유한다.
+if (!reducedQuery.matches) heroWrap?.classList.add('is-pin');
 const scroll = mountScroll({
   flow: document.querySelector('.c-flow'), ribbon, phones,
   hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage } : null,
 });
 const sections = mountSections({ scroll }); // 하단 섹션: 즉시 마운트, GSAP는 아래에서 주입
+mountAlert(document.querySelector('[data-alert]'), scroll); // X 알림 카드 등장(진행률은 scroll.js pin 모드)
+
+mountHeroPhysics(); // 히어로 칩 충돌 바운스 + 글자 통-팅(GSAP와 독립, 안쪽 요소의 개별 transform 속성만 사용)
+// 화면 밖이면 .is-offscreen: 무한 CSS 애니메이션 정지(릴·다운로드 둥실), 히어로 칩 레이어 반납(css/motion.css)
+markOffscreen(heroWrap, document.querySelector('[data-reel]'), ...document.querySelectorAll('.c-get__float'));
 
 async function mountMotion() {
   try {
@@ -51,7 +63,9 @@ async function mountMotion() {
     if (hero) new IntersectionObserver(([entry]) => { offscreen = !entry.isIntersecting; sync(); }).observe(hero);
     document.addEventListener('visibilitychange', sync);
   } catch {
-    // CDN 실패/타임아웃: 정지 레이아웃 유지
+    // CDN 실패/타임아웃: 정지 레이아웃 유지(미리 잡아 둔 핀 길이도 해제)
+    heroWrap?.classList.remove('is-pin');
+    scroll.refresh?.();
   } finally {
     clearTimeout(pendingTimer);
     root.classList.remove('motion-pending');

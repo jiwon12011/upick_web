@@ -28,6 +28,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const stops = Array.from(document.querySelectorAll('[data-stop]'), node => ({ node, y: 0, len: 0, hit: false }));
   const glow = document.querySelector('[data-billboard-glow]');
   const bookmark = document.querySelector('[data-bookmark-fill]');
+  const bookmarkOver = document.querySelector('.c-bookmark__mark--over');
   const original = new Map();
   phoneItems.forEach(item => original.set(item.box, item.box.getAttribute('style')));
   const readNumber = (style, name, fallback) => {
@@ -61,6 +62,82 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let cardsKey = '';
   let booted = false;   // 첫 렌더(복원된 스크롤 위치)에서는 점 팝·빌보드 전환을 생략
   let drawn = 0;
+  // ---- X 카드 스크롤 게이트: 스트립 등장 지점(gateY)에서 페이지를 붙잡고, 막힌 아래 방향 입력이 등장 진행률(pushTarget)을 민다.
+  // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 항상 자유(진행 중이면 먼저 카드를 되밀음). reduced·디버그·카드 없음이면 게이트 없음.
+  const gateEnabled = !!strip && !dbg && dev.get('gate') !== '0';
+  const GATE_AT = 0.30;                 // 멈춤 지점: 스트립 상단이 화면 30% 높이에 올 때
+  let gateY = 0, pushTarget = 0, pushCur = 0, bypass = false, bypassTimer = 0;
+  const pushRange = () => Math.max(300, viewportHeight * 0.5);   // 이만큼의 입력(px) = 등장 100%
+  const gateOn = () => gateEnabled && !reduced;
+  const gateLocked = () => gateOn() && !bypass && (pushTarget < 1 || pushCur < 0.995);
+  const jumpTo = top => window.scrollTo({ top, behavior: 'instant' });   // CSS smooth 무시
+  function openBypass() {
+    bypass = true; clearTimeout(bypassTimer);
+    bypassTimer = setTimeout(() => { bypass = false; }, 600);
+  }
+  function markDone() { pushTarget = pushCur = 1; cardsKey = ''; }
+  // 아래로 dy / 위로 -dy 입력. 소비했으면 true(기본 동작 취소)
+  function gateInput(dy) {
+    if (!gateLocked() || dy === 0) return false;
+    const y = window.scrollY;
+    if (dy > 0) {
+      if (y > gateY + 1 || y + dy <= gateY) return false;     // 이미 아래거나 지점에 못 미침 -> 그대로
+      const rest = y < gateY ? y + dy - gateY : dy;
+      if (y < gateY) jumpTo(gateY);
+      pushTarget = Math.min(1, pushTarget + rest / pushRange());
+    } else {
+      if (y > gateY + 1 || pushTarget <= 0) return false;       // 되밀 진행이 없으면 페이지가 올라간다
+      pushTarget = Math.max(0, pushTarget + dy / pushRange());
+    }
+    requestTick();
+    return true;
+  }
+  const GATE_KEYS = { ArrowDown: 40, ArrowUp: -40, PageDown: 0.875, PageUp: -0.875, ' ': 0.875, End: Infinity };
+  const gateListeners = [];
+  function onGate(target, type, fn, opts) { target.addEventListener(type, fn, opts); gateListeners.push([target, type, fn, opts]); }
+  if (gateEnabled) {
+    onGate(window, 'wheel', e => {
+      if (e.ctrlKey) return;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+      if (gateInput(e.deltaY * unit)) e.preventDefault();
+    }, { passive: false });
+    onGate(window, 'keydown', e => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      if (t instanceof Element && t.closest('input, textarea, select, [contenteditable], [role="slider"], [role="tablist"]')) return;
+      let k = GATE_KEYS[e.key];
+      if (k === undefined) return;
+      if (e.key === ' ' && e.shiftKey) k = -k;
+      if (gateInput(Math.abs(k) <= 1 ? k * innerHeight : k)) e.preventDefault();
+    });
+    let touchY = 0;
+    onGate(window, 'touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+    onGate(window, 'touchmove', e => {
+      const y = e.touches[0].clientY, dy = touchY - y;
+      touchY = y;
+      if (e.cancelable && gateInput(dy)) e.preventDefault();
+    }, { passive: false });
+    // 스크롤바·관성으로 위에서 지점을 넘으면 되돌린다. 처음부터 아래(복원·앵커)면 완료 처리
+    let gateLastY = window.scrollY;
+    onGate(window, 'scroll', () => {
+      let y = window.scrollY;
+      if (bypass) openBypass();
+      if (y > gateY + 1 && (pushTarget < 1 || pushCur < 1)) {
+        if (gateLocked() && gateLastY <= gateY + 1) { jumpTo(gateY); y = gateY; }
+        else if (!gateLocked() || gateLastY > gateY + 1) markDone();
+      }
+      gateLastY = y;
+    }, { passive: true });
+    onGate(document, 'click', e => {
+      const a = e.target instanceof Element && e.target.closest('a[href*="#"]');
+      if (a && a.origin === location.origin && a.pathname === location.pathname) openBypass();
+    }, true);
+    onGate(window, 'hashchange', openBypass);
+    onGate(window, 'popstate', openBypass);
+    onGate(document, 'focusin', e => {
+      if (strip.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_FOLLOWING && !strip.contains(e.target)) openBypass();
+    });
+  }
   // 히어로 핀: wrap 높이 = 100svh + pin. stage는 sticky라 pin 동안 고정된다.
   const heroWrap = hero?.wrap || null, heroStage = hero?.stage || null;
   let wrapTop = 0, pinLen = 0, heroP = -1, onFill = false, layoutKey = '';
@@ -93,7 +170,10 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       item.height = rect.height;
     });
     // 카드 스트립 자체는 transform하지 않으므로 그대로 읽는다.
-    if (strip) stripTop = strip.getBoundingClientRect().top + actualY;
+    if (strip) {
+      stripTop = strip.getBoundingClientRect().top + actualY;
+      gateY = Math.max(0, Math.round(stripTop - viewportHeight * GATE_AT));
+    }
     sections.forEach(measureSection);
     if (heroWrap && heroStage) {
       wrapTop = heroWrap.getBoundingClientRect().top + actualY;
@@ -122,6 +202,30 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return clamp(ribbon.lengthAtY(tipY) + boost, 0, ribbon.total);
   }
 
+  // 리본이 전광판 블롭 가장자리에 닿으면 블롭이 그 점에서 펼쳐진다(CSS transition: scale·rotate·opacity). 되감으면 접힌다.
+  // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(css/sections? style.css .is-armed)
+  const rewardFrame = document.querySelector('[data-reward-frame]');
+  let docked = null;
+  function renderDock() {
+    const c = ribbon?.contact;
+    if (!rewardFrame) return;
+    if (!c || reduced || forceFull) { rewardFrame.classList.remove('is-armed', 'is-docked'); docked = null; return; }
+    if (!rewardFrame.classList.contains('is-armed')) {
+      rewardFrame.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
+      rewardFrame.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
+      rewardFrame.classList.add('is-armed');
+    }
+    const hit = drawn >= c.len;
+    if (hit === docked) return;
+    // 첫 렌더에서 이미 닿아 있으면(복원) 애니메이션 없이 완성
+    if (docked === null && hit) {
+      rewardFrame.classList.add('is-instant');
+      rewardFrame.classList.add('is-docked');
+      requestAnimationFrame(() => requestAnimationFrame(() => rewardFrame.classList.remove('is-instant')));
+    } else rewardFrame.classList.toggle('is-docked', hit);
+    docked = hit;
+  }
+
   function renderRibbon(dt) {
     if (!ribbon) return true;
     const target = ribbonTarget();
@@ -134,6 +238,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (Math.abs(target - drawn) < 0.1) drawn = target;
     }
     ribbon.setDrawn(drawn);
+    renderDock();
     // 정거장 점: 리본이 점 높이를 지나면 .is-hit (되감으면 해제)
     stops.forEach(stop => {
       const hit = drawn >= stop.len - 0.5 && stop.len > 0;
@@ -153,14 +258,25 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return target === drawn;
   }
 
-  function renderCards() {
-    if (!cards.length) return;
-    // 스트립 top이 화면 90% -> 35%로 올라오는 동안의 진행률 p
-    const p = reduced ? 1 : clamp((viewportHeight * 0.9 - (stripTop - currentY)) / (viewportHeight * 0.45));
+  function renderCards(dt = 1 / 60) {
+    if (!cards.length) return true;
+    let p, settled = true;
+    if (reduced) p = 1;
+    else if (!gateEnabled) {
+      // 게이트 없음: 스트립 top이 화면 90% -> 35%로 올라오는 동안의 진행률
+      p = clamp((viewportHeight * 0.9 - (stripTop - currentY)) / (viewportHeight * 0.7));
+    } else {
+      // 게이트: 입력이 민 진행률(pushCur)이 곧 등장 진행률. 지점 위로 올라가면 부드럽게 걷힌다(연속)
+      if (currentY < gateY - viewportHeight * 0.35 && (pushTarget || pushCur)) { pushTarget = pushCur = 0; cardsKey = ''; }   // 충분히 위: 초기화(p는 이미 0)
+      pushCur += (pushTarget - pushCur) * (1 - Math.exp(-dt / 0.14));
+      if (Math.abs(pushTarget - pushCur) < 0.002) pushCur = pushTarget; else settled = false;
+      const above = currentY >= gateY ? 1 : clamp(1 - (gateY - currentY) / (viewportHeight * 0.35));
+      p = pushCur * above;
+    }
     if (fx?.cards) {
       const key = p.toFixed(4);
       if (key !== cardsKey) { cardsKey = key; fx.cards(p); }
-      return;
+      return settled;
     }
     // 패널(.c-cards 프레임)도 카드와 함께 나타난다
     if (strip) strip.style.opacity = reduced || p >= 0.3 ? "" : smoothstep(p / 0.3).toFixed(3);
@@ -175,6 +291,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
         card.node.style.opacity = t.toFixed(3);
       }
     });
+    return settled;
   }
 
   function renderBookmark() {
@@ -185,6 +302,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (value === bookmarkLast) return;
     bookmarkLast = value;
     if (fx?.bookmark) fx.bookmark(v); else bookmark.style.transform = value;
+    // 같은 진행률을 CSS 변수로도 노출 → 흰 로고 레이어가 fill과 정확히 같은 높이로 잘린다(style.css).
+    // 소비하는 잎 요소에만 쓴다: 부모에 쓰면 상속 무효화가 서브트리 전체 스타일 재계산을 매 프레임 일으킨다.
+    bookmarkOver?.style.setProperty('--bm', v);
   }
 
   // ---- onSection(el, fn, opts): 섹션별 진행률 구독. 진행원은 이 엔진 하나뿐(자체 scroll 리스너 금지).
@@ -218,7 +338,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return () => { const i = sections.indexOf(item); if (i >= 0) sections.splice(i, 1); };
   }
 
-  // 히어로 핀 진행 p(0~1): lerp된 currentY 기준. --hp 기록, .is-on-fill, GSAP scrub 훅.
+  // 히어로 핀 진행 p(0~1): lerp된 currentY 기준. is-on-fill, GSAP scrub 훅.
   function renderHero() {
     if (!heroWrap) return;
     const pinned = pinLen > 8 && !reduced;
@@ -229,7 +349,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (onNow !== onFill) { onFill = onNow; document.documentElement.classList.toggle("is-on-fill", onNow); }
     if (p === heroP) return;
     heroP = p;
-    if (pinned) heroWrap.style.setProperty("--hp", p); else heroWrap.style.removeProperty("--hp");
+    // (--hp CSS 변수는 소비처가 없어 기록하지 않는다: 래퍼 서브트리 전체 재계산 유발)
     fx?.hero?.(p);
   }
 
@@ -237,7 +357,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const ribbonDone = renderRibbon(dt);
     renderHero();
     sections.forEach(fireSection);
-    renderCards();
+    const cardsDone = renderCards(dt);
     renderBookmark();
 
     phoneItems.forEach(item => {
@@ -254,7 +374,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
         gx: +(item.base.gx + phase * 16).toFixed(2),
       });
     });
-    return ribbonDone;
+    return ribbonDone && cardsDone;
   }
 
   function tick(time) {
@@ -331,13 +451,16 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     document.removeEventListener('visibilitychange', onVisibility);
     preference.removeEventListener('change', onMotionChange);
     original.forEach((style, node) => style === null ? node.removeAttribute('style') : node.setAttribute('style', style));
+    phoneItems.forEach(item => item.clearPose?.());
     cards.forEach(card => { card.node.style.transform = ''; card.node.style.opacity = ''; });
+    gateListeners.forEach(([t, ty, fn, o]) => t.removeEventListener(ty, fn, o));
     ribbon?.setDrawn(ribbon.total);
     ribbon?.destroy();
   }
   // 초기 딥링크와 복원된 스크롤 위치를 첫 화면부터 그대로 사용한다.
   measure();
   currentY = targetY = prevScroll = scrollNow();
+  if (gateEnabled && window.scrollY > gateY + 1) markDone();   // 복원된 스크롤이 이미 지점 아래
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
   render(1 / 60);
   booted = true;

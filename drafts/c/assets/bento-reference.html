@@ -281,6 +281,12 @@
       .wide-content .motion-art { right:10px; }
     }
     @media (prefers-reduced-motion:reduce) { .motion-art .piece { transition:none!important; } }
+    /* 시안 C 삽입용: 넓은 화면(≥1600)에서 1140px 칼럼이 휑해 보이지 않게 칼럼·제목만 키운다(그리드는 폭 기준 자동 계산) */
+    @media (min-width: 1600px) {
+      body > div:first-of-type { max-width: 1320px; }
+      body > div:first-of-type > header h1 { font-size: 48px; }
+      body > div:first-of-type > header p { font-size: 17px; }
+    }
 
   </style>
 </head>
@@ -307,15 +313,6 @@
 
       <!-- Minimal Pill Controls -->
       <div class="flex items-center gap-2 self-start sm:self-end shrink-0">
-        <button id="lockdown-btn" type="button"
-          class="group inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-slate-300 dark:hover:border-slate-700 transition-all active:scale-95">
-          <svg id="lock-icon" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
-          </svg>
-          <span id="lock-label">Lockdown</span>
-        </button>
-
         <button id="theme-btn" type="button" aria-label="Toggle Theme"
           class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-slate-300 dark:hover:border-slate-700 transition-all active:scale-95">
           <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -341,7 +338,6 @@
 
     <!-- Minimal Footer -->
     <footer class="mt-12 pt-6 border-t border-slate-200/60 dark:border-slate-800/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px] text-slate-400 dark:text-slate-500">
-      <p>© UPICK · Global Fandom Voting & Advertising Platform</p>
       <div id="toast-status" class="font-medium text-slate-600 dark:text-slate-300 opacity-0 transition-opacity duration-300"></div>
     </footer>
   </div>
@@ -596,9 +592,6 @@
 
     const gridEl = document.getElementById('bento-grid');
     const placeholderEl = document.getElementById('grid-placeholder');
-    const lockdownBtn = document.getElementById('lockdown-btn');
-    const lockLabel = document.getElementById('lock-label');
-    const lockIcon = document.getElementById('lock-icon');
     const themeBtn = document.getElementById('theme-btn');
     const resetBtn = document.getElementById('reset-btn');
     const toastEl = document.getElementById('toast-status');
@@ -1111,21 +1104,6 @@
       });
 
       applyPositions();
-
-      // Lockdown Toggle
-      lockdownBtn.addEventListener('click', () => {
-        state.isLocked = !state.isLocked;
-        document.querySelectorAll('.bento-item').forEach(el => {
-          el.classList.toggle('is-locked', state.isLocked);
-        });
-        lockLabel.textContent = state.isLocked ? 'Locked' : 'Lockdown';
-        lockIcon.innerHTML = state.isLocked
-          ? `<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>`
-          : `<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>`;
-        lockdownBtn.classList.toggle('border-slate-900', state.isLocked);
-        lockdownBtn.classList.toggle('dark:border-white', state.isLocked);
-        showToast(state.isLocked ? '카드 위치가 고정되었습니다.' : '드래그 이동이 활성화되었습니다.');
-      });
 
       // Dark / Light Theme Toggle
       themeBtn.addEventListener('click', () => {

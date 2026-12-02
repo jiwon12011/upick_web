@@ -28,7 +28,7 @@ function addSlabs(phone) {
 }
 
 // 화면에서 멀어진 3D 폰(슬래브 12장 = 3D 레이어 다수)은 visibility:hidden으로 합성 대상에서 뺀다.
-// 모든 폰([data-phone]·[data-phone-deco]·sections.js의 [data-alert-phone])이 IO 하나를 공유한다.
+// 모든 폰([data-phone]·[data-phone-deco])이 IO 하나를 공유한다.
 // rootMargin 100% = 위아래 한 화면 여유 → 들어오기 전에 미리 보이므로 깜빡임 없음. will-change는 쓰지 않는다.
 let cullObserver = null;
 function cullOffscreen(target) {
@@ -68,16 +68,25 @@ export function mountPhones(nodes) {
     const box = phone.closest('.c-phone');
     if (WIDE && box) box.style.setProperty('--ry', box.classList.contains('c-phone--win') ? '24deg' : '-24deg');
 
+    // 자세는 소비하는 잎 요소에만 비상속 변수로 쓴다(phone.css @property --prx…): 서브트리 재계산 방지
+    const shadow = box?.querySelector('.phone__shadow');
+    const glare = phone.querySelector('.phone__glare');
     return {
       phone,
       box,
       /** @param {{rx?:number, ry?:number, rz?:number, gx?:number}} pose 각도(deg)·글레어 위치(%) */
       setPose({ rx, ry, rz, gx } = {}) {
         if (!box) return;
-        if (rx != null) box.style.setProperty('--rx', `${rx}deg`);
-        if (ry != null) box.style.setProperty('--ry', `${ry}deg`);
-        if (rz != null) box.style.setProperty('--rz', `${rz}deg`);
-        if (gx != null) box.style.setProperty('--gx', `${gx}%`);
+        if (rx != null) phone.style.setProperty('--prx', `${rx}deg`);
+        if (ry != null) { phone.style.setProperty('--pry', `${ry}deg`); shadow?.style.setProperty('--pry', `${ry}deg`); }
+        if (rz != null) phone.style.setProperty('--prz', `${rz}deg`);
+        if (gx != null) glare?.style.setProperty('--pgx', `${gx}%`);
+      },
+      /** 스크롤 자세 해제 → 상자(.c-phone)의 정지 자세로 돌아간다 */
+      clearPose() {
+        ['--prx', '--pry', '--prz'].forEach((n) => phone.style.removeProperty(n));
+        shadow?.style.removeProperty('--pry');
+        glare?.style.removeProperty('--pgx');
       },
     };
   });

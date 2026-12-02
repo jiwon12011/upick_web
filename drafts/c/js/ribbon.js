@@ -1,27 +1,24 @@
-// 리본: 넓고 평평한 그라데이션 띠. 가장자리의 낮은 그림자와 넓은 면광만 더한다.
-// 진행은 3겹 모두 stroke-dashoffset으로 동기화한다(마스크·가변 폭 없음, blur 없음).
+// 리본: 일정한 굵기의 넓고 평평한 그라데이션 띠(단색 면, 그림자·광택 레이어 없음).
+// 진행은 stroke-dashoffset 하나로 그린다(마스크·가변 폭 없음, blur 없음).
 // paint 최적화: 세로 타일로 나누고, 선단이 걸친 타일만 dash를 다시 쓴다(위쪽 타일은 완성 고정, 아래쪽은 hidden).
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TILE_DESKTOP = 560;   // 타일 높이(px): 모바일은 DPR3라 300으로 더 작게
 const TILE_MOBILE = 300;
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 
-// 선형 광택을 없애고, 넓은 면광을 낮은 투명도로 얹어 띠의 표면만 살린다.
-const SHADOW = { width: 1.04, dy: 0.035, color: '#8F5B9B', opacity: 0.18 };
-const HILITE = { width: 0.92, dy: -0.025, color: '#ffffff', opacity: 0.08 };
-
 // 색: 브랜드 그라데이션 -> 라벤더(designer v3). path 시작 -> 끝 방향(userSpaceOnUse). --b1~b4 변수로 바꿀 수 있다.
 const GRAD_STOPS = [
   [0, 'var(--b1, #FF9B63)'], [0.30, 'var(--b2, #FF6F8E)'], [0.65, 'var(--b3, #E96AB4)'], [1, 'var(--b4, #B99BF2)'],
 ];
 
-// 데스크톱 중심선(상단 플로 박스 비율). 카드 뒤에서 화면 밖으로 나갔다가
-// 마지막 전광판 벡터 아래로 다시 들어간다.
+// 데스크톱 중심선(상단 플로 박스 비율). 왼쪽 위에서 들어와 카드 뒤 대각선 -> 오른쪽 큰 턴
+// -> 왼쪽으로 크게 쓸어내려 리워드 프레임에 안착. 진입 이후 중심선은 항상 화면 안, y는 단조 증가.
 const DESKTOP_POINTS = [
-  [-0.14, 0.085], [0.07, 0.105], [0.29, 0.185], [0.67, 0.225], [0.91, 0.29],
-  [0.94, 0.37], [0.83, 0.47], [0.63, 0.52], [0.29, 0.54], [-0.32, 0.56],
+  [-0.05, 0.02], [0.12, 0.07], [0.38, 0.14], [0.64, 0.20],
+  [0.82, 0.27], [0.86, 0.35], [0.70, 0.45], [0.36, 0.55], [0.17, 0.67],
 ];
 
+const FLOW_RATIO0 = 3.2222;
 const el = (tag, attrs = {}) => {
   const node = document.createElementNS(SVG_NS, tag);
   for (const key in attrs) node.setAttribute(key, attrs[key]);
@@ -61,61 +58,72 @@ function finish(points, cmds, extra) {
 }
 
 function desktopGeometry(root, origin, W, H) {
-  const stroke = Math.min(200, W * 0.16);
+  const stroke = clamp(W * 0.24, 240, 560);   // style.css --ribbon-w 와 동일
   const flow = boxOf(root.querySelector('.c-flow__box'), origin);
   const reward = boxOf(root.querySelector('[data-reward-frame]'), origin);
   if (!flow || !reward) return null;
-  const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * flow.h]);
-  pts.push([-W * .32, reward.y + reward.h * .42]);
+  const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * FLOW_RATIO0 * W]);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
+  pts.push([W * 0.19, reward.y - stroke * 0.3]);
   pts.push([reward.x + reward.w * .27, reward.y + reward.h * .61]);
-  return finish(pts, smoothCommands(pts), { stroke, tailStart: Infinity, pad: Math.ceil(W * 0.16) });
+  return finish(pts, smoothCommands(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
-// 모바일: 투표폰과 카드를 지나 화면 밖으로 나간 다음 전광판 아래로 다시 들어간다.
+// 모바일: 같은 S를 투표폰 -> 카드 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
 function mobileGeometry(root, origin, W, H) {
-  const stroke = Math.min(72, W * 0.18);
-  // 두꺼운 띠의 회전 중심을 화면 밖으로 보내 가장자리에서 겹치지 않게 한다.
-  const right = W + stroke * 1.8, left = -stroke * 1.8;
+  const stroke = W * 0.26;   // style.css 모바일 --ribbon-w(26vw)와 동일
+  const right = W * 0.88, left = W * 0.12;
   const phones = root.querySelectorAll('[data-phone]');
   const stops = root.querySelectorAll('[data-stop]');
   const vote = boxOf(phones[0], origin);
   const cards = boxOf(root.querySelector('[data-cards]'), origin);
-  const stop2 = boxOf(stops[1], origin);
+  const stop2 = boxOf(stops[1], origin) || boxOf(phones[1], origin);
   const reward = boxOf(root.querySelector('[data-reward-frame]'), origin);
   if (![vote, cards, reward].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
   const raw = [
-    [-stroke * 1.2, cy(vote) * 0.5],              // 왼쪽 화면 밖에서 진입
-    [cx(vote), cy(vote)],
+    [-W * 0.1, cy(vote) * 0.12],                  // 왼쪽 위에서만 진입
+    [Math.max(cx(vote), W * 0.36), cy(vote) * 1.05],
     [right, cy(cards)],
-    stop2 ? [left, stop2.y + stop2.h * 0.5] : [left, cy(cards) + stroke * 2],
-  ].filter(Boolean);
+    stop2 ? [left, stop2.y + stop2.h * 0.5] : [left, cy(cards) + stroke * 3],
+  ];
   // y가 거꾸로 가면 선이 접힌다. 최소 간격을 강제해 단조 증가로 보정한다.
   const points = [];
   for (const p of raw) {
     const prev = points[points.length - 1];
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
-  const nA = points.length;
-  points.push([left, reward.y + reward.h * .38]);
   points.push([reward.x + reward.w * .3, reward.y + reward.h * .58]);
-  // 접선: 앵커·세로 구간은 수직(이웃 간격의 .42), 호 구간은 Catmull
-  const vertIdx = new Set(Array.from({ length: nA + 1 }, (_, i) => i));
-  const tangent = points.map((p, i) => {
-    if (vertIdx.has(i)) {
-      const before = i ? p[1] - points[i - 1][1] : Infinity;
-      const after = i < points.length - 1 ? points[i + 1][1] - p[1] : Infinity;
-      return [0, 3 * Math.max(0, Math.min(before, after) * 0.42)];
+  return finish(points, smoothCommands(points), { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
+}
+
+// 리본 중심선이 블롭(#reward-shape) 안으로 처음 들어가는 길이. 씬(변형 없음) 박스 기준으로 viewBox 좌표에 대응시킨다.
+// len은 선단 가장자리(굵기의 절반 중 70%)가 닿는 시점으로 당긴다.
+function findContact(geo, root, origin) {
+  const scene = root.querySelector('[data-reward]');
+  const shape = document.querySelector('#reward-shape path');
+  if (!scene || !shape) return null;
+  const sr = scene.getBoundingClientRect();
+  const sx = sr.left - origin.left, sy = sr.top - origin.top, sw = scene.offsetWidth, sh = scene.offsetHeight;
+  if (!sw || !sh) return null;
+  const svg = el('svg', { viewBox: '0 0 1709 967', width: 1, height: 1, 'aria-hidden': 'true' });
+  svg.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+  const blob = el('path', { d: shape.getAttribute('d') });
+  const line = el('path', { d: geo.d });
+  svg.append(blob, line);
+  document.body.append(svg);
+  let found = null;
+  try {
+    const len = line.getTotalLength();
+    for (let l = 0; l <= len; l += 4) {
+      const p = line.getPointAtLength(l);
+      if (blob.isPointInFill(new DOMPoint((p.x - sx) / sw * 1709, (p.y - sy) / sh * 967))) {
+        found = { len: Math.max(0, l - geo.stroke * 0.7), ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
+        break;
+      }
     }
-    const a = points[i - 1] || p, b = points[i + 1] || p;
-    return [(b[0] - a[0]) * 0.5, (b[1] - a[1]) * 0.5];
-  });
-  const cmds = [];
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i], ta = tangent[i - 1], tb = tangent[i];
-    cmds.push(` C${round(a[0] + ta[0] / 3)} ${round(a[1] + ta[1] / 3)} ${round(b[0] - tb[0] / 3)} ${round(b[1] - tb[1] / 3)} ${round(b[0])} ${round(b[1])}`);
-  }
-  return finish(points, cmds, { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 1.6) });
+  } catch { /* isPointInFill 미지원 -> 연출 없이 완성 상태 */ }
+  svg.remove();
+  return found;
 }
 
 export function mountRibbon(container) {
@@ -125,7 +133,9 @@ export function mountRibbon(container) {
   let tiles = [], total = 1, drawn = 0, written = -1, key = '';
   let ys = [], lens = [], rys = [], boxTop = 0, visible = true, reach = 0;
   let onVisible = null;
+  let contact = null;   // 리본이 전광판 블롭 가장자리에 닿는 지점 { len, ox, oy(씬 기준 0~1) }
   const api = {
+    get contact() { return contact; },
     get total() { return total; },
     get boxTop() { return boxTop; },
     get drawn() { return drawn; },
@@ -136,7 +146,7 @@ export function mountRibbon(container) {
   let uid = 0;
   function build(geo, W, H) {
     const w = geo.stroke;
-    reach = w * (0.5 + SHADOW.dy) + 2;                        // 타일 상태 판정 여유(그림자 오프셋 포함)
+    reach = w * 0.5 + 2;                                      // 타일 상태 판정 여유(띠 반폭 + 둥근 캡)
     const pad = geo.pad;
     const top0 = Math.floor(Math.min(0, geo.minY - w));
     const bottom = Math.ceil(Math.max(H, geo.maxY + w * 1.2));
@@ -154,16 +164,10 @@ export function mountRibbon(container) {
       for (const [offset, color] of GRAD_STOPS) grad.append(el('stop', { offset, style: `stop-color:${color}` }));
       const defs = el('defs');
       defs.append(grad);
-      const layer = (stroke, width, dy, extra = {}) => {
-        const p = el('path', { d: geo.d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'butt', 'stroke-linejoin': 'round', transform: `translate(0 ${round(dy)})`, ...extra });
-        p.style.visibility = 'hidden';   // 첫 setDrawn 전에 완성 상태로 번쩍이지 않게
-        return p;
-      };
-      const shadow = layer(SHADOW.color, w * SHADOW.width, w * SHADOW.dy, { 'stroke-opacity': SHADOW.opacity });
-      const body = layer(`url(#${gid})`, w, 0);
-      const hilite = layer(HILITE.color, w * HILITE.width, w * HILITE.dy, { 'stroke-opacity': HILITE.opacity });
-      svg.append(defs, shadow, body, hilite);
-      return { svg, paths: [shadow, body, hilite], t0: top, t1: top + span, state: '' };
+      const body = el('path', { d: geo.d, fill: 'none', stroke: `url(#${gid})`, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      body.style.visibility = 'hidden';   // 첫 setDrawn 전에 완성 상태로 번쩍이지 않게
+      svg.append(defs, body);
+      return { svg, paths: [body], t0: top, t1: top + span, state: '' };
     });
     container.replaceChildren(...tiles.map((t) => t.svg));
   }
@@ -217,7 +221,7 @@ export function mountRibbon(container) {
     return rys[i] + (rys[i + 1] - rys[i]) * ((len - lens[i]) / (lens[i + 1] - lens[i] || 1));
   }
 
-  // 선단이 걸친 타일만 3겹 dash를 같이 쓴다. 위=완성 고정(1회), 아래=hidden(1회).
+  // 선단이 걸친 타일만 dash를 같이 쓴다. 위=완성 고정(1회), 아래=hidden(1회).
   function flush() {
     const len = clamp(drawn, 0, total);
     if (Math.abs(len - written) < 0.1 && len !== 0 && len !== total) return;
@@ -257,6 +261,7 @@ export function mountRibbon(container) {
     key = next;
     build(geo, W, H);
     buildLookup(geo, H);
+    contact = findContact(geo, root, rect);
     written = -1;
     flush();
   }
