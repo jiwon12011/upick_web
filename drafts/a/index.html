@@ -63,7 +63,8 @@
       background: var(--hero-paint);
       background-color: var(--bg);
     }
-    /* 배경층 순서: .hero 칠 < 투톤 분할(z0, split 테마만) < 브랜드 후광(z0) < 그레인(z1) < three 캔버스(z2). 입체감 격자는 three 씬 안(캔버스 안)이라 DOM 레이어가 없다.
+    /* 배경층 순서: .hero 칠 < 투톤 분할(z0, split 테마만) < 브랜드 후광(z0) < 채움 빛줄기(z0, data-fill="light") < 그레인(z1) < three 캔버스(z2)
+       < 채움 비네트(z3, data-fill="void") < 가장자리 장치(z3, data-look) < 포커스 링(z5). 입체감 격자는 three 씬 안(캔버스 안)이라 DOM 레이어가 없다.
        캔버스 위엔 블러·블렌드 없음. 후광·분할은 hero.js frame()이 transform/opacity로만 구동 */
     .hero::before {
       content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -165,7 +166,7 @@
       --hairline: rgba(var(--tint), .09);
       --ui-shadow: 0 18px 40px -20px rgba(18, 21, 42, .28), 0 2px 6px -2px rgba(18, 21, 42, .08);
       --ui-gap: max(20px, env(safe-area-inset-top));
-      --nav-h: 60px;                /* 네비 높이 — 모바일 시트 위치 계산용 */
+      --nav-h: 68px;                /* 네비 높이 — 모바일 시트 위치 계산용 */
       --panel-top: var(--ui-gap);   /* 패널 위쪽 오프셋 — max-height 계산에도 쓴다 */
       /* 오른쪽 아래 푸터 버튼 자리. 패널은 낮은 화면에서도 이 버튼을 덮지 않도록 그 위에서 멈춘다 */
       --edge-x: max(20px, env(safe-area-inset-right));
@@ -202,8 +203,8 @@
     }
     .topbar > * { pointer-events: auto; }
     .nav {
-      display: flex; align-items: center; gap: 26px;
-      height: var(--nav-h); padding: 0 24px; border-radius: 12px;
+      display: flex; align-items: center; gap: 30px;
+      height: var(--nav-h); padding: 0 28px; border-radius: 12px;
       background: var(--nav-bg); color: var(--nav-fg);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
       box-shadow: 0 0 0 1px var(--glass-edge), var(--glass-shadow);   /* 링은 그림자로 — 테두리면 크기가 바뀐다 */
@@ -211,11 +212,11 @@
     }
     .nav__home { display: block; color: inherit; line-height: 0; border-radius: 4px; }
     /* U 마크 비율 132:167 — <use> 바깥 svg는 고유 비율이 없어 폭·높이를 둘 다 지정 */
-    .nav__home svg { display: block; width: 20.6px; height: 26px; fill: currentColor; }
-    .nav__links { display: flex; gap: 24px; margin: 0; padding: 0; list-style: none; }
+    .nav__home svg { display: block; width: 23.7px; height: 30px; fill: currentColor; }
+    .nav__links { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; }
     .nav__links a {
       display: block; color: inherit; text-decoration: none;
-      font-size: 18px; font-weight: 500; letter-spacing: -.02em; line-height: 24px;
+      font-size: 20px; font-weight: 600; letter-spacing: -.02em; line-height: 28px;
       border-radius: 4px; transition: opacity .2s var(--ease);
     }
     .nav__links a:hover { opacity: .62; }
@@ -238,7 +239,7 @@
     /* ---------- 오른쪽 위: 반투명 패널 ---------- */
     .panel {
       position: absolute; z-index: 11; top: var(--panel-top); right: max(20px, env(safe-area-inset-right));
-      width: 420px; padding: 24px; border: 1px solid var(--glass-edge); border-radius: 12px;
+      width: 380px; padding: 24px; border: 1px solid var(--glass-edge); border-radius: 12px;
       /* 낮은 높이(가로 모드·태블릿 구간·시트)에서 잘리지 않게 — 실제 뷰포트 기준, 넘치면 패널 안에서 스크롤 */
       max-height: calc(100svh - var(--panel-top) - var(--panel-bottom));
       overflow: auto; overscroll-behavior: contain;
@@ -314,9 +315,10 @@
     .panel-store:hover .panel-arrow { transform: translate(2px, -2px); }
 
     /* 미디어 카드 — 넣을지 미정: 마크업의 <a class="panel-media" data-panel-media> 블록만 지우면 깔끔히 빠진다 */
-    .panel-media { position: relative; height: 210px; margin-top: 14px; overflow: hidden; background: #2a2b31; color: #fff; isolation: isolate; } /* 이미지 위라 글자는 항상 흰색 */
+    .panel-media { position: relative; height: 132px; margin-top: 14px; overflow: hidden; background: #2a2b31; color: #fff; isolation: isolate; } /* 이미지 위라 글자는 항상 흰색 */
     .panel-media img {
       position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover;
+      object-position: 50% 10%;     /* 132px로 낮아져 위아래가 잘린다 — 이미지 윗부분(타이틀)을 살리고 아래(배지 문구)는 하단 그라데이션 밑으로 */
       transition: transform .6s var(--ease);
     }
     .panel-media::after {          /* 아래쪽 어둡게 — 흰 글자 대비 확보 */
@@ -332,7 +334,7 @@
     /* 태블릿 폭: 네비와 가로로 겹치므로 패널을 네비 아래로 내린다 */
     @media (min-width: 641px) and (max-width: 980px) {
       :root { --panel-top: calc(var(--ui-gap) + var(--nav-h) + 12px); }
-      .panel { width: 380px; }
+      /* 패널 폭은 기본(380px)과 같아 따로 두지 않는다 */
     }
     /* 모바일: 네비 = U 아이콘 + 메뉴 버튼, 패널 = 위에서 내려오는 시트 (미디어 카드 숨김) */
     @media (max-width: 640px) {
@@ -343,6 +345,7 @@
       }
       .topbar { left: max(16px, env(safe-area-inset-left)); gap: 12px; }
       .nav { gap: 18px; padding: 0 16px; }
+      .nav__home svg { width: 20.6px; height: 26px; }   /* 모바일 로고는 기존 크기 유지 (데스크톱만 키움) */
       .nav__links { display: none; }
       .nav__menu { display: block; }
       .panel {
@@ -483,6 +486,111 @@
       }
     }
 
+    /* ---------- 룩 프리셋 가장자리 장치 (hero.js가 <html data-look="ink|pearl">) ----------
+       빈 가장자리를 빛·틀로 채우는 정적 장식 — 애니메이션·필터·블러 없음, 한 번 칠하면 끝이라 lowfx·reduced-motion에서도 그대로.
+       레이어: three 캔버스(z2) 위 · 포커스 링(z5)·힌트(z9)·글래스 UI(z10~11) 아래 = UI 프레임 자리 (z3).
+       UI와 겹치는 구간은 기존 토큰(--ui-gap·--nav-h·--edge-x/y·--foot-btn·--panel-top)으로 비켜 간다 — 간격 값 자체는 안 건드림 */
+    .edge { display: none; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+    :root:is([data-look="ink"], [data-look="pearl"]) .edge { display: block; }
+
+    /* ink — 좌우 1px 세로 빛줄기 (좌 #ffba00 · 우 #ff8490). 기본 범위 = 세로 60% 중앙(20%~80%).
+       요소 폭 33px = 가운데 1px 심선 + 양옆 16px 옅은 번짐(radial, 알파 .05) — blur 필터 대신 gradient 한 장 */
+    :root[data-look="ink"] .edge::before,
+    :root[data-look="ink"] .edge::after {
+      --c: 255, 186, 0;
+      content: ""; position: absolute; width: 33px;
+      left: calc(var(--ray-x, 6%) - 16px);
+      top: var(--ray-top, 20svh); bottom: var(--ray-bottom, 20svh);   /* 위가 아래를 넘으면 높이 0 = 자연히 숨음 */
+      background:
+        linear-gradient(to bottom, rgba(var(--c), 0), rgba(var(--c), .25), rgba(var(--c), 0)) center / 1px 100% no-repeat,
+        radial-gradient(closest-side, rgba(var(--c), .05), rgba(var(--c), 0));
+    }
+    :root[data-look="ink"] .edge::after {
+      --c: 255, 132, 144;
+      --ray-x: 94%;
+      /* 오른쪽 위 패널 아래에서 시작 (316px = 패널 실측 높이, 미디어 카드 132px 포함 — 패널 내용이 바뀌면 같이 맞춘다),
+         좁은 화면에서 푸터 버튼과 같은 세로줄에 오면 그 위 24px에서 멈춘다 */
+      --ray-top: max(20svh, calc(var(--panel-top) + 316px + 24px));
+      --ray-bottom: max(20svh, calc(var(--edge-y) + var(--foot-btn) + 24px));
+    }
+    /* 왼쪽 아래 시안 비교 패널(검토용, 펼친 상태 실측 높이 449px)이 있으면 그 위 24px에서 멈춘다 — 패널을 지우면 자동 해제 */
+    :root[data-look="ink"]:has(.dp:not([data-folded])) .edge::before { --ray-bottom: max(20svh, calc(16px + 449px + 24px)); }
+
+    /* pearl — 네 모서리 L자 코너 틱 (화면 안쪽 24px, 변 16px, 1px, 잉크 .35). 한 요소의 배경 8장(가로·세로 막대 × 4)으로 그린다.
+       UI가 차지한 모서리는 대각선끼리 짝을 맞춰 비킨다: 좌상(네비)↓ · 우하(i 버튼)↑ · 우상(패널)← · 좌하(비교 패널)→ */
+    :root[data-look="pearl"] .edge {
+      --in: 24px; --len: 16px; --tick: linear-gradient(rgba(20, 22, 28, .35), rgba(20, 22, 28, .35));
+      --tl-x: var(--in); --tl-y: calc(var(--ui-gap) + var(--nav-h) + var(--in));
+      --tr-x: calc(var(--edge-x) + 380px + var(--in)); --tr-y: var(--in);   /* 380px = 패널 폭 */
+      --bl-x: var(--in); --bl-y: var(--in);
+      --br-x: var(--in); --br-y: calc(var(--edge-y) + var(--foot-btn) + var(--in));
+      background:
+        var(--tick) left var(--tl-x) top var(--tl-y) / var(--len) 1px no-repeat,
+        var(--tick) left var(--tl-x) top var(--tl-y) / 1px var(--len) no-repeat,
+        var(--tick) right var(--tr-x) top var(--tr-y) / var(--len) 1px no-repeat,
+        var(--tick) right var(--tr-x) top var(--tr-y) / 1px var(--len) no-repeat,
+        var(--tick) left var(--bl-x) bottom var(--bl-y) / var(--len) 1px no-repeat,
+        var(--tick) left var(--bl-x) bottom var(--bl-y) / 1px var(--len) no-repeat,
+        var(--tick) right var(--br-x) bottom var(--br-y) / var(--len) 1px no-repeat,
+        var(--tick) right var(--br-x) bottom var(--br-y) / 1px var(--len) no-repeat;
+    }
+    /* 시안 비교 패널(left 16px, 폭 236px)이 있으면 좌하 틱은 그 오른쪽으로 — 패널을 지우면 자동 해제 */
+    :root[data-look="pearl"]:has(.dp) .edge { --bl-x: calc(16px + 236px + var(--in)); }
+    :root[data-look="pearl"]:has(.dp[data-folded]) .edge { --bl-x: var(--in); --bl-y: calc(16px + 34px + var(--in)); } /* 접힌 패널은 낮다 → 위로 */
+    /* 태블릿 구간: 패널이 네비 아래로 내려가 우상 모서리가 비므로 제자리 */
+    @media (max-width: 980px) { :root[data-look="pearl"] .edge { --tr-x: var(--in); } }
+
+    @media (max-width: 640px) {
+      :root[data-look="ink"] .edge::before { --ray-x: 4%; }
+      /* 모바일 패널은 닫힌 시트라 위쪽 비킴 불필요 */
+      :root[data-look="ink"] .edge::after { --ray-x: 96%; --ray-top: 20svh; }
+      :root[data-look="pearl"] .edge { --in: 16px; --len: 12px; }
+    }
+    /* 다크 배경에선 잉크 틱이 묻힌다 → 같은 알파의 흰 틱 (void 비네트 위에서도 보이게) */
+    :root[data-bg="dark"][data-look="pearl"] .edge { --tick: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .3)); }
+
+    /* ---------- 원경 채움 프리셋 (hero.js가 <html data-fill="void|light">, data-look과 독립 조합) ----------
+       둘 다 gradient만 — blur·backdrop-filter·blend 없음, pointer-events 없음, 장식(aria-hidden). 속성이 없으면 display:none = 비용 0 */
+    .fill-void, .fill-light { display: none; position: absolute; pointer-events: none; }
+
+    /* void — 채우지 않기: U 중심(50% 48%) 비네트로 빈 가장자리를 '의도된 어둠'으로.
+       캔버스 위(z3, DOM상 .edge 앞 = 같은 층에서 아래)라 카드·U 가장자리도 함께 가라앉는다 — 의도. 정적 1회 페인트.
+       stop을 여러 개 둬 55% 이후 완만하게 짙어진다 (한 번에 꺾이면 탁한 띠가 생김) */
+    :root[data-fill="void"] .fill-void {
+      --v: 20, 22, 28; --va: .16;   /* 라이트: 배경보다 한 톤 어두운 잉크 */
+      display: block; inset: 0; z-index: 3;
+      background: radial-gradient(farthest-corner at 50% 48%,
+        rgba(var(--v), 0) 55%, rgba(var(--v), calc(var(--va) * .25)) 68%,
+        rgba(var(--v), calc(var(--va) * .62)) 84%, rgba(var(--v), var(--va)) 100%);
+    }
+    :root[data-bg="dark"][data-fill="void"] .fill-void { --v: 0, 0, 0; --va: .66; }
+
+    /* light — 빛으로 채우기: U 뒤 위쪽(화면 밖 위)에서 부채꼴로 내려오는 볼륨 빛줄기 3가닥.
+       conic-gradient 한 장 = 꼭짓점에서 퍼지는 쐐기 3개(각도 stop이 가장자리를 부드럽게), mask로 아래로 갈수록 사라짐.
+       캔버스 아래·후광 위(z0, DOM상 .bg-halo 뒤 → 그레인(z1)이 빛 위에 얹혀 필름 질감 유지). 다크도 일반 알파(blend 미사용) */
+    :root[data-fill="light"] .fill-light {
+      --r1: rgba(255, 244, 222, .34);   /* 왼쪽: 흰빛 + 아주 옅은 #ffba00 */
+      --r2: rgba(255, 255, 255, .4);  /* 가운데: 순백 */
+      --r3: rgba(255, 236, 240, .32);  /* 오른쪽: 흰빛 + 아주 옅은 #ff8490 */
+      display: block; z-index: 0; left: 0; right: 0; top: -12%; height: 124%;
+      transform-origin: 50% 0;          /* 꼭짓점 기준으로 흔들린다 */
+      background: conic-gradient(from 0deg at 50% 0%,
+        transparent 0deg 148deg,
+        var(--r1) 158deg, transparent 168deg,
+        transparent 170deg, var(--r2) 180deg, transparent 191deg,
+        transparent 194deg, var(--r3) 204deg, transparent 214deg 360deg);
+      -webkit-mask-image: linear-gradient(to bottom, #000 8%, rgba(0, 0, 0, .55) 45%, transparent 82%);
+              mask-image: linear-gradient(to bottom, #000 8%, rgba(0, 0, 0, .55) 45%, transparent 82%);
+      /* 아주 느린 흔들림 — transform만(정적 페인트를 합성 단계에서 회전). 13s 왕복 = 26s 주기, ±2° */
+      animation: fill-sway 13s ease-in-out infinite alternate;
+    }
+    :root[data-bg="dark"][data-fill="light"] .fill-light {
+      --r1: rgba(255, 236, 205, .08); --r2: rgba(255, 255, 255, .11); --r3: rgba(255, 226, 232, .07);
+    }
+    @keyframes fill-sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+    :root[data-lowfx] .fill-light { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .fill-light { animation: none; } }
+
   </style>
 </head>
 <body>
@@ -551,11 +659,14 @@
       <!-- 배경 레이어 (장식): split 테마 투톤 분할 · 속도 반응 브랜드 후광(hero.js가 transform/opacity로 구동) · 입체감 곡면 명암(정적) -->
       <div class="bg-split" data-split aria-hidden="true"><i data-split-rot></i></div>
       <div class="bg-halo" data-halo aria-hidden="true"></div>
+      <div class="fill-light" aria-hidden="true"></div><!-- 원경 채움: 빛줄기 (data-fill="light", CSS 전용) -->
       <!-- 카드는 U와 같은 three 캔버스에 그려진다. 접근성용 sr-only <a> 목록은 hero.js가 CARDS로 생성 -->
       <div class="stage" data-stage role="group" aria-label="투표 카드">
         <div class="u-shadow" data-u-shadow aria-hidden="true"></div>
         <canvas class="u-canvas" data-u aria-hidden="true"></canvas>
       </div>
+      <div class="fill-void" aria-hidden="true"></div><!-- 원경 채움: 비네트 (data-fill="void", CSS 전용) -->
+      <div class="edge" aria-hidden="true"></div><!-- 룩 프리셋 가장자리 장식 (data-look ink·pearl, CSS 전용) -->
       <p class="hint" data-hint aria-live="polite"></p>
 
       <!-- 오른쪽 아래: 사이트 정보(푸터) — Popover API. 왼쪽 아래는 hero.js 시안 비교 패널 자리.

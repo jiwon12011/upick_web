@@ -14,7 +14,7 @@ const CONFIG = {
   ring: {
     mobileMax: 640,         // 이 폭 이하 = 모바일 값 사용
     // 타원 궤도: 가로 반경 Rx = 화면 폭 * ratio, 깊이 반경 Rz = Rx * rzRatio (U는 중앙 z=0 — 카드가 앞뒤로 통과)
-    rxRatio: 0.29, rxRatioMobile: 0.38, rzRatio: 0.5, // 0.33/0.42 → 카드가 U에 조금 더 붙게
+    rxRatio: 0.27, rxRatioMobile: 0.38, rzRatio: 0.5, // 0.33/0.42 → 카드가 U에 조금 더 붙게 · 데스크톱 .29 → .27 (오른쪽 위 패널과 궤도가 덜 붐비게)
     ySpanRatio: 3.0,        // 세로 순환 길이 = 화면 높이 * 3.0 (한 화면 ≈ 6~7장, 나머지는 화면 밖에서 순환) — 2.1(9~10장)에서 덜 붐비게
     sizeRatio: 0.09,        // 기준 카드 변 S = 화면 폭 * ratio (카드별 w·ratio로 변형) — 0.072에서 ~25% 키움
     sizeRatioMobile: 0.24,
@@ -172,13 +172,32 @@ const CONFIG = {
     eps: { op: 0.003, sc: 0.002, rot: 0.05, y: 0.3 }, // 이보다 덜 변하면 style을 쓰지 않는다
   },
   // split 테마: 분할선이 기본 기울기 주변 ±range° 안에서 포인터 x·흐름 속도에 따라 아주 느리게 움직인다 (rotate transform)
+  // 공간 채움 (URL ?fill=, 패널 '공간' — 테마와 독립). 값만 바꾼다(재컴파일 없음). <html data-fill="void|light"> = CSS 레이어 훅 (none이면 속성 없음)
+  //   haloRest: 후광 정지 세기(CONFIG.halo.rest 대체, × 테마 haloK) · haloScale: 후광 크기 배율(scaleRest·scaleMax에 곱)
+  //   gridRelease·markRelease: 반응 격자·마커 잔광 시간(s) — gridReact.release(1.0)·marker.release(.2) 대체
+  fill: {
+    none: {},
+    void: { haloRest: 0.06 },
+    light: { haloRest: 0.18, haloScale: 1.15, gridRelease: 2.2, markRelease: 0.44 },
+  },
   split: { range: 5, pointerDeg: 3.2, flowDeg: 2.5, lerp: 0.9, step: 0.05 },
   u: {
     U_SPIN_SPEED: 0.5,      // U 자전 목표 속도 rad/s (카드와 같은 방향). 항상 회전, reduced-motion에선 정면 정지
     spinLerp: 2.2,          // 속도 0↔목표 전환 / reduced 시 가장 가까운 정면 바퀴로 복귀하는 속도
     spinFlowK: 0.25,        // 휠/드래그 진행값이 U 자전에 섞이는 비율 (카드가 U와 함께 도는 느낌)
-    chrome: 'C',            // 크롬 톤: C 다크 글로시(기준) · D 순한 · E 새틴 · F 뉴트럴 | J 소프트 · L 쿨실버 · K 하이콘 | M 은펄 · B 펄 | 유리: Q 클리어 · T 아이스 · R 스모크 · S 프로스트 — URL ?chrome=키
-    scale: 0.92,            // U 높이 ≈ 화면 높이의 0.5 (1.14 → 0.92로 축소)
+    chrome: 'C',            // 크롬 톤: C 다크 글로시(기준) · D 순한 · E 새틴 · F 뉴트럴 | J 소프트 · L 쿨실버 · K 하이콘 | M 은펄 · B 펄 | 유리: Q 클리어 · T 아이스 · R 스모크 · S 프로스트 | 브랜드: G 크롬 · H 캔디 — URL ?chrome=키
+    // 브랜드 메인 그라데이션 (G·H 톤). sRGB hex — 셰이더에는 선형으로 변환해 넘긴다. 화면 기준 사선: a(시작) → b(끝)
+    // angle: 그라데이션 방향(°, 0 = 왼→오, 45 = 왼위→오른아래, 시계방향+) · span: U 바운딩 구 지름 중 a→b가 차지하는 비율(작을수록 양 끝이 순색)
+    // 원색 a·b는 그대로 두고 'mute'로 웜화이트(muteTo) 쪽에 sRGB로 섞어 쓴다 (순색 그대로면 플라스틱 스티커처럼 짜쳐 보임 — designer)
+    //   light·dark에 hex를 적으면 그 값이 계산보다 우선 (designer 지정 — 계산값 light a는 #ffcc46라 더 진해서 hex로 고정)
+    // deepDesat: 딥톤을 회색 쪽으로 빼는 비율 · deepK: G 어두운 반사 밝기 · shade: H 그늘 밝기 — 라이트/다크는 setBg가 uniform으로 (재컴파일 없음)
+    brand: {
+      a: '#ffba00', b: '#ff8490', angle: 45, span: 0.95,
+      muteTo: '#fff6ea', mute: 0.30, muteDark: 0.25,
+      light: { a: '#ffd36e', b: '#ffa6ab' }, dark: { a: '#ffc94a', b: '#ff94a0' },
+      deepDesat: 0.35, deepK: { light: 0.60, dark: 0.45 }, shade: { light: 0.70, dark: 0.58 },
+    },
+    scale: 0.92,           // U 높이 ≈ 화면 높이의 0.5 (1.14 → 0.92로 축소)
     // 토글 OFF 기본 모션: 마우스를 아주 살짝, 느리게 따라가며 가볍게 흔들흔들 떠 있는 느낌 (자전 ON일 땐 이 위에 미세 흔들림만)
     motion: {
       followRate: 1.6,                        // 마우스 추종 lerp (≈ 0.6~0.8s 지연감)
@@ -298,8 +317,30 @@ const THEMES = {
     dark: { paint: [glowAt('62% 55%', '50% 50%'), '#0b0d14'], ...CONFIG.bgTheme.dark,
       bg: '#0b0d14', glow: '#171b2a', ink: '#e9ecf6', shadow: [150, 172, 255, 0.16], grain: 0, glass: '11, 13, 20', haloK: 1.1, depth: DEPTH_DARK },
   },
+  // 잉크 (다크 위주 — <html data-look="ink">): 중앙이 살짝 뜨는 방사형 잉크 + 비네트. 빈 곳은 빛·비네트 깊이로 채운다 (바닥 스포트 없음)
+  // 격자 선은 #d8dbe2 계열 · 알파 .1 (기존 다크 .08보다 한 단계 — 잉크 바탕이 더 어두워 같은 알파면 묻힌다)
+  ink: {
+    light: { paint: [vignette('18, 19, 24', 0.12), glowAt('40% 42%', '50% 46%', 80), 'radial-gradient(120% 100% at 50% 45%, #f4f4f6 0%, #e2e3e7 55%, #cfd1d6 100%)'],
+      bg: '#e2e3e7', glow: 'rgba(255, 255, 255, 0.55)', ink: '#14151a', fog: '#ebecef', line: '#14151a', shadow: [20, 21, 28, 0.3], grain: 0.05, glowK: 1.1, uLift: 0, haloK: 0.85, ...U_POP_LIGHT,
+      depth: gridDepth([20, 21, 28]) },
+    dark: { paint: [vignette('0, 0, 0', 0.5), glowAt('40% 42%', '50% 46%', 75), 'radial-gradient(120% 100% at 50% 45%, #23242b 0%, #14151a 55%, #0a0a0d 100%)'],
+      bg: '#14151a', glow: 'rgba(62, 64, 76, 0.55)', ink: '#eceef3', fog: '#1d1e24', line: '#d8dbe2', shadow: [0, 0, 0, 0.5], grain: 0.06, glowK: 1.7, uLift: 1, glass: '12, 13, 17', haloK: 1.15,
+      depth: { grid: [216, 219, 226, 0.1] } },
+  },
+  // 펄 (라이트 위주 — <html data-look="pearl">): split 투톤(회전 면 재사용)의 명도 폭을 넓히고, 덮개에 브랜드 웜 빛 두 점(좌상 앰버 · 우하 코랄)
+  pearl: {
+    light: { paint: [vignette('20, 24, 32', 0.08), 'radial-gradient(55% 50% at 10% 6%, rgba(255, 186, 0, 0.16) 0%, rgba(255, 186, 0, 0) 100%)',
+      'radial-gradient(50% 48% at 92% 96%, rgba(255, 132, 144, 0.12) 0%, rgba(255, 132, 144, 0) 100%)', glowAt('24% 38%', '50% 48%', 100)],
+      split: { a: 10, c: ['#f6f5f2', '#c9ced8'] },
+      bg: '#e0e1e5', glow: 'rgba(255, 255, 255, 0.55)', ink: '#14161c', fog: '#eef0f2', line: '#14161c', shadow: [24, 28, 38, 0.28], grain: 0.05, glowK: 1.1, uLift: 0, haloK: 0.8, ...U_POP_LIGHT,
+      depth: { grid: [20, 22, 28, 0.095] } },   // 라이트 기본 .07보다 살짝 — 명도 폭이 넓어진 아래쪽 면에서도 읽히게
+    dark: { paint: [vignette('0, 0, 0', 0.42), 'radial-gradient(55% 50% at 10% 6%, rgba(255, 186, 0, 0.07) 0%, rgba(255, 186, 0, 0) 100%)',
+      'radial-gradient(50% 48% at 92% 96%, rgba(255, 132, 144, 0.06) 0%, rgba(255, 132, 144, 0) 100%)', glowAt('46% 40%', '50% 48%', 75)],
+      split: { a: 10, c: ['#2e2e33', '#0b0c10'] },
+      bg: '#1c1d21', glow: '#2f3138', ink: '#eceef3', fog: '#25262b', line: '#d8dbe2', shadow: [0, 0, 0, 0.5], grain: 0.06, glowK: 1.7, uLift: 1, glass: '12, 13, 17', haloK: 1.15, depth: DEPTH_DARK },
+  },
 };
-const THEME_LABELS = [['studio', '그래파이트'], ['stone', '스톤'], ['split', '투톤 사선'], ['metal', '메탈 실버'], ['classic', '현행']];
+const THEME_LABELS = [['studio', '그래파이트'], ['stone', '스톤'], ['split', '투톤 사선'], ['metal', '메탈 실버'], ['classic', '현행'], ['ink', '잉크'], ['pearl', '펄']];
 // 입체감 옵션 (URL ?depth=) → 켜는 요소. 값(색·알파)은 THEMES[][bg].depth.grid — 둘 다 U 그림자는 CSS .u-shadow 하나로 같다
 const DEPTH_MODES = {
   grid: { grid: true },     // 원통 격자 (균일 알파, LineBasic opacity)
@@ -428,22 +469,38 @@ stage.append(focusRing);
 /* ================= 상태 ================= */
 // 이탈 fx · 크롬 톤은 런타임 상태 — 패널에서 새로고침 없이 바꾼다 (초기값: URL > CONFIG)
 const FX_MODES = ['none', 'led'];   // 인덱스 = 카드 셰이더 uFx
-const CHROME_KEYS = ['C', 'B', 'D', 'E', 'F', 'J', 'K', 'L', 'M', 'Q', 'R', 'S', 'T'];
+const CHROME_KEYS = ['C', 'B', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'Q', 'R', 'S', 'T'];
 const qs = new URLSearchParams(location.search);
 // 비교용: 격자 알파 배율 (?gridk=1~6, 기본 1). >1이면 알파 상한도 같이 풀린다 — 'grid'(opacity)와 격자 변형(정점 알파) 공통
 // 패널 URL 동기화는 location.href에서 시작해 이 파라미터를 그대로 보존한다
 const GRID_K = clamp(+qs.get('gridk') || 1, 1, 6);
 const INTRO_MODES = ['spiral', 'dive', 'melt'];
+const CHROME_PICK = ['D', 'C', 'Q', 'T', 'G', 'H'];   // 크롬 후보 (나머지 프리셋은 셰이더에 남아 있으나 선택지에서 제외)
+
+const qChrome = (qs.get('chrome') || '').toUpperCase(), qBg = qs.get('bg'), qTheme = qs.get('theme') || '';
 const look = {
   intro: INTRO_MODES.includes(qs.get('intro')) ? qs.get('intro') : (INTRO_MODES.includes(CONFIG.intro.mode) ? CONFIG.intro.mode : 'dive'),
-  theme:Object.hasOwn(THEMES, qs.get('theme') || '') ? qs.get('theme') : CONFIG.theme,
+  theme: Object.hasOwn(THEMES, qTheme) ? qTheme : CONFIG.theme,
   // 입체감: URLSearchParams는 '+'를 공백으로 읽으므로 되돌린다 (구 URL ?depth=soft+tilt 직접 입력 대응)
   depth: depthKey((qs.get('depth') || '').trim().replace(/ +/g, '+')),
-  bg: qs.get('bg') === 'dark' ? 'dark' : qs.get('bg') === 'light' ? 'light' : CONFIG.bg,
+  bg: qBg === 'dark' || qBg === 'light' ? qBg : CONFIG.bg,
   fx: !qs.has('fx') ? CONFIG.fx : (qs.get('fx').toLowerCase() === 'none' ? 'none' : 'led'),   // 알 수 없는 값은 led로 폴백
-  // 크롬 후보는 D 순한 · C 다크 글로시 · Q 클리어 유리 · T 아이스 유리만 (나머지 프리셋은 셰이더에 남아 있으나 선택지에서 제외)
-  chrome: ['D', 'C', 'Q', 'T'].includes((qs.get('chrome') || '').toUpperCase()) ? qs.get('chrome').toUpperCase() : CONFIG.u.chrome,
+  chrome: CHROME_PICK.includes(qChrome) ? qChrome : CONFIG.u.chrome,
+  fill: Object.hasOwn(CONFIG.fill, qs.get('fill') || '') ? qs.get('fill') : 'none',   // 공간 채움 (CONFIG.fill)
 };
+// 공간 채움 런타임 값 (updateBackdrop·격자 반응이 매 프레임 읽는다). applyFill이 CONFIG.fill[모드]로 채우고, 생략 필드는 기본값
+const fillFx = { haloRest: 0, haloScale: 1, gridRelease: 1, markRelease: 0.2 };
+function applyFill(mode) {
+  look.fill = Object.hasOwn(CONFIG.fill, mode) ? mode : 'none';
+  const F = CONFIG.fill[look.fill], G = CONFIG.gridReact;
+  fillFx.haloRest = F.haloRest ?? CONFIG.halo.rest;
+  fillFx.haloScale = F.haloScale ?? 1;
+  fillFx.gridRelease = F.gridRelease ?? G.release;
+  fillFx.markRelease = F.markRelease ?? G.marker.release;
+  if (look.fill === 'none') delete document.documentElement.dataset.fill;
+  else document.documentElement.dataset.fill = look.fill;   // CSS 훅: html[data-fill="void"|"light"]
+  halo.op = -1;   // 다음 프레임에 후광 style을 다시 쓴다 (eps 임계에 막히지 않게)
+}
 const ring = { speedScale: 1, boost: 0 };
 const uSpin = { speed: 0, angle: 0, mix: 0, flowDelta: 0 }; // U 자전 런타임 상태 (항상 회전, reduced-motion에선 정면 정지)
 const flow = { target: 0, progress: 0, vel: 0 };   // 나선 진행값 (1 = 한 바퀴 + 세로 한 주기)
@@ -945,7 +1002,7 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
   // 마커: 노드 목표(gr.t)를 자체 attack/release로 따라간다. 값이 바뀔 때만 attribute 갱신
   function markerUpdate(dt, live) {
     if (!gm.n) return;
-    const aA = approach(1 / MK.attack, dt), aR = approach(1 / MK.release, dt);
+    const aA = approach(1 / MK.attack, dt), aR = approach(1 / fillFx.markRelease, dt);
     let changed = false;
     for (let j = 0; j < gm.n; j++) {
       const t = live ? clamp01(gr.t[gm.node[j]] * MK.gain) : 0;
@@ -979,7 +1036,7 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
       if (w < 0.02) continue;
       g.a = c.gAng; g.y = c.mesh.position.y / sy; g.w = w * (0.75 + 0.25 * c.depth); nc++;
     }
-    const aA = approach(1 / GR.attack, dt), aR = approach(3 / GR.release, dt), { s, ang, y, ring } = gr;
+    const aA = approach(1 / GR.attack, dt), aR = approach(3 / fillFx.gridRelease, dt), { s, ang, y, ring } = gr;
     let changed = gr.force, live = false;
     for (let n = 0; n < gr.n; n++) {
       let t = 0;
@@ -1258,6 +1315,19 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
 }
 
 /* ================= 크롬 U (three) ================= */
+// '#rrggbb' → 선형 RGB Vector3. 셰이더 안 그라데이션 보간은 선형에서 해야 두 색 사이가 탁해지지 않는다 (sRGB 공식 그대로 — ColorManagement 설정과 무관)
+function hexToLinear(THREE, hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return new THREE.Vector3(lin((n >> 16 & 255) / 255), lin((n >> 8 & 255) / 255), lin((n & 255) / 255));
+}
+// 브랜드 끝점 hex (배경별): CONFIG.u.brand.light/dark hex가 있으면 그대로, 없으면 원색을 muteTo 쪽으로 sRGB에서 mute만큼 섞는다
+function brandEnds(dark) {
+  const B = CONFIG.u.brand, o = (dark ? B.dark : B.light) || {}, k = dark ? B.muteDark : B.mute;
+  const rgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const mix = (h) => '#' + rgb(h).map((c, i) => Math.round(c + (rgb(B.muteTo)[i] - c) * (k ?? 0)).toString(16).padStart(2, '0')).join('');
+  return { a: o.a || mix(B.a), b: o.b || mix(B.b) };
+}
 function createChromeU(THREE) {
   const coarse = mqCoarse.matches;
   const renderer = new THREE.WebGLRenderer({ canvas: uCanvas, antialias: true, alpha: true, /* 카드 모서리 alphaToCoverage에 MSAA 필요 — 모바일 포함 */ powerPreference: 'high-performance' });
@@ -1274,6 +1344,9 @@ function createChromeU(THREE) {
     uBgCol: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: 0 },   // 배경색(등장 페이드) · 다크 배경 실루엣 보강
     uMelt: { value: 0 }, uMeltK: { value: new THREE.Vector2(CONFIG.intro.melt.freq, CONFIG.intro.melt.speed) },   // melt 인트로 정점 변위량(0 = 끔 — 평상시엔 셰이더 분기 1회) · (빈도, 속도)
     uBounce: { value: 0 }, uRim: { value: 0 },                           // 라이트 배경 하단 바운스광 · 흰 림 (CONFIG.u.pop)
+    uBrandA: { value: hexToLinear(THREE, brandEnds(false).a) }, uBrandB: { value: hexToLinear(THREE, brandEnds(false).b) }, // 브랜드 그라데이션 양 끝 (선형 RGB — G·H 톤만 사용, setBg가 배경별로 교체)
+    uBrandDeepK: { value: CONFIG.u.brand.deepK.light }, uBrandShade: { value: CONFIG.u.brand.shade.light }, // G 딥톤 밝기 · H 그늘 밝기 (배경별)
+    uBrandAxis: { value: new THREE.Vector3(0, 0, 0.25) }, uBrandDir: { value: new THREE.Vector2(Math.SQRT1_2, -Math.SQRT1_2) }, // (U 화면 중심 x·y, 1/그라데이션 폭) · 화면 방향 — updateBrandAxis가 매 프레임
   };
   // 크롬 톤다운 (designer 안 A/B) — 셰이더 상수. 톤 전환 = 프래그먼트 재생성 + needsUpdate (three가 프로그램을 캐시해 두 번째부턴 즉시)
   const base = { // 공통(A/B) 톤다운 값
@@ -1285,6 +1358,8 @@ function createChromeU(THREE) {
     // 유리(반투명): glass '1'이면 알파 블렌딩 — 가운데는 비치고(gA) 가장자리는 프레넬로 불투명(gP), 밝은 반사(gHi 이상)는 불투명 유지, gMilk = 젖빛(흰색 섞기)
     glass: '0', gA: '1.0', gP: '3.0', gHi: '0.75', gMilk: '0.0',
     lift: 0.25,                                  // 다크 배경 실루엣 보강 배율 (셰이더 밖 — liftOf)
+    brand: '0',                                  // 브랜드 그라데이션: 0 끔 · 1 크롬(반사색이 그라데이션) · 2 캔디(베이스가 그라데이션 + 클리어코트)
+    bFloor: '0.0', bGain: '1.0', candy: '1.0', coat: '0.4', // G 어두운 반사 바닥(bc²) · G 반사 밝기 배율 · H 베이스 세기 · H 정면 클리어코트 반사 비율(가장자리는 프레넬로 1)
   };
   const C_DARK = { ...base, tone: '2.1', cmpK: '1.0', ground: '0.02,0.02,0.03', groundAdd: '0.06', skyHi: '0.80,0.82,0.86', skyLo: '0.22,0.24,0.28', tint: '0.94,0.97,1.0',
     noise: '0.008', spark: '0.12', energy: '0.45', hor: '-0.06,0.1', band: '0.9', bandLo: '0.80', hlA: '10.0', hlB: '0.5', hlC: '1.4', specK: '1.2', specP: '90.0', rimP: '4.5', rimK: '0.6', gamma: '1.18', lift: 1 };
@@ -1325,6 +1400,11 @@ function createChromeU(THREE) {
     R: { ...C_DARK, glass: '1', gA: '0.38', gP: '2.6', gHi: '0.75', tint: '0.85,0.88,0.95', lift: 0.8 },
     // S 프로스트: 젖빛(불투명에 가까운 반투명), 부드러운 반사
     S: { ...C_DARK, glass: '1', gA: '0.50', gP: '1.6', gHi: '0.80', gMilk: '0.55', noise: '0.03', specP: '40.0', hlA: '4.0', lift: 0.4 },
+    // 브랜드 가족 (CONFIG.u.brand a→b, 화면 사선 — CONFIG.u.brand.angle). C 반사 구조 그대로 + 색만 브랜드
+    // G 브랜드 크롬: 반사색이 그라데이션 — 밝은 반사는 흰색으로 남기고(크롬으로 읽힘), 어두운 반사는 색의 제곱(호박·딥코랄)으로 내려 회색으로 안 탁해지게
+    G: { ...C_DARK, brand: '1', ground: '0.05,0.05,0.05', groundAdd: '0.10', bFloor: '0.07', bGain: '1.15', lift: 0.5 },
+    // H 브랜드 캔디: 베이스 자체가 그라데이션(빛 받는 쪽 원색 → 그늘 딥톤) + 위에 클리어코트 반사(밝은 반사선·프레넬만)
+    H: { ...C_DARK, brand: '2', tone: '1.5', gamma: '1.0', specK: '1.4', specP: '120.0', rimK: '0.25', hlB: '0.2', candy: '0.96', coat: '0.55', lift: 0.4 },
   };
   // CONFIG.u.pop 숫자 → GLSL float 리터럴 (5 → '5.0': 정수 리터럴이면 pow(float, int) 컴파일 에러)
   const glf = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -1335,6 +1415,7 @@ function createChromeU(THREE) {
     uniforms: U,
     vertexShader: `
       varying vec3 vWN; varying vec3 vWP; varying vec3 vLP;
+      varying vec2 vSP;   // 화면 좌표(NDC, x는 종횡비 보정 — y 단위로 통일) — 브랜드 그라데이션 축
       uniform float uMelt; uniform float uTime; uniform vec2 uMeltK;   // uMeltK = (진동 빈도, 속도)
       void main(){
         vec3 pos = position, nrm = normal;
@@ -1351,10 +1432,17 @@ function createChromeU(THREE) {
         vec4 wp = modelMatrix * vec4(pos,1.0);
         vWP = wp.xyz; vLP = position;
         gl_Position = projectionMatrix * viewMatrix * wp;
+        vSP = gl_Position.xy / gl_Position.w * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0);   // P11/P00 = 종횡비
       }`,
     fragmentShader: chromeFrag(CHROMES[look.chrome] || CHROMES.C),
   });
-  function chromeFrag(K) { return `
+  function chromeFrag(K) {
+    // 브랜드 톤만 바운스광·다크 림을 브랜드색으로 (쿨 블루가 따뜻한 그라데이션 위에서 뜨지 않게). 그 외 톤은 기존 문자열 그대로
+    const brand = K.brand !== '0';
+    const liftCol = brand ? 'mix(bc, vec3(1.0), 0.45)' : 'vec3(0.80, 0.86, 1.0)';
+    const bounceCol = brand ? 'bdeep' : `vec3(${POP.bounceCol})`;   // 브랜드: 바닥광도 채도 뺀 브랜드색으로 — 흰 바운스는 우윳빛, bc²는 짜친 주황으로 뜬다
+    return `
+      uniform vec3 uBrandA; uniform vec3 uBrandB; uniform float uBrandDeepK; uniform float uBrandShade; uniform vec3 uBrandAxis; uniform vec2 uBrandDir; varying vec2 vSP;
       uniform float uTime; uniform vec3 uLight; uniform vec3 uHit; uniform float uHitK; uniform vec3 uStripPos; uniform vec3 uStripAxis; uniform float uStripK; uniform float uImpactAge; uniform float uFade; uniform vec3 uBgCol; uniform float uLift; uniform float uFlash; uniform float uBounce; uniform float uRim;
       varying vec3 vWN; varying vec3 vWP; varying vec3 vLP;
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -1398,6 +1486,30 @@ function createChromeU(THREE) {
         e += ${K.holoK}*vec3(0.5+0.5*sin(rr.y*${K.holoF}), 0.5+0.5*sin(rr.y*${K.holoF}+2.1), 0.5+0.5*sin(rr.y*${K.holoF}+4.2))*mix(1.0, 1.0-ang, ${K.holoRim}); // 홀로 틴트 (B·G·I)
 #endif
         vec3 metal = e * vec3(${K.tint}); // 살짝 쿨 틴트
+#if ${K.brand}
+        // 브랜드색: 선형에서 보간 → 표시 공간(이 셰이더는 출력 인코딩 없이 화면값을 직접 쓴다)으로 근사 변환
+        // 축: 화면 대각선(uBrandDir, 기본 왼위→오른아래) — U가 자전해도 로고 그라데이션처럼 화면 기준으로 고정. U 화면 중심 = 0.5
+        float bt = clamp(0.5 + dot(vSP - uBrandAxis.xy, uBrandDir) * uBrandAxis.z, 0.0, 1.0);
+        vec3 bc = pow(mix(uBrandA, uBrandB, smoothstep(0.0, 1.0, bt)), vec3(1.0/2.2));
+        float el = dot(e, vec3(0.3333));
+        // 딥톤 재료: 브랜드색에서 채도를 deepDesat만큼 뺀 색 (bc² 딥톤은 갈색·마룬으로 탁해졌다 — designer)
+        float bl = dot(bc, vec3(0.3333));
+        vec3 bdeep = mix(bc, vec3(bl), ${glf(CONFIG.u.brand.deepDesat)});
+#endif
+#if ${K.brand} == 1
+        // 크롬(펄 샴페인) = 그라데이션 맵: 반사 '밝기'(el)만 톤매핑해 0~1로 → 딥톤(bdeep·uBrandDeepK, 로즈 브론즈) → 브랜드색 → 웜화이트(밝은 반사·스튜디오 띠)로 칠한다.
+        // 환경의 쿨 틴트를 곱하면 코랄이 보라로, 채널별 톤매핑을 거치면 골드가 레몬으로 틀어져서 — 색은 화면값으로 정하고 아래 톤매핑·감마의 역함수를 미리 건다
+        float lt = 1.0 - exp(-(el * ${K.bGain} + ${K.bFloor}) * ${K.tone});
+        vec3 gm = mix(mix(bdeep * uBrandDeepK, bc, smoothstep(0.0, 0.62, lt)), vec3(1.0, 0.97, 0.94), smoothstep(0.78, 1.0, lt));
+        metal = -log(1.0 - min(pow(gm, vec3(1.0/${K.gamma})), vec3(0.96))) / ${K.tone};
+#elif ${K.brand} == 2
+        // 새틴 파스텔: 베이스(램버트 랩) = 그늘 bdeep·uBrandShade → 빛 받는 면 bc. 아래 톤매핑(1-exp(-x·tone))의 역함수를 미리 걸어
+        // 베이스가 화면에 정확히 브랜드색으로 떨어지게 한다(톤매핑이 채도를 빼서 레몬·파스텔로 뜨는 것 방지). 위에 클리어코트 = 밝은 반사만 × 프레넬
+        float lam = clamp(dot(n, normalize(uLight)) * 0.5 + 0.5, 0.0, 1.0);
+        float fr = 0.04 + 0.96 * pow(1.0 - ang, 4.0);
+        vec3 base = min(mix(bdeep * uBrandShade, bc, lam) * ${K.candy}, vec3(0.96));
+        metal = -log(1.0 - base) / ${K.tone} + max(e - vec3(0.45), 0.0) * mix(${K.coat}, 1.0, fr);
+#endif
 #ifndef MOBILE
         metal += vec3(pow(vnoise(vLP*150.0 + r*4.0), 14.0)) * ${K.spark} * (0.3 + e.r); // 회절 스파클
 #endif
@@ -1405,9 +1517,9 @@ function createChromeU(THREE) {
         metal += vec3(pow(max(dot(reflect(-L,n),v),0.0), ${K.specP})) * ${K.specK};
         metal += vec3(0.95) * pow(1.0-ang, ${K.rimP}) * ${K.rimK};
         // 다크 배경: 어두운 몸통이 배경에 묻히지 않게 쿨 림 + 하늘 반사를 살짝 올린다 (uLift 0=밝게)
-        metal += uLift * (vec3(0.80, 0.86, 1.0) * pow(1.0-ang, 2.4) * 0.9 + e * 0.12);
+        metal += uLift * (${liftCol} * pow(1.0-ang, 2.4) * 0.9 + e * 0.12);
         // 밝은 배경: 바닥 바운스광(아래를 비추는 반사일수록, 가장자리 쪽 조금 더) + 얇은 흰 프레넬 림 — 다크 배경은 uBounce·uRim 0
-        metal += uBounce * vec3(${POP.bounceCol}) * ${POP.bounceK} * (1.0 - smoothstep(${POP.bounceTo}, ${POP.bounceFrom}, r.y)) * mix(0.55, 1.0, 1.0-ang); // smoothstep은 edge0<edge1만 정의 → 1-뒤집기
+        metal += uBounce * ${bounceCol} * ${POP.bounceK} * (1.0 - smoothstep(${POP.bounceTo}, ${POP.bounceFrom}, r.y)) * mix(0.55, 1.0, 1.0-ang); // smoothstep은 edge0<edge1만 정의 → 1-뒤집기
         metal += uRim * vec3(1.0) * pow(1.0-ang, ${POP.rimP}) * ${POP.rimK};
         metal = 1.0 - exp(-metal*${K.tone});
         metal = mix(vec3(${K.cmp}), metal, ${K.cmpK}); // 대비 압축 — A/B만 (C는 1.0 = 압축 없음)
@@ -1444,6 +1556,9 @@ function createChromeU(THREE) {
     U.uBgCol.value.fromArray(T.base);
     bgLift = T.uLift; U.uLift.value = bgLift * liftOf(look.chrome);
     U.uBounce.value = T.uBounce ?? 0; U.uRim.value = T.uRim ?? 0;
+    const B = CONFIG.u.brand, ends = brandEnds(dark), bk = dark ? 'dark' : 'light';
+    U.uBrandA.value.copy(hexToLinear(THREE, ends.a)); U.uBrandB.value.copy(hexToLinear(THREE, ends.b));
+    U.uBrandDeepK.value = B.deepK[bk]; U.uBrandShade.value = B.shade[bk];
     cardsApi.setBg(T, dark);
   }
   function setChrome(key) {
@@ -1472,6 +1587,22 @@ function createChromeU(THREE) {
   shape.add(dot);
   shape.position.y = -0.3;
   const hitMeshes = shape.children.slice();
+  // 브랜드 그라데이션 기준 = U(점 포함)의 shape 로컬 바운딩 구. 구는 회전 불변이라 자전해도 그라데이션 폭이 출렁이지 않는다
+  const brandBox = new THREE.Box3();
+  for (const m of hitMeshes) { m.geometry.computeBoundingBox(); brandBox.union(m.geometry.boundingBox.clone().translate(m.position)); }
+  const brandSphere = brandBox.getBoundingSphere(new THREE.Sphere());
+  const brandC = new THREE.Vector3();
+  // 매 프레임(렌더 직전): 바운딩 구를 화면에 투영해 중심·반경을 uniform으로 — 리사이즈·dive 카메라·스케일 인트로를 그대로 따라간다
+  function updateBrandAxis() {
+    const B = CONFIG.u.brand, a = deg(B.angle ?? 45);
+    brandC.copy(brandSphere.center).applyMatrix4(shape.matrixWorld);
+    const r = brandSphere.radius * shape.matrixWorld.getMaxScaleOnAxis();
+    const depth = Math.max(0.01, -tmp.copy(brandC).applyMatrix4(camera.matrixWorldInverse).z);
+    brandC.project(camera);
+    const rNdc = r / (depth * Math.tan(deg(camera.fov / 2)));   // 반경을 NDC y 단위로 (셰이더 vSP와 같은 단위)
+    U.uBrandAxis.value.set(brandC.x * camera.aspect, brandC.y, 1 / Math.max(1e-4, 2 * rNdc * (B.span ?? 0.8)));
+    U.uBrandDir.value.set(Math.cos(a), -Math.sin(a));
+  }
 
   // 유리 depth pre-pass: U는 튜브 + 끝 구 2개 + 점 구가 겹쳐 붙은 형태라, 반투명이면 겹친 안쪽 면(구가 튜브 속에 들어간 반구,
   // 튜브 열린 끝 테두리)이 원처럼 비친다. 유리일 때만 깊이를 먼저 기록(색 없음)하고 본 재질은 그 깊이와 같은 '맨 바깥 표면'만 그린다.
@@ -1641,6 +1772,7 @@ function createChromeU(THREE) {
     U.uHitK.value += ((hit ? 1 : 0) - U.uHitK.value) * approach(hit ? 16 : 5, dt);
     api.hitK = U.uHitK.value;
 
+    updateBrandAxis();   // scene.updateMatrixWorld 이후 — 이번 프레임 자세·카메라 기준
     if (!ctxLost) renderer.render(scene, camera);
   }
 
@@ -1753,8 +1885,8 @@ function updateBackdrop(dt) {
 
   // 진입: gl 준비(= introT 리셋) 전에는 숨김. reduced는 기존 reducedFade 페이드만
   const hi = !gl ? 0 : reduced ? clamp01(introT / CONFIG.intro.reducedFade) : easeOutCubic(clamp01((introT - H.introDelay) / H.introDur));
-  const op = Math.max(0.001, (H.rest + (H.max - H.rest) * halo.s) * halo.k * hi);   // 0이면 합성 레이어가 버려질 수 있어 .001 바닥
-  const sc = (H.scaleRest + (H.scaleMax - H.scaleRest) * halo.s) * (reduced ? 1 : 0.92 + 0.08 * hi);
+  const op = Math.max(0.001, (fillFx.haloRest + (H.max - fillFx.haloRest) * halo.s) * halo.k * hi);   // 0이면 합성 레이어가 버려질 수 있어 .001 바닥
+  const sc = (H.scaleRest + (H.scaleMax - H.scaleRest) * halo.s) * fillFx.haloScale * (reduced ? 1 : 0.92 + 0.08 * hi);
   const rot = halo.v * H.tilt;
   // dive: 카메라 틸트에 맞춘 아주 약한 패럴랙스 — 안착 전엔 배경이 위로 밀려 있다 내려온다 (rise는 쓰지 않음). 반 px 단위로만 갱신
   const par = reduced || introKind !== 'dive' ? 0 : Math.round(-diveK * CONFIG.intro.dive.parallax * view.h * 2) / 2;
@@ -2109,6 +2241,8 @@ function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
   const root = document.documentElement;
   root.dataset.bg = look.bg;
   root.dataset.theme = look.theme;
+  // CSS 훅 html[data-look="ink"|"pearl"] (가장자리 빛줄기·코너 틀 등) — 잉크·펄 테마를 고르면 자동으로 따라간다. 그 외 테마는 속성 없음
+  if (look.theme === 'ink' || look.theme === 'pearl') root.dataset.look = look.theme; else delete root.dataset.look;
   root.dataset.depth = look.depth;
   const vars = {
     '--bg': M.bg, '--glow': M.glow, '--ink': M.ink,
@@ -2128,6 +2262,9 @@ function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
     else root.style.setProperty(k, v);
   }
   halo.k = M.haloK ?? 1;
+  // 투톤 회전 면을 쓰는 테마가 split 말고도 생겼다(pearl) — 스타일시트는 [data-theme="split"]에만 .bg-split을 켜므로 인라인으로 보강
+  // (CSS 쪽에서 선택자를 넓히면 이 줄은 지워도 된다)
+  splitEl.parentElement.style.display = M.split && look.theme !== 'split' ? 'block' : '';
   splitFx.on = !!M.split;
   splitFx.base = M.split?.a ?? 10;
   splitFx.written = NaN;                  // 다음 프레임에 현재 각도로 다시 쓴다
@@ -2142,6 +2279,7 @@ function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
 }
 const applyBg = (bg) => applyLook(look.theme, bg);   // 기존 호출부 호환 (밝게/어둡게만 바꿀 때)
 applyLook();
+applyFill(look.fill);
 
 // 정적 텍스처 타일 2장을 canvas로 1회 생성 → blob URL을 :root 변수로 (애니메이션 없음, 외부 파일 없음)
 //   --grain : 128px 모노 노이즈. 픽셀마다 흰/검 + 알파 = 편차 → 어떤 배경 위에서도 평균 밝기가 그대로다 (.hero::before, 불투명도는 테마별 --grain-o)
@@ -2183,12 +2321,13 @@ function makeTile(w, h, fill) {
 
 /* ================= 시안 비교 패널 (검토용 — CONFIG.devPanel) =================
    카드 이탈 fx · U 크롬 톤을 새로고침 없이 전환 + '효과 미리보기'(진행값을 한 번 크게 밀기).
-   선택은 URL(?fx= ?chrome= ?theme= ?bg= ?depth=)에 replaceState로 동기화 → 새로고침해도 유지.
+   선택은 URL(?fill= ?fx= ?chrome= ?theme= ?bg= ?depth= ?intro=)에 replaceState로 동기화 → 새로고침해도 유지.
    시안 확정 후엔 이 블록(스타일 포함)을 통째로 지우면 된다. */
 function mountDevPanel() {
   const GROUPS = [
+    { key: 'fill', label: '공간', opts: [['none', '기본'], ['void', '비우기'], ['light', '빛']] },   // 테마와 독립 (CONFIG.fill)
     { key: 'fx', label: '카드 이탈 효과', opts: [['none', '기본 휘어짐'], ['led', '전광판 픽셀']] },
-    { key: 'chrome', label: 'U 크롬', opts: [['D', '순한'], ['C', '다크 글로시'], ['Q', '클리어 유리'], ['T', '아이스 유리']] },
+    { key: 'chrome', label: 'U 크롬', opts: [['D', '순한'], ['C', '다크 글로시'], ['Q', '클리어 유리'], ['T', '아이스 유리'], ['G', '브랜드 크롬'], ['H', '브랜드 캔디']] },
     { key: 'theme', label: '배경 테마', opts: THEME_LABELS },
     { key: 'bg', label: '배경', opts: [['light', '밝게'], ['dark', '어둡게']] },
     { key: 'depth', label: '입체감', opts: DEPTH_LABELS },
@@ -2242,6 +2381,7 @@ function mountDevPanel() {
   panel.addEventListener('pointerenter', leaveLight);
 
   const apply = {
+    fill: applyFill,
     fx: (v) => { look.fx = v; gl?.setFx(v); },
     chrome: (v) => { look.chrome = v; gl?.setChrome(v); },
     theme: (v) => applyLook(v, look.bg),
@@ -2251,6 +2391,8 @@ function mountDevPanel() {
   };
   function syncUrl() {
     const u = new URL(location.href);
+    u.searchParams.delete('look');   // 룩 프리셋 제거 — 예전 링크의 ?look= 는 지운다 (잉크·펄은 테마로 고른다)
+    if (look.fill === 'none') u.searchParams.delete('fill'); else u.searchParams.set('fill', look.fill);
     u.searchParams.set('fx', look.fx);
     u.searchParams.delete('contact');   // 접촉광 선택지 제거(스페큘러 고정) — 예전 링크의 ?contact= 는 지운다
     u.searchParams.set('chrome', look.chrome.toLowerCase());
@@ -2261,8 +2403,9 @@ function mountDevPanel() {
     history.replaceState(history.state, '', u);
   }
   function render(group) {
+    const val = look[group.dataset.group];
     for (const b of group.querySelectorAll('[role="radio"]')) {
-      const on = b.dataset.value === look[group.dataset.group];
+      const on = b.dataset.value === val;
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;   // 로빙 tabindex — 그룹당 Tab 정지 1회
     }
