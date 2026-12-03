@@ -300,11 +300,16 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   --a-vote-x: 23%;  --a-vote-y: 17.8%; /* 투표폰 중심 */
   --a-cards-x: 40%; --a-cards-y: 38.1%; /* 카드 스트립 왼쪽 위 */
   --a-win-x: 77%;   --a-win-y: 80.9%;  /* 1위폰 중심(단계 03 글 자리 확보로 74->77) */
-  /* 단계 설명 왼쪽 위(리본 회피): 01 투표폰 오른쪽 위 · 02 카드 스트립 왼쪽 · 03 1위폰 왼쪽 */
-  --a-s1-x: 50%;    --a-s1-y: 8.2%;
-  --a-s2-x: 10%;    --a-s2-y: 40.2%;
-  --a-s3-x: 40%;    --a-s3-y: 79%;
-  --phone-w: max(190px, 20%);
+  /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
+  --step-gap: 44px;
+  --step-w: 380px;
+  --a-s1-x: calc(var(--a-vote-x) + var(--phone-w) * .69 + var(--step-gap));
+  --a-s1-y: var(--a-vote-y);
+  --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w));
+  --a-s2-y: calc(var(--a-cards-y) + var(--step-cards-half, 18cqw));
+  --a-s3-x: calc(var(--a-win-x) - var(--phone-w) * .615 - var(--step-gap) - var(--step-w));
+  --a-s3-y: var(--a-win-y);
+  --phone-w: max(190px, 20cqw);
   --card-w: 17cqw;
 
   position: relative;
@@ -321,18 +326,19 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 }
 
 /* ---------- 단계 설명 01 VOTE · 02 CHECK · 03 YOUR PICK ----------
-   좌표(--a-s*-x/y = 블록 왼쪽 위)는 박스 %. 리본(DESKTOP_POINTS, 굵기 0.24W)이 지나지 않는 빈 자리에 둔다.
+   좌표(--a-s*-x/y)는 설명의 왼쪽·세로 중앙. 목업 앵커와 같은 변수를 공유한다.
    .c-part(section)는 static이라 .c-step의 기준은 .c-flow__box. 등장 연출은 [data-step] 기준으로 motion 쪽에서 */
 .c-step {
   position: absolute;
   left: var(--sx);
   top: var(--sy);
+  transform: translateY(-50%);
   z-index: 2;
   display: grid;
   grid-template-columns: 1fr;
   justify-items: start;
   row-gap: 20px;
-  width: 380px;
+  width: var(--step-w);
   contain: layout;   /* 타이핑 중 글자 opacity가 바깥 레이아웃에 영향 없게 */
   font-family: var(--font-body);
 }
@@ -374,6 +380,14 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 }
 /* 타이핑 등장(motion.js mountSteps): 글자는 span, 어절 wrapper가 줄바꿈 단위. JS가 시작 상태를 잡는다(JS 없으면 그냥 보임) */
 .c-step__w { display: inline-block; white-space: nowrap; }
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .c-flow__box { --step-w: clamp(240px, 26vw, 332px); }
+  .c-step { row-gap: 16px; }
+  .c-step__badge { width: 56px; font-size: 22px; }
+  .c-step__title { font-size: clamp(34px, 4vw, 48px); }
+  .c-step__desc { font-size: 18px; }
+}
 
 /* ---------- 폰 배치: 중심을 앵커에 맞춘다(margin %도 박스 폭 기준이라 width와 같은 단위) ---------- */
 .c-flow .c-phone {
@@ -590,10 +604,10 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   box-shadow: none;
 }
 .c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(83, 43, 110, .12)); }
-/* 리본 도킹 전개: 리본 선단이 블롭 가장자리에 닿으면(.is-docked) 닿은 점(--ox/--oy)에서 샥 펼쳐진다. scale·rotate·opacity만(합성). JS가 무장(.is-armed)하기 전엔 완성 상태 */
+/* 리본이 윤곽에 닿으면 접점(--ox/--oy)에서 원형 클립으로 이미지가 열린다. JS 전에는 완성 상태다. */
 .c-reward__frame.is-armed .c-reward__vector {
-  /* --rv(0~1, scroll.js가 리본 길이에 직결)로 리본 진입점에서 원이 퍼진다. 150% = 어느 모서리든 덮는 반경 */
-  clip-path: circle(calc(var(--rv, 0) * 150%) at var(--ox, 20%) var(--oy, 50%));
+  /* --rv와 실제 접점→윤곽 최대 반경(--rr)을 공유해 이미지와 컬러 선이 함께 퍼진다. */
+  clip-path: circle(calc(var(--rv, 0) * var(--rr, 150%)) at var(--ox, 20%) var(--oy, 50%));
   opacity: calc(min(1, var(--rv, 0) * 12));   /* 0일 때 점 하나도 안 보이게 */
 }
 /* 이미지는 살짝 확대된 채 시작해 퍼지는 동안 제자리로 (리본이 밀어내는 느낌) */
@@ -619,6 +633,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward__eyebrow { color: #d35199; }
 .c-reward__leg, .c-reward__floor { display: none; }
 .c-reward .c-phone--reward { right: 4%; bottom: 42%; margin: 0; }
+.c-reward__frame.is-armed { scale: 1; translate: 0 0; }
 @media (min-width: 768px) and (max-width: 1023px) {
   .c-reward__copy { max-width: calc(100% - 220px); margin-left: 196px; }
 }
@@ -626,7 +641,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* ≥1600: 폰·카드·리본을 화면 비율에 맞춰 키운다(1440은 그대로). 스트립 폭 ≈ 58.6cqw → left 37% */
 @media (min-width: 1600px) {
   .c-flow__box {
-    --phone-w: max(190px, 22%);
+    --phone-w: max(190px, 22cqw);
     --card-w: 18cqw;
     --a-cards-x: 37%;
   }
@@ -634,12 +649,12 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 
 /* =================== 모바일 =================== */
 @media (max-width: 767px) {
-  /* 모바일 박스: 세로로 길게. 같은 변수, 값만 좁은 화면에 맞춘다(win→전광판 구간 절반: 이전 5.4 기준 vote 12%/cards 28%/win 74%) */
+  /* 모바일은 각 목업 위에 설명 카드가 들어가도록 세로 스택 공간을 확보한다. */
   .c-flow__box {
-    --flow-ratio: 5.13;
-    --a-vote-x: 36%;  --a-vote-y: 23.2%;
-    --a-cards-x: 4%;  --a-cards-y: 46.5%;  /* 카드 3장이 한 화면 폭에 다 들어온다(27.5cqw ×3) */
-    --a-win-x: 58%;   --a-win-y: 86.5%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
+    --flow-ratio: 5.7;
+    --a-vote-x: 36%;  --a-vote-y: 20%;
+    --a-cards-x: 4%;  --a-cards-y: 50%;  /* 각 목업 위에 단계 카드가 들어갈 세로 공간 확보 */
+    --a-win-x: 58%;   --a-win-y: 87%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
     --card-w: 27.5cqw;
   }
   .c-card__who span { display: none; }   /* 좁은 카드: 계정명만(핸들 생략) */
@@ -653,27 +668,32 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   .c-card__pill { padding: 1cqw 3.4cqw; font-size: 11px; }
   .c-card__cap { font-size: 11px; }
 
-  /* 단계 설명: 목업 위/아래에 쌓는 카드. 리본 위(z2)에 얹히므로 바탕을 깐다 */
+  /* 단계 설명: 각 목업 상단 24px 위에 놓는다. 리본 위(z2)에 얹히므로 바탕을 깐다. */
   .c-flow__box {
-    --a-s1-x: 4%;  --a-s1-y: 12.5%;   /* 각 목업 상단(글은 translate로 그 위 24px) */
-    --a-s2-x: 4%;  --a-s2-y: 46.5%;
-    --a-s3-x: 4%;  --a-s3-y: 76%;
+    --a-s1-x: 4%;  --a-s1-y: calc(var(--a-vote-y) - var(--phone-w) * 1.0496 - 24px);
+    --a-s2-x: 4%;  --a-s2-y: calc(var(--a-cards-y) - 24px);
+    --a-s3-x: 4%;  --a-s3-y: calc(var(--a-win-y) - var(--phone-w) * 1.0496 - 24px);
   }
   .c-step {
-    row-gap: 14px;
-    width: calc(100% - 8%);
-    max-width: 380px;
-    translate: 0 calc(-100% - 24px);   /* 목업 상단 24px 위 */
-    padding: 18px 20px;
+    transform: translateY(-100%);
+    column-gap: 12px;
+    row-gap: 8px;
+    max-width: calc(92% - 36px);
+    padding: 16px 18px;
     border: 1px solid rgba(255, 255, 255, .7);
     border-radius: 20px;
     background: rgba(255, 251, 227, .82);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다. 바탕 .82로 충분히 가린다 */
   }
-  .c-step__badge { width: 52px; font-size: 20px; box-shadow: 0 6px 12px -5px rgba(214, 63, 140, .5); }
-  .c-step__title { margin-bottom: -4px; font-size: 36px; min-height: 1.1em; scroll-margin-top: 96px; }
-  .c-step--win .c-step__title { scroll-margin-top: 96px; }
-  .c-step__desc { max-width: min(28ch, 100%); min-height: calc(2 * 1.55em); font-size: 18px; }
+  .c-step__badge { width: 44px; font-size: 17px; box-shadow: 0 6px 12px -5px rgba(214, 63, 140, .5); }
+  .c-step__title { font-size: 30px; scroll-margin-top: 180px; }
+  .c-step--win .c-step__title { scroll-margin-top: 180px; }
+  .c-step__desc { max-width: 26ch; font-size: 15px; }
+}
+
+/* 작은 폰에서도 첫 설명 카드가 히어로 영역으로 올라가지 않게 세로 공간을 확보한다. */
+@media (max-width: 359px) {
+  .c-flow__box { --flow-ratio: 6.5; --a-vote-y: 23%; --a-vote-x: 40%; }
 }
 
 /* 리워드·리본 토큰 모바일 */
@@ -702,16 +722,17 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   .c-reward__scene { aspect-ratio: 1709 / 967; }
 }
 
-/* 리워드 테두리 드로잉: 접점(--es)에서 양방향으로 감긴다. --a(0~.505)는 scroll.js. dash 주기=1이라 시작점을 넘어 이어진다.
-   pathLength=1 + non-scaling-stroke는 dash가 화면 단위로 깨져 쓰지 않고, 굵기는 viewBox 단위(씬 폭 비율 ≈ .75/.2)로 맞춘다. JS 전(--a 없음)·reduced는 완성 상태 */
+/* 회색 윤곽 위로 컬러 두 경로가 접점에서 번진다. scroll.js가 --af/--ab와 이미지 반경을 동기화한다.
+   선 굵기는 viewBox 단위이며, JS가 없을 때는 회색 윤곽을 완성 상태로 표시한다. */
 .c-reward__edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .c-reward__edge path {
   fill: none; stroke: url(#reward-edge-grad); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round;
-  stroke-dasharray: var(--p, 1) calc(1 - var(--p, 1));
-  opacity: min(1, calc(var(--p, 1) * 400));
+  stroke-dasharray: none;
+  opacity: 1;
 }
-.c-reward__edge-f { --p: var(--af, 1); stroke-dashoffset: calc(var(--es, 0) * -1); }
-.c-reward__edge-b { --p: var(--ab, 1); stroke-dashoffset: calc(var(--ab, 1) - var(--es, 0)); }
+/* JS 전에도 회색 윤곽은 완성 상태. scroll.js가 회색 바탕과 컬러 경로 두 개로 교체한다. */
+.c-reward__edge-f { stroke: #d8d5df; stroke-dasharray: none; stroke-dashoffset: 0; opacity: 1; }
+.c-reward__edge-b { display: none; }
 @media (max-width: 767px) { .c-reward__edge path { stroke-width: 20; } }
 @media (prefers-reduced-motion: reduce) {
   .c-reward__edge path { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 1; }

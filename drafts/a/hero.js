@@ -11,6 +11,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module
 
 /* ================= 조정 상수 ================= */
 const CONFIG = {
+  ui: { sheetMax: 980 },   // 정보 패널만 시트로 전환 — 카드 배치의 mobileMax와 독립
   ring: {
     mobileMax: 640,         // 이 폭 이하 = 모바일 값 사용
     // 타원 궤도: 가로 반경 Rx = 화면 폭 * ratio, 깊이 반경 Rz = Rx * rzRatio (U는 중앙 z=0 — 카드가 앞뒤로 통과)
@@ -91,6 +92,8 @@ const CONFIG = {
     dragK: 0.8, dragXK: 0.45, // 세로/가로 드래그 → target (화면 높이/폭 비율)
     dragSlop: 6,            // 이 이상 움직이면 드래그(클릭 아님)
     lerpRate: 5.3,          // progress += (target-progress)*(1-exp(-dt*rate))
+    inputBacklog: 0.08,     // 휠/드래그가 쌓아둘 최대 잔여 진행값(cycle)
+    inputMaxSpeed: 0.28,    // 직접 입력의 실제 이동 상한(cycle/s) — 스냅은 기존 속도 유지
     velSat: 0.45,           // 이 속도(cycle/s)에서 휘어짐 boost 최대
   },
   cards: {
@@ -503,7 +506,7 @@ function applyFill(mode) {
 }
 const ring = { speedScale: 1, boost: 0 };
 const uSpin = { speed: 0, angle: 0, mix: 0, flowDelta: 0 }; // U 자전 런타임 상태 (항상 회전, reduced-motion에선 정면 정지)
-const flow = { target: 0, progress: 0, vel: 0 };   // 나선 진행값 (1 = 한 바퀴 + 세로 한 주기)
+const flow = { target: 0, progress: 0, vel: 0, inputLimited: false };   // 나선 진행값 (1 = 한 바퀴 + 세로 한 주기)
 const lay = { rx: 0, rz: 0, span: 0 };      // 궤도(px) — placeCards가 채움
 let activeCard = null;
 const hold = { focusVisible: false, hover: null, focus: null, touch: null, releasedAt: -Infinity };
@@ -596,6 +599,7 @@ function snapTo(card) {
     if (cost < bestCost) { bestCost = cost; bestP = p; }
   }
   flow.target = bestP + Math.round(flow.target - bestP);   // 현재 target에서 가장 가까운 주기
+  flow.inputLimited = false; // 포커스/탭 스냅은 직접 입력의 속도 제한과 분리
   // 남은 오차는 카드 하나만 "스포트라이트" 위치(U 옆 앞쪽 ±spotDeg, 세로 중앙)로 끌어당긴다 — 나선 배치는 그대로
   const angN = cardAngle(card, flow.target);
   const spot = (Math.sin(angN) >= 0 ? 1 : -1) * deg(view.mobile ? S.spotDegMobile : S.spotDeg);
@@ -614,7 +618,11 @@ function updateFlow(dt, now) {
   if (!reduced) flow.target += F.drift * ring.speedScale * dt;   // 입력은 이 위에 더해진다
   const prev = flow.progress;
   if (reduced) flow.progress = flow.target;                       // 관성 없음
-  else flow.progress += (flow.target - flow.progress) * approach(F.lerpRate, dt);
+  else {
+    const step = (flow.target - flow.progress) * approach(F.lerpRate, dt);
+    const maxStep = F.inputMaxSpeed * dt;
+    flow.progress += flow.inputLimited ? clamp(step, -maxStep, maxStep) : step;
+  }
   flow.vel = dt > 0 ? (flow.progress - prev) / dt : 0;            // 부호 있는 속도 (후광·분할선 기울기용)
   const v = Math.abs(flow.vel);
   const tb = reduced ? 0 : Math.min(1, v / F.velSat);
@@ -2027,6 +2035,11 @@ addEventListener('pointercancel', leaveLight);
 
 // 나선 입력: 휠 / 드래그 → flow.target (페이지 스크롤은 없다 — 한 화면 히어로)
 const F = CONFIG.flow;
+// 이벤트 빈도와 무관하게 입력이 쌓일 공간을 제한한다. 스냅 목표는 snapTo가 따로 소유한다.
+function addFlowInput(delta) {
+  flow.inputLimited = true;
+  flow.target = flow.progress + clamp(flow.target + delta - flow.progress, -F.inputBacklog, F.inputBacklog);
+}
 const drag = { id: -1, x: 0, y: 0, dist: 0 };
 hero.addEventListener('wheel', (e) => {
   if (onUI(e)) return;
@@ -2035,7 +2048,7 @@ hero.addEventListener('wheel', (e) => {
   rushIntro();
   const dy = Math.max(-F.wheelClamp, Math.min(F.wheelClamp, e.deltaY * unit));
   const dx = Math.max(-F.wheelClamp, Math.min(F.wheelClamp, e.deltaX * unit));
-  flow.target += ((dy + dx * 0.5) * F.wheelUnit) / (view.h * 2);
+  addFlowInput(((dy + dx * 0.5) * F.wheelUnit) / (view.h * 2));
   if (!isTouchPointer) pickReq = true;
   dirty = true; kick();
 }, { passive: false });
@@ -2052,7 +2065,7 @@ hero.addEventListener('pointermove', (e) => {
   drag.x = e.clientX; drag.y = e.clientY;
   drag.dist += Math.abs(dx) + Math.abs(dy);
   if (drag.dist > F.dragSlop) {
-    flow.target += (-dy / view.h) * F.dragK + (dx / view.w) * F.dragXK;  // 위로 끌면 카드가 위로
+    addFlowInput((-dy / view.h) * F.dragK + (dx / view.w) * F.dragXK);  // 위로 끌면 카드가 위로
     dirty = true; kick();
   }
 });
@@ -2101,8 +2114,8 @@ function startClock() { stopClock(); tickClock(); }
 document.addEventListener('visibilitychange', () => (document.hidden ? stopClock() : startClock()));
 if (!document.hidden) startClock();
 
-// 모바일(≤ mobileMax): 메뉴 버튼 → 위에서 내려오는 시트. Esc / 바깥 탭으로 닫힘 (디스클로저 패턴 — 포커스는 버튼에 둔다)
-const mqSheet = matchMedia(`(max-width: ${CONFIG.ring.mobileMax}px)`);
+// 정보 패널(≤ sheetMax): 메뉴 버튼 → 위에서 내려오는 시트. 카드 배치의 모바일 분기와 독립.
+const mqSheet = matchMedia(`(max-width: ${CONFIG.ui.sheetMax}px)`);
 const isSheetOpen = () => panel.hasAttribute('data-open');
 function setSheet(open) {
   panel.toggleAttribute('data-open', open);

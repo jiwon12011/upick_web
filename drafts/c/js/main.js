@@ -9,6 +9,7 @@ import { mountSections } from './sections.js';
 import { mountAlert } from './alert.js';
 import { mountHeroPhysics } from './hero-physics.js';
 import { markOffscreen } from './inview.js';
+import { mountDiagnostics } from './diagnostics.js';
 
 const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
@@ -55,6 +56,7 @@ async function mountMotion() {
     scroll.setFx?.(motion.createFx(gsap));     // 현재 스크롤 상태를 그대로 다시 적용한다
     motion.mountHero(gsap, { late });
     motion.mountReward?.(gsap, scroll);
+    motion.mountSteps?.(gsap, scroll);
     sections.setGsap(gsap);
     // 히어로 화면 밖 / 탭 숨김이면 인트로 정지
     const hero = heroWrap || document.querySelector('.c-hero');
@@ -72,6 +74,7 @@ async function mountMotion() {
   }
 }
 mountMotion();
+mountDiagnostics();
 
 export { ribbon, phones, scroll };
 

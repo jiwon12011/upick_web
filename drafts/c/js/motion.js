@@ -245,6 +245,61 @@ export function setHeroPaused(paused) {
   hero.intro?.timeScale(paused ? 0 : 1);
 }
 
+// 단계 설명: 글자 opacity만 바꿔 완성 문장의 줄바꿈·높이를 처음부터 유지한다.
+// 스크린리더에는 원문을 한 번만 제공하고, 시각용 글자들은 접근성 트리에서 제외한다.
+export function mountSteps(gsap, scroll) {
+  const steps = [...document.querySelectorAll('[data-step]')];
+  if (!steps.length || !scroll?.onSection) return;
+  const box = $('.c-flow__box'), strip = $('[data-cards]');
+  if (box && strip) {
+    const resize = new ResizeObserver(([entry]) => {
+      box.style.setProperty('--step-cards-half', `${entry.borderBoxSize?.[0]?.blockSize / 2 || strip.offsetHeight / 2}px`);
+    });
+    resize.observe(strip);
+  }
+  const split = (node) => {
+    const text = node.textContent;
+    const accessible = document.createElement('span');
+    accessible.className = 'sr-only';
+    accessible.textContent = text;
+    const visual = document.createElement('span');
+    visual.setAttribute('aria-hidden', 'true');
+    const letters = [];
+    for (const word of text.split(/(\s+)/)) {
+      if (/^\s+$/.test(word)) { visual.append(document.createTextNode(word)); continue; }
+      const wrap = document.createElement('span');
+      wrap.className = 'c-step__w';
+      for (const letter of Array.from(word)) {
+        const span = document.createElement('span');
+        span.textContent = letter;
+        letters.push(span);
+        wrap.append(span);
+      }
+      visual.append(wrap);
+    }
+    node.replaceChildren(accessible, visual);
+    return letters;
+  };
+  const prepared = steps.map((step) => ({ step, badge: step.querySelector('.c-step__badge'),
+    title: split(step.querySelector('.c-step__title')), desc: split(step.querySelector('.c-step__desc')) }));
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    const cleanups = prepared.map(({ step, badge, title, desc }) => {
+      const letters = [...title, ...desc];
+      const tl = gsap.timeline({ paused: true });
+      if (badge) tl.fromTo(badge, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .28, ease: 'back.out(1.7)' }, 0);
+      tl.fromTo(title, { opacity: 0 }, { opacity: 1, duration: .04, stagger: .04, ease: 'none' });
+      tl.fromTo(desc, { opacity: 0 }, { opacity: 1, duration: .022, stagger: .022, ease: 'none' });
+      let entered = false;
+      const off = scroll.onSection(step, (p) => {
+        if (p <= 0) { entered = false; tl.pause(0); }
+        else if (!entered && p >= .2) { entered = true; tl.play(); }
+      });
+      return () => { off(); tl.progress(1).kill(); gsap.set([badge, ...letters].filter(Boolean), { clearProps: 'opacity,transform' }); };
+    });
+    return () => cleanups.forEach((clean) => clean());
+  });
+}
+
 // 리워드 진입(designer v3 §6): 프레임 scale .94·y 30 -> 1, 폰 y 60 -> 0. 트리거는 scroll.onSection(진행원 단일).
 // 마크업 계약: [data-reward](씬) > [data-reward-frame](빌보드 프레임) · [data-reward-phone](폰). 없으면 건너뛴다.
 // 배치 transform과 충돌하지 않게 CSS 변수(--rs/--ry/--py)만 애니메이션하고 motion.css가 scale/translate로 읽는다.

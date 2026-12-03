@@ -202,77 +202,99 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return clamp(ribbon.lengthAtY(tipY) + boost, 0, ribbon.total);
   }
 
-  // 리본이 쏟아내는 이미지: 선단이 블롭 가장자리에 닿는 길이(c.len)부터 c.span 만큼 그려지는 동안
+  // 회색 완성 윤곽선 위로, 선단이 블롭에 닿는 길이(c.len)부터 리본 끝까지 이미지/무지개색이 펼쳐진다.
   // 리본 진입점(--ox/--oy)에서 원형 reveal이 블롭 모양으로 퍼진다. 시간 transition이 아니라 drawn에 직결(스크럽) —
   // 리본이 쭉 그려지는 속도 그대로 이미지가 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
-  let revealKey = '', armedFor = null, edgeEl, edgeKey = '', ring = null;
-  // 테두리 선 = 이미지 리빌 원과 같은 기하: 접점(ox,oy)을 중심으로 퍼지는 원 안의 윤곽만 그린다(선이 이미지보다 앞서지 못함).
-  // 윤곽을 접점(c.edge)에서 정/역방향으로 샘플해 "원점에서의 거리의 누적 최댓값" 표를 만들어 두고, 반경 R(rv)에 닿는 길이를 --af/--ab로 쓴다.
-  const RING_N = 240;
+  let revealKey = '', armedFor = null, edgeEl, edgeKey = '', ringParts = [];
+  // E에서 양쪽 반둘레를 240점씩 샘플링한다. 반경 누적최대 테이블은 resize 때만 만든다.
+  // 매 프레임에는 이미지와 같은 원 반경에서 두 dash 길이만 역조회한다.
   function buildRing(c) {
-    const shape = document.querySelector('#reward-shape path');
-    const w = rewardFrame.offsetWidth, h = rewardFrame.offsetHeight;
-    if (!shape || !w || !h) { ring = null; return; }
-    const bl = shape.getTotalLength(), ox = c.ox * w, oy = c.oy * h;
-    const run = (dir) => {
-      const out = new Float32Array(RING_N + 1); let m = 0;
-      for (let i = 0; i <= RING_N; i++) {
-        const q = shape.getPointAtLength((((c.edge + dir * i / RING_N) % 1) + 1) % 1 * bl);
-        m = Math.max(m, Math.hypot(q.x / 1709 * w - ox, q.y / 967 * h - oy));
-        out[i] = m;
-      }
-      return out;
+    edgeEl ||= document.querySelector('[data-reward-edge]') || false;
+    ringParts = []; edgeKey = '';
+    if (!edgeEl || !c.ring) return;
+    const { points, distances, total, entry, scaleX, scaleY } = c.ring;
+    const pointAt = distance => {
+      const d = ((distance % total) + total) % total;
+      let lo = 0, hi = distances.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (distances[mid] < d) lo = mid; else hi = mid; }
+      const t = (d - distances[lo]) / (distances[hi] - distances[lo] || 1);
+      return { x: points[lo].x + (points[hi].x - points[lo].x) * t, y: points[lo].y + (points[hi].y - points[lo].y) * t };
     };
-    ring = { f: run(1), b: run(-1), diag: Math.hypot(w, h) / Math.SQRT2, key: `${w}x${h}` };
+    const ns = 'http://www.w3.org/2000/svg';
+    const node = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const key in attrs) n.setAttribute(key, attrs[key]); return n; };
+    const defs = node('defs', {}), paths = [], start = pointAt(entry);
+    const base = node('path', { d: document.querySelector('#reward-shape path').getAttribute('d') });
+    Object.assign(base.style, { fill: 'none', stroke: '#d8d5df', strokeDasharray: 'none', strokeDashoffset: '0', opacity: '1' });
+    for (const direction of [1, -1]) {
+      const sampled = [], radii = [];
+      let maxRadius = 0;
+      for (let i = 0; i <= 240; i++) {
+        const p = pointAt(entry + direction * total * .505 * i / 240);
+        sampled.push(p);
+        maxRadius = Math.max(maxRadius, Math.hypot((p.x - start.x) * scaleX, (p.y - start.y) * scaleY));
+        radii.push(maxRadius);
+      }
+      const end = sampled[sampled.length - 1], id = `reward-ring-${direction === 1 ? 'f' : 'b'}`;
+      const gradient = node('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: start.x, y1: start.y, x2: end.x, y2: end.y });
+      for (const [offset, color] of [[0, 'var(--b1, #FF9B63)'], [.30, 'var(--b2, #FF6F8E)'], [.65, 'var(--b3, #E96AB4)'], [1, 'var(--b4, #B99BF2)']]) {
+        const stop = node('stop', { offset }); stop.style.stopColor = color; gradient.append(stop);
+      }
+      defs.append(gradient);
+      const path = node('path', { d: sampled.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' '), pathLength: '.505' });
+      const prop = direction === 1 ? '--af' : '--ab';
+      Object.assign(path.style, { stroke: `url(#${id})`, strokeLinecap: 'round', strokeLinejoin: 'round', strokeDashoffset: '0', strokeDasharray: `var(${prop}, .505) 1`, opacity: '1', visibility: 'hidden' });
+      ringParts.push({ path, radii, prop, last: '', radius: c.radiusPx }); paths.push(path);
+    }
+    edgeEl.replaceChildren(defs, base, ...paths);
   }
-  const reach = (tab, R) => { let i = 0; while (i < RING_N && tab[i + 1] <= R) i++; return Math.min(0.505, i / RING_N); };
-
+  function renderRing(progress) {
+    const t = clamp(progress), key = t.toFixed(5);
+    if (key === edgeKey) return;
+    edgeKey = key;
+    for (const part of ringParts) {
+      const r = t * part.radius;
+      let lo = 0, hi = 240;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (part.radii[mid] <= r) lo = mid; else hi = mid; }
+      const f = clamp((r - part.radii[lo]) / (part.radii[hi] - part.radii[lo] || 1));
+      const a = t >= 1 ? .505 : t <= 0 ? 0 : Math.min(.505, (lo + f) / 240 * .505);
+      const value = a.toFixed(5);
+      if (value === part.last) continue;
+      part.last = value;
+      edgeEl.style.setProperty(part.prop, value);
+      part.path.style.visibility = a > 0 ? '' : 'hidden';
+    }
+  }
   function renderDock() {
     const c = ribbon?.contact;
     if (!rewardFrame) return;
     if (!c || reduced || forceFull) {
-      if (revealKey !== 'off') {
-        rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; armedFor = null; edgeKey = '';
-        (edgeEl ||= document.querySelector('[data-reward-edge]') || false) && ['--af', '--ab', '--et', '--es'].forEach(v => edgeEl.style.removeProperty(v));
-      }
+      if (c && armedFor !== c) { armedFor = c; buildRing(c); }
+      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; }
+      renderRing(1);
       return;
     }
-    edgeEl ??= document.querySelector('[data-reward-edge]') || false;
-    if (armedFor !== c) {   // resize마다 contact가 새로 계산되므로(프레임 크기 변화 포함) 원점·윤곽표를 갱신
-      armedFor = c; edgeKey = '';
+    if (armedFor !== c || !rewardFrame.classList.contains('is-armed')) {
+      const changed = armedFor !== c;
+      armedFor = c;
       rewardVec.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
       rewardVec.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
+      rewardVec.style.setProperty('--rr', c.radius.toFixed(3) + '%');
+      if (changed) buildRing(c);
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
-      buildRing(c);
-      if (edgeEl) {   // 이음색: 선 그라데이션이 접점에서 리본 끝색으로 시작해 브랜드색으로 이어진다
-        const g = document.getElementById('reward-edge-grad');
-        if (g) {
-          g.setAttribute('x1', c.ox.toFixed(3)); g.setAttribute('y1', c.oy.toFixed(3));
-          g.setAttribute('x2', (1 - c.ox).toFixed(3)); g.setAttribute('y2', (1 - c.oy).toFixed(3));
-          const stops = g.querySelectorAll('stop');
-          [[0, c.color], [0.5, '#FF6F8E'], [1, '#FF9B63']].forEach(([o, col], i) => { stops[i]?.setAttribute('offset', o); stops[i]?.setAttribute('stop-color', col); });
-        }
-        edgeEl.style.setProperty('--es', c.edge.toFixed(4));
-      }
     }
-    // 이미지 펼침 = 리본이 entry(=선으로 수렴하는 지점)를 지나 안쪽으로 가는 구간. 리본 끝(total)에서 선·이미지가 함께 완성된다.
-    const end = ribbon.total, start = Math.min(c.len, end - 220);
+    // [접점 c.len, 리본 끝 total]의 동일한 원 반경으로 이미지와 양방향 색을 함께 펼친다.
+    const end = ribbon.total, start = c.len;
     const t = clamp((drawn - start) / Math.max(1, end - start));
-    const e = 1 - Math.pow(1 - t, 3);   // easeOutCubic
-    const key = e.toFixed(3);
+    renderRing(t); // 지연 없이 같은 거리 진행률로 동시에 시작하고, 역스크롤도 그대로 되감는다.
+    const key = t.toFixed(4);
     if (key === revealKey) return;
     revealKey = key;
     rewardVec.style.setProperty('--rv', key);
     rewardFrame.classList.toggle('is-docked', t >= 1);
-    if (edgeEl && ring) {
-      const R = e * 1.5 * ring.diag;   // CSS circle(rv*150%)와 같은 반경(참조 = 대각/√2)
-      const af = e >= 1 ? 0.505 : reach(ring.f, R), ab = e >= 1 ? 0.505 : reach(ring.b, R);
-      edgeEl.style.setProperty('--af', af.toFixed(4)); edgeEl.style.setProperty('--ab', ab.toFixed(4));
-    }
   }
 
   function renderRibbon(dt) {
