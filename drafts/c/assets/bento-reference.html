@@ -38,6 +38,23 @@
       --text-secondary: #94A3B8;
     }
 
+    /* 섹션 머리: 상위 페이지 영상 캐러셀(.c-sec__head, css/sections.css)과 같은 값으로 통일 */
+    .sec-head-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; margin-bottom: 36px; }
+    .sec-head { max-width: 1140px; text-align: center; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+    .sec-head__eyebrow { margin: 0 0 12px; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #C92E6B; }
+    .sec-head__title { margin: 0; font-size: clamp(32px, 4.4vw, 64px); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; color: #1B1030; word-break: keep-all; text-wrap: balance; }
+    .sec-head__lead { max-width: 560px; margin: 16px auto 0; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; line-height: 1.6; color: #4A3A5C; word-break: keep-all; }
+    .dark .sec-head__title { color: #fff; }
+    .dark .sec-head__lead { color: #cbd5e1; }
+    .dark .sec-head__eyebrow { color: #FF6F8E; }
+    .sec-head__tools { align-self: flex-end; }
+    @media (max-width: 767px) { .sec-head__eyebrow { font-size: 12px; } .sec-head-wrap { gap: 16px; margin-bottom: 28px; } }
+    @media (min-width: 1600px) {
+      .sec-head__eyebrow { font-size: 15px; }
+      .sec-head__title { font-size: clamp(64px, 4.2vw, 84px); }
+      .sec-head__lead { max-width: 680px; font-size: 22px; }
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -284,8 +301,6 @@
     /* 시안 C 삽입용: 넓은 화면(≥1600)에서 1140px 칼럼이 휑해 보이지 않게 칼럼·제목만 키운다(그리드는 폭 기준 자동 계산) */
     @media (min-width: 1600px) {
       body > div:first-of-type { max-width: 1320px; }
-      body > div:first-of-type > header h1 { font-size: 48px; }
-      body > div:first-of-type > header p { font-size: 17px; }
     }
 
   </style>
@@ -296,23 +311,15 @@
   <div class="max-w-[1140px] mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-20">
 
     <!-- Refined Editorial Header -->
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-9 px-0.5">
-      <div>
-        <div class="inline-flex items-center gap-2 mb-2.5">
-          <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
-            UPICK Global Fandom Platform
-          </span>
-        </div>
-        <h1 class="text-[32px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white leading-[1.08]">
-          If You're a K-POP lover TRY UPICK
-        </h1>
-        <p class="text-[14px] sm:text-[15px] text-slate-500 dark:text-slate-400 mt-2 font-medium tracking-[-0.01em]">
-          공식 채널에서 내 아티스트를 응원하고 실제 광고를 선물하세요.
-        </p>
+    <header class="sec-head-wrap">
+      <div class="sec-head">
+        <p class="sec-head__eyebrow">UPICK Global Fandom Platform</p>
+        <h1 class="sec-head__title">If You're a K-POP lover TRY UPICK</h1>
+        <p class="sec-head__lead">공식 채널에서 내 아티스트를 응원하고 실제 광고를 선물하세요.</p>
       </div>
 
       <!-- Minimal Pill Controls -->
-      <div class="flex items-center gap-2 self-start sm:self-end shrink-0">
+      <div class="sec-head__tools flex items-center gap-2 shrink-0">
         <button id="theme-btn" type="button" aria-label="Toggle Theme"
           class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-slate-300 dark:hover:border-slate-700 transition-all active:scale-95">
           <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

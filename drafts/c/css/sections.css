@@ -35,17 +35,20 @@
 /* 넓은 화면(≥1600): 1140 칼럼·64px 제목이 휑해 보이지 않게 칼럼·타입만 한 단계 키운다 */
 @media (min-width: 1600px) {
   :root { --s-max: 1320px; --s-h2: clamp(64px, 4.2vw, 84px); --s-gap-content: 56px; }
-  .c-sec__eyebrow { font-size: 15px; }
-  .c-sec__lead { max-width: 680px; font-size: 22px; }
 }
 
 /* ---------- 공통 머리 ---------- */
 .c-sec { position: relative; padding: var(--s-sec-y) var(--s-pad-x); }
 .c-sec__head { max-width: var(--s-max); margin: 0 auto var(--s-gap-content); text-align: center; }
 .c-sec__eyebrow { margin: 0 0 12px; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
-.c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; color: var(--s-ink); }
+.c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; color: var(--s-ink); text-wrap: balance; }
 .c-sec__lead { max-width: 560px; margin: 16px auto 0; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
 @media (max-width: 767px) { .c-sec__eyebrow { font-size: 12px; } }
+/* ≥1600 머리 한 단계 키움: 기본 규칙보다 뒤에 둬야 적용된다(벤토 iframe·X 알림 머리도 같은 값) */
+@media (min-width: 1600px) {
+  .c-sec__eyebrow { font-size: 15px; }
+  .c-sec__lead { max-width: 680px; font-size: 22px; }
+}
 
 /* =================== 1. 영상 캐러셀 =================== */
 .c-reel { background: var(--s-soft); overflow-x: clip; }
