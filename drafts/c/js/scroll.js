@@ -208,12 +208,12 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
-  let revealKey = '', armedFor = null;
+  let revealKey = '', armedFor = null, edgeEl, edgeKey = '';
   function renderDock() {
     const c = ribbon?.contact;
     if (!rewardFrame) return;
     if (!c || reduced || forceFull) {
-      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; armedFor = null; }
+      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; armedFor = null; edgeKey = ''; (edgeEl ||= document.querySelector('[data-reward-edge]') || false) && ['--a', '--et', '--es'].forEach(v => edgeEl.style.removeProperty(v)); }
       return;
     }
     if (armedFor !== c) {   // 리사이즈로 contact가 새로 계산되면 원점도 갱신
@@ -223,9 +223,17 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
     }
-    const end = Math.min(c.len + c.span, ribbon.total);
-    const t = clamp((drawn - c.len) / Math.max(1, end - c.len));
-    const e = 1 - Math.pow(1 - t, 3);   // easeOutCubic: 닿는 순간 확 터지고 끝에서 가라앉는다
+    // 펼침은 리본 끝(total)에 맞춰 끝난다: [total - span, total]. 리본이 끝나는 순간 이미지가 완성돼 '샤악' 열린다.
+    const end = ribbon.total, start = Math.max(c.len, end - c.span);
+    const t = clamp((drawn - start) / Math.max(1, end - start));
+    const e = 1 - Math.pow(1 - t, 3);   // easeOutCubic: expo는 짧은 span에서 초반에 다 열려 리본 끝이 남아 보여 제외. 끝(t=1)에서 리본과 함께 완성
+    // 테두리 드로잉 훅: 진행 t, 시작 둘레 비율 c.edge를 [data-reward-edge]의 --et/--es로 넘긴다(요소 없으면 no-op)
+    edgeEl ??= document.querySelector('[data-reward-edge]') || false;
+    if (edgeEl) {
+      const te = clamp((t - 0.12) / 0.88), a = (1 - (1 - te) * (1 - te)) * 0.505;   // 이미지보다 살짝 뒤따라 시작, 같이 끝난다. 양방향 합 > 1로 이음새 닫힘
+      const et = t.toFixed(3) + a.toFixed(3);
+      if (et !== edgeKey) { edgeKey = et; edgeEl.style.setProperty('--et', t.toFixed(3)); edgeEl.style.setProperty('--a', a.toFixed(4)); edgeEl.style.setProperty('--es', c.edge.toFixed(4)); }
+    }
     const key = e.toFixed(3);
     if (key === revealKey) return;
     revealKey = key;

@@ -60,11 +60,11 @@ function finish(points, cmds, extra) {
 function desktopGeometry(root, origin, W, H) {
   const stroke = clamp(W * 0.24, 240, 560);   // style.css --ribbon-w 와 동일
   const flow = boxOf(root.querySelector('.c-flow__box'), origin);
-  const reward = boxOf(root.querySelector('[data-reward-frame]'), origin);
+  const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin);   // 씬 기준(프레임은 진입 변형이 걸려 측정 부적합)
   if (!flow || !reward) return null;
   const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * FLOW_RATIO0 * W]);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   pts.push([W * 0.19, reward.y - stroke * 0.3]);
-  pts.push([reward.x + reward.w * .27, reward.y + reward.h * .61]);
+  pts.push([reward.x + reward.w * .4, reward.y + reward.h * .5]);   // 끝: 블롭 안쪽 중심 쪽(둥근 캡이 펼쳐진 이미지에 덮임)
   return finish(pts, smoothCommands(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
@@ -77,7 +77,7 @@ function mobileGeometry(root, origin, W, H) {
   const vote = boxOf(phones[0], origin);
   const cards = boxOf(root.querySelector('[data-cards]'), origin);
   const stop2 = boxOf(stops[1], origin) || boxOf(phones[1], origin);
-  const reward = boxOf(root.querySelector('[data-reward-frame]'), origin);
+  const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin);
   if (![vote, cards, reward].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
   const raw = [
@@ -92,7 +92,7 @@ function mobileGeometry(root, origin, W, H) {
     const prev = points[points.length - 1];
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
-  points.push([reward.x + reward.w * .3, reward.y + reward.h * .58]);
+  points.push([reward.x + reward.w * .42, reward.y + reward.h * .5]);
   return finish(points, smoothCommands(points), { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
@@ -117,7 +117,17 @@ function findContact(geo, root, origin) {
     for (let l = 0; l <= len; l += 4) {
       const p = line.getPointAtLength(l);
       if (blob.isPointInFill(new DOMPoint((p.x - sx) / sw * 1709, (p.y - sy) / sh * 967))) {
-        found = { len: Math.max(0, l - geo.stroke * 0.7), span: Math.max(geo.stroke * 1.3, 420), ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
+        // edge: 접점에서 블롭 둘레 위 가장 가까운 점의 길이 비율(0~1) — 테두리 드로잉 시작점
+        let edge = 0;
+        try {
+          const bl = blob.getTotalLength(), px = (p.x - sx) / sw * 1709, py = (p.y - sy) / sh * 967;
+          let best = Infinity;
+          for (let k = 0; k <= bl; k += bl / 240) {
+            const q = blob.getPointAtLength(k), dd = (q.x - px) ** 2 + (q.y - py) ** 2;
+            if (dd < best) { best = dd; edge = k / bl; }
+          }
+        } catch { /* 둘레 계산 실패 -> 0 */ }
+        found = { len: Math.max(0, l - geo.stroke * 0.7), span: geo.mobile ? Math.max(geo.stroke * 0.7, 170) : Math.max(geo.stroke, 320), edge, ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
         break;
       }
     }

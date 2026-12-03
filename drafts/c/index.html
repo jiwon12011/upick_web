@@ -143,9 +143,14 @@
       <div class="c-ribbon" data-ribbon aria-hidden="true"></div>
       <div class="c-flow__box">
 
+        <!-- 단계 설명(.c-step): 박스 % 좌표로 리본이 지나지 않는 빈 자리에 둔다(style.css --a-s*-*). 등장 연출은 data-step 기준으로 추후 -->
         <!-- 1 VOTE -->
-        <section class="c-step" aria-labelledby="vote">
-          <h2 class="sr-only c-step__anchor c-step__anchor--vote" id="vote">VOTE · 좋아하는 아티스트에게 투표하고</h2>
+        <section class="c-part" aria-labelledby="vote">
+          <div class="c-step c-step--vote" data-step="1">
+            <span class="c-step__badge" aria-hidden="true">01</span>
+            <h2 class="c-step__title" id="vote">VOTE</h2>
+            <p class="c-step__desc">UPICK 앱에서 좋아하는 아이돌에게 투표하고</p>
+          </div>
           <!-- 폰 구조: 접지 그림자(3D 밖) + wrap(원근) > phone(회전·preserve-3d) > [슬래브는 JS] + 버튼 + 앞판 -->
           <figure class="c-phone c-phone--vote">
             <span class="phone__shadow" aria-hidden="true"></span>
@@ -169,7 +174,15 @@
               </div>
             </div>
           </figure>
+        </section>
 
+        <!-- 2 CHECK -->
+        <section class="c-part" aria-labelledby="check">
+          <div class="c-step c-step--check" data-step="2">
+            <span class="c-step__badge" aria-hidden="true">02</span>
+            <h2 class="c-step__title" id="check">CHECK</h2>
+            <p class="c-step__desc">UPICK 공식 X에서 실시간 순위와 각종 이벤트 정보를 확인하고</p>
+          </div>
 
           <!-- X 카드 스트립: 투표 공지 3단계. 정지 상태는 제자리, 슬라이드는 scroll.js -->
           <ul class="c-cards" data-cards aria-label="UPICK 공식 X 투표 공지">
@@ -220,9 +233,13 @@
 
         </section>
 
-        <!-- 2 WIN -->
-        <section class="c-step" aria-labelledby="win">
-          <h2 class="sr-only c-step__anchor c-step__anchor--win" id="win">WIN · 팬들의 선택으로 1위가 선정되면</h2>
+        <!-- 3 YOUR PICK (id="win"은 네비 Win 앵커라 유지) -->
+        <section class="c-part" aria-labelledby="win">
+          <div class="c-step c-step--win" data-step="3">
+            <span class="c-step__badge" aria-hidden="true">03</span>
+            <h2 class="c-step__title" id="win">YOUR PICK</h2>
+            <p class="c-step__desc">나의 스타에게 선물을 보내주세요!</p>
+          </div>
           <figure class="c-phone c-phone--win">
             <span class="phone__shadow" aria-hidden="true"></span>
             <div class="phone-wrap">
@@ -251,10 +268,16 @@
       <!-- 리본은 이전 장면에서 끝나고, 전광판 이미지 벡터만 보인다. -->
       <section class="c-reward" id="reward" aria-label="팬 투표 광고 전광판">
         <div class="c-reward__scene" data-reward>
-          <div class="c-reward__frame" data-reward-frame data-ribbon-tail>
+          <div class="c-reward__frame" data-reward-frame>
             <svg class="c-reward__vector" viewBox="0 0 1709 967" preserveAspectRatio="none" role="img" aria-label="팬 투표 광고가 걸린 도심 전광판">
               <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z"/></clipPath></defs>
               <image href="assets/img/billboard.webp" x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice" clip-path="url(#reward-shape)"/>
+            </svg>
+            <!-- 테두리 드로잉: 접점(--es)에서 양쪽으로 감기며 이어진다. 진행 --a는 scroll.js(renderDock). 프레임 안·clip 밖 -->
+            <svg class="c-reward__edge" data-reward-edge viewBox="0 0 1709 967" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <defs><linearGradient id="reward-edge-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".35" stop-color="#FF6F8E"/><stop offset=".68" stop-color="#E96AB4"/><stop offset="1" stop-color="#A98BEB"/></linearGradient></defs>
+              <path class="c-reward__edge-f" pathLength="1" d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z"/>
+              <path class="c-reward__edge-b" pathLength="1" d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z"/>
             </svg>
           </div>
 

@@ -107,8 +107,8 @@ export function mountHeroPhysics() {
     letters.forEach((l) => { l.prims = l.prims0.map(([x1, y1, x2, y2, r]) => [L.x + x1 * L.s, L.y + y1 * L.s, L.x + x2 * L.s, L.y + y2 * L.s, r * L.s]); });
     chips.forEach((c) => {
       const r = rel(c.chip, stage);
-      // 칩은 translate(-50%,-50%)로 배치 -> 중심 = (offsetLeft, offsetTop)
-      c.home = { x: r.x, y: r.y };
+      // 칩은 음수 margin으로 중심 정렬(transform은 회전만) -> 중심 = 박스 왼쪽 위 + 반폭/반높이
+      c.home = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
       c.rot = (parseFloat(getComputedStyle(c.chip).getPropertyValue('--r')) || 0) * Math.PI / 180;
       const rad = Math.min(r.w, r.h) / 2, half = (Math.max(r.w, r.h) - 2 * rad) / 2;
       const n = half < 1 ? 1 : Math.ceil(half * 2 / (rad * 1.0)) + 1;
@@ -118,15 +118,25 @@ export function mountHeroPhysics() {
         c.circles.push({ x: lx * Math.cos(c.rot), y: lx * Math.sin(c.rot), r: rad });
       }
       c.m = 0.7 + (r.w * r.h) / (rad * rad * 8);   // 큰 칩일수록 조금 무겁다
+      // 홈 겹침 허용(slack): CSS가 칩을 글자에 일부러 살짝 걸쳐 둔다(로고 뒤층에 '기댄' 자세).
+      // 홈에서 이미 겹친 깊이만큼은 충돌로 치지 않아야 홈=정지 상태가 된다(아니면 스프링과 밀어내기가 영원히 싸운다).
+      for (const k of c.circles) {
+        const px = c.home.x + k.x, py = c.home.y + k.y;
+        k.slack = letters.map((l) => l.prims.map((p) => {
+          closest(px, py, p[0], p[1], p[2], p[3], tmp);
+          return Math.max(0, k.r + p[4] - Math.hypot(px - tmp.x, py - tmp.y) + 0.5);
+        }));
+      }
     });
     // 자동 부딪힘 후보: 홈 자세에서 가장 가까운 상대(글자 또는 다른 칩)와 방향·거리
     chips.forEach((c, i) => {
       let best = { gap: 1e9, dx: 0, dy: 1 };
       for (const k of c.circles) {
         const px = c.home.x + k.x, py = c.home.y + k.y;
-        for (const l of letters) for (const p of l.prims) {
+        for (let li = 0; li < letters.length; li++) for (let pi = 0; pi < letters[li].prims.length; pi++) {
+          const p = letters[li].prims[pi];
           closest(px, py, p[0], p[1], p[2], p[3], tmp);
-          const d = Math.hypot(px - tmp.x, py - tmp.y), gap = d - k.r - p[4];
+          const d = Math.hypot(px - tmp.x, py - tmp.y) || 1e-3, gap = d - k.r - p[4] + k.slack[li][pi];   // 기댄 글자는 gap≈0 → 자동 부딪힘이 '톡' 수준
           if (gap < best.gap) best = { gap, dx: (tmp.x - px) / d, dy: (tmp.y - py) / d };
         }
         chips.forEach((o, j) => { if (j === i) return; for (const k2 of o.circles) {
@@ -192,10 +202,12 @@ export function mountHeroPhysics() {
     for (const c of chips) {
       for (const k of c.circles) {
         for (let li = 0; li < letters.length; li++) {
-          for (const p of letters[li].prims) {
+          const prims = letters[li].prims;
+          for (let pi = 0; pi < prims.length; pi++) {
+            const p = prims[pi];
             const cx = c.home.x + c.qx + k.x, cy = c.home.y + c.qy + k.y;
             closest(cx, cy, p[0], p[1], p[2], p[3], tmp);
-            const dx = cx - tmp.x, dy = cy - tmp.y, d = Math.hypot(dx, dy) || 1e-3, pen = k.r + p[4] - d;
+            const dx = cx - tmp.x, dy = cy - tmp.y, d = Math.hypot(dx, dy) || 1e-3, pen = k.r + p[4] - d - k.slack[li][pi];
             if (pen <= 0) continue;
             const nx = dx / d, ny = dy / d;
             c.qx += nx * pen; c.qy += ny * pen;
