@@ -117,7 +117,7 @@ function findContact(geo, root, origin) {
     for (let l = 0; l <= len; l += 4) {
       const p = line.getPointAtLength(l);
       if (blob.isPointInFill(new DOMPoint((p.x - sx) / sw * 1709, (p.y - sy) / sh * 967))) {
-        found = { len: Math.max(0, l - geo.stroke * 0.7), ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
+        found = { len: Math.max(0, l - geo.stroke * 0.7), span: Math.max(geo.stroke * 1.3, 420), ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
         break;
       }
     }

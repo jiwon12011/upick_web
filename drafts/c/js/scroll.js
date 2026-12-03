@@ -202,28 +202,35 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return clamp(ribbon.lengthAtY(tipY) + boost, 0, ribbon.total);
   }
 
-  // 리본이 전광판 블롭 가장자리에 닿으면 블롭이 그 점에서 펼쳐진다(CSS transition: scale·rotate·opacity). 되감으면 접힌다.
-  // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(css/sections? style.css .is-armed)
+  // 리본이 쏟아내는 이미지: 선단이 블롭 가장자리에 닿는 길이(c.len)부터 c.span 만큼 그려지는 동안
+  // 리본 진입점(--ox/--oy)에서 원형 reveal이 블롭 모양으로 퍼진다. 시간 transition이 아니라 drawn에 직결(스크럽) —
+  // 리본이 쭉 그려지는 속도 그대로 이미지가 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
+  // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
-  let docked = null;
+  const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
+  let revealKey = '', armedFor = null;
   function renderDock() {
     const c = ribbon?.contact;
     if (!rewardFrame) return;
-    if (!c || reduced || forceFull) { rewardFrame.classList.remove('is-armed', 'is-docked'); docked = null; return; }
-    if (!rewardFrame.classList.contains('is-armed')) {
-      rewardFrame.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
-      rewardFrame.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
+    if (!c || reduced || forceFull) {
+      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; armedFor = null; }
+      return;
+    }
+    if (armedFor !== c) {   // 리사이즈로 contact가 새로 계산되면 원점도 갱신
+      armedFor = c;
+      rewardVec.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
+      rewardVec.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
+      if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
     }
-    const hit = drawn >= c.len;
-    if (hit === docked) return;
-    // 첫 렌더에서 이미 닿아 있으면(복원) 애니메이션 없이 완성
-    if (docked === null && hit) {
-      rewardFrame.classList.add('is-instant');
-      rewardFrame.classList.add('is-docked');
-      requestAnimationFrame(() => requestAnimationFrame(() => rewardFrame.classList.remove('is-instant')));
-    } else rewardFrame.classList.toggle('is-docked', hit);
-    docked = hit;
+    const end = Math.min(c.len + c.span, ribbon.total);
+    const t = clamp((drawn - c.len) / Math.max(1, end - c.len));
+    const e = 1 - Math.pow(1 - t, 3);   // easeOutCubic: 닿는 순간 확 터지고 끝에서 가라앉는다
+    const key = e.toFixed(3);
+    if (key === revealKey) return;
+    revealKey = key;
+    rewardVec.style.setProperty('--rv', key);
+    rewardFrame.classList.toggle('is-docked', t >= 1);
   }
 
   function renderRibbon(dt) {

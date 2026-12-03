@@ -539,17 +539,25 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(83, 43, 110, .12)); }
 /* 리본 도킹 전개: 리본 선단이 블롭 가장자리에 닿으면(.is-docked) 닿은 점(--ox/--oy)에서 샥 펼쳐진다. scale·rotate·opacity만(합성). JS가 무장(.is-armed)하기 전엔 완성 상태 */
 .c-reward__frame.is-armed .c-reward__vector {
-  transform-origin: var(--ox, 20%) var(--oy, 50%);
-  scale: .03; rotate: -9deg; opacity: 0;
-  transition: scale .85s cubic-bezier(.16, 1, .3, 1), rotate .85s cubic-bezier(.16, 1, .3, 1), opacity .25s linear .0s;
-  will-change: scale, rotate, opacity;
+  /* --rv(0~1, scroll.js가 리본 길이에 직결)로 리본 진입점에서 원이 퍼진다. 150% = 어느 모서리든 덮는 반경 */
+  clip-path: circle(calc(var(--rv, 0) * 150%) at var(--ox, 20%) var(--oy, 50%));
+  opacity: calc(min(1, var(--rv, 0) * 12));   /* 0일 때 점 하나도 안 보이게 */
 }
-.c-reward__frame.is-armed.is-docked .c-reward__vector { scale: 1; rotate: 0deg; opacity: 1; }
-.c-reward__frame.is-armed .c-reward__vector image { transform-box: fill-box; transform-origin: var(--ox, 20%) var(--oy, 50%); scale: 1.15; transition: scale 1.1s cubic-bezier(.16, 1, .3, 1); }
-.c-reward__frame.is-armed.is-docked .c-reward__vector image { scale: 1; }
-.c-reward__frame.is-instant .c-reward__vector, .c-reward__frame.is-instant .c-reward__vector image { transition: none !important; }
+/* 이미지는 살짝 확대된 채 시작해 퍼지는 동안 제자리로 (리본이 밀어내는 느낌) */
+.c-reward__frame.is-armed .c-reward__vector image {
+  transform-box: fill-box;
+  transform-origin: var(--ox, 20%) var(--oy, 50%);
+  scale: calc(1.12 - var(--rv, 0) * .12);
+}
+.c-reward__frame.is-armed.is-docked .c-reward__vector { clip-path: none; }
+/* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다 */
+.c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; }
+.c-reward__frame.is-armed .c-reward__vector { transition: filter .5s ease-out; }
+@media (pointer: coarse) {
+  .c-reward__frame.is-armed .c-reward__vector image { scale: 1; }   /* 터치 기기: 내부 image 확대 애니메이션 생략 */
+}
 @media (prefers-reduced-motion: reduce) {
-  .c-reward__frame .c-reward__vector, .c-reward__frame .c-reward__vector image { transition: none !important; scale: 1 !important; rotate: none !important; opacity: 1 !important; will-change: auto; }
+  .c-reward__frame .c-reward__vector, .c-reward__frame .c-reward__vector image { clip-path: none !important; scale: 1 !important; opacity: 1 !important; }
 }
 .c-reward__vector image { width: 100%; height: 100%; }
 .c-reward__screen { position: absolute; inset: 7% 4%; height: auto; overflow: visible; border-radius: 0; background: none; }
