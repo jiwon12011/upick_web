@@ -28,9 +28,47 @@ const CONFIG = {
     bendBoost: 0.4,         // 빠르게 움직일 때 추가로 더 휘어지는 양 (boost와 함께 지수 감쇠)
     cornerRatio: 0.07,      // 모서리 반경 = 짧은 변 * 비율
     fogBackDesat: 0.35, fogBackWhite: 0.15, // 가장 뒤 카드의 탈색/흰 안개 비율 (0.78/0.38 → 이미지 카드엔 과해서 완화)
-    grid: true,             // 뒤 반원 곡면 그리드 라인(아주 옅게)
-    gridColor: 0xeceff5, gridDarkAlpha: 0.08, // 다크 배경: 흰 라인 알파
+    grid: true,             // 뒤 반원 곡면 그리드 라인 생성 (입체감 'grid'일 때 표시, 색은 THEMES[].depth.grid)
     gridLines: 14, gridRings: [-0.5, 0.5], // 큰 세로 패널 느낌 (뒤 반원)
+  },
+  // 반응하는 격자 ('grid' 모드): 뒤 반원을 지나는 카드 근처의 세로선·링이 잠깐 밝아졌다 잔상처럼 사라진다. 정지 시 모습은 기존 격자와 동일
+  // reduced-motion·data-lowfx에선 꺼진다(정지 격자). 'tilt'엔 적용하지 않는다(격자가 기울어 카드 높이 매핑이 달라짐)
+  gridReact: {
+    on: true,
+    sigmaDeg: 16,           // 카드 각도에서 선까지 퍼지는 폭 (가우시안 σ, 선 간격 ≈ 25.7°)
+    peak: 0.2, peakDark: 0.22,   // 피크 알파 (기본 .07 / 다크 .08 → 여기까지). ?gridk 배율이 같이 곱해진다
+    attack: 0.12,           // 밝아지는 시간상수(s)
+    release: 1.0,           // 사라지는 데 걸리는 시간(s, ≈95%)
+    ringK: 0.55,            // 링 반응 세기 (선 대비)
+    vSigma: 0.22,           // 세로 폭 (격자 로컬 y, 원통 반높이 = 1) — 카드 높이 근처가 가장 세다
+    speedBoost: 0.35,       // 스크롤/드래그 속도(flow.vel)에 따른 피크 증가율 (0 = 끔)
+    segs: 24,               // 세로선 분할 수
+    // 교차점 '+' 마커 (세로선 × 링, Points 1드로우콜 · 화면 고정 크기). 'tilt'엔 없음. reduced·lowfx = 점등 없이 정적
+    marker: {
+      on: true,
+      every: 2,             // 세로선 N개마다 1개 (뒤 반원 9줄 × 링 2개 — 2 = 10개, 3 = 6개)
+      size: 6, line: 1,     // css px: 십자 한 변 길이 · 선 굵기
+      alphaLight: 0.22, alphaDark: 0.22, peak: 0.7,   // 정지 알파 / 반응 피크 알파 (?gridk 배율이 곱해지고 1에서 잘린다)
+      colorLight: [20, 24, 32], colorDark: [255, 255, 255], hot: '#ff4fa3',   // 정지 색 → 반응 색(브랜드 핑크)
+      attack: 0.05, release: 0.2,   // 시정수(s) — 올라갈 때 ≈150ms, 내려올 때 ≈600ms에 95%
+      gain: 1.5,            // 노드 반응값 → 마커 목표 (포화)
+    },
+  },
+  // 입체감 (URL ?depth=, 비교 패널): 'grid' 원통 격자 | 'tilt' 격자·사선 (CONFIG.gridFx). 색·알파는 둘 다 THEMES[].depth.grid
+  depth: { mode: 'grid' },
+  // 격자·사선 (입체감 'tilt'): 격자 전체가 사선으로 기울고, 세로선은 위아래로 녹아 사라진다.
+  // split 테마 = 분할선과 평행(기본각 + ±range° 추종), 그 외 테마 = tilt.deg 고정
+  // 링·선 진하기는 기본 격자와 같다
+  // 알파 프로파일은 정점 색(RGBA)에 굽는다 → LineSegments 1드로우콜 그대로
+  gridFx: {
+    segs: 28,               // 세로선 분할 수 (정점마다 프로파일 알파)
+    ringSegs: 96,
+    // 세로선 프로파일 [페이드 시작, 0 도달] — 격자 로컬 |y|(원통 반높이 = 1, 뒤쪽에서 ≈ 화면 위/아래 끝). 세로선에만 적용, 링은 온전히
+    // 페이드는 가장 바깥 링 바깥에서 시작 → 링이 걸리는 높이에서 세로선 알파 ≥ .5 (선이 링 근처에서 끊겨 보이지 않게)
+    capLight: 0.14, capDark: 0.1,   // 정점 알파 상한 (?gridk 배율이 같이 곱해진다)
+    // deg = split 외 테마의 고정 기울기(split 기본각과 같은 방향·부호, 오른쪽이 올라감) · rings 링 y(알파는 선과 같음)
+    // ext = 회전으로 빈 모서리를 채우는 세로선 연장 · profile 세로선 페이드 (링 ±.8에서 세로선 .96)
+    tilt: { deg: 10, rings: [-0.8, -0.5, 0.5, 0.8], ext: 1.25, profile: [0.75, 1.2] },
   },
   // 화면 상·하단 가장자리: 카드가 가장자리 쪽으로 휘며 늘어나고 색이 번진다
   // 카드가 위/아래로 빠질 때 효과: 'none'(휘어짐+스미어) | 'led'(전광판 픽셀 분해). URL ?fx= 로 전환 (그 외 값은 led)
@@ -101,11 +139,40 @@ const CONFIG = {
   },
   touch: { tapSlop: 12, idleMs: 5000, hint: '한 번 더 탭하면 이동합니다' },
   intro: {
+    mode: 'melt',           // 'spiral' 나선 펼침(아래 값) | 'dive' 카메라 다이브 | 'melt' 크롬 맺힘 — URL ?intro= · 비교 패널 '인트로'. reduced = reducedFade만
+    // dive (~1.7s): 위에서 내려다보는 카메라(tilt°, 거리 ×dist)가 easeInOutCubic으로 호를 그리며 정면 구도에 안착. 카드·격자는 정상 배치 그대로
+    dive: { dur: 1.7, tilt: 66, dist: 1.4, cardsAt: 0.15, stagger: 0.015, cardFade: 0.45, gridDur: 0.3, flashAt: 1.4,
+      parallax: 0.035,      // 배경(투톤 면·후광)이 카메라 틸트에 맞춰 위로 밀려 있다 내려오는 양 (화면 높이 비율)
+      uiAt: 1.45, uiFade: 0.5, settleReact: 0.35, uDur: 0.25 },   // uiAt: 글래스 UI가 나타나는 시각 · settleReact: 안착 직전부터 격자 반응 켜기
+    // melt (~1.7s): 0~dur U 정점 변위(출렁이다 수렴) → 확정 순간 스페큘러 펄스 + 격자 웨이브 → 웨이브가 지나는 순서로 카드가 제자리에서 튀어나옴
+    melt: { dur: 0.7, amp: 0.16, ampMobile: 0.08, freq: 2.4, speed: 5.5, flashAt: 0.62, waveDur: 0.55, popDur: 0.45, back: 1.2, waveK: 0.85, uDur: 0.3 },
     uDur: 0.9, uScaleFrom: 0.92, uUnwind: 1.6, // U 페이드+스케일, 등장 시 감기는 회전(rad)
-    cardsAt: 0.15, cardDur: 0.9, stagger: 0.03, radiusFrom: 0.6,
-    spinFrom: 0.6, total: 2.2,
+    // 카드 나선 펼침: U 중심(반지름 radiusFrom 배)에서 spiralTurns바퀴 감긴 각도로 시작 → 궤도 자리로. 카드 i는 cardsAt + i*stagger에 출발
+    // 총 길이 = cardsAt + cardDur + 19*stagger ≈ 1.4s
+    cardsAt: 0.1, cardDur: 0.95, stagger: 0.02, radiusFrom: 0.05,
+    spiralTurns: 0.45, scaleFrom: 0.5, fadeSpeed: 2.4,   // fadeSpeed: 카드 알파는 펼침 진행의 N배 속도로 먼저 차오른다
+    spinFrom: 0.6, total: 2.4,   // total: 모든 모드 공통 상한 (rush 구간·DPR 워밍업 기준)
+    // 격자 그리기: 안쪽(U 뒤 중앙 세로선)부터 바깥으로. 링은 같은 값으로 좌우로 펼쳐진다. 마커는 markLag 만큼 뒤따른다
+    gridAt: 0.15, gridDur: 1.0, gridSoft: 0.35, markLag: 0.12,
+    // U 접촉광 펄스: 펼침이 끝나는 순간 flashDur 동안 한 번 (sin² 곡선)
+    flashAt: 1.3, flashDur: 0.3, flashK: 0.55,
+    texWaitMs: 700,         // 카드 텍스처 준비를 기다리는 최대 시간 (이후엔 그냥 시작 — 늦게 온 텍스처는 useTexture waiters가 붙인다). 900 → 700 (perf)
+    readyWaitMs: 2000,      // 셰이더 컴파일(gl.ready) 최대 대기 — 컴파일이 멈춘 기기에서 introHold로 U·카드가 영영 숨는 것 방지
+    rushRate: 4, rushTau: 8, // 시퀀스 중 스크롤/드래그: 인트로 시계가 부드럽게 최대 N배속으로 빨라져 합류 (튐 없음)
     reducedFade: 0.4,
   },
+  // 배경 모션 (후광 · 진입 페이드 · split 기울기) — 전부 frame() 안, transform/opacity만. 테마별 후광 세기 = THEMES[].haloK
+  halo: {
+    rest: 0.1, max: 0.22,     // opacity: 정지 / 속도 최대 (× 테마 haloK × 진입 페이드) — 스크롤 시 너무 진하다는 피드백으로 .12/.35 → .1/.22
+    scaleRest: 0.82, scaleMax: 1.18, // scale: 정지 / 속도 최대
+    tilt: 5,                  // 흐름 방향으로 기운 최대 각도(deg) — 후광 안 색 덩어리가 중심 기준으로 살짝 돈다
+    deadzone: 0.06,           // 자동 드리프트 수준의 boost는 무시 (정지 후광 유지)
+    rise: 7, fall: 1.5,       // 속도 오를 때 / 멈춘 뒤 지수 감쇠 approach rate (fall 1.5 ≈ 0.7s 시정수)
+    introDelay: 0.1, introDur: 1.2, introRise: 0.14, // 진입: 후광이 화면 높이의 14% 아래에서 올라오며 번짐 (s)
+    eps: { op: 0.003, sc: 0.002, rot: 0.05, y: 0.3 }, // 이보다 덜 변하면 style을 쓰지 않는다
+  },
+  // split 테마: 분할선이 기본 기울기 주변 ±range° 안에서 포인터 x·흐름 속도에 따라 아주 느리게 움직인다 (rotate transform)
+  split: { range: 5, pointerDeg: 3.2, flowDeg: 2.5, lerp: 0.9, step: 0.05 },
   u: {
     U_SPIN_SPEED: 0.5,      // U 자전 목표 속도 rad/s (카드와 같은 방향). 항상 회전, reduced-motion에선 정면 정지
     spinLerp: 2.2,          // 속도 0↔목표 전환 / reduced 시 가장 가까운 정면 바퀴로 복귀하는 속도
@@ -129,9 +196,17 @@ const CONFIG = {
     // 하향 조건: 워밍업(인트로 total + warmup초) 뒤, 프레임 평균이 frameMs를 checkMs 간격으로 strikes회 연속 넘을 때만 step씩
     dprAdapt: { warmup: 2.5, frameMs: 28, checkMs: 1000, strikes: 2, step: 0.15, texQuietMs: 500 },
     camZ: 10.6, camZMobileHalfW: 3.2, // 데스크톱 카메라 거리 / 세로 화면에서 U가 가로로 차지할 반폭(유닛)
+    // 밝은 배경 U 대비 보강 (designer) — 세기 배율은 THEMES[].uBounce·uRim(라이트 1, 다크 0 = 현행 유지)
+    // bounce: 바닥에서 올라오는 옅은 반사광. 반사 벡터가 아래(r.y from→to)를 볼수록 col×k를 더한다 → 하단 곡면이 검게 꺼지지 않게
+    //   k 0.6 ≈ C 톤매핑 후 하단 곡면 가장자리 #8a8d94 이상 (정면은 거의 그대로 — 다크 글로시 성격 유지)
+    // rim: 실루엣 가장자리(프레넬 pow(1-ang, p))에 얇은 흰 림 — p가 클수록 얇다
+    pop: { bounceCol: [0.86, 0.89, 0.95], bounceK: 0.6, bounceFrom: -0.1, bounceTo: -0.7, rimK: 0.55, rimP: 5.0 },
   },
+  // 배경 테마 (THEMES 키, URL ?theme=) — 레퍼런스(순백+원통 격자)와 거리를 두려고 후보 4종 + 현행(classic) 비교
+  theme: 'split',
   // 배경 밝게/어둡게 (URL ?bg=dark, 패널로 전환). 셰이더의 등장 페이드·안개·헤어라인 색이 배경을 따라간다
   bg: 'light',
+  // classic(현행 흰 배경) 테마의 셰이더 값 — THEMES.classic이 그대로 가져다 쓴다
   bgTheme: {
     light: { base: [1, 1, 1], fog: [0.94, 0.95, 0.98], line: [0.07, 0.08, 0.16], glowK: 1, uLift: 0 },
     // #0b0d14 딥 네이비 — 안개는 배경 쪽으로 어둡게(흰 안개면 회색 떡), 헤어라인은 밝게(검은 카드 실루엣), 글로우 알파 ↑, U 림 보강
@@ -149,6 +224,91 @@ const CONFIG = {
   },
 };
 
+/* ================= 배경 테마 =================
+   테마 하나 = { light, dark } 두 짝. 이 표 한 곳이 CSS(배경 칠·잉크·U 그림자·그레인·입체감)와
+   셰이더(등장 페이드 기준색·안개·헤어라인·글로우 세기·U 림 보강)를 함께 정한다 → 테마 추가 = 항목 하나.
+   모드 필드:
+     paint  .hero 배경 레이어 스택(정적 CSS) — 앞 레이어가 위. var(--glow)·var(--floor-*)·var(--brush)는 applyLook/resize가 채운다
+            (split 테마는 이 스택이 회전하지 않는 위 덮개(.bg-split::after)로 가고, 투톤 면은 split 필드가 따로 담당)
+     split  (split 테마만) { a: 기본 기울기(deg, 오른쪽이 올라감), c: [위/왼쪽 색, 아래/오른쪽 색] } — 회전하는 면(.bg-split i)의 칠
+     haloK  브랜드 후광 세기 배율(CONFIG.halo 기준 1) — 밝은 배경은 낮게, 어두운 배경은 높게
+     bg     대표 단색(#hex) = --bg(포커스 링·칩 글자) + 셰이더 등장 페이드 기준색(화면 중앙 근처 색)
+     glow   U 뒤 하이라이트(--glow) · ink 글자(--ink, 라이트에선 --tint도 이 색)
+     fog    뒤 카드가 섞여 드는 안개색 — 라이트는 bg보다 한 단계 밝게(흰 얼룩 방지), 다크는 bg보다 살짝 밝게
+     line   카드 헤어라인 색 · shadow U 접촉 그림자(CSS .u-shadow) [r, g, b, 최대 알파] · grain 그레인 불투명도
+     glowK 호버 글로우 배율 · uLift 다크 U 림 보강(0/1) · uBounce·uRim 라이트 U 바운스광·흰 림(0/1, 값은 CONFIG.u.pop · 생략 = 0) · fogK 뒤 카드 안개 비율(생략 = CONFIG.ring.fogBackWhite)
+     glass  (다크만) 유리 면 바탕 RGB — 가장 어두운 쪽 색으로 둬야 흰 카드가 뒤를 지나도 흰 글자 대비가 유지된다
+     depth  입체감 값 { grid: [r, g, b, a] 원통 격자 선색 } — 'grid'·'tilt' 공통. 아래 gridDepth / DEPTH_DARK */
+const glowAt = (size, at = '50% 48%', stop = 70) => `radial-gradient(${size} at ${at}, var(--glow) 0%, transparent ${stop}%)`;
+const vignette = (rgb, a) => `radial-gradient(130% 105% at 50% 45%, rgba(${rgb}, 0) 52%, rgba(${rgb}, ${a}) 100%)`;
+// U 바로 아래 타원 바닥 조명 — 블러 없이 그라데이션 스톱만. 위치는 resize가 U 바닥 투영점으로 맞춘다(--floor-x/y)
+const floorSpot = (a) => `radial-gradient(34% 10% at calc(50% + var(--floor-x, 0px)) var(--floor-y, 76%), rgba(255, 255, 255, ${a}) 0%, rgba(255, 255, 255, ${+(a * 0.38).toFixed(3)}) 46%, rgba(255, 255, 255, 0) 100%)`;
+// 투톤 사선 면: 회전하는 면(hero의 1.6배)에 수직 gradient — 분할선은 중앙(U 뒤)을 지나고 39~61% 구간이 번진다
+// 기울기는 이 면의 transform: rotate(-a) 로 (정적 gradient를 바꾸지 않으므로 재페인트 없음)
+const splitFace = (c1, c2) => `linear-gradient(180deg, ${c1} 0%, ${c1} 39%, ${c2} 61%, ${c2} 100%)`;
+// 메탈: 중앙에서 퍼지는 은빛 각도 띠(정적 conic) — 띠 2개 밝게 + 1개 어둡게
+const silverBands = (hi, dark) => `conic-gradient(from 200deg at 50% 48%, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, ${hi}) 26deg, rgba(255, 255, 255, 0) 58deg, rgba(${dark}) 112deg, rgba(255, 255, 255, 0) 150deg, rgba(255, 255, 255, ${+(hi * 0.8).toFixed(3)}) 205deg, rgba(255, 255, 255, 0) 238deg, rgba(255, 255, 255, 0) 360deg)`;
+const brushed = 'var(--brush, none) 0 0 / 512px 128px repeat';   // 가로 헤어라인 결 타일 (makeTile이 1회 생성)
+// 입체감 값 (THEMES[].depth). grid 원통 격자 [r,g,b,a] — 색은 0~255 RGB. 라이트 선 ≤ .14, 다크 선 ≤ .10 (U 그림자보다 항상 옅게)
+const gridDepth = (rgb = [20, 24, 32]) => ({ grid: [...rgb, 0.07] });
+const DEPTH_DARK = { grid: [255, 255, 255, 0.08] };
+// 라이트 배경 U 대비 보강을 켜는 배율 (라이트 짝에만 펼친다 — 다크는 생략 = 0)
+const U_POP_LIGHT = { uBounce: 1, uRim: 1 };
+
+const THEMES = {
+  // 그래파이트 스튜디오 (기본) — 세로 그라데이션 + U 아래 바닥 스포트 + 가장자리 비네트
+  studio: {
+    light: { paint: [vignette('16, 17, 22', 0.3), floorSpot(0.5), glowAt('58% 50%'), 'linear-gradient(180deg, #c9ccd2 0%, #9ea2aa 100%)'],
+      bg: '#b4b7be', glow: '#dadce1', ink: '#121318', fog: '#c6c9cf', line: '#121318', shadow: [22, 24, 30, 0.34], grain: 0.05, glowK: 1.2, uLift: 0, haloK: 1, ...U_POP_LIGHT,
+      depth: gridDepth([22, 24, 30]) },
+    dark: { paint: [vignette('0, 0, 0', 0.5), floorSpot(0.12), glowAt('58% 50%'), 'linear-gradient(180deg, #3a3d44 0%, #14151a 100%)'],
+      bg: '#26282e', glow: '#3d4048', ink: '#eceef3', fog: '#30333a', line: '#d8dbe2', shadow: [0, 0, 0, 0.5], grain: 0.06, glowK: 1.6, uLift: 1, glass: '13, 14, 18', haloK: 1.15, depth: DEPTH_DARK },
+  },
+  // 스톤 그레이지 — 따뜻한 회베이지, 비네트 약하게
+  stone: {
+    light: { paint: [vignette('60, 52, 40', 0.12), glowAt('60% 52%'), 'linear-gradient(180deg, #e4e1dc 0%, #cfccc6 100%)'],
+      bg: '#d9d6d0', glow: '#efede9', ink: '#15151a', fog: '#e6e3de', line: '#15151a', shadow: [44, 36, 26, 0.24], grain: 0.05, glowK: 1.1, uLift: 0, haloK: 1, ...U_POP_LIGHT,
+      depth: gridDepth([44, 36, 26]) },
+    dark: { paint: [vignette('0, 0, 0', 0.45), glowAt('60% 52%'), 'linear-gradient(180deg, #14130f 0%, #0d0c0a 100%)'],
+      bg: '#11100d', glow: '#26231d', ink: '#ece8e0', fog: '#1c1a16', line: '#e2ddd3', shadow: [0, 0, 0, 0.5], grain: 0.06, glowK: 1.7, uLift: 1, glass: '13, 12, 10', haloK: 1.15, depth: DEPTH_DARK },
+  },
+  // 투톤 대각 분할 — 분할선이 U 뒤를 지난다. 선은 포인터·흐름 속도에 따라 ±5° 안에서 느리게 움직인다 (CONFIG.split)
+  split: {
+    // 라이트: 한 단계 밝게 (#e4e2de/#b9bec7 → #f1f0ed/#d4d8df, 비네트 .14 → .08) · 후광은 약하게 (haloK .95 → .8)
+    // glow: U 실루엣 분리용 옅은 흰 방사 — 반경 ≈ 340px @1440×900 (가로 24% · 세로 38% = 원), 흰 50% → 0 (넓은 #fbfaf8 → 좁고 또렷하게)
+    light: { paint: [vignette('20, 24, 32', 0.08), glowAt('24% 38%', '50% 48%', 100)], split: { a: 10, c: ['#f1f0ed', '#d4d8df'] },
+      bg: '#e3e4e6', glow: 'rgba(255, 255, 255, 0.5)', ink: '#14161c', fog: '#ebecee', line: '#14161c', shadow: [24, 28, 38, 0.28], grain: 0.05, glowK: 1.1, uLift: 0, haloK: 0.8, ...U_POP_LIGHT,
+      depth: gridDepth() },
+    dark: { paint: [vignette('0, 0, 0', 0.4), glowAt('46% 40%', '50% 48%', 75)], split: { a: 10, c: ['#2a2b30', '#0c0d11'] },
+      bg: '#1b1c20', glow: '#2f3138', ink: '#eceef3', fog: '#25262b', line: '#d8dbe2', shadow: [0, 0, 0, 0.5], grain: 0.06, glowK: 1.7, uLift: 1, glass: '12, 13, 17', haloK: 1.15, depth: DEPTH_DARK },
+  },
+  // 메탈릭 실버 — 160° 대각 + 은빛 각도 띠 + 가로 결. U 뒤 glow를 반경 55%로 넓게 밝혀 U가 안 묻히게
+  metal: {
+    light: { paint: [brushed, glowAt('55% 55%', '50% 48%', 100), silverBands(0.4, '38, 46, 62, .1'), 'linear-gradient(160deg, #dde1e7 0%, #bfc5ce 100%)'],
+      bg: '#ced3da', glow: '#f5f6f9', ink: '#14171e', fog: '#dde1e7', line: '#14171e', shadow: [28, 34, 48, 0.26], grain: 0.05, glowK: 1.1, uLift: 0, haloK: 0.9, ...U_POP_LIGHT,
+      depth: gridDepth([28, 34, 48]) },
+    dark: { paint: [brushed, glowAt('55% 55%', '50% 48%', 100), silverBands(0.07, '0, 0, 0, .25'), 'linear-gradient(160deg, #11141b 0%, #0a0c11 100%)'],
+      bg: '#0e1016', glow: '#20263a', ink: '#e6eaf2', fog: '#181c26', line: '#d6dcea', shadow: [150, 172, 255, 0.14], grain: 0.06, glowK: 1.7, uLift: 1, glass: '10, 12, 17', haloK: 1.1, depth: DEPTH_DARK },
+  },
+  // 현행 (흰 배경) — 비교용. 셰이더 값은 CONFIG.bgTheme 그대로, 그레인 없음. 원통 격자는 입체감 옵션으로 어느 테마에서든
+  classic: {
+    light: { paint: [glowAt('62% 55%', '50% 50%'), '#fff'], ...CONFIG.bgTheme.light, ...U_POP_LIGHT,
+      bg: '#ffffff', glow: '#f1f3f9', ink: '#12152a', shadow: [28, 34, 62, 0.2], grain: 0, haloK: 0.8,
+      depth: gridDepth() },
+    dark: { paint: [glowAt('62% 55%', '50% 50%'), '#0b0d14'], ...CONFIG.bgTheme.dark,
+      bg: '#0b0d14', glow: '#171b2a', ink: '#e9ecf6', shadow: [150, 172, 255, 0.16], grain: 0, glass: '11, 13, 20', haloK: 1.1, depth: DEPTH_DARK },
+  },
+};
+const THEME_LABELS = [['studio', '그래파이트'], ['stone', '스톤'], ['split', '투톤 사선'], ['metal', '메탈 실버'], ['classic', '현행']];
+// 입체감 옵션 (URL ?depth=) → 켜는 요소. 값(색·알파)은 THEMES[][bg].depth.grid — 둘 다 U 그림자는 CSS .u-shadow 하나로 같다
+const DEPTH_MODES = {
+  grid: { grid: true },     // 원통 격자 (균일 알파, LineBasic opacity)
+  tilt: { gridFx: true },   // 격자·사선 (CONFIG.gridFx — split은 분할선과 평행, 그 외 tilt.deg 고정. 세로선 위아래 페이드)
+};
+const DEPTH_ALIAS = { 'soft+tilt': 'tilt' };   // 구 URL 호환. 그 외 모르는 값은 CONFIG.depth.mode
+const depthKey = (v) => { v = DEPTH_ALIAS[v] ?? v; return Object.hasOwn(DEPTH_MODES, v) ? v : CONFIG.depth.mode; };
+const DEPTH_LABELS = [['grid', '격자'], ['tilt', '격자·사선']];
+
 /* ================= 카드 데이터 =================
    CARDS 한 곳이 진실. 항목: { color, label, href, img?, border?, y, w, ratio }
    - y: -1(위)..1(아래), w: 크기 배율, ratio: 가로/세로 (0.72 세로 · 1 정사각 · 1.6 가로)
@@ -161,7 +321,7 @@ const PALETTE = [
 // ⚠ 임시 이미지 (시안 확인용) — 최종 시안 결정 후 img/temp/ 폴더째 삭제하고 실제 이미지로 교체.
 //   11장을 카드 20장에 순서대로 반복 배치. 빈 배열로 두면 다시 색 박스.
 //   카드 비율(가로/세로)은 이미지 원본 비율을 따른다 — 잘림 없음.
-const TEMP_IMAGES = [1081 / 1231, 1, 1080 / 1230, 1, 1, 1, 1, 1, 563 / 317, 1080 / 1230, 750 / 422]
+const TEMP_IMAGES = [1081 / 1231, 1, 1080 / 1230, 1, 1, 1, 1, 1, 563 / 317, 1080 / 1230, 563 / 317]   // 11 = APAN 2026 예선 (KMA에서 교체)
   .map((ratio, i) => ({ src: `./img/temp/temp-${String(i + 1).padStart(2, '0')}.webp`, ratio }));
 const CARD_OVERRIDES = {
   // 0: { img: './img/vote-1.jpg' },
@@ -225,6 +385,7 @@ const CARDS = (() => {
 /* ================= 유틸 ================= */
 const TAU = Math.PI * 2;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smoothstep = (a, b, v) => { const x = clamp01((v - a) / (b - a)); return x * x * (3 - 2 * x); };
 const easeOutQuad = (x) => 1 - (1 - x) * (1 - x);
 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
@@ -268,19 +429,24 @@ stage.append(focusRing);
 // 이탈 fx · 크롬 톤은 런타임 상태 — 패널에서 새로고침 없이 바꾼다 (초기값: URL > CONFIG)
 const FX_MODES = ['none', 'led'];   // 인덱스 = 카드 셰이더 uFx
 const CHROME_KEYS = ['C', 'B', 'D', 'E', 'F', 'J', 'K', 'L', 'M', 'Q', 'R', 'S', 'T'];
-const CONTACT_KEYS = ['old', 'spec', 'rim']; // 순서 = 셰이더 uContact 값 (0, 1, 2)
 const qs = new URLSearchParams(location.search);
+// 비교용: 격자 알파 배율 (?gridk=1~6, 기본 1). >1이면 알파 상한도 같이 풀린다 — 'grid'(opacity)와 격자 변형(정점 알파) 공통
+// 패널 URL 동기화는 location.href에서 시작해 이 파라미터를 그대로 보존한다
+const GRID_K = clamp(+qs.get('gridk') || 1, 1, 6);
+const INTRO_MODES = ['spiral', 'dive', 'melt'];
 const look = {
+  intro: INTRO_MODES.includes(qs.get('intro')) ? qs.get('intro') : (INTRO_MODES.includes(CONFIG.intro.mode) ? CONFIG.intro.mode : 'dive'),
+  theme:Object.hasOwn(THEMES, qs.get('theme') || '') ? qs.get('theme') : CONFIG.theme,
+  // 입체감: URLSearchParams는 '+'를 공백으로 읽으므로 되돌린다 (구 URL ?depth=soft+tilt 직접 입력 대응)
+  depth: depthKey((qs.get('depth') || '').trim().replace(/ +/g, '+')),
   bg: qs.get('bg') === 'dark' ? 'dark' : qs.get('bg') === 'light' ? 'light' : CONFIG.bg,
   fx: !qs.has('fx') ? CONFIG.fx : (qs.get('fx').toLowerCase() === 'none' ? 'none' : 'led'),   // 알 수 없는 값은 led로 폴백
   // 크롬 후보는 D 순한 · C 다크 글로시 · Q 클리어 유리 · T 아이스 유리만 (나머지 프리셋은 셰이더에 남아 있으나 선택지에서 제외)
   chrome: ['D', 'C', 'Q', 'T'].includes((qs.get('chrome') || '').toUpperCase()) ? qs.get('chrome').toUpperCase() : CONFIG.u.chrome,
-  // U 접촉광: spec(이동 광원 스페큘러, 기본) | old(기존 원) — 후보는 이 둘만. rim은 셰이더에 남아 있으나 선택지에서 제외 — URL ?contact=
-  contact: ['spec', 'old'].includes(qs.get('contact')) ? qs.get('contact') : 'spec',
 };
 const ring = { speedScale: 1, boost: 0 };
 const uSpin = { speed: 0, angle: 0, mix: 0, flowDelta: 0 }; // U 자전 런타임 상태 (항상 회전, reduced-motion에선 정면 정지)
-const flow = { target: 0, progress: 0 };   // 나선 진행값 (1 = 한 바퀴 + 세로 한 주기)
+const flow = { target: 0, progress: 0, vel: 0 };   // 나선 진행값 (1 = 한 바퀴 + 세로 한 주기)
 const lay = { rx: 0, rz: 0, span: 0 };      // 궤도(px) — placeCards가 채움
 let activeCard = null;
 const hold = { focusVisible: false, hover: null, focus: null, touch: null, releasedAt: -Infinity };
@@ -292,10 +458,49 @@ const pointer = {
 const light = { k: 0 };                     // U 접촉광 에너지 (원본 uStripK)
 let heroVisible = true;
 let introT = 0;
-let gl = null;                              // three 준비되면 채워짐
+let introHold = true;                       // true인 동안 인트로 시계 정지 (셰이더·텍스처 준비 대기) — 시작 코드가 푼다
+let introRate = 1, introRush = false;       // 시퀀스 중 입력 → 시계 배속 (rushIntro)
+const rushIntro = () => { if (introT < CONFIG.intro.total) introRush = true; };
+// 인트로 모드별 공통 파라미터 (U 등장·펄스 시각·격자 그리기 구간). melt는 lowfx에서 dive로 대체 (setIntroKind)
+const INTRO_P = (() => {
+  const I = CONFIG.intro, D = I.dive, M = I.melt;
+  return {
+    spiral: { uDur: I.uDur, uScaleFrom: I.uScaleFrom, uUnwind: I.uUnwind, flashAt: I.flashAt, gridAt: I.gridAt, gridDur: I.gridDur },
+    dive: { uDur: D.uDur, uScaleFrom: 1, uUnwind: 0, flashAt: D.flashAt, gridAt: 0, gridDur: D.gridDur },
+    melt: { uDur: M.uDur, uScaleFrom: 1, uUnwind: 0, flashAt: M.flashAt, gridAt: M.dur, gridDur: M.waveDur },
+  };
+})();
+let introKind = look.intro;
+let diveK = 0;                              // dive 카메라 틸트 잔여 (1 → 0). 배경 패럴랙스가 읽는다
+const setIntroKind = () => { introKind = look.intro === 'melt' && document.documentElement.hasAttribute('data-lowfx') ? 'dive' : look.intro; };
+const diveBusy = () => !reduced && introKind === 'dive' && introT < CONFIG.intro.dive.dur;   // 카메라 이동 중 — 자석·호버 비활성
+// 글래스 UI: dive는 카메라가 안착한 뒤 나타난다 (opacity만). 시작 시 즉시 숨기고, 실패·타임아웃이면 항상 보이게 복구
+const uiEls = [...hero.querySelectorAll('.topbar, [data-panel]')];
+let uiShown = true, uiTimer = 0;
+function setUi(show, fade) {
+  if (show === uiShown) return;
+  uiShown = show;
+  clearTimeout(uiTimer);
+  for (const el of uiEls) {
+    if (show) {
+      el.style.transition = fade ? `opacity ${CONFIG.intro.dive.uiFade}s cubic-bezier(.22,1,.36,1)` : 'none';
+      el.style.opacity = '';
+      uiTimer = setTimeout(() => { for (const e2 of uiEls) e2.style.transition = ''; }, CONFIG.intro.dive.uiFade * 1000 + 100);
+    } else { el.style.transition = 'none'; el.style.opacity = '0'; }
+  }
+}
+if (!reduced && look.intro === 'dive') setUi(false);
+setTimeout(() => { if (!uiShown) setUi(true, true); }, 6000);   // 안전망 — 인트로가 어떤 이유로든 안 돌면 UI를 복구
+let gl = null;                             // three 준비되면 채워짐
 let magnetTap = 0;                          // 모바일 탭 후 끌림 잔여 (1 → 0, CONFIG.magnet.tapSec)
 let uReadyAt = 0;
 let dirty = true;
+
+// 배경 모션 상태 (updateBackdrop) — 마지막으로 쓴 값을 기억해 임계 이하 변화는 style을 건드리지 않는다
+const haloEl = hero.querySelector('[data-halo]');
+const splitEl = hero.querySelector('[data-split-rot]');
+const halo = { k: 1, s: 0, v: 0, op: -1, sc: 0, rot: 0, y: 0 };   // k = 테마 haloK, s = 속도 0..1, v = 흐름 방향 -1..1
+const splitFx = { on: false, base: 10, off: 0, written: NaN, par: 0 };      // off = 기본 기울기에서 벗어난 각(deg)
 
 /* ================= 카드 링 ================= */
 const isHeld = () => !!(hold.hover || hold.focus || hold.touch);
@@ -353,7 +558,8 @@ function updateFlow(dt, now) {
   const prev = flow.progress;
   if (reduced) flow.progress = flow.target;                       // 관성 없음
   else flow.progress += (flow.target - flow.progress) * approach(F.lerpRate, dt);
-  const v = dt > 0 ? Math.abs(flow.progress - prev) / dt : 0;
+  flow.vel = dt > 0 ? (flow.progress - prev) / dt : 0;            // 부호 있는 속도 (후광·분할선 기울기용)
+  const v = Math.abs(flow.vel);
   const tb = reduced ? 0 : Math.min(1, v / F.velSat);
   ring.boost += (tb - ring.boost) * (1 - Math.exp(-dt / (tb > ring.boost ? B.tauUp : B.tauDown)));
   flow.moving = v > 0.004;
@@ -551,11 +757,16 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
   // 텍스처 캐시: 이미지 11장을 카드 20장에 반복 배치하므로 src당 텍스처 1개를 공유한다 (GPU 업로드·VRAM 중복 제거)
   // 로드 전에 요청한 카드는 waiters에 쌓아 두고 onLoad에서 한꺼번에 반영. 실패하면 카드는 색 박스(uHasMap=0)로 남는다
   const texCache = new Map();   // src → { tex, state: 'loading' | 'ready' | 'failed', waiters: [apply] }
+  // 인트로 시작 게이트: 모든 카드 텍스처가 ready/failed가 되면 resolve (시작 코드가 짧은 타임아웃과 race)
+  let texPending = 0, texDone;
+  const texReady = new Promise((res) => { texDone = res; });
+  const texSettle = () => { if (--texPending <= 0) texDone(); };
   function useTexture(src, apply) {
     let e = texCache.get(src);
     if (!e) {
       e = { tex: null, state: 'loading', waiters: [] };
       texCache.set(src, e);
+      texPending++;
       e.tex = loader.load(src, (t) => {
         t.colorSpace = THREE.NoColorSpace;   // 설정은 텍스처당 한 번 — 공유하므로 카드마다 달라질 일 없음
         // 밉맵은 three 기본값이지만 명시 (휘어진·비스듬한 카드에서 축소 샘플 품질). anisotropy는 모바일 4 / 데스크톱 8 상한
@@ -566,10 +777,12 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
         e.state = 'ready';
         for (const fn of e.waiters) fn(t);
         e.waiters.length = 0;
+        texSettle();
         dirty = true; kick();
       }, undefined, (err) => {
         e.state = 'failed';
         e.waiters.length = 0;
+        texSettle();
         console.warn('[시안 A] 카드 이미지 로드 실패 — 색 박스로 둡니다.', src, err);
       });
     }
@@ -609,6 +822,7 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
       });
     }
   }
+  if (texPending === 0) texDone();
 
   // 호버/선택 카드 뒤 컬러 글로우 (메시 1개 재사용)
   const glowMat = new THREE.ShaderMaterial({
@@ -621,26 +835,249 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
   group.add(glow);
 
   // 뒤 반원 곡면 그리드 (옅은 라인, 드로우콜 1)
+  // 반응하는 격자: 정점 RGBA의 알파 = (기본 알파 + 반응량) / material.opacity. material.opacity = 피크(상한), 정지 시 정점 알파 = 기본/피크 → 화면 알파는 기존과 같다.
+  // 상태는 "노드"(세로선 위 점 / 링 위 점) 단위로 들고, 정점은 노드 인덱스로 값을 읽는다
+  const GR = CONFIG.gridReact;
   let grid = null;
+  const gr = { n: 0, ang: null, y: null, ring: null, s: null, t: null, wr: null, vtx: null, col: null, base: 0.07, opMax: 0.07, peak: 0.07, force: true, active: false,
+    norm: null, draw: null, gE: -1, redraw: false, wave: -1 };   // norm = 중앙(U 뒤)에서 가장자리까지 0..1 (인트로 그리기 순서) · draw = 노드별 그리기 진행 0..1
+  // 교차점 마커: node = 세로선 위 노드 인덱스(반응값 재사용), s = 마커 자체 평활값(attack/release가 다르다)
+  const MK = GR.marker;
+  const gm = { n: 0, pts: null, node: null, s: null, wr: null, norm: null, aS: null, aD: null, mat: null, dark: false, active: false, drawG: -1 };
   if (C.grid) {
-    const pos = [];
+    const pos = [], vtx = [], nAng = [], nY = [], nRing = [];
     const back = (a) => Math.cos(a) < 0.3;
-    const NL = C.gridLines;
+    const NL = C.gridLines, NV = GR.segs, RS = 96;
+    const mPos = [], mNode = [], mAng = [], kc = Math.round(NL / 2);   // kc = 정중앙 선(180°)
     for (let k = 0; k < NL; k++) {
       const a = (k / NL) * TAU;
-      if (back(a)) pos.push(Math.sin(a), -1, Math.cos(a), Math.sin(a), 1, Math.cos(a));
+      if (!back(a)) continue;
+      const n0 = nAng.length;
+      if (Math.abs(k - kc) % MK.every === 0) {
+        for (const ry of C.gridRings) {
+          mPos.push(Math.sin(a), ry, Math.cos(a)); mNode.push(n0 + Math.round(((ry + 1) / 2) * NV)); mAng.push(a);
+        }
+      }
+      for (let i = 0; i <= NV; i++) { nAng.push(a); nY.push(-1 + (2 * i) / NV); nRing.push(0); }
+      for (let i = 0; i < NV; i++) {
+        const y0 = -1 + (2 * i) / NV, y1 = -1 + (2 * (i + 1)) / NV;
+        pos.push(Math.sin(a), y0, Math.cos(a), Math.sin(a), y1, Math.cos(a)); vtx.push(n0 + i, n0 + i + 1);
+      }
     }
     for (const y of C.gridRings) {
-      for (let k = 0; k < 96; k++) {
-        const a0 = (k / 96) * TAU, a1 = ((k + 1) / 96) * TAU;
-        if (back(a0) && back(a1)) pos.push(Math.sin(a0), y, Math.cos(a0), Math.sin(a1), y, Math.cos(a1));
+      const n0 = nAng.length;
+      for (let k = 0; k <= RS; k++) { nAng.push((k / RS) * TAU); nY.push(y); nRing.push(1); }
+      for (let k = 0; k < RS; k++) {
+        const a0 = (k / RS) * TAU, a1 = ((k + 1) / RS) * TAU;
+        if (back(a0) && back(a1)) { pos.push(Math.sin(a0), y, Math.cos(a0), Math.sin(a1), y, Math.cos(a1)); vtx.push(n0 + k, n0 + k + 1); }
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: C.gridColor, transparent: true, depthWrite: false }));
+    const col = new Float32Array(vtx.length * 4).fill(1);   // rgb = 1 (색은 material.color), a는 reactWrite가 채운다
+    gr.col = new THREE.BufferAttribute(col, 4);
+    g.setAttribute('color', gr.col);
+    grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true }));   // 색·알파는 setBg
     grid.frustumCulled = false;
     scene.add(grid);
+    gr.n = nAng.length; gr.ang = Float32Array.from(nAng); gr.y = Float32Array.from(nY); gr.ring = Uint8Array.from(nRing);
+    gr.s = new Float32Array(gr.n); gr.t = new Float32Array(gr.n); gr.wr = new Float32Array(gr.n); gr.vtx = Uint16Array.from(vtx);
+    // 그리기 순서: 뒤 반원 중앙(180°)에서의 각거리 / 반원 반폭 (1 = 가장자리)
+    const half = Math.PI - Math.acos(0.3), angNorm = (a) => { let d = a - Math.PI; d -= TAU * Math.round(d / TAU); return Math.min(1, Math.abs(d) / half); };
+    gr.norm = Float32Array.from(nAng, angNorm); gr.draw = new Float32Array(gr.n);   // draw 0 = 아직 안 그려짐 (introGrid가 채운다)
+    if (MK.on && mNode.length) {
+      const m = mNode.length;
+      gm.n = m; gm.node = Uint16Array.from(mNode); gm.s = new Float32Array(m); gm.wr = new Float32Array(m); gm.norm = Float32Array.from(mAng, angNorm);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(mPos, 3));
+      gm.aS = new THREE.BufferAttribute(new Float32Array(m), 1); gm.aD = new THREE.BufferAttribute(new Float32Array(m), 1);
+      g.setAttribute('aS', gm.aS); g.setAttribute('aD', gm.aD);
+      gm.mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uSize: { value: MK.size }, uLine: { value: MK.line }, uCol: { value: new THREE.Vector3() }, uHot: { value: hexToVec(MK.hot) }, uA0: { value: 0.22 }, uA1: { value: 0.7 } },
+        vertexShader: 'attribute float aS; attribute float aD; uniform float uSize; varying float vS; varying float vD; void main(){ vS = aS; vD = aD; gl_PointSize = uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        // 십자 마스크: 점 스프라이트 안에서 가운데 가로·세로 띠(uLine 두께) — 화면 고정 크기라 원근으로 커지지 않는다
+        fragmentShader: `uniform float uSize, uLine, uA0, uA1; uniform vec3 uCol, uHot; varying float vS; varying float vD;
+          void main(){
+            vec2 p = abs(gl_PointCoord - 0.5) * uSize;
+            float th = uLine * 0.5, hf = uSize * 0.5;
+            float m = (1.0 - smoothstep(th - 0.5, th + 0.5, min(p.x, p.y))) * (1.0 - smoothstep(hf - 0.75, hf, max(p.x, p.y)));
+            float a = mix(uA0, uA1, vS) * vD * m;
+            if (a < 0.002) discard;
+            gl_FragColor = vec4(mix(uCol, uHot, vS), a);
+          }`,
+      });
+      gm.pts = new THREE.Points(g, gm.mat);
+      gm.pts.frustumCulled = false;
+      scene.add(gm.pts);
+    }
+  }
+  // 노드 상태 s(0..1) → 정점 알파. 값이 바뀐 노드가 있을 때만 호출
+  function reactWrite(boost) {
+    const A = gr.col.array, { base, opMax, s, vtx } = gr;
+    const hi = Math.min(opMax, gr.peak * boost);
+    const k = hi > base && opMax > 0 ? (hi - base) / opMax : 0, b0 = opMax > 0 ? base / opMax : 1;
+    const dr = gr.draw;
+    for (let i = 0; i < vtx.length; i++) A[i * 4 + 3] = (b0 + k * s[vtx[i]]) * dr[vtx[i]];
+    gr.wr.set(s);
+    gr.col.needsUpdate = true;
+  }
+  // 인트로 격자 그리기 (update가 매 프레임 호출, 진행값이 바뀔 때만 노드 draw를 다시 채운다)
+  // 중앙에서 바깥으로 훑는 전선(front) — 세로선·링 같은 규칙이라 링은 좌우로 펼쳐지듯 그려진다. 마커는 markLag만큼 뒤따른다
+  function introGrid(t) {
+    if (!gr.draw) return;
+    const I = CONFIG.intro, P = INTRO_P[introKind];
+    const g = reduced ? 1 : clamp01((t - P.gridAt) / P.gridDur);
+    const gE = 1 - (1 - g) * (1 - g);   // easeOutQuad — 안쪽이 먼저 또렷, 가장자리는 부드럽게 안착
+    // melt: 격자가 그려지는 전선 위를 밝은 링 파동이 지나간다 (reactUpdate가 노드·마커 목표값에 섞는다). 끝나면 -1
+    gr.wave = !reduced && introKind === 'melt' && g > 0 && g < 1 ? gE * (1 + I.gridSoft) : -1;
+    if (gE === gr.gE) return;
+    gr.gE = gE;
+    const soft = I.gridSoft, front = gE * (1 + soft), mf = introKind === 'melt' ? front : gE * (1 + soft + I.markLag) - I.markLag;
+    for (let n = 0; n < gr.n; n++) gr.draw[n] = clamp01((front - gr.norm[n]) / soft);
+    gr.redraw = true;
+    if (gm.n) {
+      for (let j = 0; j < gm.n; j++) gm.aD.array[j] = clamp01((mf - gm.norm[j]) / soft);
+      gm.aD.needsUpdate = true;
+    }
+    if (gfx.mesh) gfx.mesh.material.opacity = smoothstep(0, 0.6, gE);   // 'tilt': 노드 단위 그리기 없이 전체 페이드
+  }
+  // 마커: 노드 목표(gr.t)를 자체 attack/release로 따라간다. 값이 바뀔 때만 attribute 갱신
+  function markerUpdate(dt, live) {
+    if (!gm.n) return;
+    const aA = approach(1 / MK.attack, dt), aR = approach(1 / MK.release, dt);
+    let changed = false;
+    for (let j = 0; j < gm.n; j++) {
+      const t = live ? clamp01(gr.t[gm.node[j]] * MK.gain) : 0;
+      let nx = gm.s[j] + (t - gm.s[j]) * (t > gm.s[j] ? aA : aR);
+      if (t === 0 && nx < 0.004) nx = 0;
+      gm.s[j] = nx;
+      if (Math.abs(nx - gm.wr[j]) > 0.004 || (nx === 0 && gm.wr[j] !== 0)) changed = true;
+    }
+    if (changed) { gm.wr.set(gm.s); gm.aS.array.set(gm.s); gm.aS.needsUpdate = true; }
+  }
+  const gCard = [];   // 카드별 이번 프레임 값 (각도·로컬 y·가중) — 재사용 배열
+  for (let i = 0; i < cards.length; i++) gCard.push({ a: 0, y: 0, w: 0 });
+  const SIG = deg(GR.sigmaDeg), INV_S2 = 1 / (SIG * SIG), CUT = 3 * SIG;
+  function reactUpdate(dt) {
+    if (!grid || !gr.s) return;
+    const on = GR.on && grid.visible && !reduced && !document.documentElement.hasAttribute('data-lowfx');
+    if (gr.redraw) { gr.force = true; gr.redraw = false; }   // 인트로 그리기 진행 → 정점 알파 다시 쓰기
+    if (!on) {   // 꺼짐: 남은 반응을 한 번에 지우고 쉰다
+      if (gr.active) { gr.s.fill(0); reactWrite(1); gr.active = false; }
+      else if (gr.force) { reactWrite(1); }
+      if (gm.n && gm.active) { gm.s.fill(0); gm.wr.fill(0); gm.aS.array.fill(0); gm.aS.needsUpdate = true; gm.active = false; }
+      gr.force = false;
+      return;
+    }
+    const vel = clamp01(Math.abs(flow.vel) / CONFIG.flow.velSat), boost = 1 + GR.speedBoost * vel;
+    const sy = gridScale.y, vs2 = 1 / (GR.vSigma * GR.vSigma), rs2 = vs2 / 9;
+    let nc = 0;
+    for (const c of cards) {
+      const g = gCard[nc];
+      const w = clamp01((0.3 - c.gCa) / 0.7) * c.mat.uniforms.uFade.value * smoothstep(0.55, 1, c.ie);   // 뒤쪽(cos<0.3)일수록·펼침이 끝나 자리 잡은 뒤일수록
+      if (w < 0.02) continue;
+      g.a = c.gAng; g.y = c.mesh.position.y / sy; g.w = w * (0.75 + 0.25 * c.depth); nc++;
+    }
+    const aA = approach(1 / GR.attack, dt), aR = approach(3 / GR.release, dt), { s, ang, y, ring } = gr;
+    let changed = gr.force, live = false;
+    for (let n = 0; n < gr.n; n++) {
+      let t = 0;
+      for (let i = 0; i < nc; i++) {
+        const g = gCard[i];
+        let d = ang[n] - g.a; d -= TAU * Math.round(d / TAU);
+        if (d > CUT || d < -CUT) continue;
+        const dy = y[n] - g.y;
+        const v = ring[n] ? GR.ringK * Math.exp(-dy * dy * rs2) : Math.exp(-dy * dy * vs2);
+        const e = g.w * v * Math.exp(-d * d * INV_S2);
+        if (e > t) t = e;
+      }
+      if (gr.wave >= 0) {   // melt 웨이브: 전선(중앙→가장자리) 근처 노드를 밝힌다
+        const dw = (gr.norm[n] - gr.wave) / 0.16, b = CONFIG.intro.melt.waveK * Math.exp(-dw * dw);
+        if (b > t) t = b;
+      }
+      gr.t[n] = t;
+      const cur = s[n];
+      let nx = cur + (t - cur) * (t > cur ? aA : aR);
+      if (t === 0 && nx < 0.004) nx = 0;
+      s[n] = nx;
+      if (nx > 0) live = true;
+      if (Math.abs(nx - gr.wr[n]) > 0.004 || (nx === 0 && gr.wr[n] !== 0)) changed = true;
+    }
+    if (changed) reactWrite(boost);
+    markerUpdate(dt, true);
+    gm.active = true;
+    gr.force = false;
+    gr.active = live;
+  }
+
+  // 격자·사선 (입체감 'tilt'): 메시 1개(LineSegments 1드로우콜), 정점 RGBA에 세로선 페이드를 굽는다. 색·알파는 기본 격자와 같다(THEMES[].depth.grid).
+  // 배치: 기본 격자의 세로선 9개를 ±ext로 연장(회전으로 빈 모서리 채움) + 링 tilt.rings. 처음 켤 때 한 번 만들고,
+  // 색은 테마·밝기·모드 전환 때만 다시 굽는다 (페이드는 로컬 y 기준이라 resize와 무관, 매 프레임 쓰는 값 없음)
+  const GF = CONFIG.gridFx;
+  const gridScale = new THREE.Vector3(1, 1, 1);   // resize가 채움 — 기존 grid와 같은 원통
+  const gfx = { mesh: null, spec: null, dark: false, rotDeg: NaN };
+  const fxBack = (a) => Math.cos(a) < 0.3;
+  function buildGridFx() {
+    const h = GF.tilt.ext, pos = [], isLine = [];   // isLine 1 = 세로선(페이드 대상) / 0 = 링(온전히)
+    for (let k = 0; k < C.gridLines; k++) {   // 현행 배치: gridLines 등분 중 뒤 반원 = 9개
+      const a = (k / C.gridLines) * TAU;
+      if (!fxBack(a)) continue;
+      const x = Math.sin(a), z = Math.cos(a);
+      for (let i = 0; i < GF.segs; i++) {
+        pos.push(x, -h + (2 * h * i) / GF.segs, z, x, -h + (2 * h * (i + 1)) / GF.segs, z); isLine.push(1, 1);
+      }
+    }
+    for (const y of GF.tilt.rings) {
+      for (let i = 0; i < GF.ringSegs; i++) {
+        const a0 = (i / GF.ringSegs) * TAU, a1 = ((i + 1) / GF.ringSegs) * TAU;
+        if (fxBack(a0) && fxBack(a1)) { pos.push(Math.sin(a0), y, Math.cos(a0), Math.sin(a1), y, Math.cos(a1)); isLine.push(0, 0); }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 4), 4));
+    g.userData.isLine = isLine;
+    return g;
+  }
+  const fxCol = new THREE.Color();
+  // 정점 색 굽기: 세로선 알파 = 로컬 |y| 페이드(가운데 1 → 바깥 링 너머 0, 격자와 함께 기운다), 링은 그대로
+  function bakeGridFx() {
+    const S = gfx.spec, m = gfx.mesh;
+    if (!S || !m?.visible) return;
+    const g = m.geometry, P = g.attributes.position.array, col = g.attributes.color, A = col.array, { isLine } = g.userData;
+    const cap = (gfx.dark ? GF.capDark : GF.capLight) * GRID_K, [p0, p1] = GF.tilt.profile;
+    const [r, gg, b, a] = S.grid;
+    fxCol.setRGB(r / 255, gg / 255, b / 255, THREE.SRGBColorSpace);   // 정점 색은 선형 공간 — sRGB 값을 변환해서 넣는다
+    for (let i = 0, n = P.length / 3; i < n; i++) {
+      A[i * 4] = fxCol.r; A[i * 4 + 1] = fxCol.g; A[i * 4 + 2] = fxCol.b;
+      const p = isLine[i] ? 1 - smoothstep(p0, p1, Math.abs(P[i * 3 + 1])) : 1;
+      A[i * 4 + 3] = Math.min(cap, GRID_K * a * p);
+    }
+    col.needsUpdate = true;
+  }
+  // spec = { grid, tiltDeg } | null(끔). 켤 때마다 기울기를 tiltDeg로 다시 쓴다 (split이면 이후 frame이 분할선을 따라 갱신)
+  function setGridFx(spec, dark) {
+    gfx.spec = spec; gfx.dark = dark;
+    if (!spec) { if (gfx.mesh) gfx.mesh.visible = false; return; }
+    if (!gfx.mesh) {
+      gfx.mesh = new THREE.LineSegments(buildGridFx(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+      gfx.mesh.frustumCulled = false;
+      if (gr.gE >= 0) gfx.mesh.material.opacity = smoothstep(0, 0.6, gr.gE);   // 인트로 진행 중에 만들어져도 같은 페이드에 합류
+      gfx.mesh.scale.copy(gridScale);
+      scene.add(gfx.mesh);
+    }
+    gfx.mesh.visible = true;
+    gfx.rotDeg = NaN;
+    setGridTilt(spec.tiltDeg);
+    bakeGridFx();
+  }
+  // 기울기(deg, 오른쪽이 올라감 — split 분할선과 같은 부호). 사선 모드가 켜져 있고 값이 바뀐 경우만 쓰고 true 반환
+  function setGridTilt(d) {
+    if (!gfx.mesh?.visible || d === gfx.rotDeg) return false;
+    gfx.rotDeg = d;
+    gfx.mesh.rotation.z = deg(d);
+    return true;
   }
 
   const rc = new THREE.Raycaster();
@@ -666,22 +1103,44 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
     }
     shared.uFogNear.value = camera.position.z - lw.rz * 0.9;
     shared.uFogFar.value = camera.position.z + lw.rz * 0.9;
-    if (grid) {
-      const Rg = lw.rx * 1.5;
-      grid.scale.set(Rg, (camera.position.z + Rg) * tanHalf * 1.1, Rg);
-    }
+    const Rg = lw.rx * 1.5;
+    gridScale.set(Rg, (camera.position.z + Rg) * tanHalf * 1.1, Rg);
+    grid?.scale.copy(gridScale);
+    gm.pts?.scale.copy(gridScale);
+    if (gm.mat) { gm.mat.uniforms.uSize.value = MK.size * view.dpr; gm.mat.uniforms.uLine.value = MK.line * view.dpr; }   // 화면 고정 크기: css px → 기기 px
+    gfx.mesh?.scale.copy(gridScale);
     shared.uRes.value.set(view.w * view.dpr, view.h * view.dpr);
     shared.uCell.value = Math.max(4, Math.round((coarse ? 7 : 8) * view.dpr));   // 정수 px — 모아레 방지
     applyEdgeStrength();
   }
 
-  // 배경 밝게/어둡게: 카드 셰이더 색 + 그리드 + 글로우 세기
+  // 배경 테마 + 밝게/어둡게 + 입체감: 카드 셰이더 색 + 안개 + 그리드(입체감 'grid'일 때만) / 격자·사선(tilt일 때만, 색은 둘 다 THEMES[].depth.grid)
+  // + 글로우 세기
   let glowK = 1;
   function setBg(T, dark) {
     shared.uBgCol.value.fromArray(T.base); shared.uFogCol.value.fromArray(T.fog); shared.uLineCol.value.fromArray(T.line);
     shared.uDark.value = dark ? 1 : 0;
+    shared.uFogWhite.value = T.fogK ?? C.fogBackWhite;
     glowK = T.glowK;
-    if (grid) { grid.material.color.set(dark ? 0xffffff : C.gridColor); grid.material.opacity = dark ? C.gridDarkAlpha : 1; }
+    if (grid) {
+      grid.visible = !!T.grid;
+      if (T.grid) {
+        const [r, g, b, a] = T.grid;
+        grid.material.color.set(`rgb(${r}, ${g}, ${b})`);   // CSS 색 문자열 = sRGB로 해석 (기존 hex와 같은 경로)
+        gr.base = Math.min(1, a * GRID_K);
+        gr.peak = Math.min(1, (dark ? GR.peakDark : GR.peak) * GRID_K);
+        gr.opMax = GR.on ? Math.min(1, Math.max(gr.base, gr.peak * (1 + GR.speedBoost))) : gr.base;   // opacity = 상한, 정점 알파가 비율로 맞춘다
+        grid.material.opacity = gr.opMax;
+        gr.force = true;
+        if (gm.mat) {   // 마커: 정지 알파·피크 알파에도 ?gridk 배율 (1에서 잘림)
+          const [mr, mg, mb] = dark ? MK.colorDark : MK.colorLight;
+          gm.mat.uniforms.uCol.value.set(mr / 255, mg / 255, mb / 255);
+          gm.mat.uniforms.uA0.value = Math.min(1, (dark ? MK.alphaDark : MK.alphaLight) * GRID_K);
+          gm.mat.uniforms.uA1.value = Math.min(1, MK.peak * GRID_K);
+        }
+      }
+    }
+    setGridFx(T.gridFx ?? null, dark);
   }
 
   // 이탈 fx 런타임 전환 (none ↔ led)
@@ -700,6 +1159,11 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
     shared.uEdgeFade.value = none ? E.fade : 0;
   }
 
+  // 카메라가 움직이는 인트로(dive)에서 안개 거리를 카메라 거리에 맞춘다 (카드 탈색이 거리로 계산되므로)
+  function setFogDist(d) { shared.uFogNear.value = d - lw.rz * 0.9; shared.uFogFar.value = d + lw.rz * 0.9; }
+  // 인트로 리플레이: 격자 그리기·웨이브를 처음부터 다시
+  function resetIntro() { gr.gE = -1; gr.wave = -1; gr.force = true; }
+
   function update(dt, t) {
     const motion = !reduced;
     const bend = C.bendRest + (motion ? C.bendBoost * ring.boost : 0);
@@ -711,16 +1175,33 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
     for (let i = 0; i < cards.length; i++) {
       const c = cards[i];
       c.pull += ((c === pullCard ? 1 : 0) - c.pull) * (reduced ? 1 : approach(8, dt));
-      const ang = cardAngle(c, p) + c.pull * c.angDelta, sa = Math.sin(ang), ca = Math.cos(ang);
-      const e = motion ? easeOutCubic(clamp01((introT - I.cardsAt - i * I.stagger) / I.cardDur)) : 1;
+      // 인트로 (모드별, 끝 상태는 모두 정상 배치): spiral = x(카드별 진행)로 U 중심에서 나선 펼침 / dive = 카메라만 이동(카드는 알파 페이드인) / melt = 웨이브 순서로 scale 팝
+      const kind = motion ? introKind : 'none';
+      const x = kind === 'spiral' ? clamp01((t - I.cardsAt - i * I.stagger) / I.cardDur) : 1;
+      const e = 0.5 * (easeOutCubic(x) + x * x * (3 - 2 * x));   // easeOutCubic과 smoothstep의 평균 — 중심에서 머무는 구간 없이 부드럽게 퍼진다
+      const ang = cardAngle(c, p) + c.pull * c.angDelta - (1 - x) * (1 - x) * I.spiralTurns * TAU, sa = Math.sin(ang), ca = Math.cos(ang);
+      const ph = cardPhase(c, p);
+      let ie = 1, fade = 1, pop = 1;   // ie = 격자 반응 허용(0..1) · fade = 카드 알파 · pop = melt scale
+      if (kind === 'spiral') { ie = x; fade = easeOutCubic(clamp01(x * I.fadeSpeed)); }
+      else if (kind === 'dive') {
+        fade = easeOutCubic(clamp01((t - I.dive.cardsAt - i * I.dive.stagger) / I.dive.cardFade));
+        ie = clamp01((t - (I.dive.dur - I.dive.settleReact)) / I.dive.settleReact);
+      } else if (kind === 'melt') {   // 웨이브 반경: 가로 위치 + 높이를 섞은 중심 거리 → 중심에서 가까운 카드부터
+        const M = I.melt, rw = clamp01(Math.hypot(sa * c.d.rk, (0.5 - ph) * 1.2) / 1.5);
+        const px = clamp01((t - M.dur - rw * M.waveDur) / M.popDur);
+        ie = px; fade = clamp01(px * 4);
+        pop = px <= 0 ? 0 : 1 + (M.back + 1) * Math.pow(px - 1, 3) + M.back * (px - 1) * (px - 1);   // easeOutBack (약하게)
+      }
+      c.ie = ie;
       const depth = smoothstep(0, 1, (1 - ca) * 0.5);
       c.depth = depth; // 0=앞 .. 1=뒤 (호버 글로우 감쇠용)
+      c.gAng = ang; c.gCa = ca;   // 격자 반응용
       c.hover += ((c === activeCard ? 1 : 0) - c.hover) * approach(14, dt);
       c.dim += ((hasActive && c !== activeCard ? 1 : 0) - c.dim) * approach(10, dt);
       const rr = c.d.rk * (I.radiusFrom + (1 - I.radiusFrom) * e);
-      const sc = (0.78 + 0.22 * e) * (1 - (1 - C.backScale) * depth) * (1 + 0.03 * c.hover); // 호버 확대 6% → 3%
-      // 세로: 카드마다 다른 높이 — 휠 아래로 → progress↑ → phase↓ → 위로 흐른다
-      c.mesh.position.set(sa * lw.rx * rr, (0.5 - cardPhase(c, p) - c.pull * c.phDelta) * lw.span, ca * lw.rz * rr * c.d.rzk);
+      const sc = (I.scaleFrom + (1 - I.scaleFrom) * e) * (1 - (1 - C.backScale) * depth) * (1 + 0.03 * c.hover) * pop; // 호버 확대 6% → 3%
+      // 세로: 카드마다 다른 높이 — 휠 아래로 → progress↑ → phase↓ → 위로 흐른다 (인트로 중엔 U 높이(0)에서 e만큼 벌어진다)
+      c.mesh.position.set(sa * lw.rx * rr, (0.5 - cardPhase(c, p) - c.pull * c.phDelta) * lw.span * e, ca * lw.rz * rr * c.d.rzk);
       // 화면 투영 중심 (커서 효과가 읽는다 — 자석 오프셋을 더하기 전 값이라 되먹임 없음)
       tmp.copy(c.mesh.position).project(camera);
       c.sx = (tmp.x * 0.5 + 0.5) * view.w; c.sy = (0.5 - tmp.y * 0.5) * view.h;
@@ -729,7 +1210,7 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
       c.mesh.scale.set(c.ww * sc, c.hw * sc, c.ww * sc);
       const u = c.mat.uniforms;
       u.uDim.value = c.dim;
-      u.uFade.value = e;
+      u.uFade.value = fade;
       u.uBend.value = bend;
       if (c.hover > topH) { top = c; topH = c.hover; }
     }
@@ -747,6 +1228,9 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
       glow.scale.set(top.ww * s * GLOW_SIZE, top.hw * s * GLOW_SIZE, 1);
       glow.visible = true;
     } else glow.visible = false;
+    introGrid(t);
+    if (gm.pts) gm.pts.visible = !!grid?.visible;
+    reactUpdate(dt);
   }
 
   // 화면 좌표(스테이지 로컬 px) → 카드 (U가 더 앞이면 null)
@@ -770,7 +1254,7 @@ function buildCards(THREE, scene, camera, uMeshes, renderer) {
     return rect;
   }
 
-  return { resize, update, pick, focusRect, applyEdgeStrength, setFx, setBg };
+  return { resize, update, pick, focusRect, applyEdgeStrength, setFx, setBg, setGridTilt, texReady, setFogDist, resetIntro };
 }
 
 /* ================= 크롬 U (three) ================= */
@@ -786,9 +1270,10 @@ function createChromeU(THREE) {
     uTime: { value: 0 }, uLight: { value: new THREE.Vector3(-0.6, 0.7, 0.5) },
     uHit: { value: new THREE.Vector3() }, uHitK: { value: 0 },
     uStripPos: { value: new THREE.Vector3(0, 2, 4) }, uStripAxis: { value: new THREE.Vector3(1, 0, 0) },
-    uStripK: { value: 0 }, uImpactAge: { value: 2 }, uFade: { value: 1 },
-    uContact: { value: CONTACT_KEYS.indexOf(look.contact) },              // 접촉광 방식 (유니폼 — 전환에 재컴파일 없음)
+    uStripK: { value: 0 }, uImpactAge: { value: 2 }, uFade: { value: 1 }, uFlash: { value: 0 },
     uBgCol: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: 0 },   // 배경색(등장 페이드) · 다크 배경 실루엣 보강
+    uMelt: { value: 0 }, uMeltK: { value: new THREE.Vector2(CONFIG.intro.melt.freq, CONFIG.intro.melt.speed) },   // melt 인트로 정점 변위량(0 = 끔 — 평상시엔 셰이더 분기 1회) · (빈도, 속도)
+    uBounce: { value: 0 }, uRim: { value: 0 },                           // 라이트 배경 하단 바운스광 · 흰 림 (CONFIG.u.pop)
   };
   // 크롬 톤다운 (designer 안 A/B) — 셰이더 상수. 톤 전환 = 프래그먼트 재생성 + needsUpdate (three가 프로그램을 캐시해 두 번째부턴 즉시)
   const base = { // 공통(A/B) 톤다운 값
@@ -841,22 +1326,36 @@ function createChromeU(THREE) {
     // S 프로스트: 젖빛(불투명에 가까운 반투명), 부드러운 반사
     S: { ...C_DARK, glass: '1', gA: '0.50', gP: '1.6', gHi: '0.80', gMilk: '0.55', noise: '0.03', specP: '40.0', hlA: '4.0', lift: 0.4 },
   };
+  // CONFIG.u.pop 숫자 → GLSL float 리터럴 (5 → '5.0': 정수 리터럴이면 pow(float, int) 컴파일 에러)
+  const glf = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+  const POP = Object.fromEntries(Object.entries(CONFIG.u.pop).map(([k, v]) => [k, Array.isArray(v) ? v.map(glf).join(',') : glf(v)]));
   const mat = new THREE.ShaderMaterial({
     transparent: (CHROMES[look.chrome] || CHROMES.C).glass === '1', // 크롬은 알파 1(블렌딩 없음), 유리만 반투명 — setChrome에서 갱신
     defines: coarse ? { MOBILE: '' } : {},
     uniforms: U,
     vertexShader: `
       varying vec3 vWN; varying vec3 vWP; varying vec3 vLP;
+      uniform float uMelt; uniform float uTime; uniform vec2 uMeltK;   // uMeltK = (진동 빈도, 속도)
       void main(){
-        vWN = normalize(mat3(modelMatrix) * normal);
-        vec4 wp = modelMatrix * vec4(position,1.0);
+        vec3 pos = position, nrm = normal;
+        if (uMelt > 0.0) {
+          // 크롬 맺힘: 노이즈 기반 법선 방향 변위 (sin 3개 곱 — 물방울처럼 출렁) + 같은 장의 기울기로 법선도 흔들어 반사가 일렁이게
+          vec3 a = position * uMeltK.x + vec3(uTime * uMeltK.y, -uTime * uMeltK.y * 0.8, uTime * uMeltK.y * 0.6);
+          vec3 s = sin(a), c = cos(a);
+          float f = s.x * s.y * s.z + 0.5 * sin(a.x * 1.7 + a.y * 2.3 - a.z) ;
+          vec3 g = uMeltK.x * vec3(c.x * s.y * s.z + 0.85 * cos(a.x * 1.7 + a.y * 2.3 - a.z), s.x * c.y * s.z + 1.15 * cos(a.x * 1.7 + a.y * 2.3 - a.z), s.x * s.y * c.z - 0.5 * cos(a.x * 1.7 + a.y * 2.3 - a.z));
+          pos += normal * f * uMelt;
+          nrm = normalize(normal - (g - normal * dot(g, normal)) * uMelt * 1.2);
+        }
+        vWN = normalize(mat3(modelMatrix) * nrm);
+        vec4 wp = modelMatrix * vec4(pos,1.0);
         vWP = wp.xyz; vLP = position;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: chromeFrag(CHROMES[look.chrome] || CHROMES.C),
   });
   function chromeFrag(K) { return `
-      uniform float uTime; uniform vec3 uLight; uniform vec3 uHit; uniform float uHitK; uniform vec3 uStripPos; uniform vec3 uStripAxis; uniform float uStripK; uniform float uImpactAge; uniform float uFade; uniform vec3 uBgCol; uniform float uLift; uniform float uContact;
+      uniform float uTime; uniform vec3 uLight; uniform vec3 uHit; uniform float uHitK; uniform vec3 uStripPos; uniform vec3 uStripAxis; uniform float uStripK; uniform float uImpactAge; uniform float uFade; uniform vec3 uBgCol; uniform float uLift; uniform float uFlash; uniform float uBounce; uniform float uRim;
       varying vec3 vWN; varying vec3 vWP; varying vec3 vLP;
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){
@@ -907,37 +1406,27 @@ function createChromeU(THREE) {
         metal += vec3(0.95) * pow(1.0-ang, ${K.rimP}) * ${K.rimK};
         // 다크 배경: 어두운 몸통이 배경에 묻히지 않게 쿨 림 + 하늘 반사를 살짝 올린다 (uLift 0=밝게)
         metal += uLift * (vec3(0.80, 0.86, 1.0) * pow(1.0-ang, 2.4) * 0.9 + e * 0.12);
+        // 밝은 배경: 바닥 바운스광(아래를 비추는 반사일수록, 가장자리 쪽 조금 더) + 얇은 흰 프레넬 림 — 다크 배경은 uBounce·uRim 0
+        metal += uBounce * vec3(${POP.bounceCol}) * ${POP.bounceK} * (1.0 - smoothstep(${POP.bounceTo}, ${POP.bounceFrom}, r.y)) * mix(0.55, 1.0, 1.0-ang); // smoothstep은 edge0<edge1만 정의 → 1-뒤집기
+        metal += uRim * vec3(1.0) * pow(1.0-ang, ${POP.rimP}) * ${POP.rimK};
         metal = 1.0 - exp(-metal*${K.tone});
         metal = mix(vec3(${K.cmp}), metal, ${K.cmpK}); // 대비 압축 — A/B만 (C는 1.0 = 압축 없음)
         metal = pow(max(metal, vec3(0.0)), vec3(${K.gamma}));
-        // 접촉광 (uContact: 0 = 기존 가우시안 원, 1 = 이동 점광원 스페큘러, 2 = 스페큘러 + 국소 반사 게인/림)
+        // 접촉광: 커서를 이동 점광원(uStripPos)으로 보고 법선 기반 스페큘러를 '가산' — 기존 크롬 반사를 지우지 않고,
+        // 튜브 곡률 때문에 하이라이트가 원이 아니라 표면을 따라 늘어난 타원이 된다 (designer 안 A)
         vec3 delta = vWP-uHit;
         float d2 = dot(delta,delta);
         float energy = uHitK*uStripK*${K.energy};
-        if (uContact < 0.5) {
-          // 기존: 히트점 중심 월드거리 가우시안을 흰색으로 덮는다 (비교용)
-          float g = exp(-d2/0.22);
-          float g2 = exp(-d2/0.9);
-          float amt = clamp(energy*(g*2.4 + g2*0.6), 0.0, 0.85);
-          vec3 lightCol = vec3(0.97,0.99,1.0) + 0.03*vec3(sin(d2*6.0), sin(d2*6.0+2.1), sin(d2*6.0+4.2));
-          metal = mix(metal, lightCol, amt);
-        } else {
-          // 커서를 이동 점광원(uStripPos)으로 보고 법선 기반 스페큘러를 '가산' — 기존 크롬 반사를 지우지 않고,
-          // 튜브 곡률 때문에 하이라이트가 원이 아니라 표면을 따라 늘어난 타원이 된다 (designer 안 A)
-          vec3 Lc = normalize(uStripPos - vWP);
-          float sp = max(dot(reflect(-Lc, n), v), 0.0);
-          float core = pow(sp, 140.0);
-          float body = pow(sp, 22.0);
-          float near = exp(-d2 / 1.2);
-          float age = 1.0 - exp(-uImpactAge / 0.15);       // 접촉 순간 살짝 피어오름
-          float glint = (core * 2.2 + body * 0.5) * near * energy * (0.4 + 0.6 * age);
-          metal += vec3(0.97, 0.99, 1.0) * (1.0 - exp(-glint * 1.6));
-          if (uContact > 1.5) {
-            // 안 C: 접촉점 근처 반사 게인 + 프레넬 림 (흰색 덧칠 없이)
-            metal *= 1.0 + 0.35 * near * energy;
-            metal += vec3(0.8, 0.86, 1.0) * pow(1.0 - ang, 2.5) * near * energy * 0.4;
-          }
-        }
+        vec3 Lc = normalize(uStripPos - vWP);
+        float sp = max(dot(reflect(-Lc, n), v), 0.0);
+        float core = pow(sp, 140.0);
+        float body = pow(sp, 22.0);
+        float near = exp(-d2 / 1.2);
+        float age = 1.0 - exp(-uImpactAge / 0.15);       // 접촉 순간 살짝 피어오름
+        float glint = (core * 2.2 + body * 0.5) * near * energy * (0.4 + 0.6 * age);
+        metal += vec3(0.97, 0.99, 1.0) * (1.0 - exp(-glint * 1.6));
+        // 인트로 끝 펄스(uFlash 0→피크→0, 1회): 광원 쪽 스페큘러 + 림을 은은하게 얹는다
+        metal += vec3(0.97, 0.99, 1.0) * uFlash * (1.4 * pow(max(dot(reflect(-L,n),v),0.0), 36.0) + 0.3 * pow(1.0-ang, 3.0));
 #if ${K.glass}
         // 유리: 가운데는 비치고 가장자리(프레넬)·밝은 반사·접촉광은 불투명 — 불투명 카드가 먼저 그려지므로 U 너머 카드가 보인다
         float lum = dot(metal, vec3(0.299, 0.587, 0.114));
@@ -954,6 +1443,7 @@ function createChromeU(THREE) {
   function setBg(T, dark) {
     U.uBgCol.value.fromArray(T.base);
     bgLift = T.uLift; U.uLift.value = bgLift * liftOf(look.chrome);
+    U.uBounce.value = T.uBounce ?? 0; U.uRim.value = T.uRim ?? 0;
     cardsApi.setBg(T, dark);
   }
   function setChrome(key) {
@@ -991,6 +1481,7 @@ function createChromeU(THREE) {
   const depthMat = new THREE.ShaderMaterial({
     vertexShader: mat.vertexShader,
     fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }',
+    uniforms: { uMelt: U.uMelt, uMeltK: U.uMeltK, uTime: U.uTime },   // 유리 pre-pass도 같은 변위 (깊이 일치)
     colorWrite: false, depthWrite: true, transparent: true,
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4,
   });
@@ -1017,14 +1508,16 @@ function createChromeU(THREE) {
   const cur = { x: 0, y: 0 };
   let ctxLost = false;
   let contactWas = false, impactStarted = -10000;
+  let camRest = CONFIG.u.camZ, camMoved = false;   // camRest = 기본 카메라 거리 (resize가 갱신) · dive 중에만 카메라가 벗어난다
   const api = {
     hitK: 0, resize, update, pick: cardsApi.pick, focusRect: cardsApi.focusRect, applyEdgeStrength: cardsApi.applyEdgeStrength,
-    setFx: cardsApi.setFx, setChrome, setBg,
-    setContact: (key) => { U.uContact.value = Math.max(0, CONTACT_KEYS.indexOf(key)); },
+    setFx: cardsApi.setFx, setGridTilt: cardsApi.setGridTilt, setChrome, setBg, texReady: cardsApi.texReady, resetIntro,
     get lost() { return ctxLost; },
     // 셰이더 컴파일을 끝낸 뒤 인트로 시작 (첫 프레임 끊김 방지)
     ready: renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve(),
   };
+
+  function resetIntro() { cardsApi.resetIntro(); }   // 인트로 리플레이 (카메라·변위는 update가 introT로 다시 계산)
 
   // GPU 컨텍스트 유실(모바일 백그라운드 등) 대비 — 복구되면 크기 재설정
   uCanvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ctxLost = true; });
@@ -1040,21 +1533,27 @@ function createChromeU(THREE) {
     camera.position.z = portrait
       ? CONFIG.u.camZMobileHalfW / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(aspect, 0.55))
       : CONFIG.u.camZ;
+    camRest = camera.position.z;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     cardsApi.resize();
 
     // 접촉 그림자: U 바닥점을 화면에 투영해서 CSS 그림자를 정확히 붙인다 (resize 때만 계산)
     const s = CONFIG.u.scale;
-    tmp.set(0, CONFIG.u.shadowLocalY, 0).applyEuler(tilt.rotation).multiplyScalar(s).project(camera);
+    tmp.set(0, CONFIG.u.shadowLocalY, 0).applyEuler(tilt.rotation).multiplyScalar(s);
     const pxPerUnit = view.h / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    tmp.project(camera);
     uShadow.style.setProperty('--sx', `${(tmp.x * 0.5 * view.w).toFixed(1)}px`);
     uShadow.style.setProperty('--sy', `${((0.5 - tmp.y * 0.5) * view.h).toFixed(1)}px`);
     uShadow.style.setProperty('--sw', `${(2.9 * s * pxPerUnit * CONFIG.u.shadowWidth).toFixed(1)}px`);
+    // 배경 바닥 스포트(studio)도 같은 점에 — :root에 둬야 :root의 --hero-paint 안 var()가 이 값으로 풀린다
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--floor-x', `${(tmp.x * 0.5 * view.w).toFixed(1)}px`);
+    rootStyle.setProperty('--floor-y', `${((0.5 - tmp.y * 0.5) * view.h).toFixed(1)}px`);
   }
 
   function update(dt, nowMs, t, uT) {
-    const C = CONFIG.u, I = CONFIG.intro;
+    const C = CONFIG.u, I = CONFIG.intro, P = INTRO_P[introKind], D = I.dive, MT = I.melt;
     const motion = !reduced;
     const M = C.motion;
     const f = approach(M.followRate, dt);
@@ -1065,9 +1564,11 @@ function createChromeU(THREE) {
     U.uLight.value.set(cur.x * 1.2 - 0.2, -cur.y * 1.0 + 0.6, 0.6);
 
     // 등장: 페이드 + scale .92→1 + 살짝 감기는 회전
-    const e = motion ? easeOutCubic(clamp01(uT / I.uDur)) : 1;
+    const e = motion ? easeOutCubic(clamp01(uT / P.uDur)) : 1;
     U.uFade.value = e;
-    holder.scale.setScalar(C.scale * (I.uScaleFrom + (1 - I.uScaleFrom) * e));
+    const fl = motion ? clamp01((t - P.flashAt) / I.flashDur) : 0;   // t = introT
+    U.uFlash.value = fl > 0 && fl < 1 ? I.flashK * Math.sin(Math.PI * fl) ** 2 : 0;
+    holder.scale.setScalar(C.scale * (P.uScaleFrom + (1 - P.uScaleFrom) * e));
     // U 자전: 항상 켜짐 — 속도 0→목표로 lerp. reduced-motion이면 속도를 줄이며 가장 가까운 정면 바퀴로 복귀 (툭 끊기지 않게)
     const spinOn = motion;
     uSpin.speed += ((spinOn ? C.U_SPIN_SPEED : 0) - uSpin.speed) * approach(C.spinLerp, dt);
@@ -1075,7 +1576,7 @@ function createChromeU(THREE) {
     else uSpin.angle += (Math.round(uSpin.angle / TAU) * TAU - uSpin.angle) * approach(C.spinLerp, dt) + uSpin.speed * dt;
     uSpin.flowDelta = 0;
     uSpin.mix += ((spinOn ? 1 : 0) - uSpin.mix) * approach(C.spinLerp, dt); // 스웨이는 자전 중엔 줄인다
-    spinner.rotation.y = (motion ? (1 - e) * I.uUnwind : 0) + uSpin.angle;
+    spinner.rotation.y = (motion ? (1 - e) * P.uUnwind : 0) + uSpin.angle;
     const wob = (w) => w[0] * (0.6 * Math.sin((t * TAU) / w[1] + w[3]) + 0.4 * Math.sin((t * TAU) / w[2] + w[4]));
     holder.rotation.y = motion ? wob(M.wobbleRy) + cur.x * M.mouseRy : 0;
     holder.rotation.x = motion ? wob(M.wobbleRx) + cur.y * M.mouseRx : 0;
@@ -1083,8 +1584,30 @@ function createChromeU(THREE) {
     holder.position.x = cur.x * M.mousePos;
     holder.position.y = motion ? wob(M.floatY) - cur.y * M.mousePos : 0;
     if (uCanvas.style.opacity !== '1') uCanvas.style.opacity = '1';
-    if (e < 1 || uShadow.style.opacity !== '1') uShadow.style.opacity = e.toFixed(3);
 
+    // dive 카메라: 위에서 내려다본 호(tilt°·거리 ×dist) → easeInOutCubic으로 정면 구도 안착. 끝나면 정확히 기본 자세로 복구 (이후 로직 불변)
+    let diveP = 1;
+    if (motion && introKind === 'dive' && t < D.dur) {
+      diveP = clamp01(t / D.dur);
+      const k = diveP < 0.5 ? 4 * diveP * diveP * diveP : 1 - Math.pow(-2 * diveP + 2, 3) / 2;   // easeInOutCubic
+      const phi = deg(D.tilt) * (1 - k), dd = camRest * (1 + (D.dist - 1) * (1 - k));
+      camera.position.set(0, Math.sin(phi) * dd, Math.cos(phi) * dd);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld(true);
+      cardsApi.setFogDist(dd);
+      camMoved = true;
+    } else if (camMoved) {
+      camera.position.set(0, 0, camRest); camera.quaternion.identity();
+      camera.updateMatrixWorld(true);
+      cardsApi.setFogDist(camRest);
+      camMoved = false;
+    }
+    diveK = 1 - (diveP < 0.5 ? 4 * diveP ** 3 : 1 - Math.pow(-2 * diveP + 2, 3) / 2);   // 0 = 안착 (배경 패럴랙스용)
+    // melt 변위: 0~dur 동안 1→0 (제곱 감쇠), 모바일은 진폭 축소. 끝나면 0 → 셰이더 분기 꺼짐
+    const mp = motion && introKind === 'melt' ? clamp01(t / MT.dur) : 1;
+    U.uMelt.value = mp < 1 ? (coarse ? MT.ampMobile : MT.amp) * Math.pow(1 - mp, 1.6) : 0;
+    const se = introKind === 'dive' && motion ? smoothstep(0.55, 1, diveP) : e;   // dive: 그림자(바닥)는 카메라가 내려온 뒤에
+    if (se < 1 || uShadow.style.opacity !== '1') uShadow.style.opacity = se.toFixed(3);
     cardsApi.update(dt, t);
 
     // 커서 ↔ U 접촉
@@ -1210,6 +1733,51 @@ function kick() {
   requestAnimationFrame(frame);
 }
 
+/* ================= 배경 모션 (frame()이 매 프레임 호출) =================
+   1) 브랜드 후광: 속도(ring.boost)·방향(flow.vel)에 반응 — scale·opacity·rotate만. 진입 땐 아래에서 올라오며 번진다
+   2) split 테마 분할선: 포인터 x·흐름 방향에 느리게 rotate (정적 gradient를 바꾸지 않음)
+   reduced = 정지 후광(진입은 reducedFade만) · 분할 고정 / data-lowfx = 반응 끄고 정적. 값이 임계 이하로 변하면 아무것도 쓰지 않는다 */
+function updateBackdrop(dt) {
+  const H = CONFIG.halo, S = CONFIG.split, E = H.eps;
+  const calm = reduced || document.documentElement.hasAttribute('data-lowfx');   // 입력 반응 없음 (정적)
+
+  // 속도 신호: 자동 드리프트 수준은 deadzone으로 잘라 정지 후광을 유지. 오를 땐 빠르게, 멈추면 지수 감쇠
+  const dz = H.deadzone;
+  const s0 = calm ? 0 : clamp01((ring.boost - dz) / (1 - dz));
+  const dirN = calm ? 0 : clamp(flow.vel / CONFIG.flow.velSat, -1, 1);
+  const v0 = Math.sign(dirN) * clamp01((Math.abs(dirN) - dz) / (1 - dz));
+  const rate = approach(s0 > halo.s ? H.rise : H.fall, dt);
+  halo.s += (s0 - halo.s) * rate;
+  halo.v += (v0 - halo.v) * rate;
+  if (reduced) { halo.s = 0; halo.v = 0; }   // reduced는 루프가 곧 멈추므로 감쇠 도중에 얼지 않게 바로 정지 후광으로
+
+  // 진입: gl 준비(= introT 리셋) 전에는 숨김. reduced는 기존 reducedFade 페이드만
+  const hi = !gl ? 0 : reduced ? clamp01(introT / CONFIG.intro.reducedFade) : easeOutCubic(clamp01((introT - H.introDelay) / H.introDur));
+  const op = Math.max(0.001, (H.rest + (H.max - H.rest) * halo.s) * halo.k * hi);   // 0이면 합성 레이어가 버려질 수 있어 .001 바닥
+  const sc = (H.scaleRest + (H.scaleMax - H.scaleRest) * halo.s) * (reduced ? 1 : 0.92 + 0.08 * hi);
+  const rot = halo.v * H.tilt;
+  // dive: 카메라 틸트에 맞춘 아주 약한 패럴랙스 — 안착 전엔 배경이 위로 밀려 있다 내려온다 (rise는 쓰지 않음). 반 px 단위로만 갱신
+  const par = reduced || introKind !== 'dive' ? 0 : Math.round(-diveK * CONFIG.intro.dive.parallax * view.h * 2) / 2;
+  const y = reduced ? 0 : (1 - hi) * H.introRise * view.h * (introKind === 'dive' ? 0 : 1) + par;
+  if (Math.abs(op - halo.op) > E.op || Math.abs(sc - halo.sc) > E.sc || Math.abs(rot - halo.rot) > E.rot || Math.abs(y - halo.y) > E.y) {
+    halo.op = op; halo.sc = sc; halo.rot = rot; halo.y = y;
+    haloEl.style.opacity = op.toFixed(3);
+    haloEl.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+  }
+
+  // split 분할선: 목표각 = 포인터 x · 흐름 방향, 아주 느린 lerp (calm이면 기본각으로 복귀·고정)
+  if (splitFx.on) {
+    const tgt = calm ? 0 : clamp(pointer.nx * S.pointerDeg + halo.v * S.flowDeg, -S.range, S.range);
+    splitFx.off = calm ? 0 : splitFx.off + (tgt - splitFx.off) * approach(S.lerp, dt);
+    if (!(Math.abs(splitFx.off - splitFx.written) < S.step) || par !== splitFx.par) {
+      splitFx.par = par;
+      splitFx.written = splitFx.off;
+      splitEl.style.transform = `${par ? `translate3d(0, ${par}px, 0) ` : ""}rotate(${(-(splitFx.base + splitFx.off)).toFixed(2)}deg) scale(2)`;   // scale(2): CSS가 80% 크기 면을 1.6배로 합성
+      if (gl?.setGridTilt(splitFx.base + splitFx.off)) dirty = true;   // 격자·사선: 분할선을 따라 기운다 (값 바뀔 때만, 렌더 1프레임 보장)
+    }
+  }
+}
+
 function frame(ms) {
   if (!canRun()) { running = false; return; }
   const raw = lastMs ? (ms - lastMs) / 1000 : 0;
@@ -1217,7 +1785,12 @@ function frame(ms) {
   lastMs = ms;
   if (!reduced && gl) adaptDpr(raw, ms);
   const now = ms / 1000;
-  introT += dt;
+  if (!introHold) {
+    if (introRush && introT < CONFIG.intro.total) introRate += (CONFIG.intro.rushRate - introRate) * approach(CONFIG.intro.rushTau, dt);
+    introT += dt * introRate;
+    if (introT >= CONFIG.intro.total) { introRate = 1; introRush = false; }   // 시퀀스 끝 — U 시간(env 회전)은 정속으로
+  }
+  if (!uiShown && !introHold && (reduced || introKind !== 'dive' || introT >= CONFIG.intro.dive.uiAt)) setUi(true, !reduced);   // dive: 안착 직전 글래스 UI 등장
   dirty = false;
 
   // 포인터 스무딩 + 접촉광 에너지
@@ -1229,12 +1802,12 @@ function frame(ms) {
   light.k += (energy - light.k) * approach(8, dt);
 
   updateFlow(dt, now);
-  if (!reduced) updateMagnet(dt);           // 자석 오프셋은 gl.update(카드 배치) 전에 갱신
+  if (!reduced && !diveBusy()) updateMagnet(dt);           // 자석 오프셋은 gl.update(카드 배치) 전에 갱신
   if (gl) {
     gl.update(dt, ms, introT, introT - uReadyAt);
     // 호버 raycast는 포인터가 움직였을 때만 (프레임당 최대 1회)
     if (flow.moving && pointer.active && !isTouchPointer) pickReq = true; // 카드가 흐르는 동안은 커서 아래 카드가 바뀐다
-    if (pickReq) {
+    if (pickReq && !diveBusy()) {
       pickReq = false;
       const c = pointer.active && !isTouchPointer ? gl.pick(pointer.tx, pointer.ty) : null;
       if (c !== hold.hover) setHold('hover', c);
@@ -1242,6 +1815,7 @@ function frame(ms) {
     updateFocusRing();
   }
 
+  updateBackdrop(dt);
   if (reduced) stage.style.opacity = clamp01(introT / CONFIG.intro.reducedFade).toFixed(3);
 
   if (keepRunning()) requestAnimationFrame(frame);
@@ -1326,6 +1900,7 @@ hero.addEventListener('wheel', (e) => {
   if (onUI(e)) return;
   e.preventDefault();
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.h : 1; // deltaMode 정규화
+  rushIntro();
   const dy = Math.max(-F.wheelClamp, Math.min(F.wheelClamp, e.deltaY * unit));
   const dx = Math.max(-F.wheelClamp, Math.min(F.wheelClamp, e.deltaX * unit));
   flow.target += ((dy + dx * 0.5) * F.wheelUnit) / (view.h * 2);
@@ -1335,6 +1910,7 @@ hero.addEventListener('wheel', (e) => {
 
 hero.addEventListener('pointerdown', (e) => {
   if (e.button > 0 || onUI(e)) return; // UI 클릭은 드래그가 아니다
+  rushIntro();
   drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.dist = 0;
   hero.setPointerCapture?.(e.pointerId);
 });
@@ -1517,27 +2093,106 @@ function showFallback() {
   stage.hidden = true;
 }
 
-/* ================= 배경 밝게/어둡게 ================= */
-// CSS(:root[data-bg]) · 셰이더 색을 한 번에 바꾼다. gl 생성 전이면 CSS만, 생성 후 다시 호출된다
-function applyBg(bg) {
+/* ================= 배경 테마 · 밝게/어둡게 · 입체감 ================= */
+// THEMES[theme][bg] 한 짝 + DEPTH_MODES[depth]로 CSS 변수(:root 인라인 — 스타일시트의 기본값·data-bg 블록보다 우선) · 셰이더 색을 한 번에 바꾼다.
+// gl 생성 전이면 CSS만, 생성 후 다시 호출된다. 배경은 전부 정적 — 매 프레임 바뀌는 값 없음
+const hex3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const rgbOf = (h) => hex3(h).map((v) => Math.round(v * 255)).join(', ');
+const toVec = (v) => (Array.isArray(v) ? v : hex3(v));
+function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
+  look.theme = Object.hasOwn(THEMES, theme) ? theme : CONFIG.theme;
   look.bg = bg === 'dark' ? 'dark' : 'light';
+  look.depth = depthKey(depth);
   const dark = look.bg === 'dark';
-  document.documentElement.dataset.bg = look.bg;
-  gl?.setBg(CONFIG.bgTheme[look.bg], dark);
+  const T = THEMES[look.theme], M = T[look.bg];
+  const on = DEPTH_MODES[look.depth], D = M.depth;
+  const root = document.documentElement;
+  root.dataset.bg = look.bg;
+  root.dataset.theme = look.theme;
+  root.dataset.depth = look.depth;
+  const vars = {
+    '--bg': M.bg, '--glow': M.glow, '--ink': M.ink,
+    '--tint': dark ? '255, 255, 255' : rgbOf(M.ink),          // 패널 선·흐린 글자 기준 (라이트 = 잉크)
+    // split 테마: 회전하는 투톤 면(.bg-split i)이 바닥, 비네트·glow는 그 위 덮개(--split-over)로 — 회전하지 않는다
+    '--hero-paint': M.split ? 'none' : M.paint.join(', '),
+    '--split-bg': M.split ? splitFace(...M.split.c) : null,
+    '--split-over': M.split ? M.paint.join(', ') : null,
+    '--u-shadow-c': M.shadow.slice(0, 3).join(', '), '--u-shadow-a': String(M.shadow[3]),
+    '--grain-o': String(M.grain),
+    // 다크 유리 바탕 + 블러 없는 경로의 불투명 면(= 흰 10% over 바탕을 미리 합성). 라이트는 스타일시트 기본값
+    '--glass-base': dark ? M.glass : null,
+    '--panel-solid': dark ? `rgb(${M.glass.split(',').map((v) => Math.round(+v * 0.9 + 25.5)).join(', ')})` : null,
+  };
+  for (const [k, v] of Object.entries(vars)) {
+    if (v == null) root.style.removeProperty(k);
+    else root.style.setProperty(k, v);
+  }
+  halo.k = M.haloK ?? 1;
+  splitFx.on = !!M.split;
+  splitFx.base = M.split?.a ?? 10;
+  splitFx.written = NaN;                  // 다음 프레임에 현재 각도로 다시 쓴다
+  gl?.setBg({
+    base: toVec(M.base ?? M.bg), line: toVec(M.line), glowK: M.glowK, uLift: M.uLift, uBounce: M.uBounce, uRim: M.uRim,
+    fog: toVec(M.fog), fogK: M.fogK,
+    grid: on.grid ? D.grid : null,
+    // 격자·사선: 기본 격자와 같은 색·알파. split = 분할선 기본각(이후 frame이 추종), 그 외 = 고정각
+    gridFx: on.gridFx ? { grid: D.grid, tiltDeg: M.split ? M.split.a : CONFIG.gridFx.tilt.deg } : null,
+  }, dark);
   dirty = true; kick();
 }
-applyBg(look.bg);
+const applyBg = (bg) => applyLook(look.theme, bg);   // 기존 호출부 호환 (밝게/어둡게만 바꿀 때)
+applyLook();
+
+// 정적 텍스처 타일 2장을 canvas로 1회 생성 → blob URL을 :root 변수로 (애니메이션 없음, 외부 파일 없음)
+//   --grain : 128px 모노 노이즈. 픽셀마다 흰/검 + 알파 = 편차 → 어떤 배경 위에서도 평균 밝기가 그대로다 (.hero::before, 불투명도는 테마별 --grain-o)
+//   --brush : 512×128 가로 헤어라인 결 (metal 배경 레이어). 줄마다 밝기 편차 + 정수 주기 sin 변조라 가로로 이음매 없이 반복
+function makeTile(w, h, fill) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return Promise.resolve(null);
+  const img = ctx.createImageData(w, h);
+  fill(img.data, w, h);
+  ctx.putImageData(img, 0, 0);
+  return new Promise((res) => cv.toBlob((b) => res(b ? URL.createObjectURL(b) : null), 'image/png'));
+}
+{
+  const rand = mulberry32(7);
+  const setUrl = (name) => (url) => { if (url) document.documentElement.style.setProperty(name, `url("${url}")`); };
+  // 타일은 128 * DPR(최대 3) px로 생성, CSS가 128px로 표시 → 고DPR에서도 입자가 물리 픽셀 1:1로 선명
+  const gpx = 128 * Math.min(3, Math.max(1, Math.ceil(devicePixelRatio || 1)));
+  makeTile(gpx, gpx, (d) => {
+    for (let i = 0; i < d.length; i += 4) {
+      const v = rand();
+      d[i] = d[i + 1] = d[i + 2] = v > 0.5 ? 255 : 0;
+      d[i + 3] = Math.abs(v - 0.5) * 2 * 255;
+    }
+  }).then(setUrl('--grain'));
+  makeTile(512, 128, (d, w, h) => {
+    for (let y = 0; y < h; y++) {
+      const r = rand() * 2 - 1, k = 1 + Math.floor(rand() * 3), ph = rand() * TAU;
+      for (let x = 0; x < w; x++) {
+        const a = r * (0.55 + 0.45 * Math.sin((TAU * k * x) / w + ph));
+        const i = (y * w + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = a > 0 ? 255 : 0;
+        d[i + 3] = Math.abs(a) * 0.06 * 255;   // 최대 알파 6% — '아주 미세한' 결
+      }
+    }
+  }).then(setUrl('--brush'));
+}
 
 /* ================= 시안 비교 패널 (검토용 — CONFIG.devPanel) =================
    카드 이탈 fx · U 크롬 톤을 새로고침 없이 전환 + '효과 미리보기'(진행값을 한 번 크게 밀기).
-   선택은 URL(?fx= ?chrome= ?bg=)에 replaceState로 동기화 → 새로고침해도 유지.
+   선택은 URL(?fx= ?chrome= ?theme= ?bg= ?depth=)에 replaceState로 동기화 → 새로고침해도 유지.
    시안 확정 후엔 이 블록(스타일 포함)을 통째로 지우면 된다. */
 function mountDevPanel() {
   const GROUPS = [
     { key: 'fx', label: '카드 이탈 효과', opts: [['none', '기본 휘어짐'], ['led', '전광판 픽셀']] },
     { key: 'chrome', label: 'U 크롬', opts: [['D', '순한'], ['C', '다크 글로시'], ['Q', '클리어 유리'], ['T', '아이스 유리']] },
-    { key: 'contact', label: 'U 접촉광', opts: [['spec', '스페큘러'], ['old', '기존 원']] },
+    { key: 'theme', label: '배경 테마', opts: THEME_LABELS },
     { key: 'bg', label: '배경', opts: [['light', '밝게'], ['dark', '어둡게']] },
+    { key: 'depth', label: '입체감', opts: DEPTH_LABELS },
+    { key: 'intro', label: '인트로', opts: [['spiral', '나선'], ['dive', '카메라 다이브'], ['melt', '크롬 맺힘']] },
   ];
   const css = document.createElement('style');
   css.textContent = `
@@ -1589,15 +2244,20 @@ function mountDevPanel() {
   const apply = {
     fx: (v) => { look.fx = v; gl?.setFx(v); },
     chrome: (v) => { look.chrome = v; gl?.setChrome(v); },
-    contact: (v) => { look.contact = v; gl?.setContact(v); },
+    theme: (v) => applyLook(v, look.bg),
     bg: applyBg,
+    depth: (v) => applyLook(look.theme, look.bg, v),
+    intro: (v) => replayIntro(v),
   };
   function syncUrl() {
     const u = new URL(location.href);
     u.searchParams.set('fx', look.fx);
+    u.searchParams.delete('contact');   // 접촉광 선택지 제거(스페큘러 고정) — 예전 링크의 ?contact= 는 지운다
     u.searchParams.set('chrome', look.chrome.toLowerCase());
-    u.searchParams.set('contact', look.contact);
+    u.searchParams.set('theme', look.theme);
     u.searchParams.set('bg', look.bg);
+    u.searchParams.set('depth', look.depth);   // '+'는 %2B로 인코딩된다
+    u.searchParams.set('intro', look.intro);
     history.replaceState(history.state, '', u);
   }
   function render(group) {
@@ -1643,20 +2303,45 @@ function mountDevPanel() {
 }
 if (CONFIG.devPanel) mountDevPanel();
 
+/* ================= 인트로 리플레이 (비교 패널에서 모드를 고르면 처음부터 다시) ================= */
+function replayIntro(mode = look.intro) {
+  look.intro = INTRO_MODES.includes(mode) ? mode : look.intro;
+  setIntroKind();
+  if (!gl) return;
+  gl.resetIntro();
+  introT = 0; introRate = 1; introRush = false; introHold = false; uReadyAt = 0;
+  if (!reduced) {
+    if (introKind === 'dive') setUi(false);   // 글래스 UI도 다시 숨겼다 안착 때 등장
+    else setUi(true);
+  }
+  splitFx.written = NaN;   // 배경 패럴랙스 값을 현재 모드 기준으로 다시 쓴다
+  dirty = true; kick();
+}
+
 /* ================= 시작 ================= */
 if (reduced) stage.style.opacity = '0'; // 0.4s 페이드 시작점 (깜빡임 방지)
 layout();
 kick();
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('three import timeout')), ms))]);
+// 카드 이미지 선요청: three 모듈 import와 병렬로 받아 두면 TextureLoader가 이미지 메모리 캐시에서 바로 꺼낸다.
+// crossOrigin은 TextureLoader 기본값('anonymous')과 맞춰야 캐시 키(CORS 모드)가 같아 재요청이 없다. 배열은 GC 방지용으로 쥐고 있는다
+const prefetchedImgs = [...new Set(CARDS.map((c) => c.img).filter(Boolean))].map((src) => {
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = src; return im;
+});
 withTimeout(import(THREE_URL), 8000)
   .then(async (THREE) => {
     try { gl = createChromeU(THREE); } catch (err) { gl = null; throw err; }
     gl.resize();
-    applyBg(look.bg);
-    await gl.ready;        // 셰이더 컴파일 후 인트로 시작
-    introT = 0; uReadyAt = 0;
+    applyLook();
+    // 셰이더 컴파일(최대 readyWaitMs) + 카드 텍스처 준비(최대 texWaitMs) 후 인트로 시작 — 빈 회색 카드가 펼쳐지지 않게.
+    // 컴파일이 시간 안에 안 끝나도 시작한다 (첫 프레임에 동기 컴파일로 끊길 수는 있어도 화면이 영영 비는 것보다 낫다)
+    await Promise.race([gl.ready, wait(CONFIG.intro.readyWaitMs)]);
+    await Promise.race([gl.texReady, wait(CONFIG.intro.texWaitMs)]);
+    setIntroKind();
+    introT = 0; uReadyAt = 0; introHold = false;
     dirty = true;
     kick();
   })
-  .catch((err) => { console.warn('[시안 A] three/WebGL 실패 — 정적 카드 그리드로 폴백합니다.', err); showFallback(); });
+  .catch((err) => { setUi(true); console.warn('[시안 A] three/WebGL 실패 — 정적 카드 그리드로 폴백합니다.', err); showFallback(); });
