@@ -208,37 +208,71 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
-  let revealKey = '', armedFor = null, edgeEl, edgeKey = '';
+  let revealKey = '', armedFor = null, edgeEl, edgeKey = '', ring = null;
+  // 테두리 선 = 이미지 리빌 원과 같은 기하: 접점(ox,oy)을 중심으로 퍼지는 원 안의 윤곽만 그린다(선이 이미지보다 앞서지 못함).
+  // 윤곽을 접점(c.edge)에서 정/역방향으로 샘플해 "원점에서의 거리의 누적 최댓값" 표를 만들어 두고, 반경 R(rv)에 닿는 길이를 --af/--ab로 쓴다.
+  const RING_N = 240;
+  function buildRing(c) {
+    const shape = document.querySelector('#reward-shape path');
+    const w = rewardFrame.offsetWidth, h = rewardFrame.offsetHeight;
+    if (!shape || !w || !h) { ring = null; return; }
+    const bl = shape.getTotalLength(), ox = c.ox * w, oy = c.oy * h;
+    const run = (dir) => {
+      const out = new Float32Array(RING_N + 1); let m = 0;
+      for (let i = 0; i <= RING_N; i++) {
+        const q = shape.getPointAtLength((((c.edge + dir * i / RING_N) % 1) + 1) % 1 * bl);
+        m = Math.max(m, Math.hypot(q.x / 1709 * w - ox, q.y / 967 * h - oy));
+        out[i] = m;
+      }
+      return out;
+    };
+    ring = { f: run(1), b: run(-1), diag: Math.hypot(w, h) / Math.SQRT2, key: `${w}x${h}` };
+  }
+  const reach = (tab, R) => { let i = 0; while (i < RING_N && tab[i + 1] <= R) i++; return Math.min(0.505, i / RING_N); };
+
   function renderDock() {
     const c = ribbon?.contact;
     if (!rewardFrame) return;
     if (!c || reduced || forceFull) {
-      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; armedFor = null; edgeKey = ''; (edgeEl ||= document.querySelector('[data-reward-edge]') || false) && ['--a', '--et', '--es'].forEach(v => edgeEl.style.removeProperty(v)); }
+      if (revealKey !== 'off') {
+        rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; armedFor = null; edgeKey = '';
+        (edgeEl ||= document.querySelector('[data-reward-edge]') || false) && ['--af', '--ab', '--et', '--es'].forEach(v => edgeEl.style.removeProperty(v));
+      }
       return;
     }
-    if (armedFor !== c) {   // 리사이즈로 contact가 새로 계산되면 원점도 갱신
-      armedFor = c;
+    edgeEl ??= document.querySelector('[data-reward-edge]') || false;
+    if (armedFor !== c) {   // resize마다 contact가 새로 계산되므로(프레임 크기 변화 포함) 원점·윤곽표를 갱신
+      armedFor = c; edgeKey = '';
       rewardVec.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
       rewardVec.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
+      buildRing(c);
+      if (edgeEl) {   // 이음색: 선 그라데이션이 접점에서 리본 끝색으로 시작해 브랜드색으로 이어진다
+        const g = document.getElementById('reward-edge-grad');
+        if (g) {
+          g.setAttribute('x1', c.ox.toFixed(3)); g.setAttribute('y1', c.oy.toFixed(3));
+          g.setAttribute('x2', (1 - c.ox).toFixed(3)); g.setAttribute('y2', (1 - c.oy).toFixed(3));
+          const stops = g.querySelectorAll('stop');
+          [[0, c.color], [0.5, '#FF6F8E'], [1, '#FF9B63']].forEach(([o, col], i) => { stops[i]?.setAttribute('offset', o); stops[i]?.setAttribute('stop-color', col); });
+        }
+        edgeEl.style.setProperty('--es', c.edge.toFixed(4));
+      }
     }
-    // 펼침은 리본 끝(total)에 맞춰 끝난다: [total - span, total]. 리본이 끝나는 순간 이미지가 완성돼 '샤악' 열린다.
-    const end = ribbon.total, start = Math.max(c.len, end - c.span);
+    // 이미지 펼침 = 리본이 entry(=선으로 수렴하는 지점)를 지나 안쪽으로 가는 구간. 리본 끝(total)에서 선·이미지가 함께 완성된다.
+    const end = ribbon.total, start = Math.min(c.len, end - 220);
     const t = clamp((drawn - start) / Math.max(1, end - start));
-    const e = 1 - Math.pow(1 - t, 3);   // easeOutCubic: expo는 짧은 span에서 초반에 다 열려 리본 끝이 남아 보여 제외. 끝(t=1)에서 리본과 함께 완성
-    // 테두리 드로잉 훅: 진행 t, 시작 둘레 비율 c.edge를 [data-reward-edge]의 --et/--es로 넘긴다(요소 없으면 no-op)
-    edgeEl ??= document.querySelector('[data-reward-edge]') || false;
-    if (edgeEl) {
-      const te = clamp((t - 0.12) / 0.88), a = (1 - (1 - te) * (1 - te)) * 0.505;   // 이미지보다 살짝 뒤따라 시작, 같이 끝난다. 양방향 합 > 1로 이음새 닫힘
-      const et = t.toFixed(3) + a.toFixed(3);
-      if (et !== edgeKey) { edgeKey = et; edgeEl.style.setProperty('--et', t.toFixed(3)); edgeEl.style.setProperty('--a', a.toFixed(4)); edgeEl.style.setProperty('--es', c.edge.toFixed(4)); }
-    }
+    const e = 1 - Math.pow(1 - t, 3);   // easeOutCubic
     const key = e.toFixed(3);
     if (key === revealKey) return;
     revealKey = key;
     rewardVec.style.setProperty('--rv', key);
     rewardFrame.classList.toggle('is-docked', t >= 1);
+    if (edgeEl && ring) {
+      const R = e * 1.5 * ring.diag;   // CSS circle(rv*150%)와 같은 반경(참조 = 대각/√2)
+      const af = e >= 1 ? 0.505 : reach(ring.f, R), ab = e >= 1 ? 0.505 : reach(ring.b, R);
+      edgeEl.style.setProperty('--af', af.toFixed(4)); edgeEl.style.setProperty('--ab', ab.toFixed(4));
+    }
   }
 
   function renderRibbon(dt) {

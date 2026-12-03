@@ -64,7 +64,7 @@ function desktopGeometry(root, origin, W, H) {
   if (!flow || !reward) return null;
   const pts = DESKTOP_POINTS.map(([x, y]) => [x * W, y * FLOW_RATIO0 * W]);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   pts.push([W * 0.19, reward.y - stroke * 0.3]);
-  pts.push([reward.x + reward.w * .4, reward.y + reward.h * .5]);   // 끝: 블롭 안쪽 중심 쪽(둥근 캡이 펼쳐진 이미지에 덮임)
+  pts.push([reward.x + reward.w * .5, reward.y + reward.h * .55]);   // 끝: 보이지 않는 안쪽(entry 이후 길이는 이미지 펼침·테두리 스크롤 구간)
   return finish(pts, smoothCommands(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
@@ -92,12 +92,12 @@ function mobileGeometry(root, origin, W, H) {
     const prev = points[points.length - 1];
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
-  points.push([reward.x + reward.w * .42, reward.y + reward.h * .5]);
+  points.push([reward.x + reward.w * .5, reward.y + reward.h * .6]);
   return finish(points, smoothCommands(points), { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
-// 리본 중심선이 블롭(#reward-shape) 안으로 처음 들어가는 길이. 씬(변형 없음) 박스 기준으로 viewBox 좌표에 대응시킨다.
-// len은 선단 가장자리(굵기의 절반 중 70%)가 닿는 시점으로 당긴다.
+// 리본 중심선이 블롭(#reward-shape) 안으로 처음 들어가는 지점(entry). 씬(변형 없음) 박스 기준으로 viewBox 좌표에 대응시킨다.
+// 반환: len(entry 길이) · edge(그 점에 가장 가까운 윤곽 둘레 비율 0~1) · E(그 윤곽점, 컨테이너 px) · color(entry의 리본 색) · ox/oy(씬 0~1)
 function findContact(geo, root, origin) {
   const scene = root.querySelector('[data-reward]');
   const shape = document.querySelector('#reward-shape path');
@@ -114,26 +114,36 @@ function findContact(geo, root, origin) {
   let found = null;
   try {
     const len = line.getTotalLength();
-    for (let l = 0; l <= len; l += 4) {
+    for (let l = 0; l <= len; l += 2) {
       const p = line.getPointAtLength(l);
-      if (blob.isPointInFill(new DOMPoint((p.x - sx) / sw * 1709, (p.y - sy) / sh * 967))) {
-        // edge: 접점에서 블롭 둘레 위 가장 가까운 점의 길이 비율(0~1) — 테두리 드로잉 시작점
-        let edge = 0;
-        try {
-          const bl = blob.getTotalLength(), px = (p.x - sx) / sw * 1709, py = (p.y - sy) / sh * 967;
-          let best = Infinity;
-          for (let k = 0; k <= bl; k += bl / 240) {
-            const q = blob.getPointAtLength(k), dd = (q.x - px) ** 2 + (q.y - py) ** 2;
-            if (dd < best) { best = dd; edge = k / bl; }
-          }
-        } catch { /* 둘레 계산 실패 -> 0 */ }
-        found = { len: Math.max(0, l - geo.stroke * 0.7), span: geo.mobile ? Math.max(geo.stroke * 0.7, 170) : Math.max(geo.stroke, 320), edge, ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
-        break;
-      }
+      const px = (p.x - sx) / sw * 1709, py = (p.y - sy) / sh * 967;
+      if (!blob.isPointInFill(new DOMPoint(px, py))) continue;
+      let edge = 0, E = [p.x, p.y];
+      try {
+        const bl = blob.getTotalLength();
+        let best = Infinity;
+        for (let k = 0; k <= bl; k += bl / 360) {
+          const q = blob.getPointAtLength(k), dd = (q.x - px) ** 2 + (q.y - py) ** 2;
+          if (dd < best) { best = dd; edge = k / bl; E = [sx + q.x / 1709 * sw, sy + q.y / 967 * sh]; }
+        }
+      } catch { /* 둘레 계산 실패 -> 0 */ }
+      // 리본 그라데이션(시작->끝 투영)에서 entry 지점의 색
+      const vx = geo.end[0] - geo.start[0], vy = geo.end[1] - geo.start[1];
+      const u = clamp(((p.x - geo.start[0]) * vx + (p.y - geo.start[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+      found = { len: l, sw, edge, E, color: colorAt(u), ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
+      break;
     }
   } catch { /* isPointInFill 미지원 -> 연출 없이 완성 상태 */ }
   svg.remove();
   return found;
+}
+
+const HEX = ['#FF9B63', '#FF6F8E', '#E96AB4', '#B99BF2'];   // GRAD_STOPS 기본색(--b1~b4 무시: 이음색 보간용)
+function colorAt(u) {
+  const offs = [0, 0.30, 0.65, 1], rgb = HEX.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  let k = 0; while (k < 2 && u > offs[k + 1]) k++;
+  const f = clamp((u - offs[k]) / (offs[k + 1] - offs[k]), 0, 1);
+  return '#' + rgb[k].map((c, i) => Math.round(c + (rgb[k + 1][i] - c) * f).toString(16).padStart(2, '0')).join('');
 }
 
 export function mountRibbon(container) {
@@ -144,6 +154,7 @@ export function mountRibbon(container) {
   let ys = [], lens = [], rys = [], boxTop = 0, visible = true, reach = 0;
   let onVisible = null;
   let contact = null;   // 리본이 전광판 블롭 가장자리에 닿는 지점 { len, ox, oy(씬 기준 0~1) }
+  let bodyEnd = Infinity, taper = null;   // 본체는 entry-테이퍼길이에서 끝나고, 그 뒤는 테이퍼 조각(굵기 -> 윤곽선 굵기)이 잇는다
   const api = {
     get contact() { return contact; },
     get total() { return total; },
@@ -180,6 +191,46 @@ export function mountRibbon(container) {
       return { svg, paths: [body], t0: top, t1: top + span, state: '' };
     });
     container.replaceChildren(...tiles.map((t) => t.svg));
+  }
+
+  // 리본 -> 선 수렴: entry 직전 T 구간을 짧은 일정굵기 조각들로 쪼개 굵기를 윤곽선 굵기로 부드럽게(smootherstep) 줄인다.
+  // 리본 본체(일정 굵기)는 그대로 두고 끝에서만 수렴. 마지막 점은 entry가 아니라 가장 가까운 윤곽점(E)이라 선과 이음매 없이 만난다.
+  function buildTaper(geo, c, W) {
+    taper?.svg.remove(); taper = null; bodyEnd = Infinity;
+    if (!c) return;
+    const T = Math.min(geo.stroke * 1.5, 480), N = 56;
+    const lw = (mobileQuery.matches ? 20 : 8) * c.sw / 1709;
+    const probe = el('path', { d: geo.d });
+    tiles[0].svg.append(probe);
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, at = c.len - T * (1 - s);
+      const q = probe.getPointAtLength(Math.max(0, at));
+      pts.push({ x: q.x, y: q.y, at });
+    }
+    probe.remove();
+    pts[N].x = c.E[0]; pts[N].y = c.E[1];   // 끝은 윤곽 위로 정확히
+    const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10);
+    const wAt = (s) => lw + (geo.stroke - lw) * Math.pow(1 - s, 1.8);   // 깔때기: 처음엔 완만히, 끝에서 선 굵기로 수렴
+    const pad = geo.pad, ys = pts.map((p) => p.y);
+    const top = Math.floor(Math.min(...ys) - geo.stroke), bot = Math.ceil(Math.max(...ys) + geo.stroke), h = bot - top;
+    const svg = el('svg', { viewBox: `${-pad} ${top} ${W + pad * 2} ${h}`, focusable: 'false', 'aria-hidden': 'true' });
+    Object.assign(svg.style, { position: 'absolute', left: `${-pad}px`, top: `${top}px`, width: `${W + pad * 2}px`, height: `${h}px`, display: 'block' });
+    const gid = `c-rg-taper-${++uid}`;
+    const grad = el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: round(geo.start[0]), y1: round(geo.start[1]), x2: round(geo.end[0]), y2: round(geo.end[1]) });
+    for (const [offset, color] of GRAD_STOPS) grad.append(el('stop', { offset, style: `stop-color:${color}` }));
+    const defs = el('defs'); defs.append(grad); svg.append(defs);
+    const segs = [];
+    for (let i = 0; i < N; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const node = el('path', { d: `M${round(a.x)} ${round(a.y)}L${round(b.x)} ${round(b.y)}`, fill: 'none', stroke: `url(#${gid})`, 'stroke-width': round(wAt((i + 0.5) / N)), 'stroke-linecap': 'round' });
+      node.style.visibility = 'hidden';
+      svg.append(node);
+      segs.push({ node, at: b.at });
+    }
+    container.append(svg);
+    taper = { svg, segs, shown: 0 };
+    bodyEnd = Math.max(0, c.len - T - geo.stroke * 0.5);   // 본체 둥근 캡(반지름 굵기/2)이 테이퍼 시작과 겹치게
   }
 
   function buildLookup(geo, H) {
@@ -233,7 +284,8 @@ export function mountRibbon(container) {
 
   // 선단이 걸친 타일만 dash를 같이 쓴다. 위=완성 고정(1회), 아래=hidden(1회).
   function flush() {
-    const len = clamp(drawn, 0, total);
+    const len = clamp(Math.min(drawn, bodyEnd), 0, total);
+    if (taper) { const n = taper.segs.filter((s) => drawn >= s.at).length; if (n !== taper.shown) { taper.segs.forEach((s, i) => { s.node.style.visibility = i < n ? '' : 'hidden'; }); taper.shown = n; } }
     if (Math.abs(len - written) < 0.1 && len !== 0 && len !== total) return;
     written = len;
     const tip = yAtLength(len);
@@ -272,6 +324,7 @@ export function mountRibbon(container) {
     build(geo, W, H);
     buildLookup(geo, H);
     contact = findContact(geo, root, rect);
+    buildTaper(geo, contact, W);
     written = -1;
     flush();
   }

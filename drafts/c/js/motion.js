@@ -249,6 +249,7 @@ export function setHeroPaused(paused) {
 // 마크업 계약: [data-reward](씬) > [data-reward-frame](빌보드 프레임) · [data-reward-phone](폰). 없으면 건너뛴다.
 // 배치 transform과 충돌하지 않게 CSS 변수(--rs/--ry/--py)만 애니메이션하고 motion.css가 scale/translate로 읽는다.
 export function mountReward(gsap, scroll) {
+  mountSteps(gsap, scroll);   // main.js를 건드리지 않고 같은 진입점에서 단계 타이핑도 건다
   const scene = $('[data-reward]'), frame = $('[data-reward-frame]'), phone = $('[data-reward-phone]');
   if (!scene || !scroll?.onSection || !(frame || phone)) return;
   const mm = gsap.matchMedia();
@@ -259,5 +260,52 @@ export function mountReward(gsap, scroll) {
     // 씬이 화면 아래에서 올라와 p 0.12 -> 0.52 사이에 진입을 마친다
     const off = scroll.onSection(scene, (p) => tl.progress(Math.min(1, Math.max(0, (p - 0.12) / 0.4))));
     return () => { off(); tl.progress(1); };   // reduced로 바뀌면 완성 자세
+  });
+}
+
+// 단계 설명 타이핑(01/02/03): 목록 도달 시 배지 톡 -> 제목 글자(~40ms) -> 설명 글자(~22ms). opacity만 쓰고 레이아웃은 처음부터 확정.
+// 글자는 span, 어절은 inline-block 래퍼(줄바꿈 어절 단위 유지). 스크린리더는 sr-only 원문 1회 + 글자 aria-hidden.
+// 진행원은 scroll.onSection(단일). 아래로 지나간 뒤엔 유지, 화면 아래로 다시 벗어나면(다음 진입 때) 리셋해 재생. reduced/GSAP 없음: 건드리지 않아 즉시 전체 표시.
+function mountSteps(gsap, scroll) {
+  const steps = [...document.querySelectorAll('.c-step[data-step]')];
+  if (!steps.length || !scroll?.onSection) return;
+  const mm = gsap.matchMedia();
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    const undo = [];
+    const split = (node) => {
+      const text = node.textContent.trim();
+      const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = text;
+      const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true');
+      const chars = [];
+      text.split(/(\s+)/).forEach((tok) => {
+        if (!tok) return;
+        if (/^\s+$/.test(tok)) { vis.append(' '); return; }
+        const w = document.createElement('span'); w.className = 'c-step__w';
+        for (const ch of tok) { const c = document.createElement('span'); c.textContent = ch; w.append(c); chars.push(c); }
+        vis.append(w);
+      });
+      const before = node.innerHTML;
+      node.replaceChildren(sr, vis);
+      undo.push(() => { node.innerHTML = before; });
+      return chars;
+    };
+    steps.forEach((step) => {
+      const badge = step.querySelector('.c-step__badge');
+      const title = step.querySelector('.c-step__title');
+      const desc = step.querySelector('.c-step__desc');
+      const tc = title ? split(title) : [], dc = desc ? split(desc) : [];
+      const tl = gsap.timeline({ paused: true });
+      if (badge) tl.fromTo(badge, { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2)' }, 0);
+      if (tc.length) tl.fromTo(tc, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: 'none', stagger: 0.04 }, 0.2);
+      if (dc.length) tl.fromTo(dc, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: 'none', stagger: 0.022 }, '>0.12');
+      let played = false;
+      const off = scroll.onSection(step, (p, info) => {
+        // 'view' 진행률: 상단이 화면 ~72%에 오면 재생. 화면 아래로 완전히 벗어나면(p 0) 리셋
+        if (!played && p >= 0.2 && info.visible) { played = true; tl.play(0); }
+        else if (played && p <= 0) { played = false; tl.pause(0); }
+      });
+      undo.push(() => { off(); tl.kill(); });
+    });
+    return () => { undo.reverse().forEach((fn) => fn()); };   // reduced로 바뀌면 원문 복원
   });
 }

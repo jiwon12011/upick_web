@@ -636,10 +636,10 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 @media (max-width: 767px) {
   /* 모바일 박스: 세로로 길게. 같은 변수, 값만 좁은 화면에 맞춘다(win→전광판 구간 절반: 이전 5.4 기준 vote 12%/cards 28%/win 74%) */
   .c-flow__box {
-    --flow-ratio: 4.7;
-    --a-vote-x: 36%;  --a-vote-y: 13.8%;
-    --a-cards-x: 4%;  --a-cards-y: 32.2%;  /* 카드 3장이 한 화면 폭에 다 들어온다(27.5cqw ×3) */
-    --a-win-x: 58%;   --a-win-y: 85%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
+    --flow-ratio: 5.13;
+    --a-vote-x: 36%;  --a-vote-y: 23.2%;
+    --a-cards-x: 4%;  --a-cards-y: 46.5%;  /* 카드 3장이 한 화면 폭에 다 들어온다(27.5cqw ×3) */
+    --a-win-x: 58%;   --a-win-y: 86.5%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
     --card-w: 27.5cqw;
   }
   .c-card__who span { display: none; }   /* 좁은 카드: 계정명만(핸들 생략) */
@@ -655,24 +655,25 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 
   /* 단계 설명: 목업 위/아래에 쌓는 카드. 리본 위(z2)에 얹히므로 바탕을 깐다 */
   .c-flow__box {
-    --a-s1-x: 4%;  --a-s1-y: 23.6%;   /* 투표폰 아래 */
-    --a-s2-x: 4%;  --a-s2-y: 44.6%;   /* 카드 스트립 아래 */
-    --a-s3-x: 4%;  --a-s3-y: 68.4%;   /* 1위폰 위 */
+    --a-s1-x: 4%;  --a-s1-y: 12.5%;   /* 각 목업 상단(글은 translate로 그 위 24px) */
+    --a-s2-x: 4%;  --a-s2-y: 46.5%;
+    --a-s3-x: 4%;  --a-s3-y: 76%;
   }
   .c-step {
-    column-gap: 12px;
-    row-gap: 8px;
-    max-width: calc(92% - 36px);
-    padding: 16px 18px;
+    row-gap: 14px;
+    width: calc(100% - 8%);
+    max-width: 380px;
+    translate: 0 calc(-100% - 24px);   /* 목업 상단 24px 위 */
+    padding: 18px 20px;
     border: 1px solid rgba(255, 255, 255, .7);
     border-radius: 20px;
     background: rgba(255, 251, 227, .82);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다. 바탕 .82로 충분히 가린다 */
   }
-  .c-step__badge { width: 44px; font-size: 17px; box-shadow: 0 6px 12px -5px rgba(214, 63, 140, .5); }
-  .c-step__title { font-size: 30px; scroll-margin-top: 96px; }
+  .c-step__badge { width: 52px; font-size: 20px; box-shadow: 0 6px 12px -5px rgba(214, 63, 140, .5); }
+  .c-step__title { margin-bottom: -4px; font-size: 36px; min-height: 1.1em; scroll-margin-top: 96px; }
   .c-step--win .c-step__title { scroll-margin-top: 96px; }
-  .c-step__desc { max-width: 26ch; font-size: 15px; }
+  .c-step__desc { max-width: min(28ch, 100%); min-height: calc(2 * 1.55em); font-size: 18px; }
 }
 
 /* 리워드·리본 토큰 모바일 */
@@ -706,11 +707,11 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward__edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .c-reward__edge path {
   fill: none; stroke: url(#reward-edge-grad); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round;
-  stroke-dasharray: var(--a, 1) calc(1 - var(--a, 1));
-  opacity: min(1, calc(var(--a, 1) * 400));
+  stroke-dasharray: var(--p, 1) calc(1 - var(--p, 1));
+  opacity: min(1, calc(var(--p, 1) * 400));
 }
-.c-reward__edge-f { stroke-dashoffset: calc(var(--es, 0) * -1); }
-.c-reward__edge-b { stroke-dashoffset: calc(var(--a, 1) - var(--es, 0)); }
+.c-reward__edge-f { --p: var(--af, 1); stroke-dashoffset: calc(var(--es, 0) * -1); }
+.c-reward__edge-b { --p: var(--ab, 1); stroke-dashoffset: calc(var(--ab, 1) - var(--es, 0)); }
 @media (max-width: 767px) { .c-reward__edge path { stroke-width: 20; } }
 @media (prefers-reduced-motion: reduce) {
   .c-reward__edge path { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 1; }
