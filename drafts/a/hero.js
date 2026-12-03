@@ -34,7 +34,7 @@ const CONFIG = {
   },
   // 화면 상·하단 가장자리: 카드가 가장자리 쪽으로 휘며 늘어나고 색이 번진다
   // 카드가 위/아래로 빠질 때 효과: 'none'(휘어짐+스미어) | 'led'(전광판 픽셀 분해). URL ?fx= 로 전환 (그 외 값은 led)
-  fx: 'led',
+  fx: 'none',               // 기본 = 휘어짐 (사용자 확정 2026-12-03)
   devPanel: true,           // 시안 비교 패널(왼쪽 아래: fx·크롬 즉시 전환 + 효과 미리보기). 확정되면 false 또는 패널 블록 삭제
   edge: {
     start: 0.78, end: 1.1,  // |클립 y| 이 구간에서 0→1 — 화면 맨 위/아래 ~10%에서만
@@ -273,9 +273,10 @@ const qs = new URLSearchParams(location.search);
 const look = {
   bg: qs.get('bg') === 'dark' ? 'dark' : qs.get('bg') === 'light' ? 'light' : CONFIG.bg,
   fx: !qs.has('fx') ? CONFIG.fx : (qs.get('fx').toLowerCase() === 'none' ? 'none' : 'led'),   // 알 수 없는 값은 led로 폴백
-  chrome: CHROME_KEYS.includes((qs.get('chrome') || '').toUpperCase()) ? qs.get('chrome').toUpperCase() : CONFIG.u.chrome,
-  // U 접촉광: old(기존 원) | spec(이동 광원 스페큘러) | rim(스페큘러 + 반사 게인/림, 기본 — 사용자 선택) — URL ?contact=
-  contact: CONTACT_KEYS.includes(qs.get('contact')) ? qs.get('contact') : 'rim',
+  // 크롬 후보는 D 순한 · C 다크 글로시 · Q 클리어 유리 · T 아이스 유리만 (나머지 프리셋은 셰이더에 남아 있으나 선택지에서 제외)
+  chrome: ['D', 'C', 'Q', 'T'].includes((qs.get('chrome') || '').toUpperCase()) ? qs.get('chrome').toUpperCase() : CONFIG.u.chrome,
+  // U 접촉광: spec(이동 광원 스페큘러, 기본) | old(기존 원) — 후보는 이 둘만. rim은 셰이더에 남아 있으나 선택지에서 제외 — URL ?contact=
+  contact: ['spec', 'old'].includes(qs.get('contact')) ? qs.get('contact') : 'spec',
 };
 const ring = { speedScale: 1, boost: 0 };
 const uSpin = { speed: 0, angle: 0, mix: 0, flowDelta: 0 }; // U 자전 런타임 상태 (항상 회전, reduced-motion에선 정면 정지)
@@ -1534,8 +1535,8 @@ applyBg(look.bg);
 function mountDevPanel() {
   const GROUPS = [
     { key: 'fx', label: '카드 이탈 효과', opts: [['none', '기본 휘어짐'], ['led', '전광판 픽셀']] },
-    { key: 'chrome', label: 'U 크롬', opts: [['D', '순한'], ['E', '새틴'], ['C', '다크 글로시'], ['F', '뉴트럴'], ['J', '소프트'], ['L', '쿨실버'], ['K', '하이콘'], ['M', '은펄'], ['B', '펄'], ['Q', '클리어 유리'], ['T', '아이스 유리'], ['R', '스모크 유리'], ['S', '프로스트']] },
-    { key: 'contact', label: 'U 접촉광', opts: [['spec', '스페큘러'], ['rim', '스페큘러+림'], ['old', '기존 원']] },
+    { key: 'chrome', label: 'U 크롬', opts: [['D', '순한'], ['C', '다크 글로시'], ['Q', '클리어 유리'], ['T', '아이스 유리']] },
+    { key: 'contact', label: 'U 접촉광', opts: [['spec', '스페큘러'], ['old', '기존 원']] },
     { key: 'bg', label: '배경', opts: [['light', '밝게'], ['dark', '어둡게']] },
   ];
   const css = document.createElement('style');
