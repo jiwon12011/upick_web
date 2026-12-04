@@ -62,9 +62,6 @@ html { overflow-x: clip; }
 .c-skip:focus-visible { transform: translate(-50%, 0); }
 
 /* =================== 고정 UI =================== */
-/* .is-on-fill: 히어로 색면(F1)이 화면을 덮는 동안 scroll.js가 html에 붙인다(요소 자신 또는 조상 어디든).
-   네비 잉크를 흰색으로, blur를 끄고 평평한 반투명 배경(단색 위라 blur가 필요 없다) */
-
 /* ---------- 글래스 네비 ---------- */
 .c-nav {
   position: fixed;
@@ -120,14 +117,6 @@ html { overflow-x: clip; }
 .c-nav__list a:hover::after { transform: scaleX(1); }
 /* 홈 워드마크(히어로 개편 전 임시): 메뉴 링크와 같은 크기·색, 굵기·자간만 달리해 구분 */
 .c-nav__home a { font-weight: 800; letter-spacing: .08em; }
-:is(.is-on-fill .c-nav, .c-nav.is-on-fill) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: rgba(27, 16, 48, .45); /* 흰 글자 대비: 전환 그라데이션 가장 밝은 곳(광택 포함 ≈#FF9AA5) 위 ≈5.2:1 */
-  border-color: rgba(255, 255, 255, .28);
-}
-:is(.is-on-fill .c-nav, .c-nav.is-on-fill) a { color: #fff; }
-:is(.is-on-fill .c-nav, .c-nav.is-on-fill) a::after { background: #fff; }
 
 /* ---------- 스토어: 네비와 세로 중심 맞춤(y=54) ---------- */
 .c-store {

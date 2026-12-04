@@ -1,0 +1,161 @@
+/* 시안 C — 히어로(젤리 U 주인공) + 숨 고르기 섹션. 연출 본체는 js/jelly-hero.js, 셰이더는 js/jelly-u.js.
+   히어로: 가운데 큰 젤리 U(fixed 레이어 .c-jelly) · 뒤에 두 색 오브(느린 CSS 루프) · 아래 헤드라인. 핀 없음(일반 스크롤).
+   스크롤하면 U가 숨 고르기 섹션을 지나 리본 시작점에 내려앉는다. 크기·위치는 전부 vw/svh/% 또는 JS의 화면 비율 계산 — 고정 px 없음. */
+
+.c-hero {
+  position: relative;
+  z-index: 2;
+}
+.c-hero__stage {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+  background-color: var(--paper);
+}
+.c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- 오브: U 뒤의 부드러운 브랜드 빛(2색, 낮은 채도). transform만 천천히 흔든다 ---------- */
+.c-hero__orb {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: min(70vw, 100svh);
+  aspect-ratio: 1;
+  margin: calc(min(78vw, 130svh) / -2) 0 0 calc(min(78vw, 130svh) / -2);
+  pointer-events: none;
+}
+.c-hero__orb i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+  will-change: transform;
+}
+.c-hero__orb i:nth-child(1) {
+  background: radial-gradient(closest-side, rgba(255, 155, 99, .30), rgba(255, 111, 142, .12) 58%, rgba(255, 111, 142, 0));
+  transform: translate3d(-9%, -3%, 0);
+  animation: c-orb-a 17s ease-in-out infinite alternate;
+}
+.c-hero__orb i:nth-child(2) {
+  background: radial-gradient(closest-side, rgba(185, 155, 242, .30), rgba(233, 106, 180, .10) 58%, rgba(233, 106, 180, 0));
+  transform: translate3d(10%, 4%, 0);
+  animation: c-orb-b 21s ease-in-out infinite alternate;
+}
+@keyframes c-orb-a { to { transform: translate3d(-3%, 5%, 0) scale(1.1); } }
+@keyframes c-orb-b { to { transform: translate3d(4%, -4%, 0) scale(1.08); } }
+.c-hero.is-offscreen .c-hero__orb i { animation-play-state: paused; will-change: auto; }
+
+/* ---------- 헤드라인(임시 카피 — 문구만 바꾸면 된다) ---------- */
+.c-hero__copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 69%;
+  padding: 0 6vw;
+  text-align: center;
+}
+.c-hero__title {
+  margin: 0;
+  font: 800 clamp(30px, 4.6vw, 88px)/1.05 var(--font-body);
+  letter-spacing: -.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.c-hero__sub {
+  margin: .7em 0 0;
+  font: 500 clamp(14px, 1.45vw, 28px)/1.5 var(--font-body);
+  color: var(--ink-sub);
+}
+
+/* ---------- 젤리 U: 화면에 고정된 작은 캔버스. 위치·눌림·녹음은 body의 transform 하나, 캔버스 내부는 흔들림·광택만.
+   z-index는 flow 내용(≤5)·히어로(2)보다 위, 네비(50)보다 아래 ---------- */
+.c-jelly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.c-jelly__body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--jw, 0);
+  height: var(--jw, 0);
+  transform-origin: 50% 86.2%;   /* U 바닥(=착지점) — canvas 변 대비 (1/2 + 1/(2·1.38)) */
+  will-change: transform, opacity;
+}
+.c-jelly__canvas,
+.c-jelly__fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.c-jelly__canvas { opacity: 0; transition: opacity .35s ease-out; }
+.c-jelly.is-gl .c-jelly__canvas { opacity: 1; }
+/* 폴백 SVG는 U 높이(=canvas/1.38)에 맞춘다 */
+.c-jelly__fallback {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--jw, 0px) * .581);
+  height: calc(var(--jw, 0px) * .725);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  filter: drop-shadow(0 4px 6px rgba(233, 106, 180, .3));
+  transition: opacity .35s ease-out;
+}
+.c-jelly.is-gl .c-jelly__fallback { opacity: 0; }
+.c-jelly.is-gl-done .c-jelly__fallback { display: none; }
+/* 바닥 그림자: 거리(높이)에 맞춰 opacity·scale만 바뀐다 */
+.c-jelly__shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sw, 0);
+  height: calc(var(--sw, 0px) * .16);
+  margin: calc(var(--sw, 0px) * -.08) 0 0 calc(var(--sw, 0px) * -.5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(150, 50, 110, .26), rgba(150, 50, 110, 0));
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ---------- 숨 고르기: 히어로와 투표 흐름 사이의 여백(카피 한 줄 + 아이브로우). 크림 바탕 그대로 ---------- */
+.c-breath {
+  position: relative;
+  height: 90svh;
+  padding: 20svh 0 0 8vw;
+  background-color: var(--paper);
+}
+.c-breath__eyebrow {
+  margin: 0 0 1.1em;
+  font: 800 clamp(12px, 1.05vw, 20px)/1 var(--font-body);
+  letter-spacing: .24em;
+  color: var(--pink);
+}
+.c-breath__title {
+  margin: 0;
+  max-width: 42vw;
+  font: 800 clamp(30px, 3.7vw, 72px)/1.18 var(--font-body);
+  letter-spacing: -.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+@media (max-width: 767px) {
+  .c-hero__copy { top: 66%; }
+  .c-hero__title { font-size: 9vw; }
+  .c-hero__sub { font-size: 3.9vw; }
+  .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
+  .c-breath { height: 80svh; padding: 15svh 6vw 0; }
+  .c-breath__title { max-width: 100%; font-size: 8.2vw; }
+  .c-breath__eyebrow { font-size: 3.2vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-hero__orb i { animation: none !important; }
+}

@@ -1,7 +1,27 @@
 /* 시안 C 모션 CSS — 모션 본체는 js/motion.js(GSAP). 여기는 초기 상태·변수 연결·폴백만 둔다.
-   점 팝은 CSS 변수(--ps)를 애니메이션해 scale로 읽는다. CDN 실패 시 기본값이 곧 완성 자세다.
-   (히어로 칩·로고·전환 원판 스타일은 젤리 U 개편으로 제거 — 히어로는 css/hero.css + js/jelly-hero.js) */
+   점 팝은 CSS 변수(--ps)를 애니메이션해 scale로 읽는다. CDN 실패 시 기본값이 곧 완성 자세다. */
+
+/* 칩: 인트로·float(칩 자체 transform)와 스크롤 scrub(안쪽 .c-chip__fx)을 요소로 분리 — motion.js가 fx 래퍼를 만든다.
+   래퍼는 inset 0이라 몸체·아이콘의 기존 위치 규칙이 그대로 유효하고, 합성 레이어는 이 래퍼만 쓴다. */
+.c-chip__fx { position: absolute; inset: 0; will-change: transform; }
+.c-hero.is-offscreen .c-chip__fx { will-change: auto; } /* 히어로가 화면 밖이면 레이어 반납(js/inview.js) */
 [data-stop] { scale: var(--ps, 1); }
+
+/* GSAP 로드 대기 중에는 히어로 진입 요소를 숨긴다(글자는 opacity .01: 0이면 LCP 후보에서 빠진다).
+   실패·타임아웃(1.2s)·reduced-motion이면 클래스가 빠져 완성 자세로 보인다. */
+.motion-pending [data-ch],
+.motion-pending [data-hero-logo] > span { opacity: .01; }
+.motion-pending [data-chip] { opacity: 0; }
+
+/* ===== 히어로 전환 원판(.c-wipe): motion.js가 stage 안(로고 바로 뒤)에 만든다. 브랜드 그라데이션 1개(designer v3 §2).
+   색은 designer 값이 오면 --b1~b4만 바꾸면 된다. transform/opacity만 움직이고, 큰 원판 합성 레이어는 쓰지 않는다. ===== */
+.c-wipe { position: absolute; inset: 0; z-index: 1; overflow: clip; pointer-events: none; }
+.c-wipe__disc {
+  position: absolute; left: 0; top: 0; display: block; border-radius: 50%; visibility: hidden; /* 전환 시작 전에는 숨김(motion.js가 timeline으로 켠다) */
+  background:
+    radial-gradient(60% 45% at 28% 22%, rgba(255, 255, 255, .28), transparent 70%),
+    linear-gradient(115deg, var(--b1, #FF9B63) 0%, var(--b2, #FF6F8E) 38%, var(--b3, #E96AB4) 70%, var(--b4, #B99BF2) 100%);
+}
 
 
 /* ===== GSAP가 없을 때만 쓰는 폴백 (html.has-gsap이 없을 때) ===== */
@@ -22,3 +42,6 @@ html:not(.has-gsap) [data-billboard-glow] { transition: opacity .9s ease-out; }
 /* 리워드 진입: 배치 transform과 충돌하지 않게 변수 -> 개별 속성 (기본값 = 완성 자세) */
 [data-reward-frame] { scale: var(--rs, 1); translate: 0 var(--ry, 0px); }
 [data-reward-phone] { translate: 0 var(--py, 0px); }
+
+/* 히어로 전환용 로고 확대 래퍼(JS가 글자 span 5개를 감싼다): 같은 박스라 레이아웃 변화 없음 */
+.c-logo__zoom { position: absolute; inset: 0; display: block; }

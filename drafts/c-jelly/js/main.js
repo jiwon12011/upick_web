@@ -1,0 +1,60 @@
+// 시안 C 진입점 — 각 모듈을 마운트만 한다
+// 스크롤 엔진·리본·섹션·히어로(젤리 U)는 즉시 시작하고, GSAP(CDN ESM)와 motion.js는 병렬로 받아 도착하면 주입한다(늦어도 적용).
+// three(젤리 U의 WebGL)는 jelly-hero.js가 load/idle 뒤 따로 받는다. 실패해도 폴백 U + 완성된 선으로 정상 동작한다.
+import { mountRibbon } from './ribbon.js';
+import { mountPhones } from './phone.js';
+import { mountScroll } from './scroll.js';
+import { dev } from './dev.js';
+import { mountSections } from './sections.js';
+import { mountAlert } from './alert.js';
+import { mountJellyHero } from './jelly-hero.js';
+import { markOffscreen } from './inview.js';
+import { mountDiagnostics } from './diagnostics.js';
+
+const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
+const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
+const root = document.documentElement;
+const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+
+const ribbon = mountRibbon(document.querySelector('[data-ribbon]'));
+const phones = mountPhones(document.querySelectorAll('[data-phone]'));
+const heroWrap = document.querySelector('[data-hero]');
+const heroStage = document.querySelector('[data-hero-stage]');
+
+// 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
+const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;
+const scroll = mountScroll({
+  flow: document.querySelector('.c-flow'), ribbon, phones,
+  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => jelly?.setScroll(y), onMeasure: () => jelly?.relayout() } : null,
+});
+const sections = mountSections({ scroll }); // 하단 섹션: 즉시 마운트, GSAP는 아래에서 주입
+mountAlert(document.querySelector('[data-alert]'), scroll); // X 알림 카드 등장(진행률은 scroll.js pin 모드)
+
+// 화면 밖이면 .is-offscreen: 무한 CSS 애니메이션 정지(릴·다운로드 둥실)
+markOffscreen(heroWrap, document.querySelector('[data-reel]'), ...document.querySelectorAll('.c-get__float'));
+
+async function mountMotion() {
+  try {
+    const [gsapMod, motion] = await Promise.race([
+      Promise.all([import(GSAP_URL), import('./motion.js')]),
+      timeout(+dev.get('gsapwait') || GSAP_WAIT),
+    ]);
+    const gsap = gsapMod.gsap || gsapMod.default;
+    root.classList.add('has-gsap');
+    scroll.setFx?.(motion.createFx(gsap));     // 현재 스크롤 상태를 그대로 다시 적용한다
+    motion.mountReward?.(gsap, scroll);
+    motion.mountSteps?.(gsap, scroll);
+    sections.setGsap(gsap);
+  } catch {
+    // CDN 실패/타임아웃: 정지 레이아웃 유지(히어로는 GSAP와 무관하게 동작)
+    scroll.refresh?.();
+  }
+}
+mountMotion();
+mountDiagnostics();
+
+export { ribbon, phones, scroll, jelly };
+
+// 디버그(헤드리스 캡처용): ?scrollto=1500 -> 로드 후 해당 위치로 실제 스크롤
+if (dev.get('scrollto')) addEventListener('load', () => setTimeout(() => scrollTo(0, +dev.get('scrollto')), 600));
