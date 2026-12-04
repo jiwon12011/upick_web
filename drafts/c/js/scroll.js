@@ -137,7 +137,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   }
   // 히어로 핀: wrap 높이 = 100svh + pin. stage는 sticky라 pin 동안 고정된다.
   const heroWrap = hero?.wrap || null, heroStage = hero?.stage || null;
-  let wrapTop = 0, pinLen = 0, heroP = -1, onFill = false, layoutKey = '';
+  let wrapTop = 0, pinLen = 0, heroP = -1, layoutKey = '';
+  const heroOnScroll = hero?.onScroll || null, heroOnMeasure = hero?.onMeasure || null;
 
   ribbon && (ribbon.onVisible = () => requestTick());
 
@@ -177,6 +178,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       pinLen = Math.max(0, heroWrap.offsetHeight - heroStage.offsetHeight);
     }
     ribbon?.resize();
+    heroOnMeasure?.();   // 리본 착지점이 바뀌었을 수 있다 → U 경로 재계산
     stops.forEach(stop => {
       const rect = stop.node.getBoundingClientRect();
       stop.y = rect.top + actualY + rect.height / 2;
@@ -393,15 +395,12 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return () => { const i = sections.indexOf(item); if (i >= 0) sections.splice(i, 1); };
   }
 
-  // 히어로 핀 진행 p(0~1): lerp된 currentY 기준. is-on-fill, GSAP scrub 훅.
+  // 히어로 핀 진행 p(0~1): lerp된 currentY 기준. 젤리 U 연출(onProgress)과 GSAP scrub 훅이 쓴다.
   function renderHero() {
     if (!heroWrap) return;
     const pinned = pinLen > 8 && !reduced;
     const p = pinned ? +clamp((currentY - wrapTop) / pinLen).toFixed(4) : 0;
-    // 그라데이션 풀스크린이 네비 뒤를 덮는 동안만(p 0.52~ 그리고 stage 하단이 네비 아래에 있는 동안). 히스테리시스 포함.
-    const stageBottom = wrapTop + pinLen + (heroStage ? heroStage.offsetHeight : 0) - currentY;
-    const onNow = pinned && (onFill ? (p >= 0.50 && stageBottom > 90) : (p >= 0.52 && stageBottom > 110));
-    if (onNow !== onFill) { onFill = onNow; document.documentElement.classList.toggle("is-on-fill", onNow); }
+    heroOnScroll?.(window.scrollY);   // 젤리 U(js/jelly-hero.js): 페이지는 네이티브 스크롤로 움직이므로 U도 lerp 값이 아닌 실제 scrollY에 맞춘다
     if (p === heroP) return;
     heroP = p;
     // (--hp CSS 변수는 소비처가 없어 기록하지 않는다: 래퍼 서브트리 전체 재계산 유발)

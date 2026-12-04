@@ -104,24 +104,33 @@
         </defs>
       </svg>
 
-      <!-- 칩 3개(장식) = 떠 있는 3D 아이콘만. 순서: 1 왕관 · 2 하트 말풍선 · 3 응원봉.
-           래퍼[data-chip] 중심이 로고 박스 비율 좌표(--x,--y)에 온다 -->
-      <div class="c-chip c-chip--crown" data-chip aria-hidden="true"><span class="c-chip__box"><svg class="c-chip__u" viewBox="8 52 138 172" focusable="false"><use href="#lg-u" fill="url(#brandFace)"/></svg></span></div>
-      <div class="c-chip c-chip--heart" data-chip aria-hidden="true"><span class="c-chip__box"><span class="c-chip__word">KPOP</span></span></div>
-      <div class="c-chip c-chip--stick" data-chip aria-hidden="true"><span class="c-chip__box"><span class="c-chip__word">CHOICE</span></span></div>
+      <!-- 히어로: 가운데 큰 젤리 U(아래 fixed 레이어 .c-jelly)가 주인공. 뒤에는 두 색의 느린 오브, 아래에 헤드라인.
+           U는 여기서 점프하지 않는다(숨쉬기·커서 틸트·등장만). 스크롤하면 U가 따라 내려와 리본 시작점에 내려앉는다(js/jelly-hero.js) -->
+      <div class="c-hero__orb" aria-hidden="true"><i></i><i></i></div>
+      <div class="c-hero__copy" data-hero-copy>
+        <h1 class="c-hero__title">Every vote has a face.</h1>
+        <p class="c-hero__sub">투표 하나하나가 팬의 목소리가 됩니다.</p>
+      </div>
+    </div>
+  </div>
 
-      <!-- 로고: 글자 5그룹이 같은 viewBox를 겹쳐 쓴다. 레이어 아래→위: 압출(그림자 +8 · 옆면 +6) · 본면 · 광택 -->
-      <h1 class="c-logo" data-logo aria-label="UPICK">
-        <span class="c-logo__ch" data-ch="u"><svg viewBox="0 0 648.26 318.54" aria-hidden="true" focusable="false"><g class="c-logo__depth" data-logo-depth><use href="#lg-u" transform="translate(0 8)" fill="rgba(150,50,110,.18)"/><use href="#lg-u" transform="translate(0 6)" fill="url(#brandSide)"/></g><use href="#lg-u" fill="url(#brandFace)"/><use class="c-logo__gloss" data-logo-gloss href="#lg-u" fill="url(#brandGloss)"/></svg></span>
-        <span class="c-logo__ch" data-ch="p"><svg viewBox="0 0 648.26 318.54" aria-hidden="true" focusable="false"><g class="c-logo__depth" data-logo-depth><use href="#lg-p" transform="translate(0 8)" fill="rgba(150,50,110,.18)"/><use href="#lg-p" transform="translate(0 6)" fill="url(#brandSide)"/></g><use href="#lg-p" fill="url(#brandFace)"/><use class="c-logo__gloss" data-logo-gloss href="#lg-p" fill="url(#brandGloss)"/></svg></span>
-        <span class="c-logo__ch" data-ch="i"><svg viewBox="0 0 648.26 318.54" aria-hidden="true" focusable="false"><g class="c-logo__depth" data-logo-depth><use href="#lg-i" transform="translate(0 8)" fill="rgba(150,50,110,.18)"/><use href="#lg-i" transform="translate(0 6)" fill="url(#brandSide)"/></g><use href="#lg-i" fill="url(#brandFace)"/><use class="c-logo__gloss" data-logo-gloss href="#lg-i" fill="url(#brandGloss)"/></svg></span>
-        <span class="c-logo__ch" data-ch="c"><svg viewBox="0 0 648.26 318.54" aria-hidden="true" focusable="false"><g class="c-logo__depth" data-logo-depth><use href="#lg-c" transform="translate(0 8)" fill="rgba(150,50,110,.18)"/><use href="#lg-c" transform="translate(0 6)" fill="url(#brandSide)"/></g><use href="#lg-c" fill="url(#brandFace)"/><use class="c-logo__gloss" data-logo-gloss href="#lg-c" fill="url(#brandGloss)"/></svg></span>
-        <span class="c-logo__ch" data-ch="k"><svg viewBox="0 0 648.26 318.54" aria-hidden="true" focusable="false"><g class="c-logo__depth" data-logo-depth><use href="#lg-k" transform="translate(0 8)" fill="rgba(150,50,110,.18)"/><use href="#lg-k" transform="translate(0 6)" fill="url(#brandSide)"/></g><use href="#lg-k" fill="url(#brandFace)"/><use class="c-logo__gloss" data-logo-gloss href="#lg-k" fill="url(#brandGloss)"/></svg></span>
-      </h1>
+  <!-- 젤리 U: 화면에 고정된 작은 캔버스(전체 화면 캔버스 아님). 위치·눌림은 transform만. 히어로 → 숨 고르기 → 리본 시작점까지 스크롤을 따라간다 -->
+  <div class="c-jelly" data-jelly aria-hidden="true">
+    <span class="c-jelly__shadow" data-jelly-shadow></span>
+    <div class="c-jelly__body" data-jelly-body>
+      <canvas class="c-jelly__canvas" data-jelly-canvas></canvas>
+      <!-- 폴백 U: three/WebGL 실패 시 그라데이션 U 실루엣. 캔버스가 준비되면 숨는다 -->
+      <svg class="c-jelly__fallback" data-jelly-fallback viewBox="8 52 138 172" focusable="false"><defs><linearGradient id="jellyFb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".4" stop-color="#FF6F8E"/><stop offset=".7" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><use href="#lg-u" fill="url(#jellyFb)"/></svg>
     </div>
   </div>
 
   <main id="main">
+    <!-- 숨 고르기: 히어로와 투표 흐름 사이의 여백. 카피는 왼쪽 위, 젤리 U는 오른쪽에서 천천히 내려온다(카피를 가리지 않는다) -->
+    <section class="c-breath" aria-labelledby="breath-title">
+      <p class="c-breath__eyebrow">HOW IT WORKS</p>
+      <h2 class="c-breath__title" id="breath-title">좋아하는 스타를 위한<br>가장 쉬운 투표.</h2>
+    </section>
+
     <!-- flow: 앵커(--a-*)는 style.css가 박스 %로 소유. 리본·폰·카드·점이 같은 박스 좌표를 쓴다 -->
     <section class="c-flow" aria-label="UPICK 이용 방법">
       <div class="c-ribbon" data-ribbon aria-hidden="true"></div>

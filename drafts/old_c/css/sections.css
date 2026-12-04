@@ -1,0 +1,475 @@
+/* 시안 C 하단 섹션 — 영상 캐러셀(c-reel) · 벤토(c-bento) · 다운로드(c-get) · 푸터(c-foot)
+   값은 designer 스펙 v3 §7. 토큰은 --s-* 로 묶어 값만 바꾸면 되게 했다. 동작은 js/sections.js */
+
+:root {
+  /* 색 */
+  --s-ink: #1B1030;
+  --s-ink-sub: #4A3A5C;
+  --s-eyebrow-c: #C92E6B;
+  --s-gray: #64748B;
+  --s-soft: #F8F8FA;                 /* 캐러셀·벤토 배경 */
+  --s-cream: #FFFBE3;                /* 리본 섹션 크림 배경(경계 잇기용) */
+  --s-b1: #FF9B63;                   /* 브랜드 팔레트 */
+  --s-b2: #FF6F8E;
+  --s-b3: #E96AB4;
+  --s-b4: #B99BF2;
+  --s-emblem: linear-gradient(135deg, #FF8C5A, #FF5E7E 55%, #E13B7A); /* 벤토 카드 안에서만 */
+  --s-yellow: #FFD23F;
+  --s-dark: #14111C;
+
+  /* 간격·형태 */
+  --s-max: 1140px;
+  --s-pad-x: 32px;
+  --s-sec-y: clamp(72px, 10vw, 192px);
+  --s-gap-content: 48px;             /* 서브 → 콘텐츠 */
+  --s-shadow: 0 1px 3px rgba(17, 19, 24, .04), 0 12px 32px -12px rgba(27, 16, 48, .14);
+  --s-shadow-hover: 0 20px 48px -16px rgba(27, 16, 48, .22);
+
+  /* 타이포 */
+  --s-h2: clamp(32px, 4.4vw, 96px);   /* 1440 = 63.4 → 1920 = 84.5(×1.333) */
+  --s-ease: cubic-bezier(.22, 1, .36, 1);
+}
+@media (max-width: 767px) {
+  :root { --s-pad-x: 20px; --s-gap-content: 32px; }
+}
+/* 넓은 화면(≥1600): 1140 칼럼이 휑해 보이지 않게 칼럼만 한 단계 키운다(제목은 --s-h2 vw로 비례) */
+@media (min-width: 1600px) {
+  :root { --s-max: 1320px; --s-gap-content: 56px; }
+}
+
+/* ---------- 공통 머리 ---------- */
+.c-sec { position: relative; padding: var(--s-sec-y) var(--s-pad-x); }
+.c-sec__head { max-width: var(--s-max); margin: 0 auto var(--s-gap-content); text-align: center; }
+.c-sec__eyebrow { margin: 0 0 12px; font-size: clamp(13px, .9vw, 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
+.c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; color: var(--s-ink); text-wrap: balance; }
+.c-sec__lead { max-width: max(560px, 38.9vw); margin: 16px auto 0; font-size: clamp(16px, 1.4vw, 28px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+@media (max-width: 767px) { .c-sec__eyebrow { font-size: 12px; } }
+
+/* =================== 1. 영상 캐러셀 =================== */
+.c-reel { background: var(--s-soft); overflow-x: clip; }
+/* 리본 섹션(크림)과의 경계를 120px 그라데이션으로 잇는다 */
+.c-reel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(var(--s-cream), var(--s-soft));
+  pointer-events: none;
+}
+.c-reel > * { position: relative; }
+
+.c-reel__carousel { width: calc(100% + 2 * var(--s-pad-x)); margin-left: calc(-1 * var(--s-pad-x)); overflow: hidden; }
+.c-reel__stage { overflow: hidden; }
+.c-reel__track { --tile-w: clamp(230px, 27vw, 520px); --tile-gap: 10px; display: flex; width: max-content; gap: var(--tile-gap); margin: 0; padding: 0; list-style: none; animation: c-reel-loop 55s linear infinite; }
+.c-reel__carousel:is(.is-paused, .is-offscreen) .c-reel__track { animation-play-state: paused; } /* 호버·재생 중 / 화면 밖(js/inview.js) */
+@keyframes c-reel-loop { to { transform: translateX(calc(-50% - var(--tile-gap) / 2)); } }
+.c-reel__slide { flex: 0 0 var(--tile-w); min-width: 0; }
+.c-reel__tile { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 16 / 9; overflow: hidden; border: 0; border-radius: 3px; background: #201b2b; color: #fff; text-align: left; cursor: pointer; }
+.c-reel__tile img, .c-reel__tile video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.c-reel__tile img { transition: transform .5s var(--s-ease); }
+.c-reel__tile:hover img { transform: scale(1.035); }
+.c-reel__tile-play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; text-shadow: 0 2px 14px #000; opacity: .78; transition: opacity .2s; }
+.c-reel__tile:hover .c-reel__tile-play { opacity: 1; }
+.c-reel__tile.is-playing .c-reel__tile-play, .c-reel__tile.is-playing .c-reel__tile-caption { display: none; }
+.c-reel__tile-caption { position: absolute; inset: auto 0 0; padding: 26px 12px 9px; background: linear-gradient(transparent, rgba(0,0,0,.68)); font-size: 12px; font-weight: 800; line-height: 1.3; }
+.c-reel__tile-caption small { display: block; margin-top: 3px; font-size: 10px; font-weight: 500; }
+.c-reel__nav, .c-reel__bar, .c-reel__dots { display: none; }
+@media (max-width: 767px) {
+  .c-reel { padding-top: 104px; } /* 고정 UI(한 줄 ≈ 72px) 아래로 */
+  .c-reel__track { --tile-w: 68vw; animation-duration: 40s; }
+}
+@media (prefers-reduced-motion: reduce) { .c-reel__track { animation: none; } .c-reel__stage { overflow-x: auto; } }
+/* =================== 2. 벤토 =================== */
+.c-bento-frame { background: #f8f8fa; }
+.c-bento-frame iframe { display: block; width: 100%; height: calc(427px + 274vw); border: 0; }
+/* 로드 전 높이 예약(CLS 방지): bento-frame.js가 실측으로 덮어쓰기 전, 내부 벤토 레이아웃의 실측 높이에 맞춘 근사.
+   내부 그리드는 칼럼 폭 920px(≈ 뷰포트 984px)부터 4열, 칼럼은 1140px(≥1600은 1320px)에서 멈춘다. */
+@media (min-width: 984px) { .c-bento-frame iframe { height: min(1156px, calc(560px + 50vw)); } }
+@media (min-width: 1600px) { .c-bento-frame iframe { height: 1302px; } }
+.c-bento { background: var(--s-soft); padding-top: 0; }
+@media (max-width: 767px) { .c-bento { padding-top: 32px; } } /* 카드 상단이 고정 UI(≈ 72px)에 바로 붙지 않게 */
+.c-bento__wrap { max-width: var(--s-max); margin: 0 auto; container-type: inline-size; }
+.c-bento__tools { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.c-bento__tools button { padding: 6px 13px; border: 1px solid #ded8e7; border-radius: 999px; background: #fff; color: var(--s-ink); cursor: pointer; }
+.c-bento__grid {
+  --cols: 4;
+  --gap: 20px;
+  --radius: 28px;
+  --unit: calc((100cqw - var(--gap) * (var(--cols) - 1)) / var(--cols)); /* 정사각 칸 */
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--unit);
+  grid-template-areas:
+    "hero hero ig   yt"
+    "hero hero tt   blog"
+    "x    x    wb   xhs";
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 1023px) { .c-bento__grid { --gap: 18px; } }
+@media (max-width: 767px) {
+  .c-bento__grid {
+    --cols: 2;
+    --gap: 14px;
+    --radius: 22px;
+    grid-template-areas: "hero hero" "hero hero" "x x" "ig yt" "tt blog" "wb xhs";
+  }
+}
+
+.c-bento__card {
+  /* 카드 색(135deg 3정지·테두리)은 여기서만 정한다. JS blob SVG가 같은 변수를 읽는다 */
+  --b1: #fff;
+  --b2: #F1F1F4;
+  --bm: color-mix(in srgb, var(--b1), var(--b2));
+  --stroke: rgba(15, 23, 42, .08);
+  --fg: #111318;
+  position: relative;
+  container-type: inline-size;
+  color: var(--fg);
+  border-radius: var(--radius);
+  /* JS 없을 때(또는 blob 주입 전) 둥근 사각 폴백 */
+  background: linear-gradient(135deg, var(--b1), var(--bm) 48%, var(--b2));
+  box-shadow: inset 0 0 0 1px var(--stroke);
+  transition: transform .45s var(--s-ease);
+}
+.c-bento__grid.is-draggable { position: relative; display: block; }
+.c-bento__grid.is-draggable .c-bento__card { position: absolute; left: 0; top: 0; transition: transform .45s var(--s-ease), width .45s var(--s-ease), height .45s var(--s-ease); cursor: grab; touch-action: none; user-select: none; }
+.c-bento__grid.is-draggable .c-bento__card.is-dragging { z-index: 50; transition: none; cursor: grabbing; filter: drop-shadow(0 24px 32px rgba(30, 20, 42, .18)); }
+.c-bento__drag { position: absolute; top: 12px; right: 50px; z-index: 12; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255,255,255,.7); color: #5d4d6d; font-size: 23px; line-height: 1; cursor: grab; touch-action: none; }
+.c-bento__card--x .c-bento__drag { background: rgba(255,255,255,.18); color: #fff; }
+.c-bento__drag:active { cursor: grabbing; }
+.c-bento__card.has-blob { background: none; box-shadow: none; }
+/* 그림자: blob 모양은 매번 바뀌므로 카드 뒤 합성 레이어 두 장(기본·호버)의 opacity만 바꾼다 */
+.c-bento__card::before, .c-bento__card::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.c-bento__card::before { box-shadow: var(--s-shadow); }
+.c-bento__card::after { box-shadow: var(--s-shadow-hover); opacity: 0; transition: opacity .45s var(--s-ease); }
+.c-bento__grid { isolation: isolate; }
+@media (hover: hover) and (pointer: fine) {
+  .c-bento__card:hover { z-index: 20; }
+  .c-bento__card:hover .c-bento__body { transform: translateY(-3px); }
+  .c-bento__card:hover::after { opacity: 1; }
+}
+.c-bento__card:focus-within::after { opacity: 1; }
+
+.c-bento__card--hero { grid-area: hero; --b1: #FFE8DC; --bm: #FFC7BA; --b2: #FFB5D8; --stroke: rgba(255, 255, 255, .7); }
+.c-bento__card--x    { grid-area: x;    --b1: #14151B; --b2: #1E1F29; --stroke: rgba(255, 255, 255, .08); --fg: #fff; }
+.c-bento__card--ig   { grid-area: ig;   --b1: #FCE7F3; --b2: #F3E8FF; --stroke: rgba(236, 72, 153, .14); }
+.c-bento__card--yt   { grid-area: yt;   --b1: #FFF1F2; --b2: #FFE4E6; --stroke: rgba(244, 63, 94, .14); }
+.c-bento__card--tt   { grid-area: tt;   --b1: #ECFDF5; --b2: #E0F2FE; --stroke: rgba(16, 185, 129, .14); }
+.c-bento__card--blog { grid-area: blog; --b1: #F0FDF4; --b2: #DCFCE7; --stroke: rgba(34, 197, 94, .15); }
+.c-bento__card--wb   { grid-area: wb;   --b1: #FFFBEB; --b2: #FEF3C7; --stroke: rgba(245, 158, 11, .16); }
+.c-bento__card--xhs  { grid-area: xhs;  --b1: #FFF1F2; --b2: #FCE7F3; --stroke: rgba(255, 36, 66, .14); }
+
+.c-bento__blob { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.c-bento__card:hover .c-bento__blob { filter: drop-shadow(0 16px 22px rgba(30, 20, 42, .12)); }
+.c-bento__blob path { stroke: var(--stroke); stroke-width: 1; }
+
+.c-bento__body {
+  position: relative; /* 카드 전체 링크(::after)의 기준 */
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 24px;
+  transition: transform .3s var(--s-ease);
+}
+.c-bento__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.c-bento__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  font-weight: 900;
+  line-height: 1;
+}
+.c-bento__icon svg { width: 20px; height: 20px; }
+.c-bento__icon--x { background: rgba(255, 255, 255, .1); color: #fff; }
+.c-bento__icon--x svg { width: 24px; height: 24px; fill: currentColor; }
+
+/* 코너 pill: 평소엔 화살표만, 호버·포커스에서 라벨이 펼쳐진다. ::after가 카드 전체를 덮어 카드 어디든 클릭된다 */
+.c-bento__pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .78);
+  color: #111318;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+  transition: padding .38s var(--s-ease), background-color .3s ease, box-shadow .3s ease;
+}
+.c-bento__pill::after, .c-bento__down::after { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: var(--radius); }
+.c-bento :is(.c-bento__pill, .c-bento__down):focus-visible { outline: none; box-shadow: none; }
+.c-bento :is(.c-bento__pill, .c-bento__down):focus-visible::after { outline: 3px solid var(--s-b2); outline-offset: 3px; }
+.c-bento__pill svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--s-ease); }
+.c-bento__pill-label { max-width: 0; margin-right: 0; opacity: 0; font-size: 12px; font-weight: 700; white-space: nowrap; transition: max-width .35s var(--s-ease), opacity .25s ease, margin-right .3s ease; }
+.c-bento__card.is-dark .c-bento__pill { border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .12); color: #fff; }
+.c-bento__card:is(:hover, :focus-within) .c-bento__pill { padding: 0 13px; background: #fff; box-shadow: 0 8px 18px rgba(15, 23, 42, .08); }
+.c-bento__card.is-dark:is(:hover, :focus-within) .c-bento__pill { background: rgba(255, 255, 255, .22); }
+.c-bento__card:is(:hover, :focus-within) .c-bento__pill-label { max-width: 96px; margin-right: 6px; opacity: 1; }
+.c-bento__card:is(:hover, :focus-within) .c-bento__pill svg { transform: translate(2px, -2px); }
+
+.c-bento__copy { position: relative; z-index: 3; }
+.c-bento__copy h3 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.12; letter-spacing: -.035em; }
+.c-bento__handle { margin: 4px 0 0; overflow: hidden; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--s-gray); white-space: nowrap; text-overflow: ellipsis; }
+.c-bento__card.is-dark .c-bento__handle { color: rgba(255, 255, 255, .65); }
+.c-bento__desc { margin: 5px 0 0; font-size: 12px; font-weight: 500; line-height: 1.4; color: rgba(255, 255, 255, .78); word-break: keep-all; }
+
+/* 일러스트(장식): 조각별 one-shot 이동 */
+.c-bento__art { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
+.c-bento__art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.c-bento__art .piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) scale(var(--s, 1));
+  transition: transform .46s cubic-bezier(.2, .78, .22, 1);
+}
+.c-bento__art .piece:nth-of-type(2) { transition-delay: 25ms; }
+.c-bento__art .piece:nth-of-type(3) { transition-delay: 55ms; }
+@media (hover: hover) and (pointer: fine) {
+  .c-bento__card:hover .c-bento__art .piece { transform: translate(var(--hx, 0px), var(--hy, 0px)) rotate(var(--hr, 0deg)) scale(var(--hs, 1)); }
+}
+.c-bento__card:focus-within .c-bento__art .piece { transform: translate(var(--hx, 0px), var(--hy, 0px)) rotate(var(--hr, 0deg)) scale(var(--hs, 1)); }
+
+.c-bento__card--social .c-bento__art { inset: 56px 18px 65px; }
+.c-bento__card--x .c-bento__body { padding: 28px 30px; }
+.c-bento__card--x .c-bento__copy { max-width: 51%; }
+.c-bento__card--x .c-bento__copy h3 { font-size: 26px; }
+.c-bento__card--x .c-bento__art { right: 22px; top: 17%; width: 47%; height: 70%; }
+
+/* hero 헤드라인 카드: "If You're a K-POP lover"(작게) / "TRY UPICK"(2배) */
+.c-bento__card--hero .c-bento__body { padding: 34px; }
+.c-bento__card--hero .c-bento__art { right: 20px; top: 20px; width: 48%; height: 55%; } /* 카피(하단 왼쪽)와 겹치지 않게 위 오른쪽 */
+.c-bento__emblem { display: grid; place-items: center; width: clamp(48px, 10cqw, 56px); aspect-ratio: 1; border-radius: 18px; background: var(--s-emblem); box-shadow: 0 6px 14px -6px rgba(225, 59, 122, .6); }
+.c-bento__emblem svg { width: 58%; height: 58%; }
+.c-bento__hero-copy { position: relative; z-index: 3; width: 58%; }
+.c-bento__headline { margin: 0; color: #111318; font-weight: 800; letter-spacing: -.04em; }
+.c-bento__headline-sm { display: block; font-size: clamp(16px, 4.4cqw, 26px); line-height: 1.15; }
+.c-bento__headline-lg { display: block; margin-top: .05em; font-size: clamp(32px, 8.8cqw, 52px); line-height: 1; letter-spacing: -.05em; }
+.c-bento__hero-sub { margin: 14px 0 0; font-size: 14px; font-weight: 500; line-height: 1.55; color: #4A3A44; word-break: keep-all; }
+.c-bento__down {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .82);
+  color: #111318;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform .3s var(--s-ease);
+}
+.c-bento__card--hero:hover .c-bento__down { transform: translateY(3px); }
+
+@container (max-width: 220px) {
+  .c-bento__card--social .c-bento__body { padding: 15px; }
+  .c-bento__card--social .c-bento__icon { width: 30px; height: 30px; border-radius: 10px; font-size: 12px; }
+  .c-bento__card--social .c-bento__icon svg { width: 16px; height: 16px; }
+  .c-bento__card--social .c-bento__pill { height: 28px; min-width: 28px; padding: 0 6px; }
+  .c-bento__card--social .c-bento__copy h3 { font-size: 16px; }
+  .c-bento__card--social .c-bento__handle { font-size: 10px; }
+  .c-bento__card--social .c-bento__art { inset: 45px 12px 49px; }
+}
+@container (max-width: 390px) {
+  .c-bento__card--hero .c-bento__body { padding: 22px; }
+  .c-bento__card--hero .c-bento__hero-copy { width: 64%; }
+  .c-bento__card--hero .c-bento__hero-sub { font-size: 12px; }
+  .c-bento__card--hero .c-bento__art { right: 6px; top: 14px; width: 50%; height: 52%; }
+  .c-bento__card--x .c-bento__body { padding: 19px; }
+  .c-bento__card--x .c-bento__copy h3 { font-size: 21px; }
+  .c-bento__card--x .c-bento__desc { font-size: 11px; }
+  .c-bento__card--x .c-bento__art { right: 10px; }
+}
+
+/* =================== 4. 다운로드 =================== */
+.c-get {
+  overflow: hidden;
+  isolation: isolate;
+  padding-block: clamp(110px, 13vw, 250px);
+  text-align: center;
+  background: #FFF9F6;
+}
+.c-get__blob { display: none; }
+.c-get__title { transform: none; }
+
+/* 배경: 중앙 브랜드 워시 */
+.c-get {
+  background:
+    radial-gradient(60% 50% at 50% 42%, rgba(233, 106, 180, .14), rgba(255, 155, 99, .08) 50%, transparent 75%),
+    #FFF9F6;
+}
+/* 떠 있는 장식: 제목 칼럼(.c-get__inner) 안에서 제목 글자 크기 --t 기준으로 놓는다 → 폭이 바뀌어도 구도 유지.
+   제목 폭 ≈ 6.7t(가운데 정렬) · 제목 높이 t · 버튼 줄은 제목 아래 32px.
+   구도: 마침표(노란 점)에서 오른쪽 위로 점 3개가 떠오르고, 그라데이션 U가 왼쪽 아래(제목·버튼 옆)를 받친다 = 대각선 프레임 */
+.c-get__decor { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.c-get__float {
+  position: absolute;
+  display: block;
+  rotate: var(--r, 0deg);
+}
+.c-get__float--u { left: calc(50% - 5.15 * var(--t)); top: calc(.72 * var(--t)); width: calc(1.15 * var(--t)); --r: -8deg; }
+.c-get__float--u svg { display: block; width: 100%; height: auto; aspect-ratio: 138 / 172; overflow: visible; filter: drop-shadow(0 4px 0 rgba(185, 155, 242, .45)); }
+/* 점 3개: 래퍼는 칼럼 전체 좌표계. 마침표 오른쪽 위로 작은→큰→작은 */
+.c-get__float--dots { inset: 0; }
+.c-get__float--dots i { position: absolute; border-radius: 50%; }
+.c-get__float--dots i:nth-child(1) { left: calc(50% + 3.55 * var(--t)); top: calc(.02 * var(--t)); width: calc(.13 * var(--t)); aspect-ratio: 1; background: #B99BF2; }
+.c-get__float--dots i:nth-child(2) { left: calc(50% + 3.85 * var(--t)); top: calc(-.62 * var(--t)); width: calc(.26 * var(--t)); aspect-ratio: 1; background: #FF6F8E; }
+.c-get__float--dots i:nth-child(3) { left: calc(50% + 3.3 * var(--t)); top: calc(-1.02 * var(--t)); width: calc(.15 * var(--t)); aspect-ratio: 1; background: #FFD23F; }
+
+@media (max-width: 767px) {
+  .c-get { padding-block: 120px 150px; }
+  /* 좁은 화면: 제목이 칼럼을 거의 채운다 → U는 버튼 아래 왼쪽, 점은 제목 오른쪽 끝 위로 */
+  .c-get__float--u { left: 4px; top: auto; bottom: -96px; width: 64px; --r: -10deg; }
+  .c-get__float--dots i:nth-child(1) { left: calc(50% + 2.75 * var(--t)); top: calc(-.42 * var(--t)); }
+  .c-get__float--dots i:nth-child(2) { left: calc(50% + 2.95 * var(--t)); top: calc(-1.1 * var(--t)); }
+  .c-get__float--dots i:nth-child(3) { left: calc(50% + 2.25 * var(--t)); top: calc(-1.32 * var(--t)); }
+}
+
+/* 둥실: translate만(회전은 rotate 속성으로 분리), 요소마다 길이·위상 다르게 */
+@media (prefers-reduced-motion: no-preference) {
+  .c-get__float { animation: c-get-float var(--dur, 7s) ease-in-out var(--delay, 0s) infinite alternate; }
+  .c-get__float.is-offscreen { animation-play-state: paused; } /* 화면 밖이면 정지(js/inview.js) */
+  .c-get__float--u { --dur: 8s; --delay: -1.2s; }
+  .c-get__float--dots { --dur: 6s; --delay: -3s; }
+}
+@keyframes c-get-float {
+  from { translate: 0 -10px; }
+  to { translate: 0 10px; }
+}
+/* blob: SVG 두 로브 + 라벤더 보조. blur 없음 */
+.c-get__blob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: min(1100px, 92vw);
+  height: clamp(220px, 28vw, 380px);
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.c-get__inner { --t: clamp(44px, 7vw, 140px); position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+.c-get__title {
+  margin: 0;
+  font-size: var(--t);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -.045em;
+  color: var(--s-ink);
+  transform: none;
+}
+/* 로고 u 글리프: 글자 높이(x-height~cap)에 맞춘다. ink 단색 */
+.c-get__u { display: inline-block; width: .74em; height: .94em; margin: 0 .02em 0 .06em; vertical-align: -.06em; overflow: visible; }
+.c-get__u path, .c-get__u circle { fill: var(--s-ink); }
+/* 드로잉 단계 외곽선(sections.js가 stroke-opacity 0→1→0). 평소엔 숨김 → 정지·reduced-motion 화면엔 영향 없음 */
+.c-get__u path { stroke: var(--s-ink); stroke-width: 7; stroke-linejoin: round; stroke-opacity: 0; }
+.c-get__dot { display: inline-block; width: .16em; height: .16em; margin-left: .06em; border-radius: 50%; background: var(--s-yellow); vertical-align: baseline; }
+.c-get__sub { margin: 20px auto 0; font-size: min(24px, max(clamp(14px, 1.4vw, 18px), 1.25vw)); /* 1440 이하는 기존 값, 위로는 1.25vw(1440 = 18) */ font-weight: 600; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+.c-get__stores { display: flex; justify-content: center; gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
+.c-get__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--s-ink);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px -10px rgba(27, 16, 48, .55);
+  transition: transform .25s var(--s-ease), background-color .2s ease;
+}
+.c-get__btn:hover { background: #2E1F4A; transform: translateY(-2px); }
+.c-get__btn svg { width: 22px; height: 22px; flex: none; fill: currentColor; }
+
+@media (min-width: 1600px) {
+  .c-get__inner { max-width: max(960px, 52.8vw); } /* 제목 --t가 7vw로 계속 커지므로 칼럼도 1440 비율(760/1440)로 */
+  .c-get__stores { gap: 14px; margin-top: 40px; }
+  .c-get__btn { height: 60px; padding: 0 26px; font-size: 17px; }
+  .c-get__btn svg { width: 24px; height: 24px; }
+}
+@media (max-width: 767px) {
+  .c-get__stores { max-width: 360px; margin-inline: auto; }
+  .c-get__stores li { flex: 1; }
+  .c-get__btn { width: 100%; height: 48px; padding: 0 14px; font-size: 14px; }
+}
+
+/* =================== 5. 푸터 =================== */
+.c-foot { padding: 72px var(--s-pad-x) 40px; background: var(--s-dark); color: #A9A2B8; font-size: 13px; line-height: 1.7; }
+.c-foot__inner { display: grid; gap: 32px; max-width: var(--s-max); margin: 0 auto; }
+.c-foot__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.c-foot__brand { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.03em; color: #fff; }
+.c-foot__label { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #fff; }
+.c-foot__sns { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.c-foot__sns a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: #CFC8DC;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color .2s ease, color .2s ease;
+}
+.c-foot__sns a:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.c-foot__sns svg { width: 16px; height: 16px; fill: currentColor; }
+.c-foot__sns .is-stroke svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.c-foot__mid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; }
+.c-foot__biz { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; margin: 0; }
+.c-foot__biz dt { color: #8E86A0; }
+.c-foot__biz dd { margin: 0; }
+.c-foot a { color: #CFC8DC; }
+.c-foot a:hover { color: #fff; }
+.c-foot__biz a, .c-foot__legal a { text-decoration: none; }
+.c-foot__biz a:hover, .c-foot__legal a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.c-foot :where(a):focus-visible { box-shadow: none; outline-offset: 2px; }
+.c-foot__legal { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; }
+.c-foot__legal a { font-weight: 700; }
+.c-foot__copy { margin: 0; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 12px; color: #8E86A0; }
+
+@media (max-width: 767px) {
+  .c-foot { padding: 48px var(--s-pad-x) 32px; }
+  .c-foot__mid { grid-template-columns: 1fr; }
+}
+
+/* =================== reduced-motion: 전환 제거 =================== */
+@media (prefers-reduced-motion: reduce) {
+  .c-reel__slide, .c-reel__play, .c-reel__nav, .c-reel__dot::before, .c-reel__yt,
+  .c-bento__card, .c-bento__card::after, .c-bento__pill, .c-bento__pill-label, .c-bento__pill svg, .c-bento__art .piece, .c-bento__down,
+  .c-get__btn { transition: none; }
+  .c-bento__card:hover { transform: none; }
+}
+
+/* 모바일 앵커 이동(#fans·#download, 벤토 ↓): 고정 UI 높이만큼 띄워서 멈춘다 */
+@media (max-width: 767px) {
+  .c-sec { scroll-margin-top: 84px; }
+}

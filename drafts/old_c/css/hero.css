@@ -1,0 +1,167 @@
+/* 시안 C — 히어로(정지 상태). 스크롤 전환(풀스크린 그라데이션 .c-wipe)·진입 모션은 js/motion.js + css/motion.css
+   구조: .c-hero[data-hero](래퍼, 핀 길이) > .c-hero__stage[data-hero-stage](sticky 100svh)
+         > 아이콘 칩[data-chip]×3 · 로고 h1[data-logo]
+   주의: 조상에 overflow:hidden 금지(sticky가 깨진다) → stage만 overflow:clip */
+
+/* ---------- 래퍼: 핀은 .is-pin(motion이 붙임)일 때만 길어진다 ---------- */
+.c-hero {
+  --pin: 120vh; /* 전환 유지 구간 ≈ 38% → 130vh면 그라데이션 화면이 오래 멈춰 보여 줄였다 */
+  position: relative;
+  z-index: 2; /* 리본(박스 안 z0)보다 위 */
+}
+.c-hero.is-pin { height: calc(100svh + var(--pin)); }
+
+/* ---------- stage: 크림 바탕 + 로고 좌표계 ---------- */
+.c-hero__stage {
+  /* 로고 박스: 폭 --lw, 높이 --lh(viewBox 비율), 중심 y --lcy. 아이콘 크기 단위 --u = 로고폭/100 */
+  /* 높이 상한: 크라운 칩 윗변이 고정 네비(하단 88px) 아래 +40px(여유 24 + 물리 흔들림 16)에 오도록 로고 폭 제한.
+     윗변 = 52svh − 0.452·lw  →  lw ≤ (52svh − 128px)/.452 */
+  --lw-h: calc((52svh - 128px) / .452);
+  --lw: min(clamp(260px, 46vw, 760px), var(--lw-h));
+  --lh: calc(var(--lw) * .49138); /* 318.54 / 648.26 */
+  --lcy: 52%;
+  --u: calc(var(--lw) / 100);
+
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background-color: var(--paper);
+}
+.c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- 로고: 글자 5레이어가 같은 박스를 겹쳐 쓴다(브랜드 그라데이션이 한 장으로 이어짐).
+   transform은 motion 전용으로 비워 둠 ---------- */
+.c-logo {
+  position: absolute;
+  left: 50%;
+  top: var(--lcy);
+  z-index: 2;
+  width: var(--lw);
+  aspect-ratio: 648.26 / 318.54;
+  margin: calc(var(--lh) / -2) 0 0 calc(var(--lw) / -2);
+}
+.c-logo__ch {
+  position: absolute;
+  inset: 0;
+}
+.c-logo__ch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* 압출(+6·+8)이 p 하단 밖으로 나간다 */
+}
+
+/* ---------- 3D 아이콘 칩: 중심을 로고 박스 비율 좌표에 맞춘다. 로고 아래 z ---------- */
+.c-chip {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - var(--lw) / 2 + var(--lw) * var(--x));
+  top: calc(var(--lcy) - var(--lh) / 2 + var(--lh) * var(--y));
+  width: calc(var(--u) * var(--w));
+  height: calc(var(--u) * var(--h));
+  /* 중심 정렬은 음수 margin으로, transform엔 회전만 둔다.
+     translate(-50%)를 쓰면 GSAP가 px로 읽어 들이는데, 폭이 소수일 때(1920의 CHOICE 등) xPercent 자동 인식이 반올림에 걸려
+     실패하고 float 트윈(x: ±4)이 x를 -폭/2 → 4px로 끌고 가 칩이 수백 px 미끄러졌다 */
+  margin: calc(var(--u) * var(--h) / -2) 0 0 calc(var(--u) * var(--w) / -2);
+  transform: rotate(var(--r, 0deg));
+}
+.c-chip__icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.c-chip__box {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* 브랜드 그라데이션 테(border-box) + 따뜻한 흰 바탕(padding-box): 로고와 같은 색 언어로 묶는다 */
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(160deg, #fff, #FFF3F0 55%, #F6ECFA) padding-box,
+    linear-gradient(135deg, #FF9B63, #FF6F8E 45%, #E96AB4 75%, #B99BF2) border-box;
+  box-shadow: 0 14px 26px -14px rgba(233, 106, 180, .38), 0 2px 0 rgba(255, 255, 255, .9) inset;
+}
+.c-chip__box::before { content: ""; position: absolute; inset: 5% 3% 44%; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.7), transparent); }
+/* 칩은 로고 글자에 '툭 부딪혀 멈춘' 자세: 로고 뒤층(z1)에서 글자 가장자리에 모서리만 살짝 걸친다(겹침 ≤6, 닿는 변은 틈 0~4 — viewBox 단위, 1440에서 ≈px) → 글자 획은 항상 위라 판독성 유지.
+   좌표는 로고 viewBox(648×318) 기준으로 잡은 값(x = vbX/648.26, y = vbY/318.54). 겹침 깊이는 hero-physics가 홈 slack으로 허용 */
+.c-chip--crown { --x: .663; --y: .137; --w: 16; --h: 16; --r: 0deg; }   /* i 점과 k 기둥 사이, c 윗등에 얹힘(겹침 ≈4) */
+.c-chip--heart { --x: 1.039; --y: .076; --w: 40; --h: 16; --r: -10deg; } /* 왼끝 모서리만 k 기둥 뒤(≈5), 아랫변은 k 위 팔과 틈 ≈2 */
+.c-chip--stick { --x: -.005; --y: .904; --w: 52; --h: 16; --r: -8deg; }  /* 오른끝 모서리만 p 기둥 뒤(≈5), 윗변은 u 바닥과 틈 ≈2 */
+
+/* 안쪽 링(살짝 눌린 테) — 칩·다운로드 장식 공용 */
+.c-chip__box::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(233, 106, 180, .18); border-radius: inherit; pointer-events: none; }
+
+/* pill 글자: 박스 안에 있어 칩 회전을 그대로 따른다. 브랜드 그라데이션 텍스트 */
+.c-chip__word {
+  --ch: calc(var(--u) * var(--h)); /* pill 높이 */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: .12em; /* 마지막 글자 뒤 자간만큼 보정 → 시각 중앙 */
+  font: 800 calc(var(--ch) * .46) / 1 var(--font-body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #F2663F, #F0589E 55%, #9B7BE8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
+/* 작은 광택 점(높이 6%) */
+.c-chip__word::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: 24%;
+  width: calc(var(--ch) * .06);
+  height: calc(var(--ch) * .06);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .7);
+}
+/* 원형 칩: 로고 u(브랜드 그라데이션) */
+.c-chip__u {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52%;
+  height: auto;
+  aspect-ratio: 138 / 172;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 3px rgba(233, 106, 180, .35));
+}
+
+/* ---------- 태블릿(768~1279): 로고 폭 50vw. 칩이 로고 좌 .41·우 .80 폭만큼 퍼지므로 좌우 여백이 남는 한계 ---------- */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .c-hero__stage { --lw: min(50vw, var(--lw-h)); }
+}
+
+/* ---------- 와이드(1600+): 로고·칩을 화면 비율에 맞춰 키운다(1440은 그대로). 상한 1000px ---------- */
+@media (min-width: 1600px) {
+  .c-hero__stage { --lw: min(50vw, 1000px, var(--lw-h)); }
+}
+
+/* ---------- 모바일: 칩이 로고 폭 안쪽으로 모인다. 좌우 최소 ~16px 여백(CHOICE가 잘리지 않게 pill 폭도 줄임) ---------- */
+@media (max-width: 767px) {
+  .c-hero { --pin: 110vh; }
+  .c-hero__stage {
+    --lw: 72vw;   /* 모바일은 네비가 컴팩트(≤72px)하고 칩이 낮아 높이 상한 불필요 */
+    --lcy: 50%;
+  }
+  /* 오른쪽 여백이 없어 대각을 뒤집는다: KPOP은 u 점·p 위에, CHOICE는 ick 아래 p 기둥 오른쪽에 기댄다 */
+  .c-chip--crown { --x: .663; --y: .137; --w: 16; --h: 16; --r: 0deg; }
+  .c-chip--heart { --x: .270; --y: .069; --w: 40; --h: 15; --r: 14deg; }  /* u 점에 ≈4 걸침, 오른끝은 p 윗등과 틈 ≈2 */
+  .c-chip--stick { --x: .533; --y: .859; --w: 46; --h: 15; --r: 8deg; }   /* 왼끝 모서리만 p 기둥 뒤(≈6), 윗변은 i 바닥과 틈 ≈2 */
+}
+
+/* 핀 없음: reduced-motion · 낮은 가로 화면. 래퍼 auto, 완성 로고 정지 */
+@media (prefers-reduced-motion: reduce), (max-height: 479px) and (orientation: landscape) {
+  .c-hero.is-pin { height: auto; }
+}

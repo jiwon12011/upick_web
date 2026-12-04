@@ -167,9 +167,17 @@ export function mountRibbon(container) {
   let tiles = [], total = 1, drawn = 0, written = -1, key = '';
   let ys = [], lens = [], rys = [], boxTop = 0, visible = true, reach = 0;
   let onVisible = null;
+  let launch = null;     // U 착지점 { len, x, y(박스 기준 px) }
+  let startLen = 0;      // 리본이 보이기 시작하는 길이(0 = 처음부터). 앞쪽 꼬리는 dashoffset으로 가린다
+  let capLen = Infinity;   // 보이는 선단 상한(U가 선 뒤에서 물들이는 동안 자연 선단을 눌러 둔다)
+  let pxs = [], pys = [], strokeW = 0;   // 중심선 샘플(착지 이후 U가 선을 따라 내려가는 데 쓴다)
   let contact = null;   // 리본이 전광판 블롭 가장자리에 닿는 지점 { len, ox, oy(씬 기준 0~1) }
   const api = {
     get contact() { return contact; },
+    get launch() { return launch; },
+    get stroke() { return strokeW; },
+    pointAtLength, setCap,
+    setStart, setReveal,
     get total() { return total; },
     get boxTop() { return boxTop; },
     get drawn() { return drawn; },
@@ -220,10 +228,17 @@ export function mountRibbon(container) {
     total = path.getTotalLength();
     const count = Math.max(2, Math.ceil(total / SAMPLE));
     const sy = [], sl = [];
+    // 착지점(launch): 중심선이 처음으로 x >= xMin 에 드는 길이. 히어로의 젤리 U가 여기 내려앉고, 리본은 이 길이부터 보인다(setStart).
+    const xMin = container.clientWidth * (mobileQuery.matches ? -1e9 : 0.12);
+    launch = null;
+    pxs = []; pys = []; strokeW = geo.stroke;
     for (let i = 0; i <= count; i++) {
       const len = total * i / count;
-      sy.push(path.getPointAtLength(len).y);
+      const q = path.getPointAtLength(len);
+      sy.push(q.y);
+      pxs.push(q.x); pys.push(q.y);
       sl.push(len);
+      if (!launch && q.x >= xMin) launch = { len, x: q.x, y: q.y };
     }
     path.remove();
     // 타일 판정용 원본 y(압축 전). 수치 오차 정리: 단조 증가
@@ -264,13 +279,14 @@ export function mountRibbon(container) {
 
   // 선단이 걸친 타일만 dash를 쓴다. 위=완성 고정, 아래=hidden.
   function flush() {
-    const len = clamp(drawn, 0, total);
+    const len = clamp(Math.min(drawn, capLen), 0, total);
     if (Math.abs(len - written) < 0.1 && len !== 0 && len !== total) return;
     written = len;
-    const tip = yAtLength(len);
+    const a = clamp(startLen, 0, total);
+    const tip = a > 0 && len <= a + 0.5 ? -Infinity : yAtLength(len);
     for (const tile of tiles) {
       const state = tip === -Infinity || tip <= tile.t0 - reach ? 'empty'
-        : tip >= tile.t1 + reach ? 'full' : 'dash';
+        : tip >= tile.t1 + reach ? (a > 0 ? 'fulla' : 'full') : 'dash';
       if (state === 'empty') {
         if (tile.state === 'empty') continue;
         for (const p of tile.paths) p.style.visibility = 'hidden';
@@ -278,11 +294,43 @@ export function mountRibbon(container) {
         if (tile.state === 'full') continue;
         for (const p of tile.paths) { p.style.visibility = ''; p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }
       } else {
-        const dash = `${total}`, off = `${(total - len).toFixed(2)}`;
+        // 보이는 구간 [a, b]: dash 길이 b-a, 오프셋 -a (a 앞쪽은 gap에 걸려 가려진다). a=0이면 기존 동작과 같다
+        const b = state === 'fulla' ? total : len;
+        const dash = `${(b - a).toFixed(2)} ${(total * 2).toFixed(2)}`, off = `${(-a).toFixed(2)}`;
         for (const p of tile.paths) { p.style.visibility = ''; p.style.strokeDasharray = dash; p.style.strokeDashoffset = off; }
       }
       tile.state = state;
     }
+  }
+
+  // 리본이 보이기 시작하는 길이(= U 착지점). 0이면 처음부터
+  function setStart(len) {
+    const next = Math.max(0, len || 0);
+    if (Math.abs(next - startLen) < 0.5) return;
+    startLen = next; written = -1;
+    tiles.forEach((t) => { t.state = ''; });
+    if (visible) flush();
+  }
+  // 길이 -> 중심선 좌표(박스 기준 px)
+  function pointAtLength(len) {
+    if (!pxs.length) return null;
+    const t = clamp(len / total, 0, 1) * (pxs.length - 1), i = Math.min(pxs.length - 2, Math.floor(t)), f = t - i;
+    return { x: pxs[i] + (pxs[i + 1] - pxs[i]) * f, y: pys[i] + (pys[i + 1] - pys[i]) * f };
+  }
+  // 보이는 선단 상한(Infinity = 제한 없음)
+  function setCap(len) {
+    const next = len == null ? Infinity : len;
+    if (Math.abs(next - capLen) < 0.5 || (next === Infinity && capLen === Infinity)) return;
+    capLen = next; written = -1;
+    if (visible) flush();
+  }
+  // 컨테이너 불투명도(착지 직후 번져 나오는 느낌). 1이면 속성 제거
+  let revealKey = -1;
+  function setReveal(v) {
+    const q = Math.round(clamp(v, 0, 1) * 100) / 100;
+    if (q === revealKey) return;
+    revealKey = q;
+    container.style.opacity = q >= 1 ? '' : String(q);
   }
 
   function setDrawn(len) {
