@@ -1,6 +1,6 @@
 import { dev } from './dev.js';
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
-// 한 엔진(이 파일)이 리본·X 카드·정거장·빌보드·책갈피·폰 자세를 모두 소유한다.
+// 한 엔진(이 파일)이 리본·X 카드·정거장·빌보드·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
@@ -13,8 +13,8 @@ const V_GAIN = 0.12;         // 속도 보정 계수 (s)
 const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(parseFloat(dev.get('hp')))
   ? { frac: clamp(parseFloat(dev.get('vscroll')) || 0), hp: parseFloat(dev.get('hp')), h: +dev.get('vh') || 0 } : null;
 
-// fx(선택): GSAP 효과 훅 { cards(p), bookmark(v), stop(node,hit,animate), glow(node,lit,animate) }.
-// fx가 없으면(CDN 실패) 카드·책갈피는 인라인 transform으로, 점·빌보드는 클래스 토글만으로 동작한다.
+// fx(선택): GSAP 효과 훅 { cards(p), stop(node,hit,animate), glow(node,lit,animate) }.
+// fx가 없으면(CDN 실패) 카드는 인라인 transform으로, 점·빌보드는 클래스 토글만으로 동작한다.
 export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initialFx = null } = {}) {
   let fx = initialFx;
   if (!flow) return { refresh() {}, destroy() {}, onSection() { return () => {}; } };
@@ -27,8 +27,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const cards = strip ? Array.from(strip.querySelectorAll('[data-card]'), node => ({ node, last: '' })) : [];
   const stops = Array.from(document.querySelectorAll('[data-stop]'), node => ({ node, y: 0, len: 0, hit: false }));
   const glow = document.querySelector('[data-billboard-glow]');
-  const bookmark = document.querySelector('[data-bookmark-fill]');
-  const bookmarkOver = document.querySelector('.c-bookmark__mark--over');
   const original = new Map();
   phoneItems.forEach(item => original.set(item.box, item.box.getAttribute('style')));
   const readNumber = (style, name, fallback) => {
@@ -58,7 +56,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let documentHeight = viewportHeight;
   let stripTop = 0;
   let glowOn = null;
-  let bookmarkLast = '';
   let cardsKey = '';
   let booted = false;   // 첫 렌더(복원된 스크롤 위치)에서는 점 팝·빌보드 전환을 생략
   let drawn = 0;
@@ -365,19 +362,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return settled;
   }
 
-  function renderBookmark() {
-    if (!bookmark) return;
-    const max = Math.max(1, documentHeight - viewportHeight);
-    const v = +clamp(targetY / max).toFixed(4);
-    const value = `scaleY(${v})`;
-    if (value === bookmarkLast) return;
-    bookmarkLast = value;
-    if (fx?.bookmark) fx.bookmark(v); else bookmark.style.transform = value;
-    // 같은 진행률을 CSS 변수로도 노출 → 흰 로고 레이어가 fill과 정확히 같은 높이로 잘린다(style.css).
-    // 소비하는 잎 요소에만 쓴다: 부모에 쓰면 상속 무효화가 서브트리 전체 스타일 재계산을 매 프레임 일으킨다.
-    bookmarkOver?.style.setProperty('--bm', v);
-  }
-
   // ---- onSection(el, fn, opts): 섹션별 진행률 구독. 진행원은 이 엔진 하나뿐(자체 scroll 리스너 금지).
   //   opts.mode 'view'(기본): el이 화면 아래에서 들어와 위로 완전히 나갈 때까지 0 -> 1
   //   opts.mode 'pin': 핀(sticky) 래퍼용. el 상단이 화면 상단에 닿을 때 0, 래퍼 높이 - 뷰포트만큼 스크롤했을 때 1
@@ -414,7 +398,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (!heroWrap) return;
     const pinned = pinLen > 8 && !reduced;
     const p = pinned ? +clamp((currentY - wrapTop) / pinLen).toFixed(4) : 0;
-    // 그라데이션 풀스크린이 네비·책갈피 뒤를 덮는 동안만(p 0.52~ 그리고 stage 하단이 네비 아래에 있는 동안). 히스테리시스 포함.
+    // 그라데이션 풀스크린이 네비 뒤를 덮는 동안만(p 0.52~ 그리고 stage 하단이 네비 아래에 있는 동안). 히스테리시스 포함.
     const stageBottom = wrapTop + pinLen + (heroStage ? heroStage.offsetHeight : 0) - currentY;
     const onNow = pinned && (onFill ? (p >= 0.50 && stageBottom > 90) : (p >= 0.52 && stageBottom > 110));
     if (onNow !== onFill) { onFill = onNow; document.documentElement.classList.toggle("is-on-fill", onNow); }
@@ -429,7 +413,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     renderHero();
     sections.forEach(fireSection);
     const cardsDone = renderCards(dt);
-    renderBookmark();
 
     phoneItems.forEach(item => {
       if (reduced) { item.setPose(item.base); return; }
@@ -539,7 +522,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // GSAP가 늦게 도착하면 주입한다: 현재 상태를 애니메이션 없이 다시 적용한다.
   function setFx(next) {
     fx = next;
-    cardsKey = ''; bookmarkLast = ''; glowOn = null; layoutKey = ''; heroP = -1;
+    cardsKey = ''; glowOn = null; layoutKey = ''; heroP = -1;
     stops.forEach(stop => { if (stop.hit) fx?.stop(stop.node, true, false); });
     booted = false;
     measure(); render(1 / 60);

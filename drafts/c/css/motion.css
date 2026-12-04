@@ -13,9 +13,6 @@
 .motion-pending [data-hero-logo] > span { opacity: .01; }
 .motion-pending [data-chip] { opacity: 0; }
 
-/* 책갈피 채움: scaleY는 scroll.js(GSAP quickSetter)가 쓴다 */
-[data-bookmark-fill] { transform-origin: 50% 0; }
-
 /* ===== 히어로 전환 원판(.c-wipe): motion.js가 stage 안(로고 바로 뒤)에 만든다. 브랜드 그라데이션 1개(designer v3 §2).
    색은 designer 값이 오면 --b1~b4만 바꾸면 된다. transform/opacity만 움직이고, 큰 원판 합성 레이어는 쓰지 않는다. ===== */
 .c-wipe { position: absolute; inset: 0; z-index: 1; overflow: clip; pointer-events: none; }

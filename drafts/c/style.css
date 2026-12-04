@@ -7,14 +7,6 @@
   --paper: #FFFBE3;
   --chip-light: #D6D8DC;
 
-  /* 모눈(히어로 stage·리본 섹션 공용) */
-  --grid:
-    linear-gradient(rgba(120, 110, 60, .16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(120, 110, 60, .16) 1px, transparent 1px),
-    linear-gradient(rgba(120, 110, 60, .10) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(120, 110, 60, .10) 1px, transparent 1px);
-  --grid-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
-
   /* 리본 토큰(ribbon.js 고정값과 같은 값 — 참고·연동용) */
   --ribbon-w: clamp(240px, 24vw, 560px);   /* 1600+에서 비례해 두꺼워진다(1440=346px 그대로) */
   --ribbon-c0: #FF9B63; /* 리본 시작색 = 전환 화면 첫 색 */
@@ -47,7 +39,7 @@ html { overflow-x: clip; }
   border: 0;
 }
 
-/* 포커스 링: 밝은 모눈·흰 바탕·짙은 pill 어디서나 보이도록 잉크 + 흰 테 이중 링 */
+/* 포커스 링: 크림·흰 바탕·짙은 pill 어디서나 보이도록 잉크 + 흰 테 이중 링 */
 :where(a, button):focus-visible {
   outline: 3px solid var(--pink);
   outline-offset: 3px;
@@ -70,69 +62,8 @@ html { overflow-x: clip; }
 .c-skip:focus-visible { transform: translate(-50%, 0); }
 
 /* =================== 고정 UI =================== */
-/* .is-on-fill: 히어로 색면(F1)이 화면을 덮는 동안 motion이 붙인다(요소 자신 또는 조상 어디든).
-   잉크를 흰색으로, 네비는 blur를 끄고 평평한 반투명 배경(단색 위라 blur가 필요 없다) */
-
-/* ---------- 책갈피: 그림자는 부모 filter(자식 clip-path 모양을 따라감). 고정 요소라 filter 유지 ---------- */
-.c-bookmark {
-  --notch: 28px;
-  position: fixed;
-  left: 40px;
-  top: 0;
-  z-index: 60;
-  display: block;
-  width: 132px;
-  height: 188px;
-  filter: drop-shadow(0 6px 8px rgba(27, 16, 48, .25));
-}
-.c-bookmark__tab {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--notch)), 0 100%);
-  transition: background-color .25s ease;
-}
-.c-bookmark__fill {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, #FF9B63 0%, #FF6F8E 45%, #E96AB4 100%);
-  /* 초기값: JS 전에는 비어 있어야 한다(없으면 기본이 꽉 찬 분홍). 이후 scroll.js가 인라인으로 덮는다 */
-  transform: scaleY(0);
-  transform-origin: 50% 0;
-}
-/* 로고 마크: 탭 전체 박스에 겹쳐 두고 svg만 위쪽 가운데에 놓는다(→ 흰 레이어 clip을 fill과 같은 좌표로 계산) */
-.c-bookmark__mark {
-  --mark-w: 76px;
-  --mark-top: 34px;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.c-bookmark__logo {
-  position: absolute;
-  top: var(--mark-top);
-  left: 50%;
-  display: block;
-  width: var(--mark-w);
-  height: auto;
-  aspect-ratio: 648.26 / 318.54;
-  margin-left: calc(var(--mark-w) / -2);
-  overflow: visible;
-}
-.c-bookmark__face, .c-bookmark__ink { transition: opacity .25s ease; }
-.c-bookmark__ink { opacity: 0; }
-/* fill 위 흰 로고: fill(scaleY = --bm, 위→아래)이 덮은 높이만큼만 드러난다 */
-.c-bookmark__mark--over {
-  clip-path: inset(0 0 calc((1 - var(--bm, 0)) * 100%) 0);
-  transition: opacity .25s ease;
-}
-.c-bookmark__mark--over .c-bookmark__logo { filter: drop-shadow(0 1px 0 rgba(27, 16, 48, .25)); }
-:is(.is-on-fill .c-bookmark, .c-bookmark.is-on-fill) .c-bookmark__tab { background: #fff; }
-:is(.is-on-fill .c-bookmark, .c-bookmark.is-on-fill) .c-bookmark__face { opacity: 0; }
-:is(.is-on-fill .c-bookmark, .c-bookmark.is-on-fill) .c-bookmark__ink { opacity: 1; }
-:is(.is-on-fill .c-bookmark, .c-bookmark.is-on-fill) .c-bookmark__mark--over { opacity: 0; }
+/* .is-on-fill: 히어로 색면(F1)이 화면을 덮는 동안 scroll.js가 html에 붙인다(요소 자신 또는 조상 어디든).
+   네비 잉크를 흰색으로, blur를 끄고 평평한 반투명 배경(단색 위라 blur가 필요 없다) */
 
 /* ---------- 글래스 네비 ---------- */
 .c-nav {
@@ -187,6 +118,8 @@ html { overflow-x: clip; }
   transition: transform .2s ease;
 }
 .c-nav__list a:hover::after { transform: scaleX(1); }
+/* 홈 워드마크(히어로 개편 전 임시): 메뉴 링크와 같은 크기·색, 굵기·자간만 달리해 구분 */
+.c-nav__home a { font-weight: 800; letter-spacing: .08em; }
 :is(.is-on-fill .c-nav, .c-nav.is-on-fill) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -228,9 +161,9 @@ html { overflow-x: clip; }
 .c-store { transition: opacity .25s ease, visibility .25s; }
 html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
 
-/* 768~1179: 가운데 정렬을 풀고 책갈피(오른쪽 끝 172) ~ 스토어 사이에 끼운다 */
+/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백(스토어 오른쪽 여백과 같은 40px) ~ 스토어 사이에 끼운다 */
 @media (max-width: 1179px) and (min-width: 768px) {
-  .c-nav { left: 196px; right: 380px; width: auto; transform: none; }
+  .c-nav { left: 40px; right: 380px; width: auto; transform: none; }
   .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 16px; }
   .c-nav__list a { font-size: 15px; }
 }
@@ -240,21 +173,18 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   .c-nav { right: 180px; }
 }
 
-/* 모바일: 고정 UI를 한 줄(높이 ≤ 72px)로 — 책갈피 | 네비 pill | 스토어 아이콘 원 2개.
-   --m-* 토큰 하나로 가로 배치를 맞물린다(네비 left/right가 책갈피·스토어 폭에서 계산됨) */
+/* 모바일: 고정 UI를 한 줄로 — 네비 pill | 스토어 아이콘 원 2개.
+   --m-* 토큰 하나로 가로 배치를 맞물린다(네비 right가 스토어 폭에서 계산됨) */
 @media (max-width: 767px) {
   :root {
     --m-edge: 12px;     /* 화면 가장자리 여백 */
-    --m-bm-w: 56px;     /* 책갈피 폭 */
     --m-btn: 40px;      /* 스토어 원 지름 */
     --m-gap: 8px;       /* 요소 사이 */
   }
-  .c-bookmark { --notch: 12px; left: var(--m-edge); width: var(--m-bm-w); height: 72px; }
-  .c-bookmark__mark { --mark-w: calc(var(--m-bm-w) * .72); --mark-top: 18px; }
 
   .c-nav {
     top: 12px;
-    left: calc(var(--m-edge) + var(--m-bm-w) + var(--m-gap));
+    left: var(--m-edge);
     right: calc(var(--m-edge) + var(--m-btn) * 2 + 6px + var(--m-gap));
     width: auto;
     height: 44px;
@@ -272,30 +202,27 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 }
 
 @media (max-width: 389px) {
-  :root { --m-edge: 10px; --m-bm-w: 50px; --m-btn: 38px; --m-gap: 6px; }
-  .c-bookmark { height: 66px; }
-  .c-bookmark__mark { --mark-top: 17px; }
+  :root { --m-edge: 10px; --m-btn: 38px; --m-gap: 6px; }
   .c-nav__list { padding: 0 4px; }
   .c-nav__list a { padding-inline: 1px; font-size: 12px; }
 }
 /* 320급: 네비 pill 폭 확보 */
 @media (max-width: 359px) {
-  :root { --m-btn: 34px; --m-bm-w: 44px; --m-gap: 4px; }
+  :root { --m-btn: 34px; --m-gap: 4px; }
   .c-nav__list a { padding-inline: 0; font-size: 11px; }
 }
 
 /* =================== flow =================== */
 /* 박스 = 리본 좌표계. 앵커는 박스 기준 %(x는 폭, y는 높이). ribbon.js·qa가 같은 변수를 본다 */
-/* 리본 섹션 배경: 히어로 모눈을 이어 붙이고 리본 뒤에 옅은 radial 틴트 */
+/* 리본 섹션 배경: 히어로와 같은 크림 바탕에 리본 뒤 옅은 radial 틴트 */
 .c-flow {
   position: relative;
   overflow-x: clip; /* 카드 스트립·리본이 만드는 가로 넘침을 섹션에서 자른다 */
   background-color: var(--paper);
   background-image:
     radial-gradient(48% 30% at 25% 18%, rgba(255, 155, 99, .16), transparent 70%),
-    radial-gradient(46% 32% at 72% 62%, rgba(185, 155, 242, .18), transparent 70%),
-    var(--grid);
-  background-size: 100% 100%, 100% 100%, var(--grid-size);
+    radial-gradient(46% 32% at 72% 62%, rgba(185, 155, 242, .18), transparent 70%);
+  background-size: 100% 100%, 100% 100%;
   background-position: center top;
 }
 .c-flow__box {

@@ -64,9 +64,6 @@ export function createFx(gsap) {
     cardsTl.progress(0);
   }
   cardsLayout();
-  const fill = $('[data-bookmark-fill]');
-  if (fill) gsap.set(fill, { scaleY: 0, transformOrigin: '50% 0' });   // style.css 초기값(scaleY(0))과 같은 값으로 시작
-  const setFill = fill ? gsap.quickSetter(fill, 'scaleY') : null;
 
   // ---- 히어로 scrub: p(핀 진행 0~1). 로고가 부풀며 번져 나가는 브랜드 그라데이션 원판이 화면을 꽉 채우고(장 전환 화면),
   // 그 상태를 잠시 머문 뒤 핀이 풀리며 다음(리본) 섹션이 올라온다. 리사이즈 때 레이아웃을 다시 읽어 재빌드한다.
@@ -164,7 +161,6 @@ export function createFx(gsap) {
     },
     layout,
     cards: (p) => cardsTl && cardsTl.progress(p),
-    bookmark: setFill,
     stop(node, hit, animate) {
       if (!hit || !animate) return;
       gsap.fromTo(node, { '--ps': 1 }, { '--ps': 1.5, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: true });

@@ -11,7 +11,7 @@
 }
 .c-hero.is-pin { height: calc(100svh + var(--pin)); }
 
-/* ---------- stage: 모눈 + 로고 좌표계 ---------- */
+/* ---------- stage: 크림 바탕 + 로고 좌표계 ---------- */
 .c-hero__stage {
   /* 로고 박스: 폭 --lw, 높이 --lh(viewBox 비율), 중심 y --lcy. 아이콘 크기 단위 --u = 로고폭/100 */
   /* 높이 상한: 크라운 칩 윗변이 고정 네비(하단 88px) 아래 +40px(여유 24 + 물리 흔들림 16)에 오도록 로고 폭 제한.
@@ -27,9 +27,6 @@
   height: 100svh;
   overflow: clip;
   background-color: var(--paper);
-  background-image: var(--grid);
-  background-size: var(--grid-size);
-  background-position: center top;
 }
 .c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 

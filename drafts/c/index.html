@@ -22,27 +22,11 @@
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
 
-  <!-- ===== 고정 UI: 책갈피 · 글래스 네비 · 스토어 ===== -->
-  <!-- 책갈피: 안쪽 fill이 페이지 진행률만큼 위에서 아래로 찬다(scroll.js가 scaleY + --bm).
-       로고 레이어: 기본(그라데이션↔잉크 크로스페이드) 위에 흰 로고를 겹치고, 흰 쪽은 fill과 같은 --bm으로 잘라 fill이 덮은 만큼만 보인다 -->
-  <a class="c-bookmark" href="#top" aria-label="upick 맨 위로">
-    <span class="c-bookmark__tab">
-      <span class="c-bookmark__fill" data-bookmark-fill aria-hidden="true"></span>
-      <span class="c-bookmark__mark" aria-hidden="true">
-        <svg class="c-bookmark__logo" viewBox="0 0 648.26 318.54" focusable="false">
-          <defs><g id="bm-logo"><use href="#lg-u"/><use href="#lg-p"/><use href="#lg-i"/><use href="#lg-c"/><use href="#lg-k"/></g></defs>
-          <use class="c-bookmark__face" href="#bm-logo" fill="url(#brandFace)"/>
-          <use class="c-bookmark__ink" href="#bm-logo" fill="#1B1030"/>
-        </svg>
-      </span>
-      <span class="c-bookmark__mark c-bookmark__mark--over" aria-hidden="true">
-        <svg class="c-bookmark__logo" viewBox="0 0 648.26 318.54" focusable="false"><use href="#bm-logo" fill="#fff"/></svg>
-      </span>
-    </span>
-  </a>
-
+  <!-- ===== 고정 UI: 글래스 네비 · 스토어 ===== -->
   <nav class="c-nav" aria-label="주요">
     <ul class="c-nav__list">
+      <!-- 홈 링크: 히어로 개편 전까지 쓰는 임시 워드마크 -->
+      <li class="c-nav__home"><a href="#top" aria-label="upick 맨 위로">UPICK</a></li>
       <li><a href="#vote">Vote</a></li>
       <li><a href="#win">Win</a></li>
       <li><a href="#reward">Reward</a></li>

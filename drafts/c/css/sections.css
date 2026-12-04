@@ -8,7 +8,7 @@
   --s-eyebrow-c: #C92E6B;
   --s-gray: #64748B;
   --s-soft: #F8F8FA;                 /* 캐러셀·벤토 배경 */
-  --s-cream: #FFFBE3;                /* 리본 섹션 모눈 배경(경계 잇기용) */
+  --s-cream: #FFFBE3;                /* 리본 섹션 크림 배경(경계 잇기용) */
   --s-b1: #FF9B63;                   /* 브랜드 팔레트 */
   --s-b2: #FF6F8E;
   --s-b3: #E96AB4;
@@ -47,7 +47,7 @@
 
 /* =================== 1. 영상 캐러셀 =================== */
 .c-reel { background: var(--s-soft); overflow-x: clip; }
-/* 리본 섹션(크림 모눈)과의 경계를 120px 그라데이션으로 잇는다 */
+/* 리본 섹션(크림)과의 경계를 120px 그라데이션으로 잇는다 */
 .c-reel::before {
   content: "";
   position: absolute;
@@ -314,25 +314,12 @@
 .c-get__blob { display: none; }
 .c-get__title { transform: none; }
 
-/* 배경: 중앙 브랜드 워시 + 옅은 48px 모눈(가장자리로 갈수록 사라짐) */
+/* 배경: 중앙 브랜드 워시 */
 .c-get {
   background:
     radial-gradient(60% 50% at 50% 42%, rgba(233, 106, 180, .14), rgba(255, 155, 99, .08) 50%, transparent 75%),
     #FFF9F6;
 }
-.c-get::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(rgba(27, 16, 48, .04) 1px, transparent 1px) center / 48px 48px,
-    linear-gradient(90deg, rgba(27, 16, 48, .04) 1px, transparent 1px) center / 48px 48px;
-  -webkit-mask-image: radial-gradient(70% 70% at 50% 45%, #000 30%, transparent 80%);
-  mask-image: radial-gradient(70% 70% at 50% 45%, #000 30%, transparent 80%);
-  pointer-events: none;
-}
-
 /* 떠 있는 장식: 제목 칼럼(.c-get__inner) 안에서 제목 글자 크기 --t 기준으로 놓는다 → 폭이 바뀌어도 구도 유지.
    제목 폭 ≈ 6.7t(가운데 정렬) · 제목 높이 t · 버튼 줄은 제목 아래 32px.
    구도: 마침표(노란 점)에서 오른쪽 위로 점 3개가 떠오르고, 그라데이션 U가 왼쪽 아래(제목·버튼 옆)를 받친다 = 대각선 프레임 */
