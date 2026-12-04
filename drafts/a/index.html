@@ -63,7 +63,7 @@
       background: var(--hero-paint);
       background-color: var(--bg);
     }
-    /* 배경층 순서: .hero 칠 < 투톤 분할(z0, split 테마만) < 브랜드 후광(z0) < 채움 빛줄기(z0, data-fill="light") < 그레인(z1) < three 캔버스(z2)
+    /* 배경층 순서: .hero 칠 < 투톤 분할(z0, split 테마만) < 별(z0, night 테마만) < 브랜드 후광(z0) < 채움 빛줄기(z0, data-fill="light") < 그레인(z1) < three 캔버스(z2)
        < 채움 비네트(z3, data-fill="void") < 가장자리 장치(z3, data-look) < 포커스 링(z5). 입체감 격자는 three 씬 안(캔버스 안)이라 DOM 레이어가 없다.
        캔버스 위엔 블러·블렌드 없음. 후광·분할은 hero.js frame()이 transform/opacity로만 구동 */
     .hero::before {
@@ -97,6 +97,9 @@
     :root[data-lowfx] .bg-split i { will-change: auto; }
     @media (prefers-reduced-motion: reduce) { .bg-split i, .bg-halo { will-change: auto; } }
     .bg-split::after { content: ""; position: absolute; inset: 0; background: var(--split-over); }
+
+    /* night 테마 별 — Canvas2D 1장(z0, DOM상 후광 앞 → 브랜드 후광이 별 위로 번진다). 표시는 hero.js가 hidden 속성으로만 켠다 */
+    .bg-stars { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 
     /* 스테이지: 단일 스태킹 컨텍스트.
        카드(20장)와 U는 모두 같은 three 캔버스(.u-canvas, z2) 안의 한 씬·깊이 버퍼라 DOM 레이어로는 나눌 수 없다.
@@ -658,6 +661,7 @@
       </aside>
       <!-- 배경 레이어 (장식): split 테마 투톤 분할 · 속도 반응 브랜드 후광(hero.js가 transform/opacity로 구동) · 입체감 곡면 명암(정적) -->
       <div class="bg-split" data-split aria-hidden="true"><i data-split-rot></i></div>
+      <canvas class="bg-stars" data-stars width="0" height="0" aria-hidden="true" hidden></canvas><!-- 밤하늘 별 (night 테마만, hero.js stars가 켜고 그린다) -->
       <div class="bg-halo" data-halo aria-hidden="true"></div>
       <div class="fill-light" aria-hidden="true"></div><!-- 원경 채움: 빛줄기 (data-fill="light", CSS 전용) -->
       <!-- 카드는 U와 같은 three 캔버스에 그려진다. 접근성용 sr-only <a> 목록은 hero.js가 CARDS로 생성 -->

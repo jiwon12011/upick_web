@@ -260,7 +260,10 @@ const CONFIG = {
      line   카드 헤어라인 색 · shadow U 접촉 그림자(CSS .u-shadow) [r, g, b, 최대 알파] · grain 그레인 불투명도
      glowK 호버 글로우 배율 · uLift 다크 U 림 보강(0/1) · uBounce·uRim 라이트 U 바운스광·흰 림(0/1, 값은 CONFIG.u.pop · 생략 = 0) · fogK 뒤 카드 안개 비율(생략 = CONFIG.ring.fogBackWhite)
      glass  (다크만) 유리 면 바탕 RGB — 가장 어두운 쪽 색으로 둬야 흰 카드가 뒤를 지나도 흰 글자 대비가 유지된다
-     depth  입체감 값 { grid: [r, g, b, a] 원통 격자 선색 } — 'grid'·'tilt' 공통. 아래 gridDepth / DEPTH_DARK */
+     depth  입체감 값 { grid: [r, g, b, a] 원통 격자 선색 } — 'grid'·'tilt' 공통. 아래 gridDepth / DEPTH_DARK
+     stars  (night만) true면 별 레이어(.bg-stars, STARS)를 켠다
+     uNight (night만) U 크롬을 하늘 팔레트로 다시 칠하는 셰이더 보정 값 — 생략 = 보정 없음(현행 픽셀 그대로). 필드 뜻은 THEMES.night 주석
+   테마 필드: only  'dark'|'light' — 한쪽 짝만 의미 있는 테마(night). applyLook이 bg를 그 값으로 고정한다 */
 const glowAt = (size, at = '50% 48%', stop = 70) => `radial-gradient(${size} at ${at}, var(--glow) 0%, transparent ${stop}%)`;
 const vignette = (rgb, a) => `radial-gradient(130% 105% at 50% 45%, rgba(${rgb}, 0) 52%, rgba(${rgb}, ${a}) 100%)`;
 // U 바로 아래 타원 바닥 조명 — 블러 없이 그라데이션 스톱만. 위치는 resize가 U 바닥 투영점으로 맞춘다(--floor-x/y)
@@ -342,8 +345,26 @@ const THEMES = {
       split: { a: 10, c: ['#2e2e33', '#0b0c10'] },
       bg: '#1c1d21', glow: '#2f3138', ink: '#eceef3', fog: '#25262b', line: '#d8dbe2', shadow: [0, 0, 0, 0.5], grain: 0.06, glowK: 1.7, uLift: 1, glass: '12, 13, 17', haloK: 1.15, depth: DEPTH_DARK },
   },
+  // 밤하늘 (비교용) — 딥 네이비 → 거의 검정 하늘 + 지평선 아래 브랜드 웜·라벤더 잔광 한 점 + 지평선 헤이즈. 성운·3층 별은 Canvas2D 레이어(stars)
+  // 항상 어두운 테마라 짝이 하나 — only: 'dark'면 applyLook이 bg를 dark로 맞춘다(사용자가 고른 밝게/어둡게는 bgWant에 남아 다른 테마로 가면 복귀)
+  // glow는 차가운 청회색 — U 실루엣을 하늘에서 떼어 낸다. 접촉 그림자는 검정이 안 보이니 classic·metal 다크처럼 쿨 반사광. 격자는 별보다 옅게(.06)
+  night: (() => {
+    const sky = { paint: [vignette('0, 0, 2', 0.55),
+      'radial-gradient(62% 34% at 50% 112%, rgba(255, 132, 144, 0.11) 0%, rgba(169, 139, 255, 0.06) 48%, rgba(169, 139, 255, 0) 100%)',
+      'linear-gradient(0deg, rgba(118, 132, 214, 0.1) 0%, rgba(118, 132, 214, 0.04) 22%, rgba(118, 132, 214, 0) 42%)',   // 지평선 헤이즈 (은하수 띠는 stars의 성운 레이어로 대체)
+      glowAt('40% 42%', '50% 48%', 75), 'linear-gradient(180deg, #02030a 0%, #050818 40%, #080d20 78%, #0a1128 100%)'],
+      bg: '#070b1a', glow: 'rgba(64, 80, 132, 0.42)', ink: '#e8ecf8', fog: '#10162b', line: '#d6dcef', shadow: [104, 124, 220, 0.1], grain: 0.04,
+      glowK: 1.7, uLift: 1, glass: '8, 11, 22', haloK: 1.1, depth: { grid: [200, 212, 255, 0.06] }, stars: true,
+      // U 밤하늘 보정 (셰이더 uNight* — 크롬 톤 C/D/Q/T/G/H 공통으로 얹힌다). 색은 톤매핑 전 값(0~1, 화면값 근사)
+      //   k 전체 세기(0 = 스튜디오 크롬 그대로) · top 위쪽 반사 = 흰 스튜디오 반사가 바뀌는 색(딥 네이비) · hor 지평선 근처 반사색(탁한 라벤더)
+      //   glowA/glowB 지평선 잔광 띠(코랄 ↔ 라벤더, 방위각 따라) · amb 밤공기 바닥(검정 대신) · moon 하이라이트·별 색(달빛)
+      //   spec 스펙큘러·림·스파클·접촉광 색 배율 · grade 최종 컬러 그레이드 · star 별빛 반사 점 세기 · soft 반사 무르기(0~1) · lift 다크 림(uLift) 배율
+      uNight: { k: 1, top: [0.17, 0.25, 0.52], hor: [0.22, 0.19, 0.36], glowA: [0.10, 0.04, 0.05], glowB: [0.06, 0.045, 0.13],
+        amb: [0.006, 0.010, 0.026], moon: [0.85, 0.92, 1.10], spec: [0.88, 0.94, 1.05], grade: [0.98, 1.0, 1.04], star: 2.0, soft: 0.1, lift: 0.6 } };
+    return { only: 'dark', light: sky, dark: sky };
+  })(),
 };
-const THEME_LABELS = [['studio', '그래파이트'], ['stone', '스톤'], ['split', '투톤 사선'], ['metal', '메탈 실버'], ['classic', '현행'], ['ink', '잉크'], ['pearl', '펄']];
+const THEME_LABELS = [['studio', '그래파이트'], ['stone', '스톤'], ['split', '투톤 사선'], ['metal', '메탈 실버'], ['classic', '현행'], ['ink', '잉크'], ['pearl', '펄'], ['night', '밤하늘']];
 // 입체감 옵션 (URL ?depth=) → 켜는 요소. 값(색·알파)은 THEMES[][bg].depth.grid — 둘 다 U 그림자는 CSS .u-shadow 하나로 같다
 const DEPTH_MODES = {
   grid: { grid: true },     // 원통 격자 (균일 알파, LineBasic opacity)
@@ -1352,6 +1373,10 @@ function createChromeU(THREE) {
     uBgCol: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: 0 },   // 배경색(등장 페이드) · 다크 배경 실루엣 보강
     uMelt: { value: 0 }, uMeltK: { value: new THREE.Vector2(CONFIG.intro.melt.freq, CONFIG.intro.melt.speed) },   // melt 인트로 정점 변위량(0 = 끔 — 평상시엔 셰이더 분기 1회) · (빈도, 속도)
     uBounce: { value: 0 }, uRim: { value: 0 },                           // 라이트 배경 하단 바운스광 · 흰 림 (CONFIG.u.pop)
+    // 밤하늘 보정 (THEMES[].uNight — night만). uNight 0 = 보정 없음(다른 테마 픽셀 동일). 값 의미는 THEMES.night 주석
+    uNight: { value: 0 }, uNSoft: { value: 0 }, uNStar: { value: 0 },
+    uNTop: { value: new THREE.Vector3() }, uNHor: { value: new THREE.Vector3() }, uNGlowA: { value: new THREE.Vector3() }, uNGlowB: { value: new THREE.Vector3() },
+    uNAmb: { value: new THREE.Vector3() }, uNMoon: { value: new THREE.Vector3() }, uNSpec: { value: new THREE.Vector3(1, 1, 1) }, uNGrade: { value: new THREE.Vector3(1, 1, 1) },
     uBrandA: { value: hexToLinear(THREE, brandEnds(false).a) }, uBrandB: { value: hexToLinear(THREE, brandEnds(false).b) }, // 브랜드 그라데이션 양 끝 (선형 RGB — G·H 톤만 사용, setBg가 배경별로 교체)
     uBrandDeepK: { value: CONFIG.u.brand.deepK.light }, uBrandShade: { value: CONFIG.u.brand.shade.light }, // G 딥톤 밝기 · H 그늘 밝기 (배경별)
     uBrandAxis: { value: new THREE.Vector3(0, 0, 0.25) }, uBrandDir: { value: new THREE.Vector2(Math.SQRT1_2, -Math.SQRT1_2) }, // (U 화면 중심 x·y, 1/그라데이션 폭) · 화면 방향 — updateBrandAxis가 매 프레임
@@ -1452,6 +1477,7 @@ function createChromeU(THREE) {
     return `
       uniform vec3 uBrandA; uniform vec3 uBrandB; uniform float uBrandDeepK; uniform float uBrandShade; uniform vec3 uBrandAxis; uniform vec2 uBrandDir; varying vec2 vSP;
       uniform float uTime; uniform vec3 uLight; uniform vec3 uHit; uniform float uHitK; uniform vec3 uStripPos; uniform vec3 uStripAxis; uniform float uStripK; uniform float uImpactAge; uniform float uFade; uniform vec3 uBgCol; uniform float uLift; uniform float uFlash; uniform float uBounce; uniform float uRim;
+      uniform float uNight; uniform float uNSoft; uniform float uNStar; uniform vec3 uNTop; uniform vec3 uNHor; uniform vec3 uNGlowA; uniform vec3 uNGlowB; uniform vec3 uNAmb; uniform vec3 uNMoon; uniform vec3 uNSpec; uniform vec3 uNGrade;
       varying vec3 vWN; varying vec3 vWP; varying vec3 vLP;
       float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float vnoise(vec3 x){
@@ -1475,6 +1501,19 @@ function createChromeU(THREE) {
         c += vec3(1.0) * smoothstep(0.93,0.99, dot(r, normalize(vec3(0.7,0.4,0.6)))) * ${K.hlC};
         return c;
       }
+      // 밤하늘 환경: 스튜디오 반사의 '밝기 구조'(띠·구름·하이라이트)만 남기고 색·노출을 하늘 팔레트로 다시 칠한다
+      //   위 = 딥 네이비(uNTop) · 지평선 근처 = 탁한 라벤더(uNHor) + 코랄↔라벤더 잔광 띠(uNGlowA/B, 방위각 따라 섞임) · 1을 넘는 하이라이트 = 달빛(uNMoon, log 압축)
+      //   uNAmb = 밤공기 바닥(검정 대신 네이비) · 별빛 반사 점 = 방향 격자 해시 (위쪽 반구만)
+      vec3 nightEnv(vec3 r, vec3 e){
+        float L = dot(e, vec3(0.2126, 0.7152, 0.0722));
+        float up = r.y;
+        vec3 c = mix(uNHor, uNTop, smoothstep(-0.05, 0.6, up)) * min(L, 1.0) + uNMoon * log(1.0 + max(L - 1.0, 0.0));
+        c += mix(uNGlowA, uNGlowB, 0.5 + 0.5 * sin(atan(r.x, r.z) + 1.2)) * exp(-pow((up + 0.08) / 0.16, 2.0));
+        c += uNAmb;
+        vec3 q = r * 15.0, f = fract(q) - 0.5;
+        c += uNMoon * uNStar * step(0.975, hash(floor(q) + 3.1)) * smoothstep(0.2, 0.0, length(f)) * smoothstep(0.05, 0.35, up);
+        return c;
+      }
       void main(){
         vec3 n = normalize(vWN);
         vec3 gp = vLP * vec3(${K.grain});
@@ -1486,10 +1525,13 @@ function createChromeU(THREE) {
 #endif
         vec3 v = normalize(cameraPosition - vWP);
         vec3 r = reflect(-v, n);
+        if (uNight > 0.0) r = normalize(mix(r, n, uNSoft * uNight));   // 밤공기 금속: 반사를 법선 쪽으로 눕혀 상을 넓고 무르게 (거칠기 근사)
         float ang = clamp(dot(n,v), 0.0, 1.0);
         float ea = uTime*0.18;
         vec3 rr = vec3(cos(ea)*r.x - sin(ea)*r.z, r.y, sin(ea)*r.x + cos(ea)*r.z);
         vec3 e = env(rr);
+        if (uNight > 0.0) e = mix(e, nightEnv(rr, e), uNight);
+        vec3 lc = mix(vec3(1.0), uNSpec, uNight);   // 광원성 항(스파클·스펙큘러·림·접촉광) 색 — uNight 0이면 정확히 1
 #if ${K.holo}
         e += ${K.holoK}*vec3(0.5+0.5*sin(rr.y*${K.holoF}), 0.5+0.5*sin(rr.y*${K.holoF}+2.1), 0.5+0.5*sin(rr.y*${K.holoF}+4.2))*mix(1.0, 1.0-ang, ${K.holoRim}); // 홀로 틴트 (B·G·I)
 #endif
@@ -1519,11 +1561,11 @@ function createChromeU(THREE) {
         metal = -log(1.0 - base) / ${K.tone} + max(e - vec3(0.45), 0.0) * mix(${K.coat}, 1.0, fr);
 #endif
 #ifndef MOBILE
-        metal += vec3(pow(vnoise(vLP*150.0 + r*4.0), 14.0)) * ${K.spark} * (0.3 + e.r); // 회절 스파클
+        metal += vec3(pow(vnoise(vLP*150.0 + r*4.0), 14.0)) * ${K.spark} * (0.3 + e.r) * lc; // 회절 스파클
 #endif
         vec3 L = normalize(uLight);
-        metal += vec3(pow(max(dot(reflect(-L,n),v),0.0), ${K.specP})) * ${K.specK};
-        metal += vec3(0.95) * pow(1.0-ang, ${K.rimP}) * ${K.rimK};
+        metal += vec3(pow(max(dot(reflect(-L,n),v),0.0), ${K.specP})) * ${K.specK} * lc;
+        metal += vec3(0.95) * pow(1.0-ang, ${K.rimP}) * ${K.rimK} * lc;
         // 다크 배경: 어두운 몸통이 배경에 묻히지 않게 쿨 림 + 하늘 반사를 살짝 올린다 (uLift 0=밝게)
         metal += uLift * (${liftCol} * pow(1.0-ang, 2.4) * 0.9 + e * 0.12);
         // 밝은 배경: 바닥 바운스광(아래를 비추는 반사일수록, 가장자리 쪽 조금 더) + 얇은 흰 프레넬 림 — 다크 배경은 uBounce·uRim 0
@@ -1532,6 +1574,7 @@ function createChromeU(THREE) {
         metal = 1.0 - exp(-metal*${K.tone});
         metal = mix(vec3(${K.cmp}), metal, ${K.cmpK}); // 대비 압축 — A/B만 (C는 1.0 = 압축 없음)
         metal = pow(max(metal, vec3(0.0)), vec3(${K.gamma}));
+        if (uNight > 0.0) metal *= mix(vec3(1.0), uNGrade, uNight);   // 밤 컬러 그레이드(브랜드 톤까지 하늘 쪽으로 살짝)
         // 접촉광: 커서를 이동 점광원(uStripPos)으로 보고 법선 기반 스페큘러를 '가산' — 기존 크롬 반사를 지우지 않고,
         // 튜브 곡률 때문에 하이라이트가 원이 아니라 표면을 따라 늘어난 타원이 된다 (designer 안 A)
         vec3 delta = vWP-uHit;
@@ -1544,9 +1587,9 @@ function createChromeU(THREE) {
         float near = exp(-d2 / 1.2);
         float age = 1.0 - exp(-uImpactAge / 0.15);       // 접촉 순간 살짝 피어오름
         float glint = (core * 2.2 + body * 0.5) * near * energy * (0.4 + 0.6 * age);
-        metal += vec3(0.97, 0.99, 1.0) * (1.0 - exp(-glint * 1.6));
+        metal += vec3(0.97, 0.99, 1.0) * lc * (1.0 - exp(-glint * 1.6));
         // 인트로 끝 펄스(uFlash 0→피크→0, 1회): 광원 쪽 스페큘러 + 림을 은은하게 얹는다
-        metal += vec3(0.97, 0.99, 1.0) * uFlash * (1.4 * pow(max(dot(reflect(-L,n),v),0.0), 36.0) + 0.3 * pow(1.0-ang, 3.0));
+        metal += vec3(0.97, 0.99, 1.0) * lc * uFlash * (1.4 * pow(max(dot(reflect(-L,n),v),0.0), 36.0) + 0.3 * pow(1.0-ang, 3.0));
 #if ${K.glass}
         // 유리: 가운데는 비치고 가장자리(프레넬)·밝은 반사·접촉광은 불투명 — 불투명 카드가 먼저 그려지므로 U 너머 카드가 보인다
         float lum = dot(metal, vec3(0.299, 0.587, 0.114));
@@ -1562,8 +1605,14 @@ function createChromeU(THREE) {
   let bgLift = 0;
   function setBg(T, dark) {
     U.uBgCol.value.fromArray(T.base);
-    bgLift = T.uLift; U.uLift.value = bgLift * liftOf(look.chrome);
+    const N = T.uNight;   // 밤하늘 보정 (없으면 0 = 현행 그대로)
+    bgLift = T.uLift * (N?.lift ?? 1); U.uLift.value = bgLift * liftOf(look.chrome);
     U.uBounce.value = T.uBounce ?? 0; U.uRim.value = T.uRim ?? 0;
+    U.uNight.value = N ? (N.k ?? 1) : 0;
+    if (N) {
+      U.uNSoft.value = N.soft; U.uNStar.value = N.star;
+      for (const [u, v] of [['uNTop', N.top], ['uNHor', N.hor], ['uNGlowA', N.glowA], ['uNGlowB', N.glowB], ['uNAmb', N.amb], ['uNMoon', N.moon], ['uNSpec', N.spec], ['uNGrade', N.grade]]) U[u].value.fromArray(v);
+    }
     const B = CONFIG.u.brand, ends = brandEnds(dark), bk = dark ? 'dark' : 'light';
     U.uBrandA.value.copy(hexToLinear(THREE, ends.a)); U.uBrandB.value.copy(hexToLinear(THREE, ends.b));
     U.uBrandDeepK.value = B.deepK[bk]; U.uBrandShade.value = B.shade[bk];
@@ -1815,6 +1864,7 @@ function layout() {
   const C = CONFIG.ring;
   view.mobile = innerWidth <= C.mobileMax;
   placeCards();
+  stars.resize();
 
   gl?.resize(); // 카메라 확정 후 px → 월드 유닛 변환
   dirty = true;
@@ -1956,6 +2006,7 @@ function frame(ms) {
   }
 
   updateBackdrop(dt);
+  stars.update(ms);                                         // night 테마가 아니면 즉시 반환
   if (reduced) stage.style.opacity = clamp01(introT / CONFIG.intro.reducedFade).toFixed(3);
 
   if (keepRunning()) requestAnimationFrame(frame);
@@ -2238,18 +2289,243 @@ function showFallback() {
   stage.hidden = true;
 }
 
+/* ================= 밤하늘 별 (THEMES[].stars — night 테마만) =================
+   Canvas2D 1장(.bg-stars, z0: 배경 칠 위 · 후광·그레인·three 캔버스 아래). 배치는 시드 고정, 개수는 화면 면적 비례.
+   공간감: 깊이 3층(먼·중간·가까운 — STARS.layers)이 포인터 패럴랙스·카드 흐름(flow.progress)에 서로 다른 배율로 반응하고,
+   성운(STARS.nebula)은 미리 렌더한 오프스크린 1장을 느리게 드리프트, 지평선·가장자리 별은 굽기 시점에 옅게(haze·vig). 급한 휠에선 가까운 층만 짧게 늘어남(streak).
+   반짝임 = 별마다 다른 주기·위상의 sin으로 알파만 변조. frame()이 매 프레임 부르지만 STARS.fps로 솎아 그린다.
+   스프라이트(점·십자 글린트·유성 꼬리)는 켤 때 1회 생성 → 그리기는 drawImage + globalAlpha뿐, 매 프레임 할당 없음.
+   reduced-motion·data-lowfx = 한 번 그리고 정지(lowfx는 개수도 절반). 테마를 벗어나면 캔버스를 0×0으로 비우고 update는 즉시 반환 */
+const STARS = {
+  seed: 1977,
+  perArea: 230 / (1440 * 900),   // 1440×900에서 ≈230개 (먼 층이 대부분 — 작고 흐려 비용 거의 없음)
+  min: 60, max: 320, mobileK: 0.65, lowfxK: 0.5,
+  period: [2.2, 6.5],            // 반짝임 주기 범위(s)
+  fps: 30,
+  // 깊이 3층 (한 캔버스 안). share 개수 비율 · px 포인터 패럴랙스 최대 css px · flow 카드 진행값 1(나선 한 주기)당 흐르는 css px
+  //   r 코어 반경(css px) · a 알파 범위 · sz 스프라이트/코어 배율(클수록 소프트) · glint 십자 글린트 확률 · dive 인트로 dive 패럴랙스 배율
+  layers: [
+    { share: 0.62, px: 1.5, flow: 5,  r: [0.35, 0.7],  a: [0.14, 0.5],  sz: 5, glint: 0,    dive: 0.3 },   // 먼 층: 작고 흐리고 촘촘, 거의 안 움직임
+    { share: 0.31, px: 9,   flow: 26, r: [0.55, 1.25], a: [0.25, 0.85], sz: 6, glint: 0.04, dive: 0.65 },  // 중간 층
+    { share: 0.07, px: 26,  flow: 90, r: [1.5, 2.6],   a: [0.5, 0.95],  sz: 9, glint: 0.18, dive: 1 },     // 가까운 층: 드물고 크고 밝고 소프트
+  ],
+  flowY: 0.3,                    // 흐름의 세로 성분 비율 (가로 대비)
+  haze: 0.7,                     // 지평선(아래쪽) 별 감쇠 (0 = 없음)
+  vig: 0.5,                      // 가장자리 별 감쇠 (비네트, 0 = 없음)
+  // 휠을 세게 굴릴 때만 가까운 층이 가로로 늘어난다 (|flow.vel|/velSat이 from을 넘는 만큼, len = 최대 늘어남 배수 · 0이면 끔)
+  streak: { from: 0.55, len: 3 },
+  // 성운: 미리 렌더한 저해상 오프스크린 1장 — 프레임당 drawImage 1회. 별보다 훨씬 느린 패럴랙스 + 수십 초 주기 드리프트
+  //   px 포인터 · flow 진행값(사인으로 묶임) · driftPx 드리프트 진폭 · period 주기(s) — 전부 css px
+  nebula: { on: true, scale: 0.5, margin: 70, px: 3, flow: 28, driftPx: 22, period: 70 },
+  meteor: { every: [10, 22], dur: 0.9, len: 0.14 },   // 유성: 간격(s) 범위 · 지속(s) · 꼬리 길이(화면 대각 비율)
+  dprMax: 1.5,                   // 별 캔버스 해상도 상한 (view.dpr 이하에서 추가로 묶음)
+};
+const stars = (() => {
+  const S = STARS;
+  const el = hero.querySelector('[data-stars]');
+  const ctx = el?.getContext('2d');
+  const root = document.documentElement;
+  // 대부분 흰빛, 일부 청백·웜 — 인덱스가 스프라이트 배열 인덱스
+  const TINTS = ['255, 255, 255', '206, 220, 255', '255, 226, 196'];
+  let list = [], on = false, still = true, w = 0, h = 0, dpr = 1, last = -1, sp = null, neb = null, sk = 0;
+  const par = { x: 0, y: 0 };                                       // 포인터 패럴랙스 (정규화 -1..1, 스무딩) — 층별 px를 곱해 쓴다
+  const met = { t: -1, wait: 6, x: 0, y: 0, c: 1, s: 0 };           // 유성: t<0 = 대기 중 (wait초 남음)
+
+  const sprite = (size, paint) => { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), size / 2); return c; };
+  function makeSprites() {
+    const dot = TINTS.map((rgb) => sprite(32, (g, m) => {
+      const rg = g.createRadialGradient(m, m, 0, m, m, m);
+      rg.addColorStop(0, `rgba(${rgb}, 1)`); rg.addColorStop(0.2, `rgba(${rgb}, 0.8)`); rg.addColorStop(0.38, `rgba(${rgb}, 0.24)`);
+      rg.addColorStop(0.62, `rgba(${rgb}, 0.05)`); rg.addColorStop(1, `rgba(${rgb}, 0)`);
+      g.fillStyle = rg; g.fillRect(0, 0, m * 2, m * 2);
+    }));
+    // 글린트: 작은 코어 + 가로·세로 가는 빛살(끝으로 갈수록 사라짐)
+    const glint = TINTS.map((rgb) => sprite(96, (g, m) => {
+      for (const vert of [false, true]) {
+        const lg = vert ? g.createLinearGradient(m, 0, m, m * 2) : g.createLinearGradient(0, m, m * 2, m);
+        lg.addColorStop(0, `rgba(${rgb}, 0)`); lg.addColorStop(0.5, `rgba(${rgb}, 0.9)`); lg.addColorStop(1, `rgba(${rgb}, 0)`);
+        g.fillStyle = lg;
+        if (vert) g.fillRect(m - 0.75, 0, 1.5, m * 2); else g.fillRect(0, m - 0.75, m * 2, 1.5);
+      }
+      const rg = g.createRadialGradient(m, m, 0, m, m, m * 0.3);
+      rg.addColorStop(0, `rgba(${rgb}, 1)`); rg.addColorStop(0.3, `rgba(${rgb}, 0.6)`); rg.addColorStop(1, `rgba(${rgb}, 0)`);
+      g.fillStyle = rg; g.fillRect(0, 0, m * 2, m * 2);
+    }));
+    // 유성 꼬리: 가로 256×8 — 왼쪽(꼬리) 투명 → 오른쪽(머리) 흰빛
+    const tail = document.createElement('canvas');
+    tail.width = 256; tail.height = 8;
+    const g = tail.getContext('2d'), lg = g.createLinearGradient(0, 0, 256, 0);
+    lg.addColorStop(0, 'rgba(220, 228, 255, 0)'); lg.addColorStop(0.85, 'rgba(235, 240, 255, 0.55)'); lg.addColorStop(1, 'rgba(255, 255, 255, 1)');
+    g.fillStyle = lg; g.fillRect(0, 3, 256, 2);
+    sp = [dot, glint, tail];
+  }
+
+  // 같은 시드라 개수가 바뀌어도 앞쪽 별들의 자리는 그대로다 (별 하나당 rand 소비 횟수 고정)
+  function build() {
+    const lowfx = root.hasAttribute('data-lowfx');
+    still = reduced || lowfx;
+    if (still) { par.x = par.y = 0; sk = 0; }   // 정지 프레임엔 패럴랙스·스트릭 잔여 없이
+    // 별은 점이라 1.5배면 충분 — 모바일 DPR 2에서도 캔버스 업로드 면적을 줄인다 (기존 상한 view.dpr 이하)
+    w = view.w; h = view.h; dpr = Math.min(view.dpr, S.dprMax);
+    el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
+    const rand = mulberry32(S.seed);
+    const n = clamp(Math.round(w * h * S.perArea * (view.mobile ? S.mobileK : 1) * (lowfx ? S.lowfxK : 1)), S.min, S.max);
+    list = new Array(n);
+    const Wd = w * dpr, Hd = h * dpr, LY = S.layers;
+    for (let i = 0; i < n; i++) {
+      // 별 하나당 rand 소비 횟수 고정 (개수가 바뀌어도 앞쪽 별 자리 유지)
+      const lr = rand(), gr = rand(), tr = rand(), mag = Math.pow(rand(), 2.2), xr = rand(), yr = Math.pow(rand(), 1.2);
+      const amp = rand(), per = rand(), ph = rand();
+      const li = lr < LY[0].share ? 0 : lr < LY[0].share + LY[1].share ? 1 : 2, L = LY[li];
+      const glint = gr < L.glint;
+      const r = glint ? L.r[1] * (0.9 + mag * 0.4) : L.r[0] + mag * (L.r[1] - L.r[0]);   // 코어 반경(css px)
+      // 대기 원근: 아래(지평선)로 갈수록 · 가장자리로 갈수록 옅게 — 위쪽 가운데가 가장 또렷 (정적이라 한 번만 굽는다)
+      const hz = clamp01((yr - 0.5) / 0.5), vx = (xr - 0.5) / 0.62, vy = (yr - 0.42) / 0.7;
+      const atmo = (1 - S.haze * hz * hz * (3 - 2 * hz)) * (1 - S.vig * clamp01((Math.hypot(vx, vy) - 0.55) / 0.6));
+      list[i] = {
+        x: xr * Wd, y: yr * Hd,                                       // 위쪽(하늘 높은 곳)이 살짝 더 촘촘
+        size: r * (glint ? 22 : L.sz) * dpr,                          // 스프라이트 그리기 크기 (코어가 반경 r이 되게)
+        a: (glint ? 0.85 : L.a[0] + mag * (L.a[1] - L.a[0])) * atmo,
+        amp: glint ? 0.35 : 0.2 + amp * 0.55,                         // 반짝임 깊이 (알파 1-amp..1)
+        w: TAU / (S.period[0] + per * (S.period[1] - S.period[0])),
+        ph: ph * TAU,
+        px: L.px * dpr, fx: -L.flow * dpr, dv: L.dive,                // 층별 패럴랙스·흐름·dive 배율 (css px → device px)
+        near: li === 2,
+        img: sp[glint ? 1 : 0][tr < 0.72 ? 0 : tr < 0.9 ? 1 : 2],   // 색: 흰 72% · 청백 18% · 웜 10%
+        glint,
+      };
+    }
+    buildNebula();
+  }
+
+  // 성운 2~3덩이를 저해상 오프스크린에 1회 렌더 (가장자리 여유 margin = 드리프트 이동분)
+  function buildNebula() {
+    neb = null;
+    const N = S.nebula;
+    if (!N.on) return;
+    const m = N.margin, k = N.scale * dpr;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil((w + m * 2) * k); c.height = Math.ceil((h + m * 2) * k);
+    const g = c.getContext('2d'), rand = mulberry32(S.seed + 7);
+    g.scale(k, k); g.translate(m, m);
+    // [중심 x, y (화면 비율), 반경 x, y (화면 비율), 기울기(rad), 색, 알파] — 네이비 위 라벤더·코랄 소량
+    const blobs = [[0.2, 0.3, 0.36, 0.2, -0.4, '128, 116, 240', 0.17], [0.52, 0.14, 0.4, 0.14, 0.12, '78, 112, 232', 0.12],
+      [0.82, 0.58, 0.32, 0.2, 0.5, '255, 128, 142', 0.095]];
+    for (const [bx, by, rx, ry, rot, rgb, a] of blobs) {
+      for (let j = 0; j < 4; j++) {             // 덩이마다 작은 로브 4개를 겹쳐 덩어리진 볼륨을 만든다 (첫 로브 = 큰 본체)
+        const big = j === 0, q = big ? 1 : 0.35 + rand() * 0.35;
+        g.save();
+        g.translate((bx + (big ? 0 : (rand() - 0.5) * rx * 1.1)) * w, (by + (big ? 0 : (rand() - 0.5) * ry * 1.1)) * h);
+        g.rotate(rot + (rand() - 0.5) * 0.5);
+        g.scale(rx * w * q, ry * h * q);
+        const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1), aa = a * (big ? 1 : 0.8);
+        rg.addColorStop(0, `rgba(${rgb}, ${aa})`); rg.addColorStop(0.35, `rgba(${rgb}, ${aa * 0.55})`);
+        rg.addColorStop(0.7, `rgba(${rgb}, ${aa * 0.14})`); rg.addColorStop(1, `rgba(${rgb}, 0)`);
+        g.fillStyle = rg; g.fillRect(-1, -1, 2, 2);
+        g.restore();
+      }
+    }
+    neb = c;
+  }
+
+  const wrap = (v, pad, size) => { const r = size + pad * 2; return ((v + pad) % r + r) % r - pad; };
+
+  function draw(t, dive) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, el.width, el.height);
+    const Wd = el.width, Hd = el.height;
+    const fp = still ? 0 : flow.progress;                 // 카드 흐름 진행값 — 층별 속도로 별이 흐른다 (정지 모드는 0)
+    if (neb) {                                            // 성운: 가장 먼 층 — 별보다 한참 느리게
+      const N = S.nebula, m = N.margin * dpr;
+      const dr = still ? 0 : Math.sin(t * TAU / N.period) * N.driftPx, dr2 = still ? 0 : Math.cos(t * TAU / (N.period * 1.37)) * N.driftPx * 0.6;
+      const nx = (par.x * N.px + dr + Math.sin(fp * 0.3) * N.flow) * dpr, ny = (par.y * N.px * 0.6 + dr2) * dpr + dive * 0.12;
+      ctx.drawImage(neb, -m + nx, -m + ny, Wd + m * 2, Hd + m * 2);
+    }
+    const fy = S.flowY, K = S.streak.len;
+    for (const s of list) {
+      const k = still ? 1 : 1 - s.amp * (0.5 + 0.5 * Math.sin(t * s.w + s.ph));
+      let D = s.glint && !still ? s.size * (0.8 + 0.2 * k) : s.size;   // 글린트는 빛살 길이도 같이 숨쉰다
+      const x = wrap(s.x + par.x * s.px + fp * s.fx, D, Wd), y = wrap(s.y + par.y * s.px * 0.6 + dive * s.dv + fp * s.fx * fy, D, Hd);
+      ctx.globalAlpha = s.a * k;
+      if (s.near && sk > 0.01 && !s.glint) {                           // 스트릭: 가까운 층 점만 가로로 짧게 늘어난다
+        const W = D * (1 + sk * K);
+        ctx.drawImage(s.img, x - W / 2, y - D / 2, W, D);
+      } else ctx.drawImage(s.img, x - D / 2, y - D / 2, D, D);
+    }
+    if (met.t >= 0) {
+      const M = S.meteor, p = met.t / M.dur;
+      const L = Math.hypot(w, h) * dpr * M.len;
+      const hx = met.x + met.c * L * 1.6 * p, hy = met.y + met.s * L * 1.6 * p;   // 머리 위치
+      const tl = L * Math.min(1, p * 2.5);                                         // 꼬리는 출발 직후 빠르게 자란다
+      ctx.globalAlpha = Math.sin(Math.PI * p) * 0.8;
+      ctx.setTransform(met.c, met.s, -met.s, met.c, hx, hy);
+      const th = 5 * dpr;                                                          // 스프라이트 8px 중 선 2px → 두께 ≈1.25 css px
+      ctx.drawImage(sp[2], -tl, -th / 2, tl, th);
+    }
+  }
+
+  return {
+    setOn(v) {
+      if (!ctx || v === on) return;
+      on = v;
+      el.hidden = !v;
+      if (!v) { el.width = el.height = 0; list = []; neb = null; return; }   // 비트맵 해제 — 다른 테마에선 메모리·그리기 0
+      if (!sp) makeSprites();
+      last = -1; met.t = -1;
+      if (view.w > 1) { build(); draw(0, 0); }   // 첫 layout 전이면 resize()가 채운다
+    },
+    resize() {
+      if (!on || view.w <= 1) return;
+      build(); draw(0, 0);
+    },
+    update(ms) {
+      if (!on || !list.length) return;
+      // reduced·lowfx 진입/해제 → 다시 배치(lowfx는 개수 절반)하고 정지 프레임 1장
+      if ((reduced || root.hasAttribute('data-lowfx')) !== still) { build(); draw(0, 0); last = -1; return; }
+      if (still || ms - last < 1000 / S.fps - 4) return;
+      const dt = last < 0 ? 0 : Math.min(0.1, (ms - last) / 1000);
+      last = ms;
+      par.x += (pointer.nx - par.x) * approach(2.5, dt);
+      par.y += (pointer.ny - par.y) * approach(2.5, dt);
+      // 스트릭 세기: 휠을 세게 굴릴 때만 (속도가 from을 넘는 만큼), 빠르게 붙고 부드럽게 빠진다
+      const sT = S.streak.len > 0 ? clamp01((Math.abs(flow.vel) / CONFIG.flow.velSat - S.streak.from) / 0.6) : 0;
+      sk += (sT - sk) * approach(sT > sk ? 14 : 5, dt);
+      // dive 인트로: 후광·분할면과 같은 배경 패럴랙스(안착 전엔 위로 밀려 있다 내려온다)
+      const dive = introKind === 'dive' ? -diveK * CONFIG.intro.dive.parallax * view.h * dpr : 0;
+      // 유성: 드물게 하나. 화면 위쪽 절반에서 출발해 오른쪽 아래(또는 왼쪽 아래)로
+      const M = S.meteor;
+      if (met.t < 0) {
+        met.wait -= dt;
+        if (met.wait <= 0) {
+          const rand = Math.random, a = deg(18 + rand() * 22), dir = rand() < 0.5 ? 1 : -1;
+          met.c = Math.cos(a) * dir; met.s = Math.sin(a);
+          met.x = (0.15 + rand() * 0.7) * w * dpr; met.y = rand() * 0.4 * h * dpr;
+          met.t = 0;
+        }
+      } else if ((met.t += dt) > M.dur) {
+        met.t = -1; met.wait = M.every[0] + Math.random() * (M.every[1] - M.every[0]);
+      }
+      draw(ms / 1000, dive);
+    },
+  };
+})();
+
 /* ================= 배경 테마 · 밝게/어둡게 · 입체감 ================= */
 // THEMES[theme][bg] 한 짝 + DEPTH_MODES[depth]로 CSS 변수(:root 인라인 — 스타일시트의 기본값·data-bg 블록보다 우선) · 셰이더 색을 한 번에 바꾼다.
 // gl 생성 전이면 CSS만, 생성 후 다시 호출된다. 배경은 전부 정적 — 매 프레임 바뀌는 값 없음
 const hex3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const rgbOf = (h) => hex3(h).map((v) => Math.round(v * 255)).join(', ');
 const toVec = (v) => (Array.isArray(v) ? v : hex3(v));
+// 사용자가 고른 밝게/어둡게 — night처럼 bg가 고정된 테마(THEMES[].only)에선 look.bg만 덮이고 이 값은 남아, 다른 테마로 가면 복귀한다
+let bgWant = look.bg;
 function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
   look.theme = Object.hasOwn(THEMES, theme) ? theme : CONFIG.theme;
-  look.bg = bg === 'dark' ? 'dark' : 'light';
+  const T = THEMES[look.theme];
+  look.bg = T.only ?? (bg === 'dark' ? 'dark' : 'light');
   look.depth = depthKey(depth);
   const dark = look.bg === 'dark';
-  const T = THEMES[look.theme], M = T[look.bg];
+  const M = T[look.bg];
   const on = DEPTH_MODES[look.depth], D = M.depth;
   const root = document.documentElement;
   root.dataset.bg = look.bg;
@@ -2281,8 +2557,9 @@ function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
   splitFx.on = !!M.split;
   splitFx.base = M.split?.a ?? 10;
   splitFx.written = NaN;                  // 다음 프레임에 현재 각도로 다시 쓴다
+  stars.setOn(!!M.stars);                 // 밤하늘 별 레이어 (다른 테마 = 숨김·비트맵 해제·그리기 정지)
   gl?.setBg({
-    base: toVec(M.base ?? M.bg), line: toVec(M.line), glowK: M.glowK, uLift: M.uLift, uBounce: M.uBounce, uRim: M.uRim,
+    base: toVec(M.base ?? M.bg), line: toVec(M.line), glowK: M.glowK, uLift: M.uLift, uBounce: M.uBounce, uRim: M.uRim, uNight: M.uNight,
     fog: toVec(M.fog), fogK: M.fogK,
     grid: on.grid ? D.grid : null,
     // 격자·사선: 기본 격자와 같은 색·알파. split = 분할선 기본각(이후 frame이 추종), 그 외 = 고정각
@@ -2290,7 +2567,7 @@ function applyLook(theme = look.theme, bg = look.bg, depth = look.depth) {
   }, dark);
   dirty = true; kick();
 }
-const applyBg = (bg) => applyLook(look.theme, bg);   // 기존 호출부 호환 (밝게/어둡게만 바꿀 때)
+const applyBg = (bg) => { bgWant = bg; applyLook(look.theme, bg); };   // 밝게/어둡게만 바꿀 때 (고정 테마에선 기억만, 적용은 only)
 applyLook();
 applyFill(look.fill);
 
@@ -2366,6 +2643,7 @@ function mountDevPanel() {
       transition: background-color .2s var(--ease), color .2s var(--ease); }
     .dp__opt:hover { background: var(--dp-chip-h); }
     .dp__opt[aria-checked="true"] { background: var(--ink); color: var(--bg); }
+    .dp__opt[aria-disabled="true"] { opacity: .4; }
     .dp__go { padding: 7px 10px; border: 0; border-radius: 9px; background: #ff3d7f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     .dp__go:active { transform: translateY(1px); }
     .dp button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
@@ -2397,7 +2675,7 @@ function mountDevPanel() {
     fill: applyFill,
     fx: (v) => { look.fx = v; gl?.setFx(v); },
     chrome: (v) => { look.chrome = v; gl?.setChrome(v); },
-    theme: (v) => applyLook(v, look.bg),
+    theme: (v) => applyLook(v, bgWant),   // night → 어둡게 고정, 벗어나면 사용자가 고른 bg로 복귀
     bg: applyBg,
     depth: (v) => applyLook(look.theme, look.bg, v),
     intro: (v) => replayIntro(v),
@@ -2416,20 +2694,23 @@ function mountDevPanel() {
     history.replaceState(history.state, '', u);
   }
   function render(group) {
-    const val = look[group.dataset.group];
+    const key = group.dataset.group, val = look[key];
+    const only = key === 'bg' ? THEMES[look.theme].only : null;   // bg 고정 테마(night)면 반대쪽 칩을 비활성 표시
     for (const b of group.querySelectorAll('[role="radio"]')) {
       const on = b.dataset.value === val;
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;   // 로빙 tabindex — 그룹당 Tab 정지 1회
+      if (only && b.dataset.value !== only) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
     }
   }
   function select(group, btn) {
     apply[group.dataset.group](btn.dataset.value);
-    render(group);
+    for (const g of groups) render(g);   // 테마가 bg를 바꿀 수 있어(night) 전 그룹을 다시 표시
     syncUrl();
     dirty = true; kick();
   }
-  for (const group of panel.querySelectorAll('[role="radiogroup"]')) {
+  const groups = panel.querySelectorAll('[role="radiogroup"]');
+  for (const group of groups) {
     render(group);
     group.addEventListener('click', (e) => { const b = e.target.closest('[role="radio"]'); if (b) select(group, b); });
     group.addEventListener('keydown', (e) => {
