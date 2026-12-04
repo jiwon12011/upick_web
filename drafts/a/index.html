@@ -165,13 +165,16 @@
       --panel-solid: rgba(250, 251, 253, .97); /* 블러 없는 경로(모바일 시트·lowfx·미지원)용 불투명 면 */
       --hairline: rgba(var(--tint), .09);
       --ui-shadow: 0 18px 40px -20px rgba(18, 21, 42, .28), 0 2px 6px -2px rgba(18, 21, 42, .08);
-      --ui-gap: max(20px, env(safe-area-inset-top));
-      --nav-h: 68px;                /* 네비 높이 — 모바일 시트 위치 계산용 */
+      /* UI 배율 단위 — 1440px 폭 = 1px 기준. 화면 증가분의 절반만 따라 커진다(1920 ≈ 1.17, 2560 ≈ 1.25에서 멈춤).
+         정비례(1920 ≈ 1.33)는 과하게 커 보여서 완화. 높이가 낮은 화면에선 760px 높이 기준으로 덜 키운다. 980px 이하(시트 구간)는 항상 1px */
+      --u: clamp(1px, min(.5px + 100vw / 2880, .5px + 100svh / 1520), 1.25px);
+      --ui-gap: max(calc(20 * var(--u)), env(safe-area-inset-top));
+      --nav-h: calc(68 * var(--u));                /* 네비 높이 — 모바일 시트 위치 계산용 */
       --panel-top: var(--ui-gap);   /* 패널 위쪽 오프셋 — max-height 계산에도 쓴다 */
       /* 오른쪽 아래 푸터 버튼 자리. 패널은 낮은 화면에서도 이 버튼을 덮지 않도록 그 위에서 멈춘다 */
-      --edge-x: max(20px, env(safe-area-inset-right));
-      --edge-y: max(20px, env(safe-area-inset-bottom));
-      --foot-btn: 44px;
+      --edge-x: max(calc(20 * var(--u)), env(safe-area-inset-right));
+      --edge-y: max(calc(20 * var(--u)), env(safe-area-inset-bottom));
+      --foot-btn: calc(44 * var(--u));
       --panel-bottom: calc(var(--edge-y) + var(--foot-btn) + 12px);
     }
     /* 다크: 흰 10% 면 + 1px 헤어라인. 네비는 '흰 10% over 배경'을 불투명 색으로 미리 합성해
@@ -197,14 +200,14 @@
 
     /* ---------- 왼쪽 위: 네비 바 (+ 모바일 메뉴 버튼) ---------- */
     .topbar {
-      position: absolute; z-index: 11; top: var(--ui-gap); left: max(20px, env(safe-area-inset-left));
-      display: flex; align-items: center; gap: 14px;
+      position: absolute; z-index: 11; top: var(--ui-gap); left: max(calc(20 * var(--u)), env(safe-area-inset-left));
+      display: flex; align-items: center; gap: calc(14 * var(--u));
       pointer-events: none;         /* 요소 사이 빈틈은 히어로 드래그로 통과 */
     }
     .topbar > * { pointer-events: auto; }
     .nav {
-      display: flex; align-items: center; gap: 30px;
-      height: var(--nav-h); padding: 0 28px; border-radius: 12px;
+      display: flex; align-items: center; gap: calc(30 * var(--u));
+      height: var(--nav-h); padding: 0 calc(28 * var(--u)); border-radius: calc(12 * var(--u));
       background: var(--nav-bg); color: var(--nav-fg);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
       box-shadow: 0 0 0 1px var(--glass-edge), var(--glass-shadow);   /* 링은 그림자로 — 테두리면 크기가 바뀐다 */
@@ -212,11 +215,11 @@
     }
     .nav__home { display: block; color: inherit; line-height: 0; border-radius: 4px; }
     /* U 마크 비율 132:167 — <use> 바깥 svg는 고유 비율이 없어 폭·높이를 둘 다 지정 */
-    .nav__home svg { display: block; width: 23.7px; height: 30px; fill: currentColor; }
-    .nav__links { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; }
+    .nav__home svg { display: block; width: calc(23.7 * var(--u)); height: calc(30 * var(--u)); fill: currentColor; }
+    .nav__links { display: flex; gap: calc(28 * var(--u)); margin: 0; padding: 0; list-style: none; }
     .nav__links a {
       display: block; color: inherit; text-decoration: none;
-      font-size: 20px; font-weight: 600; letter-spacing: -.02em; line-height: 28px;
+      font-size: calc(20 * var(--u)); font-weight: 600; letter-spacing: -.02em; line-height: calc(28 * var(--u));
       border-radius: 4px; transition: opacity .2s var(--ease);
     }
     .nav__links a:hover { opacity: .62; }
@@ -238,8 +241,8 @@
 
     /* ---------- 오른쪽 위: 반투명 패널 ---------- */
     .panel {
-      position: absolute; z-index: 11; top: var(--panel-top); right: max(20px, env(safe-area-inset-right));
-      width: 380px; padding: 24px; border: 1px solid var(--glass-edge); border-radius: 12px;
+      position: absolute; z-index: 11; top: var(--panel-top); right: max(calc(20 * var(--u)), env(safe-area-inset-right));
+      width: calc(380 * var(--u)); padding: calc(24 * var(--u)); border: 1px solid var(--glass-edge); border-radius: calc(12 * var(--u));
       /* 낮은 높이(가로 모드·태블릿 구간·시트)에서 잘리지 않게 — 실제 뷰포트 기준, 넘치면 패널 안에서 스크롤 */
       max-height: calc(100svh - var(--panel-top) - var(--panel-bottom));
       overflow: auto; overscroll-behavior: contain;
@@ -247,7 +250,7 @@
       background: var(--panel-bg); color: var(--panel-fg);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
       box-shadow: var(--glass-shadow);
-      font-size: 14px; line-height: 1.4; cursor: default; touch-action: pan-y;
+      font-size: calc(14 * var(--u)); line-height: 1.4; cursor: default; touch-action: pan-y;
     }
     .panel::-webkit-scrollbar { width: 4px; }
     .panel::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(var(--tint), .22); }
@@ -259,10 +262,10 @@
     .panel a { color: inherit; }
     .panel a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     .panel-nav { display: none; }   /* 네비 링크 복제본 — 모바일 시트에서만 보인다 (hero.js가 생성) */
-    .panel-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-top { display: flex; align-items: baseline; justify-content: space-between; gap: calc(12 * var(--u)); margin-bottom: calc(16 * var(--u)); }
     /* SNS — 쉼표 없이 간격으로 구분(스크린리더도 목록 항목으로만 읽음).
        밑줄은 배경 그라데이션 폭(0 → 100%)으로 왼→오 그린다 — 레이아웃·페인트 영역이 안 바뀌는 배경만 전환 */
-    .panel-social { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+    .panel-social { display: flex; flex-wrap: wrap; gap: calc(4 * var(--u)) calc(14 * var(--u)); margin: 0; padding: 0; list-style: none; }
     .panel-social a {
       --ul-y: 100%;
       padding-bottom: 2px; text-decoration: none;   /* inline 패딩 — 줄 높이는 그대로, 밑줄 자리만 확보 */
@@ -274,48 +277,48 @@
     /* 'Seoul' 라벨: 10px 대문자. 색은 알파 .5 대신 --panel-dim(AA 하한) — 작은 글자라 .5면 ≈3:1로 미달 */
     .panel-clock span {
       margin-right: .6em; color: var(--panel-dim);
-      font-size: 10px; text-transform: uppercase; letter-spacing: .12em;
+      font-size: calc(10 * var(--u)); text-transform: uppercase; letter-spacing: .12em;
     }
-    .panel-clock time { display: inline-block; min-width: 8ch; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .panel-clock time { display: inline-block; min-width: 8ch; font-size: calc(13 * var(--u)); font-weight: 500; font-variant-numeric: tabular-nums; }
 
     /* 패널 안쪽 카드 공통 */
-    .panel-media { display: block; border-radius: 8px; text-decoration: none; }
-    .panel-card-title { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .panel-media { display: block; border-radius: calc(8 * var(--u)); text-decoration: none; }
+    .panel-card-title { display: block; font-size: calc(15 * var(--u)); font-weight: 700; letter-spacing: -.01em; }
     .panel-card-sub { display: block; margin-top: 1px; color: var(--panel-dim); }
-    .panel-arrow { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.6; fill: none; transition: transform .25s var(--ease); }
+    .panel-arrow { width: calc(14 * var(--u)); height: calc(14 * var(--u)); stroke: currentColor; stroke-width: 1.6; fill: none; transition: transform .25s var(--ease); }
     .panel-media:hover .panel-arrow { transform: translate(2px, -2px); }
 
     /* 앱 다운로드 — 좌우 2분할 (왼 Google Play | 오른 App Store). 칸 전체가 링크, 카드 안엔 블러 없음 */
     .panel-app {
-      position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 84px; padding: 0;
-      border: 1px solid rgba(var(--tint), .12); border-radius: 8px; overflow: hidden;
+      position: relative; display: grid; grid-template-columns: 1fr 1fr; height: calc(84 * var(--u)); padding: 0;
+      border: 1px solid rgba(var(--tint), .12); border-radius: calc(8 * var(--u)); overflow: hidden;
     }
     .panel-app::before {           /* 가운데 세로 구분선 — 위아래 14px 띄움 */
-      content: ""; position: absolute; z-index: 1; left: 50%; top: 14px; bottom: 14px; width: 1px; margin-left: -.5px;
+      content: ""; position: absolute; z-index: 1; left: 50%; top: calc(14 * var(--u)); bottom: calc(14 * var(--u)); width: 1px; margin-left: -.5px;
       background: rgba(var(--tint), .12); pointer-events: none;
     }
     .panel-store {
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      min-height: 56px; padding: 0 22px; text-decoration: none; text-align: center;
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--u));
+      min-height: calc(56 * var(--u)); padding: 0 calc(22 * var(--u)); text-decoration: none; text-align: center;
       background: rgba(var(--tint), .05); transition: background-color .2s var(--ease);
     }
     .panel-store:hover { background: rgba(var(--tint), .1); }
     .panel .panel-store:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 8px; } /* 카드 overflow에 잘리지 않게 안쪽 */
-    .panel-store__name { font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 18px; }
+    .panel-store__name { font-size: calc(14 * var(--u)); font-weight: 600; letter-spacing: -.01em; line-height: calc(18 * var(--u)); }
     /* 공식 스토어 글리프 자리 (현재 텍스트만): 브랜드 가이드의 흰 단색 SVG를 비율 그대로
        <span class="panel-store__icon" aria-hidden="true"><svg>…</svg></span> 로 이름 위에 넣으면 된다 */
     .panel-store__icon {
-      display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+      display: grid; place-items: center; width: calc(32 * var(--u)); height: calc(32 * var(--u)); border-radius: 50%;
       border: 1.5px solid rgba(var(--tint), .35);
     }
-    .panel-store__icon svg { display: block; max-width: 16px; max-height: 16px; fill: currentColor; }
+    .panel-store__icon svg { display: block; max-width: calc(16 * var(--u)); max-height: calc(16 * var(--u)); fill: currentColor; }
     .panel-store .panel-arrow {
-      position: absolute; top: 10px; right: 10px; width: 12px; height: 12px; stroke: rgba(var(--tint), .7);
+      position: absolute; top: calc(10 * var(--u)); right: calc(10 * var(--u)); width: calc(12 * var(--u)); height: calc(12 * var(--u)); stroke: rgba(var(--tint), .7);
     }
     .panel-store:hover .panel-arrow { transform: translate(2px, -2px); }
 
     /* 미디어 카드 — 넣을지 미정: 마크업의 <a class="panel-media" data-panel-media> 블록만 지우면 깔끔히 빠진다 */
-    .panel-media { position: relative; height: 132px; margin-top: 14px; overflow: hidden; background: #2a2b31; color: #fff; isolation: isolate; } /* 이미지 위라 글자는 항상 흰색 */
+    .panel-media { position: relative; height: calc(132 * var(--u)); margin-top: calc(14 * var(--u)); overflow: hidden; background: #2a2b31; color: #fff; isolation: isolate; } /* 이미지 위라 글자는 항상 흰색 */
     .panel-media img {
       position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover;
       object-position: 50% 10%;     /* 132px로 낮아져 위아래가 잘린다 — 이미지 윗부분(타이틀)을 살리고 아래(배지 문구)는 하단 그라데이션 밑으로 */
@@ -326,15 +329,16 @@
       background: linear-gradient(to top, rgba(0, 0, 0, .74) 0%, rgba(0, 0, 0, .38) 42%, rgba(0, 0, 0, 0) 72%);
     }
     .panel-media:hover img { transform: scale(1.03); }
-    .panel-media__text { position: absolute; left: 16px; right: 16px; bottom: 14px; }
+    .panel-media__text { position: absolute; left: calc(16 * var(--u)); right: calc(16 * var(--u)); bottom: calc(14 * var(--u)); }
     .panel .panel-media { color: #fff; }   /* .panel a{color:inherit}(0,1,1)가 위 #fff를 이겨 라이트에서 제목이 잉크색이 되던 것 */
     .panel-media .panel-card-sub { color: rgba(255, 255, 255, .8); }
-    .panel-media .panel-arrow { position: absolute; top: 14px; right: 14px; }
+    .panel-media .panel-arrow { position: absolute; top: calc(14 * var(--u)); right: calc(14 * var(--u)); }
 
     /* 태블릿·모바일: 네비 = U 아이콘 + 메뉴 버튼, 패널 = 위에서 내려오는 시트 (미디어 카드 숨김).
        980px까지 기본 상태를 접어 U와 카드 궤도가 패널에 가려지지 않게 한다. */
     @media (max-width: 980px) {
       :root {
+        --u: 1px;
         --ui-gap: max(16px, env(safe-area-inset-top)); --nav-h: 52px; --panel-top: calc(var(--ui-gap) + var(--nav-h) + 8px);
         --edge-x: max(16px, env(safe-area-inset-right)); --edge-y: max(16px, env(safe-area-inset-bottom));
         --panel-bottom: var(--edge-y); /* 시트는 열린 동안만 떠 있고 바깥 탭으로 닫히니 푸터 버튼 자리까지 써도 된다 */
@@ -376,7 +380,7 @@
     .foot-btn {
       position: absolute; z-index: 10; right: var(--edge-x); bottom: var(--edge-y);
       display: grid; place-items: center; width: var(--foot-btn); height: var(--foot-btn);
-      padding: 0; border: 0; border-radius: 12px;
+      padding: 0; border: 0; border-radius: calc(12 * var(--u));
       background: var(--nav-bg); color: var(--nav-fg);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
       box-shadow: 0 0 0 1px var(--glass-edge), var(--glass-shadow);
@@ -388,7 +392,7 @@
       .foot-btn:hover { box-shadow: 0 0 0 1px rgba(var(--tint), .22), var(--glass-shadow); }
     }
     .foot-btn:active { transform: scale(.96); }
-    .foot-btn svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+    .foot-btn svg { display: block; width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
     /* 열림 상태에선 아이콘이 i → × 로 바뀐다 (상태 자체는 브라우저가 aria-expanded로 알린다) */
     .foot-btn .foot-btn__x,
     .hero:has(.foot-sheet:popover-open) .foot-btn .foot-btn__i { display: none; }
@@ -398,15 +402,15 @@
     .foot-sheet {
       /* UA popover 기본값(가운데 정렬·테두리·Canvas 색) 덮기 */
       position: fixed; inset: auto var(--edge-x) calc(var(--edge-y) + var(--foot-btn) + 12px) auto; margin: 0;
-      width: min(720px, calc(100vw - 2 * var(--edge-x)));
+      width: min(calc(720 * var(--u)), calc(100vw - 2 * var(--edge-x)));
       max-height: calc(100svh - var(--ui-gap) - var(--edge-y) - var(--foot-btn) - 12px);
-      padding: 24px; border: 1px solid var(--hairline); border-radius: 12px;
+      padding: calc(24 * var(--u)); border: 1px solid var(--hairline); border-radius: calc(12 * var(--u));
       overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
       scrollbar-width: thin; scrollbar-color: rgba(var(--tint), .22) transparent;
       background: var(--panel-bg); color: var(--panel-fg);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
       box-shadow: var(--ui-shadow);
-      font-size: 13px; line-height: 1.5; cursor: default;
+      font-size: calc(13 * var(--u)); line-height: 1.5; cursor: default;
       /* 짧은 슬라이드업 — 닫힐 때도 display/overlay를 늦춰 같은 길로 내려간다 (미지원 브라우저는 즉시 전환) */
       opacity: 0; transform: translateY(12px);
       transition: opacity .26s var(--ease), transform .26s var(--ease),
@@ -428,8 +432,8 @@
     .foot a { color: inherit; border-radius: 2px; }
     .foot a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     .foot-brand { display: flex; align-items: center; gap: 10px; margin: 0; }
-    .foot-brand svg { display: block; width: 20.6px; height: 26px; fill: currentColor; }
-    .foot-brand span { font-size: 18px; font-weight: 700; letter-spacing: 0; line-height: 1; }
+    .foot-brand svg { display: block; width: calc(20.6 * var(--u)); height: calc(26 * var(--u)); fill: currentColor; }
+    .foot-brand span { font-size: calc(18 * var(--u)); font-weight: 700; letter-spacing: 0; line-height: 1; }
     .foot-biz { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
     .foot-biz dt { color: var(--panel-dim); }
     .foot-biz dd { margin: 0; }
@@ -506,7 +510,7 @@
       --ray-x: 94%;
       /* 오른쪽 위 패널 아래에서 시작 (316px = 패널 실측 높이, 미디어 카드 132px 포함 — 패널 내용이 바뀌면 같이 맞춘다),
          좁은 화면에서 푸터 버튼과 같은 세로줄에 오면 그 위 24px에서 멈춘다 */
-      --ray-top: max(20svh, calc(var(--panel-top) + 316px + 24px));
+      --ray-top: max(20svh, calc(var(--panel-top) + 316 * var(--u) + 24px));
       --ray-bottom: max(20svh, calc(var(--edge-y) + var(--foot-btn) + 24px));
     }
     /* 왼쪽 아래 시안 비교 패널(검토용, 펼친 상태 실측 높이 449px)이 있으면 그 위 24px에서 멈춘다 — 패널을 지우면 자동 해제 */
@@ -517,7 +521,7 @@
     :root[data-look="pearl"] .edge {
       --in: 24px; --len: 16px; --tick: linear-gradient(rgba(20, 22, 28, .35), rgba(20, 22, 28, .35));
       --tl-x: var(--in); --tl-y: calc(var(--ui-gap) + var(--nav-h) + var(--in));
-      --tr-x: calc(var(--edge-x) + 380px + var(--in)); --tr-y: var(--in);   /* 380px = 패널 폭 */
+      --tr-x: calc(var(--edge-x) + 380 * var(--u) + var(--in)); --tr-y: var(--in);   /* 380px = 패널 폭 */
       --bl-x: var(--in); --bl-y: var(--in);
       --br-x: var(--in); --br-y: calc(var(--edge-y) + var(--foot-btn) + var(--in));
       background:
