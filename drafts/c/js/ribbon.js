@@ -13,9 +13,11 @@ const GRAD_STOPS = [
 
 // 데스크톱 중심선(상단 플로 박스 비율). 왼쪽 위에서 들어와 카드 뒤 대각선 -> 오른쪽 큰 턴
 // -> 왼쪽으로 크게 쓸어내려 리워드 프레임에 안착. 진입 이후 중심선은 항상 화면 안, y는 단조 증가.
+// 곡률 제약: 중심선 최소 곡률반경 >= 띠 반폭(0.12W) x 1.15. 더 좁히면 턴 안쪽 가장자리가 자기교차해 V자 홈이 생긴다.
+// (현재 최소 약 0.147W — 왼쪽 위 꺾임 [0.26,0.21] 부근. 점을 옮기면 다시 확인)
 const DESKTOP_POINTS = [
-  [-0.05, 0.02], [0.12, 0.07], [0.20, 0.14], [0.23, 0.21],
-  [0.64, 0.26], [0.82, 0.30], [0.86, 0.35], [0.70, 0.45], [0.36, 0.55], [0.17, 0.67],
+  [-0.07, 0.015], [0.12, 0.07], [0.18, 0.13], [0.26, 0.21],
+  [0.64, 0.26], [0.80, 0.295], [0.87, 0.36], [0.70, 0.45], [0.36, 0.55], [0.17, 0.67],
 ];
 
 const FLOW_RATIO0 = 3.2222;
@@ -180,15 +182,21 @@ export function mountRibbon(container) {
     const w = geo.stroke;
     reach = w * 0.5 + 2;                                      // 타일 상태 판정 여유(띠 반폭 + 둥근 캡)
     const pad = geo.pad;
-    const top0 = Math.floor(Math.min(0, geo.minY - w));
-    const bottom = Math.ceil(Math.max(H, geo.maxY + w * 1.2));
+    // 박스 문서 위치(boxTop)가 소수라 타일 경계도 소수 픽셀에 걸린다. 경계를 문서 정수 px에 맞추면
+    // 맞닿은 두 타일의 경계가 같은 기기 픽셀로 스냅돼 겹침 없이 이어진다(겹침 구간 가장자리 AA 이중 합성 제거).
+    const snap = Math.round(boxTop) - boxTop;
+    const top0 = Math.floor(Math.min(0, geo.minY - w)) + snap;
+    const bottom = Math.ceil(Math.max(H, geo.maxY + w * 1.2)) + snap;
     const TILE = geo.mobile ? TILE_MOBILE : TILE_DESKTOP;
     const count = Math.max(1, Math.ceil((bottom - top0) / TILE));
     const group = ++uid;
     tiles = Array.from({ length: count }, (_, i) => {
       const top = top0 + i * TILE;
-      const span = Math.min(TILE, bottom - top) + 1;   // 타일 경계 이음새 1px 겹침
-      const svg = el('svg', { viewBox: `${-pad} ${top} ${W + pad * 2} ${span}`, focusable: 'false', 'aria-hidden': 'true' });
+      const span = Math.min(TILE, Math.round(bottom - top));   // 정수 높이(snap 덧셈의 부동소수 오차 정리)
+      // viewBox를 쓰지 않는다: 비정수 DPR에서 박스가 기기 픽셀로 스냅되면 viewBox 배율(meet)이 타일마다 미세하게 달라져
+      // 띠 가장자리가 이음새에서 어긋난다. 1:1 사용자 좌표 + translate로 모든 타일이 같은 좌표를 그린다.
+      const svg = el('svg', { width: W + pad * 2, height: span, focusable: 'false', 'aria-hidden': 'true' });
+      const layer = el('g', { transform: `translate(${pad} ${-top})` });
       Object.assign(svg.style, { position: 'absolute', left: `${-pad}px`, top: `${top}px`, width: `${W + pad * 2}px`, height: `${span}px`, display: 'block' });
       // 본색: 위에서 아래로 브랜드 그라데이션 -> 라벤더. 타일 고유 id.
       const gid = `c-rg-${group}-${i}`;
@@ -198,7 +206,8 @@ export function mountRibbon(container) {
       defs.append(grad);
       const body = el('path', { d: geo.d, fill: 'none', stroke: `url(#${gid})`, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
       body.style.visibility = 'hidden';   // 첫 setDrawn 전에 완성 상태로 번쩍이지 않게
-      svg.append(defs, body);
+      layer.append(body);
+      svg.append(defs, layer);
       return { svg, paths: [body], t0: top, t1: top + span, state: '' };
     });
     container.replaceChildren(...tiles.map((t) => t.svg));
@@ -288,7 +297,7 @@ export function mountRibbon(container) {
     boxTop = rect.top + window.scrollY;
     const geo = mobileQuery.matches ? mobileGeometry(root, rect, W, H) : desktopGeometry(root, rect, W, H);
     if (!geo) return;
-    const next = `${W}|${H}|${geo.stroke}|${geo.d}`;
+    const next = `${W}|${H}|${geo.stroke}|${geo.d}|${(Math.round(boxTop) - boxTop).toFixed(2)}`;   // 스냅 오프셋이 바뀌면 재빌드
     if (next === key) return;
     key = next;
     build(geo, W, H);
