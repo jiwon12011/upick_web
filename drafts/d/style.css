@@ -1,0 +1,251 @@
+/* 시안 D — 풀스크린 WebGL 스테이지 + 최소 DOM 오버레이 (밤하늘 · 크롬 · 유리)
+   단위: --vu = 1440 기준 1px (1920에서도 같은 비율). 641~1024 = 1100 기준, ≤640 = 390 기준.
+   고정 px 없음 — 읽기 하한만 rem으로 둔다.
+   레이어: 스테이지(z0: CSS 하늘 포스터 + three 캔버스) < 섹션(z1, 패널은 고정 오버레이) < 푸터(z3) < nav·티커(z10) */
+
+:root {
+  --vu: calc(100vw / 1440);
+  --page: 1.5;                               /* 섹션 높이 = 105svh × --page (Active Theory pageScalar) */
+  --bg: #070b1a;
+  --ink: #e8ecf8;
+  --ink-dim: rgba(232, 236, 248, .64);
+  --ink-faint: rgba(232, 236, 248, .58);   /* 티커 비활성·보조 글자 — 배경 위 대비 확보 (designer) */
+  --line: rgba(214, 220, 239, .16);
+  --brand: linear-gradient(100deg, #FF9B63 0%, #FF6F8E 38%, #E96AB4 72%, #B99BF2 100%);
+  /* 크롬 글자: 위 흰 반사 → 지평선 어두운 띠 → 아래 반사 (U 셰이더 톤과 같은 구조) */
+  --chrome: linear-gradient(180deg, #ffffff 0%, #e2e8f7 36%, #7d88a8 50%, #c9d0e4 62%, #f6f8fd 78%, #9aa4c2 100%);
+  /* 소문자 섞인 제목: x-height가 낮아 어두운 띠를 58%로 내린다 (띠가 소문자 몸통 한가운데 걸리게) */
+  --chrome-mixed: linear-gradient(180deg, #ffffff 0%, #e2e8f7 42%, #7d88a8 58%, #c9d0e4 68%, #f6f8fd 82%, #9aa4c2 100%);
+  --ease-sine: cubic-bezier(.61, 1, .88, 1);  /* easeOutSine */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --tick-h: max(2.25rem, calc(var(--vu) * 40));
+  --gutter: calc(var(--vu) * 88);
+  --blur: 16px;
+  color-scheme: dark;
+}
+/* 641~1024: 1100 기준으로 키우되 상한 = 1025px에서의 1440 기준 값(0.7118px) → 1024/1025 경계가 이어진다 */
+@media (max-width: 1024px) { :root { --vu: clamp(100vw / 1440, 100vw / 1100, 0.7118px); } }
+@media (max-width: 640px) { :root { --vu: calc(100vw / 390); --page: 1.3; --gutter: calc(var(--vu) * 20); --blur: 10px; } }
+
+html { scroll-behavior: smooth; background: var(--bg); }
+body {
+  font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.d-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid #FF6F8E; outline-offset: 3px; border-radius: 4px; }
+
+.d-skip { position: fixed; left: 1rem; top: -4rem; z-index: 30; padding: .6rem 1rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; }
+.d-skip:focus { top: 1rem; }
+
+/* ---------- 스테이지 (장식) ---------- */
+/* 100lvh: 모바일 주소창이 접혀도 캔버스 크기가 바뀌지 않게 (리사이즈·재할당 방지) */
+.d-stage { position: fixed; inset: 0 0 auto 0; height: 100lvh; z-index: 0; pointer-events: none; }
+/* 밤하늘 포스터 = A night 테마 칠 + 성운 덩이(정적). three 로딩 전·실패 시에도 이 하늘이 남는다 */
+.d-sky {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(130% 105% at 50% 45%, rgba(0, 0, 2, 0) 52%, rgba(0, 0, 2, .55) 100%),
+    radial-gradient(62% 34% at 50% 112%, rgba(255, 132, 144, .11) 0%, rgba(169, 139, 255, .06) 48%, rgba(169, 139, 255, 0) 100%),
+    radial-gradient(36% 22% at 20% 30%, rgba(128, 116, 240, .14) 0%, rgba(128, 116, 240, 0) 100%),
+    radial-gradient(40% 16% at 56% 14%, rgba(78, 112, 232, .1) 0%, rgba(78, 112, 232, 0) 100%),
+    radial-gradient(30% 20% at 84% 62%, rgba(255, 128, 142, .07) 0%, rgba(255, 128, 142, 0) 100%),
+    linear-gradient(0deg, rgba(118, 132, 214, .1) 0%, rgba(118, 132, 214, .04) 22%, rgba(118, 132, 214, 0) 42%),
+    radial-gradient(40% 42% at 50% 48%, rgba(64, 80, 132, .42) 0%, transparent 75%),
+    linear-gradient(180deg, #02030a 0%, #050818 40%, #080d20 78%, #0a1128 100%);
+}
+/* 셰이더 웜업이 끝나면 main.js가 <html class="is-gl"> → 크로스페이드 */
+.d-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s var(--ease-sine); }
+.is-gl .d-gl { opacity: 1; }
+
+/* ---------- nav ---------- */
+.d-nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(var(--vu) * 26) var(--gutter);
+  background: linear-gradient(180deg, rgba(5, 8, 22, .55) 0%, rgba(5, 8, 22, 0) 100%);   /* 블러 없이 가독 */
+}
+/* 터치 영역 44px 이상 — 패딩으로 키우고 음수 마진으로 로고 위치는 그대로 */
+.d-nav__brand { display: flex; align-items: center; line-height: 0; min-height: 2.75rem; padding: 0 .75rem; margin: 0 -.75rem; }
+.d-nav__brand svg { height: max(1.25rem, calc(var(--vu) * 28)); width: auto; }
+.d-nav__links { display: flex; gap: calc(var(--vu) * 8); }
+.d-nav__links a {
+  font-size: max(.8125rem, calc(var(--vu) * 14)); font-weight: 600; letter-spacing: .04em; text-decoration: none;
+  padding: .5em 1.1em; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-dim);
+  transition: color .3s, border-color .3s, background-color .3s;
+}
+.d-nav__links a:hover { color: var(--ink); border-color: rgba(255, 111, 142, .55); background: rgba(255, 111, 142, .08); }
+
+/* ---------- 섹션 = 스크롤 길이 ---------- */
+.d-sec { position: relative; z-index: 1; height: calc(105svh * var(--page)); }
+
+/* 패널: JS 있으면 화면 고정 오버레이 — 노출 창 밖에선 투명 + visibility hidden(포커스 제외)
+   교대 규칙: 노출 창은 섹션끼리 겹치지 않지만(화면 중앙선은 한 섹션에만 있다) 페이드 '시간'이 겹치면
+   모바일처럼 같은 자리에 놓인 패널이 서로 덮는다 → 퇴장은 --swap 안에 끝내고, 입장은 --swap 뒤에 시작한다 */
+:root { --swap: .22s; }
+.js .d-panel {
+  position: fixed; z-index: 2;
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--swap) var(--ease-sine), visibility 0s linear var(--swap);
+}
+.js .d-panel.is-on { opacity: 1; visibility: visible; transition: opacity .5s var(--ease-sine) var(--swap), visibility 0s; }
+.d-panel--left { left: var(--gutter); top: 50%; translate: 0 -50%; width: calc(var(--vu) * 500); }
+.d-panel--right { right: var(--gutter); top: 50%; translate: 0 -50%; width: calc(var(--vu) * 500); }
+.d-panel--reward { width: calc(var(--vu) * 500); }   /* CHECK와 같은 폭 */
+.d-panel--center { left: 50%; translate: -50% 0; bottom: calc(var(--tick-h) + var(--vu) * 64); width: max-content; max-width: 90vw; text-align: center; }
+.d-panel--hero { left: var(--gutter); bottom: calc(var(--tick-h) + var(--vu) * 52); }
+
+/* 유리 패널 — 블러는 켜진(.is-on) 패널에만 = 동시에 1~2장 */
+.d-glass {
+  position: relative;
+  padding: calc(var(--vu) * 40) calc(var(--vu) * 44) calc(var(--vu) * 44);
+  border-radius: calc(var(--vu) * 28);
+  /* 빛은 위·왼쪽 위에서 — 보더는 위 > 왼 > 오른 > 아래 순으로 밝다 */
+  border: 1px solid;
+  border-color: rgba(255, 255, 255, .2) rgba(255, 255, 255, .08) rgba(255, 255, 255, .06) rgba(255, 255, 255, .14);
+  background: linear-gradient(160deg, rgba(26, 33, 66, .5) 0%, rgba(40, 22, 52, .34) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 calc(var(--vu) * 30) calc(var(--vu) * 80) rgba(0, 0, 8, .45);
+  translate: 0 calc(var(--vu) * 24);
+  transition: translate 0s linear var(--swap);   /* 퇴장: 페이드가 끝난 뒤 제자리로 (움직임 없음) */
+}
+.is-on .d-glass { transition: translate .8s var(--ease-out) var(--swap); }
+.d-glass--center { padding: calc(var(--vu) * 48) calc(var(--vu) * 64); border-radius: calc(var(--vu) * 28); text-align: center; }
+.is-on .d-glass { translate: 0 0; -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3); backdrop-filter: blur(var(--blur)) saturate(1.3); }
+/* 지원 안 함 / 적응형 DPR이 한 번이라도 내려간 기기 → 불투명 면 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .d-glass { background: rgba(10, 14, 30, .92); } }
+[data-lowfx] .is-on .d-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 14, 30, .92); }
+
+/* ---------- 타이포 ---------- */
+.d-badge {
+  display: inline-flex; align-items: center; gap: calc(var(--vu) * 12); margin-bottom: calc(var(--vu) * 18);
+  font-size: max(.75rem, calc(var(--vu) * 14)); font-weight: 700; letter-spacing: .16em; font-variant-numeric: tabular-nums;
+  background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.d-badge::after { content: ""; width: calc(var(--vu) * 32); height: 1px; background: var(--line); }   /* 번호 뒤 가는 선 (자기 배경이라 글자 클립과 무관) */
+.d-title, .d-hero__title {
+  margin: 0; font-weight: 800; line-height: .92; letter-spacing: -.045em; color: var(--ink);
+  font-size: calc(var(--vu) * 112);
+}
+.d-title--sm { font-size: calc(var(--vu) * 64); line-height: 1; letter-spacing: -.035em; }
+.d-hero__title { font-size: calc(var(--vu) * 136); text-wrap: balance; filter: drop-shadow(0 calc(var(--vu) * 6) calc(var(--vu) * 24) rgba(0, 0, 12, .55)); }   /* U 위에 겹칠 때 분리 */
+.d-panel--center .d-title { font-size: calc(var(--vu) * 112); }
+.d-sub, .d-hero__sub {
+  margin: calc(var(--vu) * 20) 0 0; font-size: max(1rem, calc(var(--vu) * 19)); line-height: 1.6; letter-spacing: -.01em; color: var(--ink-dim);
+  word-break: keep-all; text-wrap: pretty; text-wrap: balance;   /* 한 문장 서브 — 어절 단위로 고르게 (balance 미지원이면 pretty) */
+}
+.d-hero__sub { font-size: max(1rem, calc(var(--vu) * 21)); }
+
+/* 글자 단위 마스크 리빌 (ui.js splitChars) — 글자마다 크롬 그라데이션 */
+.ch-word { display: inline-block; white-space: nowrap; }
+.ch { display: inline-block; overflow: clip; padding-bottom: .22em; margin-bottom: -.22em; vertical-align: top; }   /* 하강부(g·p·y) 안 잘리게 */
+.ch__in {
+  display: inline-block;
+  background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent;
+  translate: 0 120%;
+  /* 퇴장 때 글자는 그대로 둔 채 패널만 사라지고, 다 사라진 뒤 아래로 되돌린다.
+     (글자별 지연으로 내려가면 퇴장 중 "YOUR / PI"처럼 반쯤 잘린 상태가 보였다) */
+  transition: translate 0s linear var(--swap);
+}
+.is-on .ch__in { translate: 0 0; transition: translate .8s var(--ease-out) calc(var(--i) * 28ms + var(--swap) + 60ms); }
+.d-title--mixed .ch__in { background-image: var(--chrome-mixed); }
+
+.d-steps { display: flex; flex-wrap: wrap; gap: calc(var(--vu) * 10) calc(var(--vu) * 18); margin: calc(var(--vu) * 26) 0 0; padding: 0; list-style: none; font-size: max(.875rem, calc(var(--vu) * 15)); color: var(--ink-dim); }
+.d-pill { display: inline-block; margin-right: .4em; padding: .2em .7em; border-radius: 999px; border: 1px solid rgba(255, 111, 142, .45); font-size: .8em; font-weight: 700; letter-spacing: .1em; color: var(--ink); }
+.d-steps--stack { flex-direction: column; }   /* REWARD: 라벨 + 한 줄 설명을 세로로 */
+
+/* 다운로드: 유리 알약 버튼 */
+.d-stores { display: flex; justify-content: center; gap: calc(var(--vu) * 14); margin: calc(var(--vu) * 34) 0 0; padding: 0; list-style: none; }
+.d-store {
+  display: inline-flex; align-items: center; gap: .6em;
+  padding: .85em 1.6em; border-radius: 999px; text-decoration: none;
+  font-size: max(.9375rem, calc(var(--vu) * 17)); font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .04) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 calc(var(--vu) * 14) calc(var(--vu) * 40) rgba(0, 0, 10, .4);
+  transition: background-color .3s, border-color .3s, translate .3s var(--ease-out);
+}
+.d-store:hover { border-color: rgba(255, 111, 142, .7); translate: 0 calc(var(--vu) * -2); }
+.d-store svg { width: 1.2em; height: 1.2em; fill: currentColor; }
+
+/* 히어로 스크롤 힌트 */
+.d-hint { position: absolute; right: var(--gutter); top: calc(100svh - var(--tick-h) - var(--vu) * 96); margin: 0; font-size: max(.75rem, calc(var(--vu) * 12)); letter-spacing: .3em; text-transform: uppercase; color: rgba(232, 236, 248, .5); writing-mode: vertical-rl; }
+.d-hint::after { content: ""; display: block; width: 1px; height: calc(var(--vu) * 48); margin: .8em auto 0; background: linear-gradient(var(--ink-dim), transparent); transform-origin: top; animation: d-hint 2.2s var(--ease-sine) infinite; }
+@keyframes d-hint { 0% { scale: 1 0; } 50% { scale: 1 1; } 100% { scale: 1 1; opacity: 0; } }
+
+/* WebGL 실패 · JS 없음: 정적 브랜드 U */
+.d-fallback-u { display: none; }
+.no-gl .d-fallback-u, html:not(.js) .d-fallback-u { display: block; position: fixed; left: 50%; top: 44%; translate: -50% -50%; height: 46svh; width: auto; z-index: -1; filter: drop-shadow(0 0 4vh rgba(255, 111, 142, .35)); }
+
+/* ---------- 푸터 ---------- */
+.d-foot { position: relative; z-index: 3; background: #04060f; border-top: 1px solid var(--line); padding: calc(var(--vu) * 80) var(--gutter) calc(var(--tick-h) + var(--vu) * 56); font-size: max(.875rem, calc(var(--vu) * 14)); color: var(--ink-dim); }
+.d-foot__inner { display: grid; gap: calc(var(--vu) * 44); }
+.d-foot__brand { margin: 0; font-size: calc(var(--vu) * 56); font-weight: 800; letter-spacing: -.04em; background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; width: max-content; }
+.d-foot__cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: calc(var(--vu) * 40); }
+.d-foot__label { margin: 0 0 .8em; font-size: 1em; font-weight: 700; color: var(--ink); }
+.d-foot__biz { display: grid; grid-template-columns: max-content 1fr; gap: .4em 1.2em; margin: 0; }
+.d-foot__biz dd { margin: 0; }
+.d-foot__list { margin: 0; padding: 0; list-style: none; display: grid; gap: .5em; }
+.d-foot__list a, .d-foot__biz a { text-decoration: none; }
+.d-foot__list a:hover, .d-foot__biz a:hover { color: var(--ink); text-decoration: underline; }
+.d-foot__copy { margin: 0; color: var(--ink-faint); font-size: .9em; }
+
+/* ---------- 하단 티커 (블러 없음 · transform만) ---------- */
+.d-ticker {
+  position: fixed; inset: auto 0 0 0; z-index: 10; height: var(--tick-h);
+  display: flex; align-items: center; overflow: hidden;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(5, 8, 22, .55) 0%, rgba(5, 8, 22, .88) 100%);
+}
+.d-ticker__track { display: flex; width: max-content; animation: d-tick 48s linear infinite; will-change: transform; }
+.d-ticker__list { display: flex; margin: 0; padding: 0; list-style: none; }
+.d-ticker__list li {
+  display: flex; align-items: center; white-space: nowrap;
+  font-size: max(.6875rem, calc(var(--vu) * 12)); font-weight: 600; letter-spacing: .18em;
+  color: var(--ink-faint); transition: color .5s var(--ease-sine);
+}
+.d-ticker__list li::after { content: ""; width: .32em; height: .32em; margin: 0 1.6em; border-radius: 50%; background: currentColor; opacity: .6; }
+.d-ticker__list li.is-hot { color: #fff; font-weight: 800; }   /* 현재 구간: 흰 100% + 굵기로 위계 */
+@keyframes d-tick { to { transform: translateX(-50%); } }
+
+/* ?perf=1 */
+.d-hud { position: fixed; left: .5rem; top: 4.5rem; z-index: 40; margin: 0; padding: .5rem .7rem; border-radius: .4rem; background: rgba(0, 0, 0, .7); color: #9f9; font: 12px/1.4 ui-monospace, monospace; pointer-events: none; }
+
+/* ---------- 모바일 (≤640): 카피는 아래, U는 위 절반 ---------- */
+@media (max-width: 640px) {
+  .d-nav__links { gap: calc(var(--vu) * 6); }
+  .d-nav__links a { padding: .7em 1em; }   /* 터치 타깃 ≈44px */
+  .d-panel--left, .d-panel--right, .d-panel--reward, .d-panel--center, .d-panel--hero {
+    left: var(--gutter); right: var(--gutter); top: auto; bottom: calc(var(--tick-h) + var(--vu) * 20);
+    width: auto; max-width: none; translate: none;
+  }
+  .d-glass { padding: calc(var(--vu) * 22) calc(var(--vu) * 22) calc(var(--vu) * 24); border-radius: calc(var(--vu) * 20); }
+  .d-title, .d-panel--center .d-title { font-size: calc(var(--vu) * 52); }
+  .d-title--sm { font-size: calc(var(--vu) * 34); }
+  .d-hero__title { font-size: calc(var(--vu) * 58); }
+  .d-sub, .d-hero__sub { margin-top: calc(var(--vu) * 12); font-size: max(.9375rem, calc(var(--vu) * 16)); line-height: 1.55; }
+  .d-badge { margin-bottom: calc(var(--vu) * 10); }
+  .d-stores { flex-direction: column; align-items: stretch; }
+  .d-store { justify-content: center; }
+  .d-hint { display: none; }
+  .d-ticker__list li { font-size: .75rem; }
+  .d-foot__cols { grid-template-columns: 1fr; }
+  .d-foot__brand { font-size: calc(var(--vu) * 40); }
+}
+
+/* JS 없음: 패널은 일반 문서 흐름 (섹션 한 화면씩) */
+html:not(.js) .d-sec { height: auto; min-height: 100svh; display: grid; align-content: center; padding: 6rem var(--gutter); }
+html:not(.js) .d-panel { position: static; translate: none; width: auto; max-width: 40rem; }
+html:not(.js) .d-glass { translate: none; }
+
+/* ---------- reduced-motion: 정적 (패널 페이드만 짧게) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .d-ticker__track, .d-hint::after { animation: none !important; }
+  .ch__in, .d-glass { translate: none !important; transition: none !important; }
+  .js .d-panel { transition-duration: .2s !important; }
+  .d-gl { transition-duration: .3s !important; }
+}
