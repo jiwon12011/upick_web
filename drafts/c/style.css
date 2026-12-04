@@ -596,7 +596,10 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 }
 
 /* 리워드 끝 장면: 제공된 비정형 벡터 외곽선 */
-.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; }
+/* 데스크톱은 화면 폭의 80%로 1440·1920 같은 비율(1440 → 1152px, 1920 → 1536px). 89vw는 과하게 커 보여 줄였다.
+   태블릿 쪽은 1000px 아래로 줄지 않되 92vw를 넘지 않고, 낮은 화면에선 높이(90svh)로 멈춘다.
+   리본·윤곽 경로는 JS가 씬 박스를 실측하므로 크기만 바꿔도 따라온다 */
+.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; width: min(92vw, max(1000px, 80vw), 90svh * 1709 / 967); }
 .c-reward__frame {
   padding: 0;
   border-radius: 0;
