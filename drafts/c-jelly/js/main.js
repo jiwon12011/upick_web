@@ -3,6 +3,7 @@
 // three(젤리 U의 WebGL)는 jelly-hero.js가 load/idle 뒤 따로 받는다. 실패해도 폴백 U + 완성된 선으로 정상 동작한다.
 import { mountRibbon } from './ribbon.js';
 import { mountPhones } from './phone.js';
+import './phone-screen.js'; // 폰 화면 HTML 목업: 링 --p 계산 + 모션 핸들(screens) 노출
 import { mountScroll } from './scroll.js';
 import { dev } from './dev.js';
 import { mountSections } from './sections.js';

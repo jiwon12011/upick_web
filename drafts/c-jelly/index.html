@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/hero.css">
   <link rel="stylesheet" href="css/phone.css">
+  <link rel="stylesheet" href="css/phone-screen.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/alert.css">
@@ -111,6 +112,8 @@
         <h1 class="c-hero__title">Every vote has a face.</h1>
         <p class="c-hero__sub">투표 하나하나가 팬의 목소리가 됩니다.</p>
       </div>
+      <!-- 커튼 전환 때 stage를 살짝 어둡게(opacity만). js/jelly-hero.js가 --c-d로 제어 -->
+      <div class="c-hero__shade" data-hero-shade aria-hidden="true"></div>
     </div>
   </div>
 
@@ -154,11 +157,88 @@
                 <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
                 <div class="phone__front">
                   <div class="phone__screen">
-                    <img src="assets/img/screen-vote.webp"
-                         srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
-                         sizes="(max-width: 767px) 190px, 20vw"
-                         width="600" height="1300" loading="lazy" decoding="async"
-                         alt="UPICK 앱 투표 화면">
+                    <!-- 화면(HTML 목업): 데이터는 각 행의 텍스트·data-count·--tone만 바꾸면 된다. 링 --p는 js/phone-screen.js가 득표수로 계산 -->
+                    <div class="ps ps--vote" role="group" aria-label="UPICK 앱 투표 화면" data-ps>
+                      <div class="ps__top">
+                        <div class="ps__status" aria-hidden="true">
+                          <span class="ps__time">4:16</span><i class="ps__ico ps__mute"></i>
+                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt">100</span></span>
+                        </div>
+                        <div class="ps__head">
+                          <p class="ps__title">투표 페이지</p>
+                          <span class="ps__store" aria-hidden="true"><i class="ps__ico"></i>STORE</span>
+                          <i class="ps__ico ps__share" aria-hidden="true"></i>
+                          <i class="ps__ico ps__close" aria-hidden="true"></i>
+                        </div>
+                        <div class="ps__search" aria-hidden="true">검색어를 입력해주세요.<i class="ps__ico"></i></div>
+                      </div>
+                      <ol class="ps__list" aria-label="실시간 투표 순위">
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="1"><i class="ps-row__crown" aria-hidden="true"></i>1<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#FF9B63"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>니키 <span class="ps-row__group">엔하이픈</span></span>
+                            <span class="ps-row__count"><span data-count="15807426">15,807,426</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="니키에게 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="2">2<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#B99BF2"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>에반</span>
+                            <span class="ps-row__count"><span data-count="15612591">15,612,591</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="에반에게 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="3">3<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#E96AB4"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>상원 <span class="ps-row__group">알파드라이브원</span></span>
+                            <span class="ps-row__count"><span data-count="15200770">15,200,770</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="상원에게 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="4">4<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#FF6F8E"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>김지웅 <span class="ps-row__group">제로베이스원</span></span>
+                            <span class="ps-row__count"><span data-count="14697852">14,697,852</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="김지웅에게 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="5">5<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#C9C3BC"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">지민 <span class="ps-row__group">방탄소년단</span></span>
+                            <span class="ps-row__count"><span data-count="3905844">3,905,844</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="지민에게 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="6">6<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#6E7A99"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">제트 <span class="ps-row__group">에이투오 소울</span></span>
+                            <span class="ps-row__count"><span data-count="531947">531,947</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="제트에게 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="7">7<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#F2D4C8"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">아이찡 <span class="ps-row__group">에이투오 라이트</span></span>
+                            <span class="ps-row__count"><span data-count="300002">300,002</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="아이찡에게 투표"></button>
+                        </li>
+                      </ol>
+                      <span class="ps__dock" aria-hidden="true"></span>
+                    </div>
                     <span class="phone__island" aria-hidden="true"></span>
                     <span class="phone__home" aria-hidden="true"></span>
                     <span class="phone__glare" aria-hidden="true"></span>
@@ -242,11 +322,82 @@
                 <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
                 <div class="phone__front">
                   <div class="phone__screen">
-                    <img src="assets/img/screen-win.webp"
-                         srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
-                         sizes="(max-width: 767px) 190px, 20vw"
-                         width="600" height="1300" loading="lazy" decoding="async"
-                         alt="UPICK 앱 1위 결과 화면">
+                    <!-- 화면(HTML 목업): 1위 정보는 .ps-best, 2~4위는 행. 링 --p 기준(최댓값)은 화면 안 data-count 중 최댓값(=1위) -->
+                    <div class="ps ps--win" role="group" aria-label="UPICK 앱 1위 결과 화면" data-ps>
+                      <div class="ps__top">
+                        <div class="ps__status" aria-hidden="true">
+                          <span class="ps__time">4:21</span><i class="ps__ico ps__mute"></i>
+                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt">100</span></span>
+                        </div>
+                        <div class="ps__head">
+                          <p class="ps__title">투표 페이지</p>
+                          <span class="ps__store" aria-hidden="true"><i class="ps__ico"></i>STORE</span>
+                          <i class="ps__ico ps__share" aria-hidden="true"></i>
+                          <i class="ps__ico ps__close" aria-hidden="true"></i>
+                        </div>
+                      </div>
+                      <div class="ps-best">
+                        <svg class="ps-best__fx" viewBox="0 0 600 606" aria-hidden="true" focusable="false">
+                          <defs>
+                            <radialGradient id="psGlowL" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5a17b8" stop-opacity=".85"/><stop offset=".55" stop-color="#3a1680" stop-opacity=".5"/><stop offset="1" stop-color="#1b1a3a" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="psGlowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#1d3fa8" stop-opacity=".75"/><stop offset=".55" stop-color="#16307a" stop-opacity=".4"/><stop offset="1" stop-color="#16203f" stop-opacity="0"/></radialGradient>
+                            <linearGradient id="psRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a24cff"/><stop offset="1" stop-color="#3f7cff"/></linearGradient>
+                            <linearGradient id="psDiag" gradientUnits="userSpaceOnUse" x1="159" y1="156" x2="441" y2="438"><stop offset=".02" stop-color="#c010d2" stop-opacity=".25"/><stop offset=".2" stop-color="#b20bcc"/><stop offset=".5" stop-color="#5a2cc8" stop-opacity=".3"/><stop offset=".8" stop-color="#07c6e2"/><stop offset=".98" stop-color="#07c6e2" stop-opacity=".25"/></linearGradient>
+                            <clipPath id="psClip"><circle cx="300" cy="297" r="192"/></clipPath>
+                            <linearGradient id="psBar" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8cff"/><stop offset="1" stop-color="#8c3cff"/></linearGradient>
+                          </defs>
+                          <ellipse cx="255" cy="270" rx="250" ry="250" fill="url(#psGlowL)"/>
+                          <ellipse cx="345" cy="350" rx="270" ry="280" fill="url(#psGlowR)"/>
+                          <!-- 사진 뒤를 지나는 굵은 대각 띠(좌상 마젠타 → 우하 시안), 원 r192 안쪽만 -->
+                          <line x1="159" y1="156" x2="441" y2="438" stroke="url(#psDiag)" stroke-width="52" clip-path="url(#psClip)"/>
+                          <g fill="none" stroke="url(#psRing)">
+                            <circle cx="300" cy="297" r="174" stroke-width="2" opacity=".9"/>
+                            <circle cx="300" cy="297" r="186" stroke-width="1.5" opacity=".7"/>
+                            <circle cx="300" cy="297" r="198" stroke-width="1" opacity=".4"/>
+                          </g>
+                          <g stroke="url(#psBar)" stroke-width="10" stroke-linecap="round">
+                            <path d="M395 182 L468 109"/><path d="M372 158 L413 121"/><path d="M418 214 L442 172"/><path d="M432 214 L480 172"/>
+                          </g>
+                          <path d="M0 290 C18 282 30 266 46 276 S70 306 86 288 S108 252 122 266 S138 330 150 300 M450 262 C462 224 478 214 494 250 S512 330 528 300 S556 260 572 272 S592 290 600 286" fill="none" stroke="#e6e3f5" stroke-width="1.6" stroke-opacity=".75"/>
+                        </svg>
+                        <p class="ps-best__eyebrow">이달의 베스트 픽 <span aria-hidden="true">👑</span></p>
+                        <p class="ps-best__title">CONGRATULATIONS</p>
+                        <span class="ps-best__photo" style="--tone:#E96AB4" aria-hidden="true"></span>
+                        <span class="ps-best__rank" aria-hidden="true">1</span>
+                        <p class="ps-best__name"><span class="sr-only">1위 </span>상원 알파드라이브원</p>
+                        <p class="ps-best__count"><span data-count="58705287">58,705,287</span><span class="sr-only">표</span></p>
+                      </div>
+                      <ol class="ps__list" aria-label="2위부터 순위" start="2">
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="2">2<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#B99BF2"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>에반</span>
+                            <span class="ps-row__count"><span data-count="54705678">54,705,678</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote disabled aria-label="에반에게 투표(마감)"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="3">3<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#FF9B63"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>니키 <span class="ps-row__group">엔하이픈</span></span>
+                            <span class="ps-row__count"><span data-count="51002734">51,002,734</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote disabled aria-label="니키에게 투표(마감)"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="4">4<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#C9C3BC"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">지민 <span class="ps-row__group">방탄소년단</span></span>
+                            <span class="ps-row__count"><span data-count="31172855">31,172,855</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote disabled aria-label="지민에게 투표(마감)"></button>
+                        </li>
+                      </ol>
+                      <span class="ps__dock" aria-hidden="true"></span>
+                    </div>
                     <span class="phone__island" aria-hidden="true"></span>
                     <span class="phone__home" aria-hidden="true"></span>
                     <span class="phone__glare" aria-hidden="true"></span>
@@ -311,7 +462,9 @@
 
     <!-- 5 벤토: 링크·글은 HTML, blob 배경·일러스트는 sections.js가 덧붙인다(장식) -->
     <section class="c-bento-frame" aria-label="UPICK 벤토 그리드">
-      <iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" data-bento-frame loading="lazy"></iframe>
+      <!-- src는 js/bento-frame.js가 첫 화면이 끝난 뒤 유휴 시간에 넣는다(스크롤 도중 iframe 첫 Layout이 long task가 되지 않게) -->
+      <iframe data-src="assets/bento-reference.html" title="UPICK 벤토 그리드" data-bento-frame></iframe>
+      <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
     </section>
     <!-- 6 X 알림: 레퍼런스(트위터 알림 스크롤.html) 그대로. 런웨이 > sticky 패널, 카드 등장은 js/alert.js, 스타일은 css/alert.css(#alerts 범위) -->
     <section class="x-alert" id="alerts" aria-labelledby="alert-title" data-alert><div class="promo-panel">
@@ -372,11 +525,14 @@
       <div class="c-foot__top">
         <p class="c-foot__brand">UPICK</p>
         <ul class="c-foot__sns" aria-label="UPICK 채널">
+          <!-- 채널·순서·아이콘은 벤토(assets/bento-reference.html) 카드와 같은 세트 -->
+          <li><a href="https://x.com/UPICK_twt" target="_blank" rel="noopener" aria-label="X (새 창)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></li>
           <li class="is-stroke"><a href="https://www.instagram.com/upick_official_/" target="_blank" rel="noopener" aria-label="Instagram (새 창)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg></a></li>
+          <li><a href="https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA" target="_blank" rel="noopener" aria-label="YouTube (새 창)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a></li>
           <li><a href="https://www.tiktok.com/@upick_tv" target="_blank" rel="noopener" aria-label="TikTok (새 창)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg></a></li>
           <li><a href="https://blog.naver.com/upickapp" target="_blank" rel="noopener" aria-label="Naver Blog (새 창)"><span aria-hidden="true">N</span></a></li>
           <li><a href="https://weibo.com/u/2634268565" target="_blank" rel="noopener" aria-label="Weibo (새 창)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.739 5.443zm7.961-8.927c-.346-.105-.57-.18-.405-.615.375-.977.42-1.804 0-2.404-.781-1.112-2.915-1.053-5.364-.03 0 0-.766.331-.571-.271.376-1.217.315-2.224-.27-2.809-1.338-1.337-4.869.045-7.888 3.08C1.309 10.87 0 13.273 0 15.348c0 3.981 5.099 6.395 10.086 6.395 6.536 0 10.888-3.801 10.888-6.82 0-1.822-1.547-2.854-2.915-3.284z"/></svg></a></li>
-          <li><a href="https://www.rednote.com/user/profile/64a6a4290000000010037d63" target="_blank" rel="noopener" aria-label="Xiaohongshu (새 창)"><span aria-hidden="true" style="font-size:9px;letter-spacing:-.08em">小红书</span></a></li>
+          <li class="is-text"><a href="https://www.rednote.com/user/profile/64a6a4290000000010037d63" target="_blank" rel="noopener" aria-label="Xiaohongshu (새 창)"><span aria-hidden="true">小红书</span></a></li>
         </ul>
       </div>
       <div class="c-foot__mid">

@@ -26,7 +26,8 @@
   --s-shadow-hover: 0 20px 48px -16px rgba(27, 16, 48, .22);
 
   /* 타이포 */
-  --s-h2: clamp(32px, 4.4vw, 96px);   /* 1440 = 63.4 → 1920 = 84.5(×1.333) */
+  --s-h2: clamp(32px, 4.4vw, 96px);   /* 1440 = 63.4 → 1920 = 84.5(×1.333). 캐러셀·X 알림·벤토 iframe 제목 공통 */
+  --s-h2-track: -.035em;
   --s-ease: cubic-bezier(.22, 1, .36, 1);
 }
 @media (max-width: 767px) {
@@ -41,7 +42,7 @@
 .c-sec { position: relative; padding: var(--s-sec-y) var(--s-pad-x); }
 .c-sec__head { max-width: var(--s-max); margin: 0 auto var(--s-gap-content); text-align: center; }
 .c-sec__eyebrow { margin: 0 0 12px; font-size: clamp(13px, .9vw, 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
-.c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; color: var(--s-ink); text-wrap: balance; }
+.c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); text-wrap: balance; }
 .c-sec__lead { max-width: max(560px, 38.9vw); margin: 16px auto 0; font-size: clamp(16px, 1.4vw, 28px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
 @media (max-width: 767px) { .c-sec__eyebrow { font-size: 12px; } }
 
@@ -370,7 +371,7 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.c-get__inner { --t: clamp(44px, 7vw, 140px); position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+.c-get__inner { --t: min(clamp(44px, 7vw, 140px), (100vw - 2 * var(--s-pad-x)) / 7); /* 제목 폭 ≈ 6.7t → 320에서도 U가 줄바꿈되지 않게 */ position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
 .c-get__title {
   margin: 0;
   font-size: var(--t);
@@ -378,6 +379,7 @@
   line-height: 1;
   letter-spacing: -.045em;
   color: var(--s-ink);
+  white-space: nowrap;
   transform: none;
 }
 /* 로고 u 글리프: 글자 높이(x-height~cap)에 맞춘다. ink 단색 */
@@ -426,7 +428,7 @@
 .c-foot__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
 .c-foot__brand { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.03em; color: #fff; }
 .c-foot__label { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #fff; }
-.c-foot__sns { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.c-foot__sns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .c-foot__sns a {
   display: grid;
   place-items: center;
@@ -435,11 +437,13 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, .08);
   color: #CFC8DC;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 15px;   /* 글자 아이콘(Naver N) */
+  font-weight: 900;
   text-decoration: none;
   transition: background-color .2s ease, color .2s ease;
 }
+/* 아이콘이 없는 채널(小红书): 원 대신 같은 높이의 pill, 라벨 11px 이상 */
+.c-foot__sns .is-text a { width: auto; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 .c-foot__sns a:hover { background: rgba(255, 255, 255, .16); color: #fff; }
 .c-foot__sns svg { width: 16px; height: 16px; fill: currentColor; }
 .c-foot__sns .is-stroke svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -449,7 +453,7 @@
 .c-foot__biz dd { margin: 0; }
 .c-foot a { color: #CFC8DC; }
 .c-foot a:hover { color: #fff; }
-.c-foot__biz a, .c-foot__legal a { text-decoration: none; }
+.c-foot__biz a, .c-foot__legal a { display: inline-block; padding-block: 3px; margin-block: -3px; text-decoration: none; } /* 클릭 영역 ≥24px, 줄 간격은 그대로 */
 .c-foot__biz a:hover, .c-foot__legal a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .c-foot :where(a):focus-visible { box-shadow: none; outline-offset: 2px; }
 .c-foot__legal { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; }
@@ -458,6 +462,10 @@
 
 @media (max-width: 767px) {
   .c-foot { padding: 48px var(--s-pad-x) 32px; }
+  /* 소셜 7개(아이콘 6 + 小红书 칩)를 320에서도 한 줄로: 280px 안에 6×32 + 칩 + 간격 6×6 */
+  .c-foot__sns { flex-wrap: nowrap; gap: 6px; }
+  .c-foot__sns a { width: 32px; height: 32px; }
+  .c-foot__sns .is-text a { padding: 0 9px; font-size: 11px; }
   .c-foot__mid { grid-template-columns: 1fr; }
 }
 

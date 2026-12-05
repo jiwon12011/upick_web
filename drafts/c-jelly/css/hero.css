@@ -2,15 +2,41 @@
    히어로: 가운데 큰 젤리 U(fixed 레이어 .c-jelly) · 뒤에 두 색 오브(느린 CSS 루프) · 아래 헤드라인. 핀 없음(일반 스크롤).
    스크롤하면 U가 숨 고르기 섹션을 지나 리본 시작점에 내려앉는다. 크기·위치는 전부 vw/svh/% 또는 JS의 화면 비율 계산 — 고정 px 없음. */
 
+/* 커튼 전환(히어로 → .c-breath) 상태 변수. js/jelly-hero.js가 scrollY로 계산해 각 요소 자신에게만 쓴다.
+   inherits:false — 값이 바뀌어도 자손(로고 defs·오브 등) 스타일 재계산이 번지지 않는다. 초기값 = 전환 전(무변형) */
+@property --c-s { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --c-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --c-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --c-d { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --o-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --o-s { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --h-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --b-r { syntax: '<length>'; inherits: true; initial-value: 0px; }   /* ::before(모서리 채움)가 읽어야 해서 상속 — .c-breath 하위는 글자 2줄뿐 */
+@property --b-a { syntax: '<number>'; inherits: false; initial-value: 0; }
+
 .c-hero {
   position: relative;
   z-index: 2;
+  background-color: #F2E9D0;   /* stage가 작아지며 드러나는 뒤 바탕(body #fff는 유지) */
 }
 .c-hero__stage {
   position: relative;
   height: 100svh;
   overflow: clip;
   background-color: var(--paper);
+  /* 아래 가운데를 기준으로 작아지며 천천히 내려간다(= 페이지보다 느리게 올라감). 라운드는 정수 px, border-radius + overflow:clip */
+  transform: translate3d(0, var(--c-y), 0) scale(var(--c-s));
+  transform-origin: 50% 100%;
+  border-radius: var(--c-r);
+  will-change: transform;   /* 무거움 표시: 전체 화면 레이어 1장(perf-engineer 확인 대상) */
+}
+.c-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(27, 16, 48);
+  opacity: var(--c-d);
+  pointer-events: none;
+  will-change: opacity;   /* 전체 화면 레이어를 매 프레임 다시 칠하지 않게 합성 opacity만 */
 }
 .c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
@@ -23,6 +49,7 @@
   aspect-ratio: 1;
   margin: calc(min(78vw, 130svh) / -2) 0 0 calc(min(78vw, 130svh) / -2);
   pointer-events: none;
+  transform: translate3d(0, var(--o-y), 0) scale(var(--o-s));   /* 커튼 패럴랙스 */
 }
 .c-hero__orb i {
   position: absolute;
@@ -53,6 +80,7 @@
   top: 69%;
   padding: 0 6vw;
   text-align: center;
+  transform: translate3d(0, var(--h-y), 0);   /* 커튼: 카피가 먼저 위로 빠진다(opacity 페이드는 JS 인라인) */
 }
 .c-hero__title {
   margin: 0;
@@ -126,25 +154,48 @@
 }
 
 /* ---------- 숨 고르기: 히어로와 투표 흐름 사이의 여백(카피 한 줄 + 아이브로우). 크림 바탕 그대로 ---------- */
+/* 커튼: 히어로 stage 위로 덮으며 올라온다(z 3 > .c-hero 2). 위 라운드·그림자는 JS(--b-r/--b-a)가 p .85→1에서 0으로 편다 */
 .c-breath {
   position: relative;
+  z-index: 3;
   height: 90svh;
   padding: 20svh 0 0 8vw;
   background-color: var(--paper);
+  border-radius: var(--b-r) var(--b-r) 0 0;
+  box-shadow: 0 -24px 48px -12px rgb(27 16 48 / var(--b-a));
 }
+/* 위 라운드 바깥(모서리 r×r 안, 원호 밖)을 히어로 뒤 바탕색으로 채운다 — 아래는 .c-hero 밖이라 그대로 두면 body 흰색이 비친다.
+   z-index:-1 = .c-breath 쌓임 맥락 안에서 자기 배경 위·글자 아래. 원호 안은 투명이라 크림 바탕이 그대로 보인다 */
+.c-breath::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--b-r);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, transparent calc(var(--b-r) - .5px), #F2E9D0 var(--b-r)) left top / var(--b-r) var(--b-r) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--b-r) - .5px), #F2E9D0 var(--b-r)) right top / var(--b-r) var(--b-r) no-repeat;
+}
+/* 아이브로우: 다른 섹션 .c-sec__eyebrow와 같은 체계(13px · ≥1600 15px · ≤767 12px / 700 / .08em / 대문자). 색만 크림 대비용 #C92A76 */
 .c-breath__eyebrow {
-  margin: 0 0 1.1em;
-  font: 800 clamp(12px, 1.05vw, 20px)/1 var(--font-body);
-  letter-spacing: .24em;
-  color: var(--pink);
+  margin: 0 0 12px;
+  font: 700 13px/1.2 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #C92A76;   /* 전역 --pink는 유지 */
 }
+/* 제목: 다른 H2 계열(--s-h2: 1440 ≈ 63px)과 같은 비율, 자간 -.035em */
 .c-breath__title {
   margin: 0;
-  max-width: 42vw;
-  font: 800 clamp(30px, 3.7vw, 72px)/1.18 var(--font-body);
-  letter-spacing: -.02em;
+  max-width: 48vw;
+  font: 800 clamp(32px, 4.4vw, 96px)/1.18 var(--font-body);
+  letter-spacing: -.035em;
   color: var(--ink);
   text-wrap: balance;
+}
+@media (min-width: 1600px) {
+  .c-breath__eyebrow { font-size: 15px; }
 }
 
 @media (max-width: 767px) {
@@ -152,10 +203,11 @@
   .c-hero__title { font-size: 9vw; }
   .c-hero__sub { font-size: 3.9vw; }
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
-  .c-breath { height: 80svh; padding: 15svh 6vw 0; }
+  .c-breath { height: 80svh; padding: 15svh 6vw 0; box-shadow: 0 -12px 28px -8px rgb(27 16 48 / var(--b-a)); }
   .c-breath__title { max-width: 100%; font-size: 8.2vw; }
-  .c-breath__eyebrow { font-size: 3.2vw; }
+  .c-breath__eyebrow { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .c-hero__orb i { animation: none !important; }
+  .c-hero__stage { will-change: auto; }
 }

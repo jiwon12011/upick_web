@@ -4,10 +4,9 @@ import { dev } from './dev.js';
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
-const TIP = 0.70;            // 리본 선두가 따라가는 화면 높이 비율
-const LEAD = 0.35;           // 선두-목표 최대 차이 (vh)
-const V_MAX = 2000;          // 속도 보정 상한 (px/s)
-const V_GAIN = 0.12;         // 속도 보정 계수 (s)
+export const TIP = 0.70;     // 리본 선두가 따라가는 화면 높이 비율(jelly-hero가 착지 계산에 같은 값을 쓴다)
+const LEAD = 0.35;           // 선두-목표 최대 차이 (vh × 흐름 상한 k = 길이 단위)
+const TAU = { fine: 0.10, coarse: 0.08 };   // drawn 추종 시간상수(s). U(펜촉)도 같은 drawn을 탄다
 // 디버그(헤드리스 캡처용): ?vscroll=0.5&vh=900 -> 실제 스크롤 없이 엔진이 문서 50% 지점의 900px 뷰포트로 동작한 상태를 만든다.
 
 const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(parseFloat(dev.get('hp')))
@@ -137,7 +136,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   }
   // 히어로 핀: wrap 높이 = 100svh + pin. stage는 sticky라 pin 동안 고정된다.
   const heroWrap = hero?.wrap || null, heroStage = hero?.stage || null;
-  let wrapTop = 0, pinLen = 0, heroP = -1, layoutKey = '';
+  let wrapTop = 0, pinLen = 0, layoutKey = '';
   const heroOnScroll = hero?.onScroll || null, heroOnMeasure = hero?.onMeasure || null;
 
   ribbon && (ribbon.onVisible = () => requestTick());
@@ -155,7 +154,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     // innerHeight를 키로 쓰면 모바일 주소창이 접힐 때마다 revert·재빌드·리플로우가 일어난다.
     // (.is-pin으로 문서 높이가 바뀌므로 아래 측정보다 먼저)
     const key = `${innerWidth}x${heroStage ? heroStage.offsetHeight : 0}`;
-    if (fx?.layout && key !== layoutKey) { layoutKey = key; fx.layout(); heroP = -1; cardsKey = ''; }
+    if (fx?.layout && key !== layoutKey) { layoutKey = key; fx.layout(); cardsKey = ''; }
     const actualY = window.scrollY;
     const flowRect = flow.getBoundingClientRect();
     flowTop = flowRect.top + actualY;
@@ -187,18 +186,17 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     needsMeasure = false;
   }
 
-  // 리본 목표 길이: 화면 70% 지점의 길이 + 속도 보정. 마지막 한 화면에서는 선단이 바닥까지 내려가 끝까지 완성된다.
+  // 리본 목표 길이: 화면 70% 높이의 '진행 길이'(ribbon.progressAt: 1px당 증가 1..k로 고르게). 마지막 한 화면에서는 선단이 바닥까지 내려가 완성된다.
+  // 실제 scrollY(targetY) 기준 — lerp된 currentY와 drawn lerp가 겹쳐 생기던 이중 지연을 없앤다. 속도 부스트는 없다(멈출 때 되감김 없음).
   function ribbonTarget() {
     if (!ribbon) return 0;
     if (reduced || forceFull) return ribbon.total;
     const maxScroll = Math.max(0, documentHeight - viewportHeight);
     const tailRange = Math.min(viewportHeight, maxScroll);
-    const tail = tailRange > 0 ? smoothstep((currentY - (maxScroll - tailRange)) / tailRange) : 1;
-    // 진입 램프: 핀 해제 후 0.6vh 동안 선단이 화면 아래(기둥 끝)에서 바로 자라 TIP 높이로 내려온다.
-    const ramp = pinLen > 8 ? 1 - smoothstep((targetY - (wrapTop + pinLen)) / (viewportHeight * 0.6)) : 0;
-    const tipY = targetY + viewportHeight * (TIP + (1 - TIP) * Math.max(tail, ramp));
-    const boost = clamp(velocity, -V_MAX, V_MAX) * V_GAIN;
-    return clamp(ribbon.lengthAtY(tipY) + boost, 0, ribbon.total);
+    const tail = tailRange > 0 ? smoothstep((targetY - (maxScroll - tailRange)) / tailRange) : 1;
+    const tipY = targetY + viewportHeight * (TIP + (1 - TIP) * tail);
+    const at = ribbon.progressAt || ribbon.lengthAtY;
+    return clamp(at(tipY), 0, ribbon.total);
   }
 
   // 회색 완성 윤곽선 위로, 선단이 블롭에 닿는 길이(c.len)부터 리본 끝까지 이미지/무지개색이 펼쳐진다.
@@ -301,9 +299,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const target = ribbonTarget();
     if (reduced || forceFull || snap) drawn = target;
     else {
-      const tau = coarse.matches ? 0.12 : 0.18;
+      const tau = coarse.matches ? TAU.coarse : TAU.fine;
       drawn += (target - drawn) * (1 - Math.exp(-dt / tau));
-      const lead = viewportHeight * LEAD;
+      const lead = viewportHeight * LEAD * (ribbon.flowLimit || 1.6);   // 길이 단위
       drawn = clamp(drawn, target - lead, target + lead);
       if (Math.abs(target - drawn) < 0.1) drawn = target;
     }
@@ -395,16 +393,10 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return () => { const i = sections.indexOf(item); if (i >= 0) sections.splice(i, 1); };
   }
 
-  // 히어로 핀 진행 p(0~1): lerp된 currentY 기준. 젤리 U 연출(onProgress)과 GSAP scrub 훅이 쓴다.
+  // 히어로: 젤리 U·커튼(js/jelly-hero.js)은 실제 scrollY의 함수다(페이지가 네이티브 스크롤로 움직이므로 lerp 값을 쓰지 않는다).
+  // 리본 drawn이 수렴하는 동안에도 매 tick 부른다(착지 뒤 U = 선단).
   function renderHero() {
-    if (!heroWrap) return;
-    const pinned = pinLen > 8 && !reduced;
-    const p = pinned ? +clamp((currentY - wrapTop) / pinLen).toFixed(4) : 0;
-    heroOnScroll?.(window.scrollY);   // 젤리 U(js/jelly-hero.js): 페이지는 네이티브 스크롤로 움직이므로 U도 lerp 값이 아닌 실제 scrollY에 맞춘다
-    if (p === heroP) return;
-    heroP = p;
-    // (--hp CSS 변수는 소비처가 없어 기록하지 않는다: 래퍼 서브트리 전체 재계산 유발)
-    fx?.hero?.(p);
+    if (heroWrap) heroOnScroll?.(window.scrollY);
   }
 
   function render(dt) {
@@ -455,8 +447,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   function onMotionChange() {
     reduced = preference.matches;
     currentY = targetY = scrollNow();
-    heroP = -1; cardsKey = ''; fx?.layout?.();
-    cardsKey = '';
+    cardsKey = ''; fx?.layout?.();
     if (reduced) cards.forEach(card => { card.last = ''; });
     refresh();
   }
@@ -470,21 +461,32 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   }
   function onPageShow() { currentY = targetY = scrollNow(); refresh(); }
   function onPageHide(event) { if (!event.persisted) destroy(); else onVisibility(); }
-  // 폭이 바뀔 때만 다시 측정한다 (높이 변화는 이미지 로드·폰트로도 생기므로 flow는 그대로 관찰)
-  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(refresh) : null;
+  // 폭이 바뀔 때만 다시 측정한다. flow 높이 변화(폰트 등)는 ResizeObserver가 잡는다.
+  // (flow 안 이미지 load 캡처 리스너는 두지 않는다: 이미지는 width/height로 자리를 예약해 높이가 변하지 않고,
+  //  lazy 이미지마다 measure → ribbon.resize 전체 재빌드가 돌아 모바일 long task를 만들었다)
+  // 폭이 바뀐 경우(창 리사이즈)는 onResize 디바운스에 맡기고, 높이만 바뀐 경우에만 즉시 재측정한다
+  let flowW = -1;
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(([entry]) => {
+    const w = Math.round(entry.contentRect.width);
+    if (flowW >= 0 && w !== flowW) { flowW = w; onResize(true); return; }
+    flowW = w; refresh();
+  }) : null;
   observer?.observe(flow);
   window.addEventListener('scroll', onScroll, { passive: true });
-  let lastWidth = innerWidth;
-  function onResize() {
+  let lastWidth = innerWidth, resizeTimer = 0;
+  // 폭 변경 재측정은 150ms 디바운스(드래그 리사이즈 중 매 이벤트 전체 재빌드 방지). 높이만 바뀌면 다음 tick만
+  function onResize(widthChanged) {
     viewportHeight = dbg && dbg.h ? dbg.h : innerHeight;
-    if (innerWidth !== lastWidth) { lastWidth = innerWidth; refresh(); } else requestTick();
+    if (widthChanged === true || innerWidth !== lastWidth) {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { if (dead) return; lastWidth = innerWidth; refresh(); }, 150);
+    } else requestTick();
   }
   window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('load', refresh);
   window.addEventListener('hashchange', refresh);
   window.addEventListener('pageshow', onPageShow);
   window.addEventListener('pagehide', onPageHide);
-  flow.addEventListener('load', refresh, true);
   document.addEventListener('visibilitychange', onVisibility);
   preference.addEventListener('change', onMotionChange);
   document.fonts?.ready.then(() => { if (!dead) refresh(); });
@@ -500,7 +502,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     window.removeEventListener('hashchange', refresh);
     window.removeEventListener('pageshow', onPageShow);
     window.removeEventListener('pagehide', onPageHide);
-    flow.removeEventListener('load', refresh, true);
+    clearTimeout(resizeTimer);
     document.removeEventListener('visibilitychange', onVisibility);
     preference.removeEventListener('change', onMotionChange);
     original.forEach((style, node) => style === null ? node.removeAttribute('style') : node.setAttribute('style', style));
@@ -521,7 +523,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // GSAP가 늦게 도착하면 주입한다: 현재 상태를 애니메이션 없이 다시 적용한다.
   function setFx(next) {
     fx = next;
-    cardsKey = ''; glowOn = null; layoutKey = ''; heroP = -1;
+    cardsKey = ''; glowOn = null; layoutKey = '';
     stops.forEach(stop => { if (stop.hit) fx?.stop(stop.node, true, false); });
     booted = false;
     measure(); render(1 / 60);
