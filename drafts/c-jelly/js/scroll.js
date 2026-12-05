@@ -90,6 +90,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   }
   const GATE_KEYS = { ArrowDown: 40, ArrowUp: -40, PageDown: 0.875, PageUp: -0.875, ' ': 0.875, End: Infinity };
   const gateListeners = [];
+  const scrollChecks = [];
+  const gateCleanups = [];
   function onGate(target, type, fn, opts) { target.addEventListener(type, fn, opts); gateListeners.push([target, type, fn, opts]); }
   if (gateEnabled) {
     onGate(window, 'wheel', e => {
@@ -115,7 +117,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     }, { passive: false });
     // 스크롤바·관성으로 위에서 지점을 넘으면 되돌린다. 처음부터 아래(복원·앵커)면 완료 처리
     let gateLastY = window.scrollY;
-    onGate(window, 'scroll', () => {
+    scrollChecks.push(() => {
       let y = window.scrollY;
       if (bypass) openBypass();
       if (y > gateY + 1 && (pushTarget < 1 || pushCur < 1)) {
@@ -123,7 +125,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
         else if (!gateLocked() || gateLastY > gateY + 1) markDone();
       }
       gateLastY = y;
-    }, { passive: true });
+    });
     onGate(document, 'click', e => {
       const a = e.target instanceof Element && e.target.closest('a[href*="#"]');
       if (a && a.origin === location.origin && a.pathname === location.pathname) openBypass();
@@ -134,6 +136,83 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (strip.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_FOLLOWING && !strip.contains(e.target)) openBypass();
     });
   }
+  // X 알림 게이트도 기존 scroll 이벤트를 공유한다. 로컬 gate=0은 모든 게이트를 해제한다.
+  const KEY_STEP = { ArrowDown: 40, PageDown: 0.875, ' ': 0.875, End: Infinity };
+
+  function registerAlertGate(root, cards, getActive) {
+    const panel = root.querySelector('.promo-panel');
+    if (!panel || !cards.length || dbg || dev.get('gate') === '0') return;
+    const jump = (top) => window.scrollTo({ top, behavior: 'instant' }); // CSS smooth 무시
+    // 런웨이 끝(문서 좌표). 레이아웃 읽기만 하므로 매번 계산해도 강제 재배치가 없다
+    const gateY = () => Math.round(root.getBoundingClientRect().top + window.scrollY + root.offsetHeight - panel.offsetHeight);
+
+    let bypass = false, bypassTimer = 0;
+    // 프로그램 스크롤(앵커·뒤로가기·포커스 이동)은 스크롤이 멎을 때까지 통과시킨다
+    const openBypass = () => {
+      bypass = true;
+      clearTimeout(bypassTimer);
+      bypassTimer = setTimeout(() => { bypass = false; }, 600);
+    };
+    gateCleanups.push(() => clearTimeout(bypassTimer));
+    const locked = () => !bypass && !preference.matches && getActive() < cards.length;
+
+    // 끝 이전(또는 끝)에서 아래로 dy만큼 가려는 입력: 넘치면 끝까지만 보내고 true(취소 대상)
+    function clampDown(dy) {
+      if (!locked() || dy <= 0) return false;
+      const end = gateY(), y = window.scrollY;
+      if (y > end + 1 || y + dy <= end) return false; // 이미 아래에 있거나 끝에 못 미치면 그대로
+      if (y < end) jump(end);
+      return true;
+    }
+
+    onGate(window, 'wheel', (e) => {
+      if (e.ctrlKey) return; // 핀치 줌
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+      if (clampDown(e.deltaY * unit)) e.preventDefault();
+    }, { passive: false });
+
+    onGate(window, 'keydown', (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.key === ' ' && e.shiftKey)) return;
+      const t = e.target;
+      if (t instanceof Element && t.closest('input, textarea, select, [contenteditable], [role="slider"], [role="tablist"]')) return;
+      const step = KEY_STEP[e.key];
+      if (step === undefined) return;
+      if (clampDown(step <= 1 ? step * innerHeight : step)) e.preventDefault();
+    });
+
+    let touchY = 0;
+    onGate(window, 'touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    onGate(window, 'touchmove', (e) => {
+      const y = e.touches[0].clientY;
+      const dy = touchY - y; // 손가락이 위로 = 문서가 아래로
+      touchY = y;
+      if (e.cancelable && dy > 0 && clampDown(dy)) e.preventDefault();
+    }, { passive: false });
+
+    // 위에서 끝을 넘어 내려온 경우(스크롤바·터치 관성)만 되돌린다. 처음부터 아래에 있던 경우(새로고침 복원 등)는 건드리지 않는다
+    let lastY = window.scrollY;
+    scrollChecks.push(() => {
+      let y = window.scrollY;
+      if (bypass) openBypass(); // 프로그램 스크롤이 계속되는 동안 통과 연장
+      else if (locked()) {
+        const end = gateY();
+        if (lastY <= end + 1 && y > end + 1) { jump(end); y = end; }
+      }
+      lastY = y;
+    });
+
+    onGate(document, 'click', (e) => {
+      const a = e.target instanceof Element && e.target.closest('a[href*="#"]');
+      if (a && a.origin === location.origin && a.pathname === location.pathname) openBypass();
+    }, true);
+    onGate(window, 'hashchange', openBypass);
+    onGate(window, 'popstate', openBypass);
+    // 키보드 Tab으로 섹션 아래 요소에 포커스가 가면 브라우저가 스크롤한다 → 통과
+    onGate(document, 'focusin', (e) => {
+      if (!root.contains(e.target) && root.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_FOLLOWING) openBypass();
+    });
+  }
+
   // 히어로 핀: wrap 높이 = 100svh + pin. stage는 sticky라 pin 동안 고정된다.
   const heroWrap = hero?.wrap || null, heroStage = hero?.stage || null;
   let wrapTop = 0, pinLen = 0, layoutKey = '';
@@ -442,7 +521,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   function requestTick() {
     if (!dead && !document.hidden && !frame) frame = requestAnimationFrame(tick);
   }
-  function onScroll() { requestTick(); }
+  function onScroll() { scrollChecks.forEach(check => check()); requestTick(); }
   function refresh() { needsMeasure = true; requestTick(); }
   function onMotionChange() {
     reduced = preference.matches;
@@ -503,6 +582,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     window.removeEventListener('pageshow', onPageShow);
     window.removeEventListener('pagehide', onPageHide);
     clearTimeout(resizeTimer);
+    clearTimeout(bypassTimer);
+    gateCleanups.forEach(clean => clean());
+    scrollChecks.length = 0;
     document.removeEventListener('visibilitychange', onVisibility);
     preference.removeEventListener('change', onMotionChange);
     original.forEach((style, node) => style === null ? node.removeAttribute('style') : node.setAttribute('style', style));
@@ -530,5 +612,5 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     booted = true;
   }
 
-  return { refresh, destroy, setFx, onSection };
+  return { refresh, destroy, setFx, onSection, registerAlertGate };
 }
