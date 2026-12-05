@@ -43,7 +43,8 @@ export function mountReel(root) {
     const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
     const loop = track.scrollWidth / 2 + gap / 2;
     const target = (view.width - box.width) / 2; // 카드를 가운데로
-    const dist = (((slide.offsetLeft - target) % loop) + loop) % loop;
+    // 앞쪽 원본 카드는 음수 거리를 루프 끝으로 감으면 화면 밖으로 사라진다.
+    const dist = Math.max(0, Math.min(slide.offsetLeft - target, loop - 1));
     anim.currentTime = (dist / loop) * anim.effect.getComputedTiming().duration;
   };
   root.addEventListener('focusin', (event) => {
