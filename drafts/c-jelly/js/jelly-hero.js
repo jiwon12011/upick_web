@@ -4,7 +4,7 @@
 // 소유권: fixed U 레이어(.c-jelly), 히어로 → 숨 고르기 커튼 전환(stage·오브·카피·.c-breath의 CSS 변수),
 //         리본 공개 길이/불투명도(ribbon.setStart/setReveal). 리본 진행(drawn)은 scroll.js가 소유한다.
 // 위치·크기·녹음·커튼은 실제 scrollY(착지 뒤 위치는 ribbon.drawn)의 함수라 되감아도 같은 장면이 나온다.
-// 시간 기반은 장식뿐: 등장 스프링·숨쉬기·출렁임·커서 틸트·착지 눌림 1회(빠른 스크롤에도 건너뛰지 않게 시간 임펄스).
+// 시간 기반은 장식뿐: 등장 스프링·숨쉬기·출렁임·커서 틸트·모바일 착지 눌림 1회(빠른 스크롤에도 건너뛰지 않게 시간 임펄스).
 //
 // 하강(착지 전): 키프레임 사이를 Hermite로 잇고 각 키프레임에 '속도'를 준다(경유점 속도 0 없음 → 멈칫 없음).
 //   스크롤 y / H      속도(화면 px / 스크롤 px)
@@ -38,7 +38,7 @@ const CURTAIN = {
   d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, br: 32, sh: [-24, 48, -12, 0.14] },
   m: { end: 0.95, s: 0.04, r: 20, y: 0.22, dark: 0.05, orbY: 0.06, orbS: 0.04, copyY: 0.08, br: 20, sh: [-12, 28, -8, 0.12] },
 };
-// 착지 눌림 1회(시간 임펄스): sy .86 / sx 1.10 → 한 번 되튐
+// 모바일 착지 눌림 1회(시간 임펄스). 데스크톱은 짧은 녹음과 같은 스크롤 진행으로 압축한다.
 const PRESS_MS = 380;
 const pressAt = (ms) => {
   if (!(ms >= 0) || ms > PRESS_MS) return 0;
@@ -138,16 +138,17 @@ export function mountJellyHero({ stage, ribbon }) {
     stroke = ribbon?.stroke || (mobile ? W * 0.26 : clamp(W * 0.24, 240, 560));
     UhH = mobile ? Math.min(W * 0.62, H * 0.34) : Math.min(W * 0.30, H * 0.46);   // 히어로 홈 U 높이(유지)
     UhF = stroke * 0.92 / aspect;                                                // 착지 U: 외곽 폭 = 리본 굵기 × 0.92
-    Ubase = Math.max(UhH, UhF);                                                  // 캔버스는 큰 쪽 기준(확대 블러 방지)
+    minX = UhF * aspect * 0.5 + W * 0.03;
+    measureCopy();
+    // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
+    const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
+    const home = { x: W * 0.5, g: Math.min(H * 0.62, copyTop - 32) };
+    const navBottom = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
+    UhH = Math.max(1, Math.min(UhH, home.g - navBottom - 20));
+    Ubase = Math.max(UhH, UhF);
     jw = Ubase * 1.38;
     body.style.setProperty('--jw', `${jw}px`);
     shadow.style.setProperty('--sw', `${Ubase * aspect * 0.9}px`);
-    minX = UhF * aspect * 0.5 + W * 0.03;
-
-    measureCopy();
-    // 홈 U 바닥은 히어로 제목 글자 위 32px 이상(작은 화면에서 시작부터 제목에 붙지 않게)
-    const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
-    const home = { x: W * 0.5, g: Math.min(H * 0.62, copyTop - 32) };
     // 착지점
     launchLen = ribbon?.launch ? ribbon.launch.len : 0;
     if (!mobile && ribbon?.progressAt && ribbon.total > 1) {
@@ -384,7 +385,12 @@ export function mountJellyHero({ stage, ribbon }) {
     const idleK = reducedMq.matches ? 0 : 1 - smooth(y / (H * 0.12));
     const gy = P.gy + bobY * idleK;
     const k = (P.h / Ubase) * I.k;
-    const pr = reducedMq.matches ? 0 : pressAt(now - pressT0);
+    // 데스크톱은 착지 진입에서 압축을 준비하고 접점에서 한 번 최대가 된다.
+    // 녹음 거리/알파는 그대로: 빠른 스크롤에도 시간 임펄스가 소멸 뒤로 밀리지 않는다.
+    const landingPress = y < y1
+      ? smooth((y - (y1 - H * 0.08)) / (H * 0.08))
+      : 1 - smooth((y - y1) / (H * LANDMELT));
+    const pr = reducedMq.matches ? 0 : mobile ? pressAt(now - pressT0) : landingPress;
     const sx = P.sx * (1 + 0.10 * pr), sy = P.sy * (1 - 0.14 * pr);
     const alpha = P.alpha * I.a;
     gShift = P.gshift;
@@ -406,13 +412,13 @@ export function mountJellyHero({ stage, ribbon }) {
       if (fk !== fbKey) { fbKey = fk; fbStop.setAttribute('stop-color', mixHex('#B99BF2', '#FF8178', +fk)); }
     }
     // 히어로 카피: U가 지나가기 전에 먼저 사라진다
-    // U가 글자에 16px 안으로 다가오면 카피를 0.15 이하로 눌러 둔다(겹치는 동안 글자가 U 아래로 비치지 않게)
+    // 홈의 idle 이동은 제목 명도에 영향을 주지 않는다. 스크롤 경로가 글자에 접근하면 0까지 페이드한다.
     if (copy) {
       let op = reducedMq.matches ? 1 : 1 - smooth(y / (H * 0.32));
-      if (!reducedMq.matches && op > 0.15 && copyBoxes.length) {
+      if (!reducedMq.matches && y > 0 && op > 0 && copyBoxes.length) {
         const uh = P.h * sy, uw = uh * (U_SIZE.w / U_SIZE.h) * (sx / sy);
-        const g = copyGap(P.gx, gy, uh, uw);
-        op = Math.min(op, 0.12 + 0.88 * smooth((g - 20) / 10));
+        const g = copyGap(P.gx, P.gy, uh, uw);
+        op = Math.min(op, smooth((g - 20) / 10));
       }
       op = +op.toFixed(3);
       if (op !== copyOp) { copyOp = op; copy.style.opacity = op; }
@@ -432,7 +438,7 @@ export function mountJellyHero({ stage, ribbon }) {
         const down = ny > lastY;
         if ((lastY < y1) !== (ny < y1)) {
           wob = 1; swayV += (down ? 1 : -1) * 2.4;
-          if (down) pressT0 = now;   // 착지 눌림 1회(시간 임펄스)
+          if (down && mobile) pressT0 = now;   // 착지 눌림 1회(시간 임펄스)
         }
         const em = y1 + AFTER.meltStart * H;
         if ((lastY < em) !== (ny < em)) { wob = Math.max(wob, 0.6); }
