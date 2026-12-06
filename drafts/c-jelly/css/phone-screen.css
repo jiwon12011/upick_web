@@ -302,6 +302,8 @@
   font: inherit;
   cursor: pointer;
 }
+/* 보류 중인 투표 훅은 유지하되 정적 목업 하트는 클릭을 약속하지 않는다. */
+.ps-heart[inert] { cursor: default; pointer-events: none; }
 .ps-heart::before { content: ""; width: calc(38 * var(--s)); height: calc(35 * var(--s)); margin-top: calc(2 * var(--s)); }
 .ps-heart:disabled { background: #232323; color: #181818; cursor: default; }
 .ps-heart:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

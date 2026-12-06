@@ -157,8 +157,9 @@
                 <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
                 <div class="phone__front">
                   <div class="phone__screen">
+                    <!-- 정적 앱 화면 예시: 하트는 inert 장식이며 실제 투표 기능은 앱에서 제공한다. data-vote 훅은 보류 기능용으로 유지. -->
                     <!-- 화면(HTML 목업): 데이터는 각 행의 텍스트·data-count·--tone만 바꾸면 된다. 링 --p는 js/phone-screen.js가 득표수로 계산 -->
-                    <div class="ps ps--vote" role="group" aria-label="UPICK 앱 투표 화면" data-ps>
+                    <div class="ps ps--vote" role="group" aria-label="UPICK 앱 투표 화면 예시" data-ps>
                       <div class="ps__top">
                         <div class="ps__status" aria-hidden="true">
                           <span class="ps__time">4:16</span><i class="ps__ico ps__mute"></i>
@@ -180,7 +181,7 @@
                             <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>니키 <span class="ps-row__group">엔하이픈</span></span>
                             <span class="ps-row__count"><span data-count="15807426">15,807,426</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="니키에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="니키에게 투표"></button>
                         </li>
                         <li class="ps-row" data-row>
                           <span class="ps-row__rank" data-rank="2">2<span class="sr-only">위</span></span>
@@ -189,7 +190,7 @@
                             <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>에반</span>
                             <span class="ps-row__count"><span data-count="15612591">15,612,591</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="에반에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="에반에게 투표"></button>
                         </li>
                         <li class="ps-row" data-row>
                           <span class="ps-row__rank" data-rank="3">3<span class="sr-only">위</span></span>
@@ -198,7 +199,7 @@
                             <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>상원 <span class="ps-row__group">알파드라이브원</span></span>
                             <span class="ps-row__count"><span data-count="15200770">15,200,770</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="상원에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="상원에게 투표"></button>
                         </li>
                         <li class="ps-row" data-row>
                           <span class="ps-row__rank" data-rank="4">4<span class="sr-only">위</span></span>
@@ -207,7 +208,7 @@
                             <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>김지웅 <span class="ps-row__group">제로베이스원</span></span>
                             <span class="ps-row__count"><span data-count="14697852">14,697,852</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="김지웅에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="김지웅에게 투표"></button>
                         </li>
                         <li class="ps-row" data-row>
                           <span class="ps-row__rank" data-rank="5">5<span class="sr-only">위</span></span>
@@ -216,7 +217,7 @@
                             <span class="ps-row__name">지민 <span class="ps-row__group">방탄소년단</span></span>
                             <span class="ps-row__count"><span data-count="3905844">3,905,844</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="지민에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="지민에게 투표"></button>
                         </li>
                         <li class="ps-row" data-row>
                           <span class="ps-row__rank" data-rank="6">6<span class="sr-only">위</span></span>
@@ -225,7 +226,7 @@
                             <span class="ps-row__name">제트 <span class="ps-row__group">에이투오 소울</span></span>
                             <span class="ps-row__count"><span data-count="531947">531,947</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="제트에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="제트에게 투표"></button>
                         </li>
                         <li class="ps-row" data-row>
                           <span class="ps-row__rank" data-rank="7">7<span class="sr-only">위</span></span>
@@ -234,7 +235,7 @@
                             <span class="ps-row__name">아이찡 <span class="ps-row__group">에이투오 라이트</span></span>
                             <span class="ps-row__count"><span data-count="300002">300,002</span><span class="sr-only">표</span></span>
                           </span>
-                          <button class="ps-heart" type="button" data-vote tabindex="-1" aria-label="아이찡에게 투표"></button>
+                          <button class="ps-heart" type="button" data-vote inert aria-hidden="true" tabindex="-1" aria-label="아이찡에게 투표"></button>
                         </li>
                       </ol>
                       <span class="ps__dock" aria-hidden="true"></span>
