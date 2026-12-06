@@ -59,12 +59,13 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let booted = false;   // 첫 렌더(복원된 스크롤 위치)에서는 점 팝·빌보드 전환을 생략
   let drawn = 0;
   // ---- X 카드 스크롤 게이트: 스트립 등장 지점(gateY)에서 페이지를 붙잡고, 막힌 아래 방향 입력이 등장 진행률(pushTarget)을 민다.
-  // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 항상 자유(진행 중이면 먼저 카드를 되밀음). reduced·디버그·카드 없음이면 게이트 없음.
+  // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 즉시 이동하며 진행 중인 카드를 함께 되감음. reduced·디버그·카드 없음이면 게이트 없음.
   const gateEnabled = !!strip && !dbg && dev.get('gate') !== '0';
   const GATE_AT = 0.30;                 // 멈춤 지점: 스트립 상단이 화면 30% 높이에 올 때
   let gateY = 0, pushTarget = 0, pushCur = 0, bypass = false, bypassTimer = 0;
   const pushRange = () => Math.max(300, viewportHeight * 0.5);   // 이만큼의 입력(px) = 등장 100%
-  const gateOn = () => gateEnabled && !reduced;
+  let multiTouch = false; // 핀치 중에는 입력·스크롤 위치 보정 모두 우회한다.
+  const gateOn = () => gateEnabled && !reduced && !multiTouch;
   const gateLocked = () => gateOn() && !bypass && (pushTarget < 1 || pushCur < 0.995);
   const jumpTo = top => window.scrollTo({ top, behavior: 'instant' });   // CSS smooth 무시
   function openBypass() {
@@ -84,6 +85,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     } else {
       if (y > gateY + 1 || pushTarget <= 0) return false;       // 되밀 진행이 없으면 페이지가 올라간다
       pushTarget = Math.max(0, pushTarget + dy / pushRange());
+      requestTick();
+      return false; // 카드는 되감되 위 방향 네이티브 스크롤은 소비하지 않는다.
     }
     requestTick();
     return true;
@@ -93,6 +96,26 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const scrollChecks = [];
   const gateCleanups = [];
   function onGate(target, type, fn, opts) { target.addEventListener(type, fn, opts); gateListeners.push([target, type, fn, opts]); }
+  function onSingleTouchGate(consume) {
+    let touchY = null;
+    const reset = (e) => {
+      multiTouch = e.touches.length > 1;
+      touchY = e.type === 'touchstart' && e.touches.length === 1 ? e.touches[0].clientY : null;
+    };
+    onGate(window, 'touchstart', reset, { passive: true });
+    onGate(window, 'touchend', reset, { passive: true });
+    onGate(window, 'touchcancel', reset, { passive: true });
+    onGate(window, 'touchmove', e => {
+      multiTouch = e.touches.length > 1;
+      if (e.touches.length !== 1) { touchY = null; return; }
+      const y = e.touches[0].clientY;
+      // 다중 → 단일 복귀 첫 이동은 기준점만 잡는다. 다른 손가락 좌표를 델타로 쓰지 않는다.
+      if (touchY === null) { touchY = y; return; }
+      const dy = touchY - y;
+      touchY = y;
+      if (e.cancelable && consume(dy)) e.preventDefault();
+    }, { passive: false });
+  }
   if (gateEnabled) {
     onGate(window, 'wheel', e => {
       if (e.ctrlKey) return;
@@ -108,17 +131,12 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (e.key === ' ' && e.shiftKey) k = -k;
       if (gateInput(Math.abs(k) <= 1 ? k * innerHeight : k)) e.preventDefault();
     });
-    let touchY = 0;
-    onGate(window, 'touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
-    onGate(window, 'touchmove', e => {
-      const y = e.touches[0].clientY, dy = touchY - y;
-      touchY = y;
-      if (e.cancelable && gateInput(dy)) e.preventDefault();
-    }, { passive: false });
+    onSingleTouchGate(gateInput);
     // 스크롤바·관성으로 위에서 지점을 넘으면 되돌린다. 처음부터 아래(복원·앵커)면 완료 처리
     let gateLastY = window.scrollY;
     scrollChecks.push(() => {
       let y = window.scrollY;
+      if (multiTouch) { gateLastY = y; return; }
       if (bypass) openBypass();
       if (y > gateY + 1 && (pushTarget < 1 || pushCur < 1)) {
         if (gateLocked() && gateLastY <= gateY + 1) { jumpTo(gateY); y = gateY; }
@@ -154,7 +172,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       bypassTimer = setTimeout(() => { bypass = false; }, 600);
     };
     gateCleanups.push(() => clearTimeout(bypassTimer));
-    const locked = () => !bypass && !preference.matches && getActive() < cards.length;
+    const locked = () => !bypass && !multiTouch && !preference.matches && getActive() < cards.length;
 
     // 끝 이전(또는 끝)에서 아래로 dy만큼 가려는 입력: 넘치면 끝까지만 보내고 true(취소 대상)
     function clampDown(dy) {
@@ -180,14 +198,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (clampDown(step <= 1 ? step * innerHeight : step)) e.preventDefault();
     });
 
-    let touchY = 0;
-    onGate(window, 'touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
-    onGate(window, 'touchmove', (e) => {
-      const y = e.touches[0].clientY;
-      const dy = touchY - y; // 손가락이 위로 = 문서가 아래로
-      touchY = y;
-      if (e.cancelable && dy > 0 && clampDown(dy)) e.preventDefault();
-    }, { passive: false });
+    onSingleTouchGate(clampDown);
 
     // 위에서 끝을 넘어 내려온 경우(스크롤바·터치 관성)만 되돌린다. 처음부터 아래에 있던 경우(새로고침 복원 등)는 건드리지 않는다
     let lastY = window.scrollY;
@@ -444,7 +455,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // ---- onSection(el, fn, opts): 섹션별 진행률 구독. 진행원은 이 엔진 하나뿐(자체 scroll 리스너 금지).
   //   opts.mode 'view'(기본): el이 화면 아래에서 들어와 위로 완전히 나갈 때까지 0 -> 1
   //   opts.mode 'pin': 핀(sticky) 래퍼용. el 상단이 화면 상단에 닿을 때 0, 래퍼 높이 - 뷰포트만큼 스크롤했을 때 1
-  //   fn(p, { visible, reduced, y, top, height, vh })은 p나 visible이 바뀔 때만 호출된다(등록 직후 1회 포함). 반환값 = 구독 해제 함수.
+  //   fn(p, { visible, reduced, y, actualY, top, height, vh })은 p나 visible이 바뀔 때만 호출된다(등록 직후 1회 포함). 반환값 = 구독 해제 함수.
   const sections = [];
   function measureSection(item) {
     const rect = item.el.getBoundingClientRect();
@@ -460,7 +471,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const v = +p.toFixed(4);
     if (v === item.lastP && visible === item.lastVisible) return;
     item.lastP = v; item.lastVisible = visible;
-    item.fn(v, { visible, reduced, y: currentY, top: item.top, height: item.height, vh });
+    item.fn(v, { visible, reduced, y: currentY, actualY: targetY, top: item.top, height: item.height, vh });
   }
   function onSection(el, fn, opts = {}) {
     if (!el || typeof fn !== 'function') return () => {};
