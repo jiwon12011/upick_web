@@ -14,6 +14,13 @@
 @property --wave-a { syntax: '<number>'; inherits: false; initial-value: 1; }
 @property --seam-a { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --h-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+:root {
+  /* 히어로 배경 그라데이션: 히어로 stage와 원판 뒤가 같이 쓴다 */
+  --hero-bg:
+    radial-gradient(ellipse 48% 50% at 50% 43%, rgba(255, 246, 220, .78), transparent 100%),
+    radial-gradient(ellipse 55% 54% at 49% 76%, rgba(255, 153, 177, .24), transparent 80%),
+    linear-gradient(125deg, var(--paper-hi) 0%, color-mix(in srgb, var(--paper-hi) 50%, #fff) 48%, var(--paper-lo) 100%);
+}
 .c-hero {
   position: relative;
   z-index: 2;
@@ -24,10 +31,7 @@
   height: 100svh;
   overflow: clip;
   background-color: var(--paper);
-  background-image:
-    radial-gradient(ellipse 48% 50% at 50% 43%, rgba(255, 246, 220, .78), transparent 100%),
-    radial-gradient(ellipse 55% 54% at 49% 76%, rgba(255, 153, 177, .24), transparent 80%),
-    linear-gradient(125deg, var(--paper-hi) 0%, color-mix(in srgb, var(--paper-hi) 50%, #fff) 48%, var(--paper-lo) 100%);   /* 시작·끝 = 종이 토큰 → 원판 stage(--paper)·아치 바깥(--paper-lo)과 경계 색이 이어진다 */
+  background-image: var(--hero-bg);   /* 원판 뒤(.c-breath::before)와 같은 그라데이션을 공유 */
   /* 아래 가운데를 기준으로 작아지며 천천히 내려간다(= 페이지보다 느리게 올라감). 라운드는 정수 px, border-radius + overflow:clip */
   /* 세로만 접어 다음 씬을 드러낸다. 양옆 배경 띠가 생기지 않게 가로 크기는 유지. */
   transform: translate3d(0, var(--c-y), 0) scale(1, var(--c-s));
@@ -274,8 +278,20 @@
   /* 아치(stage border-radius) 바깥 = '이어지는 히어로': body 흰색 대신 히어로 하단 톤을 깔고,
      히어로 shade와 같은 --c-d(jelly-hero curtain()이 여기에도 쓴다)로 함께 어두워진다. stage가 sticky라 pin 내내 모서리를 덮는다 */
   background-color: var(--paper-lo);
-  background-image: linear-gradient(rgb(27 16 48 / var(--c-d)) 0 0);
   --dd: clamp(16px, 1.5vw, 2.6svh);   /* 색점 지름 */
+}
+/* 원판 뒤 = 히어로와 같은 그라데이션을 화면 크기로 고정해 깐다(sticky, 높이 0 차지).
+   히어로 shade와 같은 값(--bd, curtain()이 씀)으로 함께 어두워진다. 커튼 구간에서만 값이 바뀜 */
+.c-breath::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 100svh;
+  margin-bottom: -100svh;
+  background-color: var(--paper);
+  background-image: linear-gradient(rgb(27 16 48 / var(--bd, 0)) 0 0), var(--hero-bg);
+  pointer-events: none;
 }
 .c-breath__stage {
   position: sticky;

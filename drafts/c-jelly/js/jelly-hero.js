@@ -369,7 +369,7 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(stage, '--seam-a', (0.92 * smooth(p)).toFixed(4));
     const d = (C.dark * p).toFixed(4);
     setVar(shade, '--c-d', d);
-    setVar(breath, '--c-d', d);
+    setVar(breath, '--bd', d);   // 미등록 변수라 ::before가 상속
     setVar(orb, '--o-y', `${(C.orbY * H * p).toFixed(1)}px`);
     setVar(orb, '--o-s', (1 + C.orbS * p).toFixed(4));
     setVar(waves, '--wave-y', `${(-C.waveY * H * easeOutCubic(p)).toFixed(1)}px`);
