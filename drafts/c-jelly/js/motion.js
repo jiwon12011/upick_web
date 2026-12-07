@@ -42,22 +42,7 @@ export function createFx(gsap) {
   };
 }
 
-// 히어로 다음 브랜드 문구: 순차 등장하되 스크롤에 묶여 위아래로 자연스럽게 되감긴다.
-export function mountBreath(gsap, scroll) {
-  const scene = $('[data-breath-scene]'), title = scene?.querySelector('.c-breath__title'), platform = scene?.querySelector('.c-breath__platform');
-  if (!scene || !title || !platform || !scroll?.onSection) return;
-  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-    const tl = gsap.timeline({ paused: true });
-    // 첫 장면은 중앙 카피만. U가 회전해 중앙 하단에 내려온 뒤 오른쪽 플랫폼 카피가 이어진다.
-    tl.to(title, { y: '-=34', scale: .9, autoAlpha: 0, duration: .28, ease: 'power2.in' }, .27);
-    tl.fromTo(platform, { x: 54, y: 18, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: .34, ease: 'power3.out' }, .42);
-    const off = scroll.onSection(scene, (p, { actualY, top, height, vh }) => {
-      const actualP = Math.min(1, Math.max(0, (actualY - top) / Math.max(1, height - vh)));
-      tl.progress(actualP);
-    }, { mode: 'pin' });
-    return () => { off(); tl.progress(1); };
-  });
-}
+// 히어로 다음 원판 회전 구간(.c-breath)은 js/breath.js(GSAP 불필요, scroll.onSection pin 하나)가 소유한다.
 
 // 단계 설명 본문은 항상 완성 상태로 읽힌다. 배지·제목만 짧게 등장한다.
 // 스크린리더에는 원문을 한 번만 제공하고, 시각용 글자들은 접근성 트리에서 제외한다.

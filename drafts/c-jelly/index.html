@@ -3,23 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 생략 = 재방문(세션)·새로고침/뒤로가기·해시·reduced-motion·데이터 절약.
-       로컬 옵션 ?intro=0 / ?intro=1. 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
+  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 매 방문 재생(재방문·새로고침·뒤로가기·데이터 절약 포함).
+       생략 = 해시 딥링크(#download 등)·reduced-motion뿐. 개발용 ?intro=0 / ?intro=1. 재생하면 스크롤 복원을 끄고 맨 위에서 시작(인트로는 히어로로 착지한다). 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
   <script>
   (function () {
     try {
       var d = document.documentElement, q = new URLSearchParams(location.search).get('intro'), play;
       if (q === '0') play = false;
       else if (q === '1') play = true;
-      else {
-        var n = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}, seen = false;
-        try { seen = !!sessionStorage.getItem('upick-intro'); } catch (e) {}
-        play = !seen && n.type !== 'reload' && n.type !== 'back_forward' && !location.hash && !(navigator.connection && navigator.connection.saveData);
-      }
+      else play = !location.hash;
       if (play && matchMedia('(prefers-reduced-motion: reduce)').matches) play = false;
       if (!play) return;
       d.classList.add('intro-on');
-      try { sessionStorage.setItem('upick-intro', '1'); } catch (e) {}
+      try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
       [['https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js', 1], ['js/jelly-u.js', 0]].forEach(function (a) {
         var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = a[0];
         if (a[1]) { l.crossOrigin = 'anonymous'; l.setAttribute('fetchpriority', 'low'); }
@@ -169,7 +165,8 @@
       <div class="c-hero__orb" aria-hidden="true"><i></i><i></i></div>
       <div class="c-hero__copy" data-hero-copy>
         <!-- 제목: 인트로 글자 팝용으로 정적 분해(단어 span > 글자 span, 단어 사이 공백은 span 밖). 낭독은 .sr-only 원문 -->
-        <h1 class="c-hero__title"><span class="sr-only">Every vote has a face.</span><span aria-hidden="true"><span class="c-hero__w"><span class="c-hero__ch">E</span><span class="c-hero__ch">v</span><span class="c-hero__ch">e</span><span class="c-hero__ch">r</span><span class="c-hero__ch">y</span></span> <span class="c-hero__w"><span class="c-hero__ch">v</span><span class="c-hero__ch">o</span><span class="c-hero__ch">t</span><span class="c-hero__ch">e</span></span> <span class="c-hero__w"><span class="c-hero__ch">h</span><span class="c-hero__ch">a</span><span class="c-hero__ch">s</span></span> <span class="c-hero__w"><span class="c-hero__ch">a</span></span> <span class="c-hero__w"><span class="c-hero__ch">f</span><span class="c-hero__ch">a</span><span class="c-hero__ch">c</span><span class="c-hero__ch">e</span><span class="c-hero__ch">.</span></span></span></h1>
+        <h1 class="c-hero__title"><span class="sr-only">New world created by the choice U make</span><span aria-hidden="true"><span class="c-hero__w"><span class="c-hero__ch">N</span><span class="c-hero__ch">e</span><span class="c-hero__ch">w</span></span> <span class="c-hero__w"><span class="c-hero__ch">w</span><span class="c-hero__ch">o</span><span class="c-hero__ch">r</span><span class="c-hero__ch">l</span><span class="c-hero__ch">d</span></span> <span class="c-hero__w"><span class="c-hero__ch">c</span><span class="c-hero__ch">r</span><span class="c-hero__ch">e</span><span class="c-hero__ch">a</span><span class="c-hero__ch">t</span><span class="c-hero__ch">e</span><span class="c-hero__ch">d</span></span> <span class="c-hero__w"><span class="c-hero__ch">b</span><span class="c-hero__ch">y</span></span> <span class="c-hero__w"><span class="c-hero__ch">t</span><span class="c-hero__ch">h</span><span class="c-hero__ch">e</span></span> <span class="c-hero__w"><span class="c-hero__ch">c</span><span class="c-hero__ch">h</span><span class="c-hero__ch">o</span><span class="c-hero__ch">i</span><span class="c-hero__ch">c</span><span class="c-hero__ch">e</span></span> <span class="c-hero__w"><span class="c-hero__ch">U</span></span> <span class="c-hero__w"><span class="c-hero__ch">m</span><span class="c-hero__ch">a</span><span class="c-hero__ch">k</span><span class="c-hero__ch">e</span></span></span></h1>
+
       </div>
       <!-- 커튼 전환 때 stage를 살짝 어둡게(opacity만). js/jelly-hero.js가 --c-d로 제어 -->
       <div class="c-hero__shade" data-hero-shade aria-hidden="true"></div>
@@ -187,12 +184,26 @@
   </div>
 
   <main id="main">
-    <!-- 브랜드 브리지: 스크롤에 맞춰 원형 팬덤 오브젝트가 돌고, U가 하단 중앙에 내려온다. -->
+    <!-- 원판 회전 구간(js/breath.js · css/hero.css): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
+         젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만), 호·링은 장식 -->
     <section class="c-breath" aria-labelledby="breath-title" data-breath-scene>
       <div class="c-breath__stage">
-        <div class="c-breath__copy">
-          <h2 class="c-breath__title" id="breath-title">U의 선택으로<br>만들어지는 새로운 세상!</h2>
-          <p class="c-breath__platform"><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
+        <svg class="c-breath__arc" data-breath-arc aria-hidden="true" focusable="false" preserveAspectRatio="none"><path d=""/></svg>
+        <span class="c-breath__ring" data-breath-ring aria-hidden="true"></span>
+        <div class="c-breath__cards">
+          <h2 class="c-breath__card c-breath__card--1" id="breath-title" data-breath-card>U의 선택으로<br>만들어지는 새로운 세상!</h2>
+          <p class="c-breath__card c-breath__card--2" data-breath-card><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
+          <p class="c-breath__card c-breath__card--3" data-breath-card>서로 다른 응원,<br>하나의 <b>U</b>!</p>
+        </div>
+        <div class="c-breath__dots" role="group" aria-label="응원색 미리보기" data-breath-dots>
+          <p class="c-breath__hint">응원색을 눌러 보세요</p>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#2ED3A0" style="--i:0;--c:#2ED3A0;--e:#0E9F7A" aria-label="민트 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#3D6BFF" style="--i:1;--c:#3D6BFF;--e:#2F5BEA" aria-label="코발트 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#FFC83D" style="--i:2;--c:#FFC83D;--e:#B87F00" aria-label="옐로 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#F03E3E" style="--i:3;--c:#F03E3E;--e:#C92A2A" aria-label="레드 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#38BDF8" style="--i:4;--c:#38BDF8;--e:#0B7FB8" aria-label="스카이 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#9BE15D" style="--i:5;--c:#9BE15D;--e:#4E9A12" aria-label="라임 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#B4BDCC" style="--i:6;--c:#B4BDCC;--e:#5C6B85" aria-label="실버 응원색으로 U 미리보기"><i></i></button>
         </div>
       </div>
     </section>

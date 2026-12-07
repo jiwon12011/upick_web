@@ -1,14 +1,17 @@
 // 시안 C 인트로(B안) — 플럼 화면의 UPICK 로고 → PICK 낙하·U 가운데로 → U 뒤 paper 원이 화면을 덮음
-//   → 덮인 프레임에 같은 자리·크기의 3D 젤리 U로 교체(0.12s) → y 2π 회전·홈 착지(elastic) → 오브·제목 글자 팝·내비 낙하·서브카피.
+//   → 덮인 프레임에 같은 자리·크기의 3D 젤리 U로 교체(실측 보정, 2D는 80ms 안에 빠짐) → y 2π 회전·홈 착지(elastic) → 오브·제목 글자 팝·내비 낙하·서브카피.
 // 히어로 → 다음(커튼·U 하강·착지·리본·모바일 바톤)은 건드리지 않는다: 인트로가 끝나면 젤리 U는 홈 포즈에서 일반 pose(y)로 이어진다.
 //
 // 구조
-// - 재생 여부: index.html head 인라인 스크립트가 첫 페인트 전에 html.intro-on을 붙인다(재방문·새로고침/뒤로·해시·reduced·데이터 절약이면 생략, ?intro=0/1).
+// - 재생 여부: index.html head 인라인 스크립트가 첫 페인트 전에 html.intro-on을 붙인다(매 방문 재생. 생략 = 해시 딥링크·reduced-motion, 개발용 ?intro=0/1).
 // - 1단계(로고 팝·색 순환·그라데이션 고정·라벨·아이콘)는 css/intro.css 애니메이션 → JS 도착 전, 첫 페인트부터 돈다.
 //   t0 = 그 CSS 애니메이션의 startTime. 이후 시각은 모두 t0 기준.
 // - 2단계부터 DOM은 WAAPI(transform/opacity/개별 scale·translate, 글자 색 계단)만. 젤리 U 포즈는 jelly-hero의 rAF가 poseAt(now)로 읽는다.
 //   이산 이벤트(낙하 시작·블롭 시작·덮기·출렁임·끝)는 rAF 한 루프가 시각만 본다. GSAP 불필요.
-// - 스킵: 휠·터치·키·클릭·스크롤(y>0, main.js)·리사이즈·탭 숨김 → 250ms 안에 히어로 최종 상태. 덮기가 cap(데스크톱 3.0s·모바일 2.4s)까지 안 되면 강제 스킵.
+// - 스킵 없음(사용자 결정): 인트로 동안 휠·터치 이동·스크롤 키는 preventDefault로 막고(overflow 잠금 없음 = CLS 0) 끝나면 즉시 리스너를 뗀다.
+//   스크롤바 드래그는 막을 수 없다 → scrollY가 바뀌어도 그대로 두고 계속 재생(끝나면 히어로가 그 y에서 이어진다).
+//   리사이즈 = 재측정만. 탭 숨김 = 전체 일시정지(t0를 숨긴 시간만큼 민다) → 돌아오면 이어 재생.
+//   안전장치만 강제 종료: 덮기가 cap(데스크톱 3.0s·모바일 2.4s)까지 안 되면(느린 기기·늦은 JS) 오버레이를 걷고 최종 상태.
 // - 끝(같은 프레임): 오버레이 제거·html.intro-on 해제·애니메이션 cancel(최종값 = 원래 CSS 값)·리스너 해제·젤리 U 일반 모드·relayout,
 //   그리고 main.js가 미뤄 둔 mountMotion, bento iframe(upick:intro-end 이벤트) 시작.
 
@@ -34,25 +37,30 @@ const el7 = elasticOut(1, 0.7);
 
 // 로고 viewBox(11 5 626 308)와 U 글리프(getBBox 실측)
 const LOGO = { x: 11, y: 5, w: 626 };
-const XFADE = 0.12;   // 2D → 3D U 교체 크로스페이드(s)
+const XFADE = 0.09;   // 2D → 3D U 교체: 3D가 2D와 같은 정지 포즈로 머무는 시간(s). 2D는 이 안(U_OUT)에 빠진다
+const U_OUT = { ms: 80, easing: 'cubic-bezier(.55,0,1,.45)' };   // 2D U 퇴장: ease-in = 앞 프레임은 2D가 거의 불투명(3D 점은 2D 점 안에 숨음), 반투명 겹침은 마지막 1~2프레임만
 const U_GLYPH = { cx: 76.85, cy: 137.23, bottom: 220.05, h: 165.65 };
+// 3D 메시(튜브+캡+점)는 글리프보다 몸통이 크게 나온다: k = 글리프 높이/Ubase 그대로면 몸통 폭 +5.6%·높이 +9.3%(왼쪽 줄기 윗단 17px 위, 1440).
+// 2D·3D를 같은 포즈로 찍어 비교(CDP, 1440×900·1920×1080·1440×700·390×844 일치)한 보정: 배율 ×0.93(바닥 고정), x −0.9% 글리프 높이.
+// 보정 뒤 몸통 폭 −1.7%·높이 +1.1%, 바닥 0~1px. 점은 메시 쪽이 지름 −25%라 크기를 못 맞추고 2D 점 안쪽에 들어오게만 맞췄다
+const U_FIT = { k: 0.93, x: -0.009 };
 
 // 시각표(초, t0 기준). 히어로 등장은 덮기(cover) 기준 상대값
 const DESK = {
   fall: 2.00, fallDur: 0.40, fallGap: 0.04, move: [2.05, 2.50], ufill: [2.05, 0.30],
   blob: 2.25, blobDur: 0.55, blobs: [[0, 0, 1, 2.25], [-0.30, 0.35, 0.6, 2.32], [0.25, -0.35, 0.55, 2.39], [0.35, 0.30, 0.5, 2.46]],
-  cover: 2.80, spin: 1.0, kick: 0.90, orb: 0.20, orbDur: 0.9, h1: 0.45, h1Gap: 0.035, nav: 0.80, store: 0.90, cap: 3.0,
+  cover: 2.80, spin: 1.0, kick: 0.90, orb: 0.20, orbDur: 0.9, h1: 0.45, h1Gap: 0.02,  nav: 0.80, store: 0.90, cap: 3.0,
 };
 const MOB = {
   fall: 1.40, fallDur: 0.30, fallGap: 0.04, move: [1.42, 1.80], ufill: [1.42, 0.20],
   blob: 1.55, blobDur: 0.40, blobs: [[0, 0, 1, 1.55], [-0.30, 0.35, 0.6, 1.62]],
-  cover: 1.95, spin: 0.8, kick: 0.70, orb: 0.15, orbDur: 0.8, h1: 0.35, h1Gap: 0.06, nav: 0.60, store: 0.70, cap: 2.4,
+  cover: 1.95, spin: 0.8, kick: 0.70, orb: 0.15, orbDur: 0.8, h1: 0.35, h1Gap: 0.04, nav: 0.60, store: 0.70, cap: 2.4,
 };
 
 export function mountIntro({ jelly } = {}) {
   const html = document.documentElement;
   const overlay = document.querySelector('[data-intro]');
-  const off = { active: false, done: Promise.resolve(), skip() {} };
+  const off = { active: false, done: Promise.resolve() };
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   if (!html.classList.contains('intro-on') || !overlay || !jelly?.intro || reducedMq.matches) {
     overlay?.remove();
@@ -80,7 +88,7 @@ export function mountIntro({ jelly } = {}) {
   let resolveDone;
   const done = new Promise((r) => { resolveDone = r; });
   const anims = [];
-  let ended = false, covered = false, skipping = false, raf = 0, skipT0 = 0, skipFrom = null, G = null;
+  let ended = false, covered = false, forced = false, raf = 0, G = null, uMove = null, hiddenAt = 0;
 
   // t0 = 1단계 CSS 애니메이션 시작 시각(문서 타임라인 = performance.now 기준). 아직 대기 중이면 지금으로 두고 준비되면 보정
   let t0 = performance.now();
@@ -97,63 +105,76 @@ export function mountIntro({ jelly } = {}) {
     return a;
   };
 
-  // ---------- 측정(낙하 시작 때 1회; 이후 리사이즈는 스킵) ----------
+  // ---------- 측정(낙하 시작 때, 리사이즈 때 다시) ----------
   function measure() {
     const r = logo.getBoundingClientRect();
     const s = r.width / LOGO.w;
     const m = jelly.intro.metrics();
     const W = m.W || overlay.clientWidth, H = m.H || overlay.clientHeight;
-    const ux = r.left + (U_GLYPH.cx - LOGO.x) * s;
+    const ux = r.left + (U_GLYPH.cx - LOGO.x) * s, uh = U_GLYPH.h * s;
     G = {
       W, H,
       dx: W / 2 - ux,                                   // U를 가운데(x = W/2 = 홈 x)로
       ucy: r.top + (U_GLYPH.cy - LOGO.y) * s,           // 블롭 중심 = U 중심
-      gy: r.top + (U_GLYPH.bottom - LOGO.y) * s,        // 3D U 바닥(교체 위치)
-      k: (U_GLYPH.h * s) / (m.Ubase || 1),              // 3D U 배율(2D U 높이 = Ubase × k)
+      gx: W / 2 + U_FIT.x * uh,                         // 3D U 교체 위치(실측 보정, U_FIT)
+      gy: r.top + (U_GLYPH.bottom - LOGO.y) * s,        // 3D U 바닥 = 2D U 바닥
+      k: (uh / (m.Ubase || 1)) * U_FIT.k,               // 3D U 배율
     };
   }
 
   // ---------- 젤리 U 포즈(교체 후): jelly-hero의 rAF가 매 프레임 읽는다 ----------
   function poseAt(now) {
     const home = jelly.intro.home();
-    // 교체 크로스페이드(0.12s) 동안은 2D U와 정확히 같은 정지 포즈, 그 뒤 회전·홈 이동(끝 시각은 cover + spin 유지)
+    // 교체 구간(XFADE) 동안은 2D U와 같은 정지 포즈(U_FIT 보정), 그 뒤 회전·홈 이동(끝 시각은 cover + spin 유지)
     const u = clamp((now - t0 - (T.cover + XFADE) * 1000) / ((T.spin - XFADE) * 1000));
-    const e = p2out(u), el = el7(u), ov = el - e;   // ov = elastic 출렁임 몫(스쿼시·스트레치)
-    const P = {
-      gx: home.gx, gy: lerp(G.gy, home.gy, el), k: lerp(G.k, home.k, e),
-      sx: 1 - ov * 0.25, sy: 1 + ov * 0.5, rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e,
-    };
-    if (!skipping) return P;
-    const f = p2out(clamp((now - skipT0) / 200));
-    const S = skipFrom || P;
+    // ov = elastic 출렁임 몫(스쿼시·스트레치). 출발 직후 elastic이 가장 가팔라 교체 프레임 바로 뒤 세로 +11%로 '툭' 늘어났다
+    //   → 처음 30% 구간은 0에서 서서히 들어오게(smoothstep). 착지 쪽 출렁임은 그대로
+    const e = p2out(u), el = el7(u), w = clamp(u / 0.3), ov = (el - e) * w * w * (3 - 2 * w);
     return {
-      gx: home.gx, gy: lerp(S.gy, home.gy, f), k: lerp(S.k, home.k, f), sx: lerp(S.sx, 1, f), sy: lerp(S.sy, 1, f),
-      rot: lerp(S.rot, 0, f), tiltZ: lerp(S.tiltZ, -0.12, f), idleW: lerp(S.idleW, 1, f),
+      gx: lerp(G.gx, home.gx, e), gy: lerp(G.gy, home.gy, el), k: lerp(G.k, home.k, e),
+      sx: 1 - ov * 0.15, sy: 1 + ov * 0.3,   /* QA: 회전 중 sy/sx 1.29 → 약 1.17 */ rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e,
     };
   }
 
   // ---------- 이벤트 ----------
   function fall() {
     measure();
-    // P·I·C·K: 아래로 떨어지며 사라짐(±8° 교대), 라벨·아이콘은 걷힘
+    // P·I·C·K: 아래로 떨어지며 사라짐(±8° 교대)
     pick.forEach((c, i) => add(c, [
       { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
       { transform: `translate3d(0, 30svh, 0) rotate(${i % 2 ? 4 : -4}deg)`, opacity: 1, offset: 0.5 },
       { transform: `translate3d(0, 60svh, 0) rotate(${i % 2 ? 8 : -8}deg)`, opacity: 0 },
     ], { duration: T.fallDur * 1000, delay: at(T.fall + i * T.fallGap), easing: P2IN, fill: 'forwards' }));
     // U: 가운데로 + 로컬 대각 그라데이션(3D U와 같은 색 축)으로 크로스페이드
-    add(uCh, [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${G.dx.toFixed(1)}px, 0, 0)` }],
-      { duration: (T.move[1] - T.move[0]) * 1000, delay: at(T.move[0]), easing: P2IO, fill: 'forwards' });
+    uMove = add(uCh, moveKf(), { duration: (T.move[1] - T.move[0]) * 1000, delay: at(T.move[0]), easing: P2IO, fill: 'forwards' });
     add(uGrad, [{ opacity: 0 }, { opacity: 1 }], { duration: T.ufill[1] * 1000, delay: at(T.ufill[0]), fill: 'forwards' });
-    // 덮는 원: 최종 지름 div를 scale .1 → 1(단색 paper, 보더·그림자 없음). R = U 중심에서 가장 먼 모서리 × 1.05
+    placeBlobs();
+    blobEls.forEach((b, i) => {
+      add(b, [{ transform: 'scale(.1)' }, { transform: 'scale(1)' }], { duration: T.blobDur * 1000, delay: at(T.blobs[i][3]), easing: P3OUT, fill: 'forwards' });
+    });
+  }
+  const moveKf = () => [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${G.dx.toFixed(1)}px, 0, 0)` }];
+  // 덮는 원: 최종 지름 div를 scale .1 → 1(단색 paper, 보더·그림자 없음). R = U 중심에서 가장 먼 모서리 × 1.05
+  function placeBlobs() {
     const cx = G.W / 2, cy = G.ucy;
     const R = Math.hypot(Math.max(cx, G.W - cx), Math.max(cy, G.H - cy)) * 1.05;
     blobEls.forEach((b, i) => {
-      const [ox, oy, rf, t] = T.blobs[i];
+      const [ox, oy, rf] = T.blobs[i];
       const r = rf * R, x = cx + ox * G.H, yy = cy + oy * G.H;
       b.style.cssText = `left:${(x - r).toFixed(1)}px;top:${(yy - r).toFixed(1)}px;width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px;will-change:transform`;
-      add(b, [{ transform: 'scale(.1)' }, { transform: 'scale(1)' }], { duration: T.blobDur * 1000, delay: at(t), easing: P3OUT, fill: 'forwards' });
     });
+  }
+  // 리사이즈: 레이아웃만 다시 잰다(U 이동 끝점·블롭 자리·3D 교체 포즈). 시각표는 그대로. jelly-hero의 ResizeObserver(rAF) 뒤에 읽게 2프레임 미룬다
+  let rz = 0;
+  function onResize() {
+    if (!G || ended) return;
+    cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(() => { rz = requestAnimationFrame(() => {
+      if (ended) return;
+      measure();
+      uMove?.effect?.setKeyframes(moveKf());
+      placeBlobs();
+    }); });
   }
 
   function blobStart() {
@@ -187,8 +208,9 @@ export function mountIntro({ jelly } = {}) {
     covered = true;
     mark('cover');
     overlay.classList.add('is-covered');      // 배경·블롭·PICK 숨김(paper = 히어로 배경) → 2D U만 남는다
-    jelly.intro.play(poseAt);                 // 같은 자리·크기의 3D U(또는 폴백 SVG U)가 아래에서 보인다
-    add(uCh, [{ opacity: 1 }, { opacity: 0 }], { duration: XFADE * 1000, fill: 'forwards' });
+    jelly.intro.play(poseAt);                 // 같은 자리·크기의 3D U(또는 폴백 SVG U)가 아래에서 보인다(XFADE 동안 정지)
+    // 2D U는 3D가 움직이기 전에 다 빠진다(ease-in 80ms < XFADE 90ms) → 점 두 개가 반투명으로 겹치는 프레임 최소화
+    add(uCh, [{ opacity: 1 }, { opacity: 0 }], { duration: U_OUT.ms, easing: U_OUT.easing, fill: 'forwards' });
   }
 
   const endAt = T.cover + Math.max(T.spin, T.nav + 0.8, T.h1 + (units.length - 1) * T.h1Gap + 0.55);
@@ -196,44 +218,30 @@ export function mountIntro({ jelly } = {}) {
     { t: T.fall, fn: fall },
     { t: T.blob, fn: blobStart },
     { t: T.cover, fn: cover },
-    { t: T.cover + T.kick, fn: () => jelly.intro.kick(1) },
+    { t: T.cover + Math.max(T.kick, XFADE + 0.1), fn: () => jelly.intro.kick(1) },   // 출렁임 임펄스는 교체가 끝난 뒤(착지 무렵)
     { t: endAt, fn: end },
   ];
 
   function loop(now) {
     raf = 0;
-    if (ended) return;
+    if (ended || hiddenAt) return;   // 숨김 동안 시계 정지(돌아오면 onVis가 다시 건다)
     const tt = (now - t0) / 1000;
-    if (!covered && tt > T.cap) { skip(); return; }   // 덮기가 늦으면(느린 기기·늦은 JS) 강제 종료
-    while (!skipping && events.length && tt >= events[0].t) events.shift().fn();
+    if (!covered && tt > T.cap) { forceEnd(); return; }   // 덮기가 늦으면(느린 기기·늦은 JS) 강제 종료(안전장치)
+    while (!forced && events.length && tt >= events[0].t) events.shift().fn();
     if (!ended) raf = requestAnimationFrame(loop);
   }
 
-  // ---------- 스킵: 250ms 안에 히어로 최종 상태 ----------
-  function skip() {
-    if (ended || skipping) return;
-    const now = performance.now();
-    if (covered) skipFrom = poseAt(now);
-    skipping = true;
-    skipT0 = now;
+  // ---------- 안전장치 강제 종료(덮기 전에만): 히어로를 최종 상태로(오버레이 아래), 젤리 U는 홈, 오버레이는 150ms 페이드 ----------
+  function forceEnd() {
+    if (ended || forced) return;
+    forced = true;
     removeInputs();
-    if (!covered) {
-      // 덮기 전: 히어로를 최종 상태로(오버레이 아래), 젤리 U는 홈, 오버레이는 200ms 페이드
-      anims.forEach((a) => a.cancel());
-      anims.length = 0;
-      jelly.intro.end();
-      const fade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
-      overlay.style.pointerEvents = 'none';
-      fade.finished.then(end, end);
-      return;
-    }
-    // 덮은 뒤: 남은 애니메이션을 200ms 안에 끝나도록 가속, 젤리 U는 poseAt이 홈으로 200ms 블렌드
-    anims.forEach((a) => {
-      const tm = a.effect?.getComputedTiming();
-      const left = tm ? tm.endTime - (a.currentTime || 0) : 0;
-      if (left > 200) a.updatePlaybackRate(left / 200);
-    });
-    setTimeout(end, 220);
+    anims.forEach((a) => a.cancel());
+    anims.length = 0;
+    jelly.intro.end();
+    const fade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+    overlay.style.pointerEvents = 'none';
+    fade.finished.then(end, end);
   }
 
   function end() {
@@ -254,34 +262,46 @@ export function mountIntro({ jelly } = {}) {
     resolveDone();
   }
 
-  // ---------- 입력 → 스킵. 인트로 동안만 스크롤 입력을 막고(preventDefault) 즉시 리스너를 뗀다(overflow 잠금 없음) ----------
-  const onWheel = (e) => { e.preventDefault(); skip(); };
-  const onTouchMove = (e) => { if (e.cancelable) e.preventDefault(); skip(); };
-  const onKey = (e) => { if (SCROLL_KEYS.has(e.key)) e.preventDefault(); skip(); };
-  const onAny = () => skip();
-  const onVis = () => { if (document.hidden) skip(); };
+  // ---------- 입력: 스킵 없음. 인트로 동안 스크롤 입력만 막고(preventDefault, overflow 잠금 없음) 끝나면 즉시 리스너를 뗀다 ----------
+  const block = (e) => { if (e.cancelable) e.preventDefault(); };
+  const onKey = (e) => { if (SCROLL_KEYS.has(e.key) && !e.target?.isContentEditable && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) e.preventDefault(); };
+  // 탭 숨김: 인트로 전체(오버레이 CSS 애니메이션 + WAAPI)를 멈추고 t0를 숨긴 시간만큼 민다 → 돌아오면 같은 장면부터 이어 재생
+  let held = [];
+  const onVis = () => {
+    if (ended || forced) return;
+    if (document.hidden) {
+      if (hiddenAt) return;
+      hiddenAt = performance.now();
+      held = [...new Set(overlay.getAnimations({ subtree: true }).concat(anims))].filter((a) => a.playState === 'running');
+      held.forEach((a) => a.pause());
+    } else if (hiddenAt) {
+      t0 += performance.now() - hiddenAt;
+      hiddenAt = 0;
+      held.forEach((a) => a.play());   // 멈췄던 것만(끝난 애니메이션을 다시 돌리지 않게)
+      held = [];
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+  };
+  const onReduce = () => { if (reducedMq.matches) forceEnd(); };   // 재생 중 모션 줄이기를 켜면 바로 정적 최종 상태
   let inputsOn = true;
-  addEventListener('wheel', onWheel, { passive: false });
-  addEventListener('touchmove', onTouchMove, { passive: false });
-  addEventListener('touchstart', onAny, { passive: true });
-  addEventListener('pointerdown', onAny, { passive: true });
+  addEventListener('wheel', block, { passive: false });
+  addEventListener('touchmove', block, { passive: false });
   addEventListener('keydown', onKey);
-  addEventListener('resize', onAny);
+  addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVis);
-  reducedMq.addEventListener?.('change', onAny);
+  reducedMq.addEventListener?.('change', onReduce);
   function removeInputs() {
     if (!inputsOn) return;
     inputsOn = false;
-    removeEventListener('wheel', onWheel, { passive: false });
-    removeEventListener('touchmove', onTouchMove, { passive: false });
-    removeEventListener('touchstart', onAny, { passive: true });
-    removeEventListener('pointerdown', onAny, { passive: true });
+    removeEventListener('wheel', block, { passive: false });
+    removeEventListener('touchmove', block, { passive: false });
     removeEventListener('keydown', onKey);
-    removeEventListener('resize', onAny);
+    removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVis);
-    reducedMq.removeEventListener?.('change', onAny);
+    reducedMq.removeEventListener?.('change', onReduce);
   }
+  if (document.hidden) onVis();   // 백그라운드 탭으로 열렸으면 보일 때 시작
 
   raf = requestAnimationFrame(loop);
-  return { active: true, done, skip };
+  return { active: true, done };
 }

@@ -634,6 +634,37 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   render(1 / 60);
   booted = true;
 
+  // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나,
+  // 카드 게이트가 잠금점으로 되돌렸다(CHECK에서 멈춤). → 대상이 게이트 아래면 복원 스크롤과 같은 규칙으로 통과 처리하고,
+  // load 뒤(측정 끝) 대상으로 한 번 더 정확히 스크롤한다. 그 전에 사용자가 직접 움직였으면 건드리지 않는다.
+  const deepTarget = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (deepTarget) {
+    let touched = false;
+    const touch = () => { touched = true; };
+    const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    inputs.forEach(t => addEventListener(t, touch, { passive: true, capture: true }));
+    const pass = () => { if (gateEnabled && deepTarget.getBoundingClientRect().top + window.scrollY > gateY + 1) markDone(); };
+    pass();
+    let until = 0, pending = 0;
+    const settle = () => {
+      pending = 0;
+      if (dead || touched || performance.now() > until) return;
+      measure();
+      pass();   // 첫 render가 '충분히 위(y 0)'로 보고 게이트를 초기화했을 수 있다 → 다시 통과 처리
+      deepTarget.scrollIntoView({ behavior: 'instant', block: 'start' });   // scroll-margin 존중, CSS smooth 무시
+      currentY = targetY = prevScroll = scrollNow();
+      requestTick();
+    };
+    const start = () => {
+      until = performance.now() + 3000;
+      requestAnimationFrame(() => requestAnimationFrame(settle));
+      // load 뒤에도 GSAP 주입(핀 스페이서)·지연 섹션이 문서 높이를 바꾸면 measure가 다시 돈다 → 3초 동안은 대상에 다시 맞춘다
+      onMeasure(() => { if (!pending && !touched && performance.now() < until) pending = requestAnimationFrame(settle); });
+      setTimeout(() => inputs.forEach(t => removeEventListener(t, touch, { capture: true })), 3100);
+    };
+    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  }
+
   // GSAP가 늦게 도착하면 주입한다: 현재 상태를 애니메이션 없이 다시 적용한다.
   function setFx(next) {
     fx = next;

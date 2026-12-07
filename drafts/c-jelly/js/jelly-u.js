@@ -39,11 +39,16 @@ const VERT = `
 const FRAG = `
   precision highp float;
   uniform vec3 uC1, uC2, uC3, uC4;
+  uniform vec3 uTint; uniform float uTintK;   // 원판 구간 물들임(js/breath.js → jelly-hero tick이 시간 기준으로 보간). 0이면 원래 색
   uniform float uAlpha, uGloss, uGShift;
   varying vec3 vN; varying vec3 vL;
+  // 물들임: C1은 tint를 18% 밝게, C2·C3은 tint 그대로, C4는 15% 어둡게 섞는다(uniform만 바뀜 → 재컴파일 없음)
+  vec3 tc1(){ return mix(uC1, mix(uTint, vec3(1.0), 0.18), uTintK); }
+  vec3 tc4(){ return mix(uC4, uTint * 0.85, uTintK); }
   vec3 grad(float g){
     g = clamp(g, 0.0, 1.0);
-    return g < 0.30 ? mix(uC1, uC2, g / 0.30) : g < 0.65 ? mix(uC2, uC3, (g - 0.30) / 0.35) : mix(uC3, uC4, (g - 0.65) / 0.35);
+    vec3 c1 = tc1(), c2 = mix(uC2, uTint, uTintK), c3 = mix(uC3, uTint, uTintK), c4 = tc4();
+    return g < 0.30 ? mix(c1, c2, g / 0.30) : g < 0.65 ? mix(c2, c3, (g - 0.30) / 0.35) : mix(c3, c4, (g - 0.65) / 0.35);
   }
   void main(){
     vec3 n = normalize(vN);
@@ -65,7 +70,7 @@ const FRAG = `
     vec3 L1 = normalize(vec3(-0.45, 0.65, 0.62));
     float diff = dot(n, L1) * 0.5 + 0.5;
     col *= 0.84 + 0.26 * diff;
-    col += uC1 * 0.20 * smoothstep(0.1, -0.9, n.y) * (0.4 + 0.6 * bend);
+    col += tc1() * 0.20 * smoothstep(0.1, -0.9, n.y) * (0.4 + 0.6 * bend);
     // 하이라이트: 큰 소프트 1 + 점 1
     float soft = pow(max(dot(n, normalize(L1 + V)), 0.0), 26.0) * 0.50 * uGloss;
     vec3 L2 = normalize(vec3(-0.22, 0.88, 0.42));
@@ -88,6 +93,7 @@ export function createJellyU(THREE, { coarse = false, colors = readBrandColors()
     uAlpha: { value: 1 }, uGloss: { value: 1 }, uGShift: { value: 0 },
     uC1: { value: new THREE.Vector3() }, uC2: { value: new THREE.Vector3() },
     uC3: { value: new THREE.Vector3() }, uC4: { value: new THREE.Vector3() },
+    uTint: { value: new THREE.Vector3(1, 1, 1) }, uTintK: { value: 0 },
   };
   function setColors(list) {
     ['uC1', 'uC2', 'uC3', 'uC4'].forEach((k, i) => U[k].value.fromArray(hexToRgb(list[i] || DEFAULT_COLORS[i])));

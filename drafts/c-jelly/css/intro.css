@@ -17,11 +17,16 @@
   display: block;
   overflow: hidden;
   contain: layout paint;
-  pointer-events: auto;              /* 덮기 전에는 아래 링크로 클릭이 새지 않게(클릭 = 스킵) */
+  pointer-events: auto;              /* 덮기 전에는 아래 링크로 클릭이 새지 않게(스킵 없음: 클릭은 그냥 막힌다) */
 }
 @supports not (animation-timing-function: linear(0, 1)) {
   .intro-on .c-intro { --e-pop: cubic-bezier(.34, 1.56, .64, 1); --e-ic: cubic-bezier(.34, 1.4, .64, 1); }
 }
+/* 인트로 동안 Windows 기본 스크롤바(흰 띠)를 어둡게: 뷰포트 스크롤바는 루트의 color-scheme을 따른다.
+   본문은 light로 되돌려 버튼·폼 기본색은 그대로. 색만 바뀌고 폭은 같다(레이아웃 변화 0) */
+html.intro-on { color-scheme: dark; }
+html.intro-on body { color-scheme: light; }
+
 /* 안전장치: JS가 못 뜨면(모듈 실패) 3.6s 뒤 오버레이가 스스로 걷힌다. js/intro.js가 붙이는 .intro-run이 해제 */
 .intro-on:not(.intro-run) .c-intro { animation: c-intro-safety .3s linear 3.6s forwards; }
 @keyframes c-intro-safety { to { opacity: 0; visibility: hidden; } }
@@ -75,7 +80,7 @@
 /* ---------- 덮는 원(paper = 히어로 배경 → 이음매 없음). 크기·위치는 JS(최종 지름 div에 scale만) ---------- */
 .c-intro__blob { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--paper); transform: scale(0); }
 
-/* 덮인 뒤: 2D U만 남아 3D U와 0.12s 크로스페이드. 나머지는 숨기고 클릭은 통과 */
+/* 덮인 뒤: 2D U만 남아 같은 자리의 3D U로 교체(2D 80ms 퇴장, js/intro.js). 나머지는 숨기고 클릭은 통과 */
 .c-intro.is-covered { pointer-events: none; }
 .c-intro.is-covered > :not(.c-intro__logo),
 .c-intro.is-covered .c-intro__ch:not(.c-intro__ch--u) { visibility: hidden; }

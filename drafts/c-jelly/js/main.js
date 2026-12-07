@@ -11,6 +11,7 @@ import { mountAlert } from './alert.js';
 import { mountDock } from './dock.js';
 import { mountJellyHero } from './jelly-hero.js';
 import { mountIntro } from './intro.js';
+import { mountBreath } from './breath.js';
 import { markOffscreen } from './inview.js';
 import { mountDiagnostics } from './diagnostics.js';
 import './footer.js'; // 클라우드 푸터 모션·모바일 사업자 정보 토글
@@ -28,12 +29,13 @@ const heroStage = document.querySelector('[data-hero-stage]');
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
 const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;
-// 인트로(B안): html.intro-on일 때만 재생. 끝나면(스킵 포함) done이 풀린다. 스크롤(y>0)도 스킵 입력이다(스크롤바 드래그 포함, 새 scroll 리스너 없음)
+// 인트로(B안): html.intro-on일 때만 재생, 스킵 없음. 끝나면 done이 풀린다. 스크롤바 드래그로 y가 바뀌어도 인트로는 계속(젤리 U 포즈는 인트로가 소유)
 const intro = mountIntro({ jelly });
 const scroll = mountScroll({
   flow: document.querySelector('.c-flow'), ribbon, phones,
-  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => { if (y > 0) intro.skip(); jelly?.setScroll(y); }, onMeasure: () => jelly?.relayout() } : null,
+  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => jelly?.setScroll(y), onMeasure: () => jelly?.relayout() } : null,
 });
+mountBreath({ scroll, jelly });             // 원판 회전 구간(.c-breath pin, GSAP 불필요). U 물들임은 jelly.tint
 const sections = mountSections({ scroll }); // 하단 섹션: 즉시 마운트, GSAP는 아래에서 주입
 mountDock({ scroll, ribbon });              // 후반부 전환: 리워드 블롭 줌아웃 도킹 -> 영상 카드 부채 (GSAP 불필요)
 mountAlert(document.querySelector('[data-alert]'), scroll); // X 알림 카드 등장(진행률은 scroll.js pin 모드)
@@ -50,7 +52,6 @@ async function mountMotion() {
     const gsap = gsapMod.gsap || gsapMod.default;
     root.classList.add('has-gsap');
     scroll.setFx?.(motion.createFx(gsap));     // 현재 스크롤 상태를 그대로 다시 적용한다
-    motion.mountBreath?.(gsap, scroll);
     motion.mountReward?.(gsap, scroll);
     motion.mountSteps?.(gsap, scroll);
     sections.setGsap(gsap);
