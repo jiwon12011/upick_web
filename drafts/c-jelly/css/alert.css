@@ -55,11 +55,16 @@
 
 /* ---------- 알림 카드: 고정 슬롯이라 하나가 떠도 다음 카드가 밀리지 않는다 ---------- */
 #alerts .notification-stack { position: absolute; left: 17%; top: 40.5%; width: 50%; display: flex; flex-direction: column; gap: 1.65cqw; z-index: 4; pointer-events: none; }
-#alerts .notif-card { min-height: 11.8cqw; display: flex; align-items: center; gap: 2.15cqw; padding: 1.55cqw 2.6cqw; border-radius: 2.65cqw; background: linear-gradient(115deg, #fffaf9f0, #faf5fbeb); border: 1px solid #ffffff95; box-shadow: 0 1.2cqw 2.8cqw #4f38501a, inset 0 1px 0 #fff9; opacity: 0; transform: translate3d(calc(var(--offset) + 34px), 18px, 0) scale(.94); transition: opacity .09s linear, transform .52s cubic-bezier(.16, 1, .3, 1); }
-/* 바탕 알파 .92~.94 고정. 등장은 transform이 맡고 opacity는 90ms만 → 반투명한 채 폰 베젤 선이 글자 위로 비치는 구간을 없앤다 */
+#alerts .notif-card { min-height: 11.8cqw; display: flex; align-items: center; gap: 2.15cqw; padding: 1.55cqw 2.6cqw; border-radius: 2.65cqw; background: linear-gradient(115deg, #fffaf9f0, #faf5fbeb); border: 1px solid #ffffff95; box-shadow: 0 1.2cqw 2.8cqw #4f38501a, inset 0 1px 0 #fff9; opacity: 0; transform: translate3d(var(--offset), -6cqw, 0) rotate(var(--rot, -2deg)) scale(1.06); transition: opacity .16s linear, transform .24s cubic-bezier(.4, 0, 1, 1); }
+#alerts .notif-card:nth-child(even) { --rot: 2deg; }
+/* 등장 = 위에서 스프링으로 떨어져 안착(520ms, 오버슈트 1.56·기울기 ±2° 교대). opacity는 120ms만 → 반투명한 채 폰 베젤 선이 글자 위로 비치는 구간이 없다.
+   되감기(.is-shown 해제)는 위 기본 규칙: opacity 160ms + 작은 위 이동. transform/opacity(컴포지터)만 쓴다. 첫 카드의 시작 높이는 폰 시계 아래(스택 top 31cqw - 6cqw)라 시계를 가리지 않는다 */
 /* 배경이 ~93% 불투명이라 backdrop-filter(blur)는 눈에 거의 안 보이면서 카드마다 블러 패스 비용만 컸다 → 제거.
    상시 will-change도 뺐다: 트랜지션은 그 자체로 합성 레이어를 잠깐 올리므로 충분하다. */
-#alerts .notif-card.is-shown { opacity: 1; transform: translate3d(var(--offset), 0, 0) scale(1); }
+#alerts .notif-card.is-shown { opacity: 1; transform: translate3d(var(--offset), 0, 0) rotate(0deg) scale(1); transition: opacity .12s linear, transform .52s cubic-bezier(.34, 1.56, .64, 1); }
+/* 마지막(3번째) 카드가 안착할 때 X 배지가 통통: 개별 scale 속성만(기존 skew/rotate transform은 건드리지 않는다) */
+#alerts .x-badge.is-pop { animation: x-badge-pop .52s cubic-bezier(.3, 0, .3, 1) both; }
+@keyframes x-badge-pop { 0% { scale: 1; } 40% { scale: 1.12; } 72% { scale: .97; } 100% { scale: 1; } }
 #alerts .notif-icon { width: 4.8cqw; height: 4.8cqw; flex: none; display: grid; place-items: center; border-radius: 1.25cqw; background: #211d21; color: #fff; align-self: flex-start; margin-top: .35cqw; }
 #alerts .notif-icon svg { width: 63%; height: 63%; }
 #alerts .notif-copy { flex: 1; min-width: 0; }
@@ -132,5 +137,6 @@
   #alerts { height: auto; }
   #alerts .promo-panel { position: relative; }
   #alerts .notif-card, #alerts .notif-card.is-shown { opacity: 1; transform: translateX(var(--offset)); transition: none; }
+  #alerts .x-badge.is-pop { animation: none; }
   #alerts .follow { transition: none; }
 }

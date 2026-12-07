@@ -16,7 +16,7 @@ const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(p
 // fx가 없으면(CDN 실패) 카드는 인라인 transform으로, 점·빌보드는 클래스 토글만으로 동작한다.
 export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initialFx = null } = {}) {
   let fx = initialFx;
-  if (!flow) return { refresh() {}, destroy() {}, onSection() { return () => {}; } };
+  if (!flow) return { refresh() {}, destroy() {}, onSection() { return () => {}; }, onMeasure() { return () => {}; } };
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
   const forceFull = dev.get('ribbon') === 'full';
@@ -58,6 +58,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let cardsKey = '';
   let booted = false;   // 첫 렌더(복원된 스크롤 위치)에서는 점 팝·빌보드 전환을 생략
   let drawn = 0;
+  const measureListeners = [];   // onMeasure 구독: measure()가 끝날 때마다 호출(문서 좌표 캐시 갱신용)
   // ---- X 카드 스크롤 게이트: 스트립 등장 지점(gateY)에서 페이지를 붙잡고, 막힌 아래 방향 입력이 등장 진행률(pushTarget)을 민다.
   // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 즉시 이동하며 진행 중인 카드를 함께 되감음. reduced·디버그·카드 없음이면 게이트 없음.
   const gateEnabled = !!strip && !dbg && dev.get('gate') !== '0';
@@ -273,7 +274,15 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       stop.y = rect.top + actualY + rect.height / 2;
       stop.len = ribbon ? ribbon.lengthAtY(stop.y) : 0;
     });
+    measureListeners.forEach(fn => fn());
     needsMeasure = false;
+  }
+  // 측정 훅: 등록 즉시 1회 + 이후 measure()마다. 구독자는 여기서만 문서 좌표를 읽어 캐시한다(프레임 루프 안 레이아웃 읽기 금지).
+  function onMeasure(fn) {
+    if (typeof fn !== 'function') return () => {};
+    measureListeners.push(fn);
+    fn();
+    return () => { const i = measureListeners.indexOf(fn); if (i >= 0) measureListeners.splice(i, 1); };
   }
 
   // 리본 목표 길이: 화면 70% 높이의 '진행 길이'(ribbon.progressAt: 1px당 증가 1..k로 고르게). 마지막 한 화면에서는 선단이 바닥까지 내려가 완성된다.
@@ -562,6 +571,18 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     flowW = w; refresh();
   }) : null;
   observer?.observe(flow);
+  // 벤토 iframe은 로드 후 높이가 바뀐다(bento-frame.js). 그 아래 #alerts·#download의 문서 top 캐시가 낡지 않게 높이 변화마다 재측정.
+  // (RO 콜백은 레이아웃 뒤에 불리고 refresh는 다음 tick에 한 번만 측정한다)
+  const bentoFrame = document.querySelector('[data-bento-frame]');
+  let bentoH = -1;   // 높이가 실제로 바뀐 경우만(첫 관찰 콜백·폭만 변한 경우는 위 flow RO·onResize가 맡는다)
+  const bentoObserver = bentoFrame && typeof ResizeObserver === 'function' ? new ResizeObserver(([entry]) => {
+    const h = Math.round(entry.contentRect.height);
+    if (h === bentoH) return;
+    const first = bentoH < 0;
+    bentoH = h;
+    if (!first && !dead) refresh();
+  }) : null;
+  bentoObserver?.observe(bentoFrame);
   window.addEventListener('scroll', onScroll, { passive: true });
   let lastWidth = innerWidth, resizeTimer = 0;
   // 폭 변경 재측정은 150ms 디바운스(드래그 리사이즈 중 매 이벤트 전체 재빌드 방지). 높이만 바뀌면 다음 tick만
@@ -586,6 +607,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     dead = true;
     cancelAnimationFrame(frame);
     observer?.disconnect();
+    bentoObserver?.disconnect();
+    measureListeners.length = 0;
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('load', refresh);
@@ -623,5 +646,5 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     booted = true;
   }
 
-  return { refresh, destroy, setFx, onSection, registerAlertGate };
+  return { refresh, destroy, setFx, onSection, onMeasure, registerAlertGate };
 }

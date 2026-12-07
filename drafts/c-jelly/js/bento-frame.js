@@ -31,6 +31,14 @@ if (frame) {
   io.observe(frame);
   const idle = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 1200));
   const onLoad = () => idle(start, { timeout: 4000 });
-  if (document.readyState === 'complete') onLoad();
-  else window.addEventListener('load', onLoad, { once: true });
+  // 인트로(js/intro.js) 재생 중이면 선로딩은 인트로가 끝난 뒤로(끝 이벤트가 안 오면 6s 안전장치)
+  const afterIntro = () => {
+    if (!document.documentElement.classList.contains('intro-on')) { onLoad(); return; }
+    let fired = false;
+    const go = () => { if (!fired) { fired = true; onLoad(); } };
+    document.addEventListener('upick:intro-end', go, { once: true });
+    setTimeout(go, 6000);
+  };
+  if (document.readyState === 'complete') afterIntro();
+  else window.addEventListener('load', afterIntro, { once: true });
 }

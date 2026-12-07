@@ -3,6 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 생략 = 재방문(세션)·새로고침/뒤로가기·해시·reduced-motion·데이터 절약.
+       로컬 옵션 ?intro=0 / ?intro=1. 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
+  <script>
+  (function () {
+    try {
+      var d = document.documentElement, q = new URLSearchParams(location.search).get('intro'), play;
+      if (q === '0') play = false;
+      else if (q === '1') play = true;
+      else {
+        var n = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}, seen = false;
+        try { seen = !!sessionStorage.getItem('upick-intro'); } catch (e) {}
+        play = !seen && n.type !== 'reload' && n.type !== 'back_forward' && !location.hash && !(navigator.connection && navigator.connection.saveData);
+      }
+      if (play && matchMedia('(prefers-reduced-motion: reduce)').matches) play = false;
+      if (!play) return;
+      d.classList.add('intro-on');
+      try { sessionStorage.setItem('upick-intro', '1'); } catch (e) {}
+      [['https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js', 1], ['js/jelly-u.js', 0]].forEach(function (a) {
+        var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = a[0];
+        if (a[1]) { l.crossOrigin = 'anonymous'; l.setAttribute('fetchpriority', 'low'); }
+        document.head.appendChild(l);
+      });
+    } catch (e) {}
+  })();
+  </script>
   <title>upick 시안 C</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -16,12 +41,41 @@
   <link rel="stylesheet" href="css/phone-screen.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/dock.css">
   <link rel="stylesheet" href="css/alert.css">
+  <link rel="stylesheet" href="css/intro.css">
+  <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
+  <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
   <script type="module" src="js/main.js"></script>
 <script type="module" src="js/bento-frame.js"></script>
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
+
+  <!-- ===== 인트로 오버레이(B안): html.intro-on일 때만 보인다(css/intro.css). 연출 = js/intro.js. 장식 전용 → 통째로 aria-hidden.
+       글자는 히어로의 #lg-* 정의를 <use>로 재사용(글자마다 별도 svg = 글자별 합성 레이어). 텍스트 "UPICK"·이미지 없음 ===== -->
+  <div class="c-intro" aria-hidden="true" data-intro>
+    <div class="c-intro__bg"></div>
+    <div class="c-intro__icons">
+      <span class="c-intro__ic c-intro__ic--crown"><svg viewBox="0 0 64 64" focusable="false"><use href="#ic-crown-sym"/></svg></span>
+      <span class="c-intro__ic c-intro__ic--heart"><svg viewBox="0 0 64 64" focusable="false"><use href="#ic-heart-sym"/></svg></span>
+      <span class="c-intro__ic c-intro__ic--stick"><svg viewBox="0 0 48 100" focusable="false"><use href="#ic-stick-sym"/></svg></span>
+    </div>
+    <p class="c-intro__label c-intro__label--l">VOTE · CHECK · YOUR PICK</p>
+    <p class="c-intro__label c-intro__label--r">Made possible by fans.</p>
+    <div class="c-intro__blobs"><i class="c-intro__blob"></i><i class="c-intro__blob"></i><i class="c-intro__blob"></i><i class="c-intro__blob"></i></div>
+    <div class="c-intro__logo" data-intro-logo>
+      <span class="c-intro__ch c-intro__ch--u">
+        <svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="currentColor"/></svg>
+        <svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="url(#brandFace)"/></svg>
+        <svg class="c-intro__ugrad" viewBox="11 5 626 308" focusable="false"><defs><linearGradient id="c-intro-ufill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".30" stop-color="#FF6F8E"/><stop offset=".65" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><use href="#lg-u" fill="url(#c-intro-ufill)"/></svg>
+      </span>
+      <span class="c-intro__ch c-intro__ch--p"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="url(#brandFace)"/></svg></span>
+      <span class="c-intro__ch c-intro__ch--i"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="url(#brandFace)"/></svg></span>
+      <span class="c-intro__ch c-intro__ch--c"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="url(#brandFace)"/></svg></span>
+      <span class="c-intro__ch c-intro__ch--k"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="url(#brandFace)"/></svg></span>
+    </div>
+  </div>
 
   <!-- ===== 고정 UI: 글래스 네비 · 스토어 ===== -->
   <nav class="c-nav" aria-label="주요">
@@ -109,7 +163,8 @@
            U는 여기서 점프하지 않는다(숨쉬기·커서 틸트·등장만). 스크롤하면 U가 따라 내려와 리본 시작점에 내려앉는다(js/jelly-hero.js) -->
       <div class="c-hero__orb" aria-hidden="true"><i></i><i></i></div>
       <div class="c-hero__copy" data-hero-copy>
-        <h1 class="c-hero__title">Every vote has a face.</h1>
+        <!-- 제목: 인트로 글자 팝용으로 정적 분해(단어 span > 글자 span, 단어 사이 공백은 span 밖). 낭독은 .sr-only 원문 -->
+        <h1 class="c-hero__title"><span class="sr-only">Every vote has a face.</span><span aria-hidden="true"><span class="c-hero__w"><span class="c-hero__ch">E</span><span class="c-hero__ch">v</span><span class="c-hero__ch">e</span><span class="c-hero__ch">r</span><span class="c-hero__ch">y</span></span> <span class="c-hero__w"><span class="c-hero__ch">v</span><span class="c-hero__ch">o</span><span class="c-hero__ch">t</span><span class="c-hero__ch">e</span></span> <span class="c-hero__w"><span class="c-hero__ch">h</span><span class="c-hero__ch">a</span><span class="c-hero__ch">s</span></span> <span class="c-hero__w"><span class="c-hero__ch">a</span></span> <span class="c-hero__w"><span class="c-hero__ch">f</span><span class="c-hero__ch">a</span><span class="c-hero__ch">c</span><span class="c-hero__ch">e</span><span class="c-hero__ch">.</span></span></span></h1>
         <p class="c-hero__sub">투표 하나하나가 팬의 목소리가 됩니다.</p>
       </div>
       <!-- 커튼 전환 때 stage를 살짝 어둡게(opacity만). js/jelly-hero.js가 --c-d로 제어 -->
@@ -486,12 +541,17 @@
 
     <!-- 7 다운로드: 보이는 동안 html.is-download-visible (고정 .c-store 숨김은 style.css) -->
     <section class="c-sec c-get" id="download" aria-labelledby="get-title" data-get>
-      <svg class="c-get__blob" viewBox="0 0 1100 380" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs><linearGradient id="c-get-grad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FFB07A"/><stop offset=".55" stop-color="#FF8FA8"/><stop offset="1" stop-color="#F0A8DC"/></linearGradient></defs>
-        <!-- 두 로브: 왼쪽(주황) · 오른쪽(분홍), 가운데 허리가 살짝 잘록 -->
-        <path d="M40 214C22 112 150 30 318 38C440 44 486 104 556 112C626 120 690 44 834 36C996 28 1088 118 1066 222C1046 318 930 356 796 346C694 338 640 290 560 292C470 294 418 350 292 352C150 354 56 306 40 214Z" fill="url(#c-get-grad)" opacity=".9"/>
-        <ellipse cx="850" cy="196" rx="190" ry="132" fill="#B99BF2" opacity=".35"/>
+      <!-- U 뒤에서 부풀었다 사라지는 블롭(연출 중에만 보임, sections.js mountGet). 레이어 둘 = 각 svg 요소의 transform이 합성 레이어에서 돈다 -->
+      <div class="c-get__blob" aria-hidden="true" data-get-blob>
+      <svg class="c-get__blob-layer" viewBox="0 0 1100 380" preserveAspectRatio="none" focusable="false" data-get-lobes>
+        <defs><linearGradient id="c-get-grad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#FFB07A" stop-opacity=".9"/><stop offset=".55" stop-color="#FF8FA8" stop-opacity=".9"/><stop offset="1" stop-color="#F0A8DC" stop-opacity=".9"/></linearGradient></defs>
+        <!-- 두 로브: 왼쪽(주황) · 오른쪽(분홍), 가운데 허리가 살짝 잘록. 투명도 .9는 stop-opacity로(path opacity는 그룹 합성을 강제해 첫 래스터가 ~100ms 걸렸다) -->
+        <path d="M40 214C22 112 150 30 318 38C440 44 486 104 556 112C626 120 690 44 834 36C996 28 1088 118 1066 222C1046 318 930 356 796 346C694 338 640 290 560 292C470 294 418 350 292 352C150 354 56 306 40 214Z" fill="url(#c-get-grad)"/>
       </svg>
+      <svg class="c-get__blob-layer c-get__blob-layer--lav" viewBox="660 64 380 264" preserveAspectRatio="none" focusable="false" data-get-lav>
+        <ellipse cx="850" cy="196" rx="190" ry="132" fill="#B99BF2" fill-opacity=".35"/>
+      </svg>
+      </div>
       <div class="c-get__inner">
         <!-- 떠 있는 장식(히어로 칩 언어 재사용): 제목 크기(--t) 기준 좌표라 모든 폭에서 제목·버튼을 같은 구도로 감싼다 -->
         <div class="c-get__decor" aria-hidden="true">
@@ -499,7 +559,7 @@
           <span class="c-get__float c-get__float--dots"><i></i><i></i><i></i></span>
         </div>
         <h2 class="c-get__title" id="get-title">
-          <span aria-hidden="true">It starts with <svg class="c-get__u" viewBox="8 52 138 172" data-get-u focusable="false"><path data-get-stroke d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle data-get-udot cx="118" cy="78.78" r="24.38"/></svg><span class="c-get__dot" data-get-dot></span></span>
+          <span aria-hidden="true">It starts with <svg class="c-get__u" viewBox="8 52 138 172" data-get-u focusable="false"><path data-get-stroke d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle data-get-udot cx="118" cy="78.78" r="24.38"/><defs><linearGradient id="c-get-ufill" gradientUnits="userSpaceOnUse" x1="8" y1="52" x2="146" y2="224"><stop offset="0" stop-color="#FF9B63"/><stop offset=".4" stop-color="#FF6F8E"/><stop offset=".7" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><g class="c-get__u-grad" data-get-ugrad><path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle data-get-gdot cx="118" cy="78.78" r="24.38"/></g></svg><span class="c-get__dot" data-get-dot></span></span>
           <span class="sr-only">It starts with U.</span>
         </h2>
         <ul class="c-get__stores" aria-label="앱 다운로드">

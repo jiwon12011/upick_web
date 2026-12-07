@@ -8,7 +8,9 @@ import { mountScroll } from './scroll.js';
 import { dev } from './dev.js';
 import { mountSections } from './sections.js';
 import { mountAlert } from './alert.js';
+import { mountDock } from './dock.js';
 import { mountJellyHero } from './jelly-hero.js';
+import { mountIntro } from './intro.js';
 import { markOffscreen } from './inview.js';
 import { mountDiagnostics } from './diagnostics.js';
 
@@ -25,11 +27,14 @@ const heroStage = document.querySelector('[data-hero-stage]');
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
 const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;
+// 인트로(B안): html.intro-on일 때만 재생. 끝나면(스킵 포함) done이 풀린다. 스크롤(y>0)도 스킵 입력이다(스크롤바 드래그 포함, 새 scroll 리스너 없음)
+const intro = mountIntro({ jelly });
 const scroll = mountScroll({
   flow: document.querySelector('.c-flow'), ribbon, phones,
-  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => jelly?.setScroll(y), onMeasure: () => jelly?.relayout() } : null,
+  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => { if (y > 0) intro.skip(); jelly?.setScroll(y); }, onMeasure: () => jelly?.relayout() } : null,
 });
 const sections = mountSections({ scroll }); // 하단 섹션: 즉시 마운트, GSAP는 아래에서 주입
+mountDock({ scroll, ribbon });              // 후반부 전환: 리워드 블롭 줌아웃 도킹 -> 영상 카드 부채 (GSAP 불필요)
 mountAlert(document.querySelector('[data-alert]'), scroll); // X 알림 카드 등장(진행률은 scroll.js pin 모드)
 
 // 화면 밖이면 .is-offscreen: 무한 CSS 애니메이션 정지(릴·다운로드 둥실)
@@ -52,7 +57,8 @@ async function mountMotion() {
     scroll.refresh?.();
   }
 }
-mountMotion();
+// 인트로 동안은 GSAP 주입(setFx·mountReward·mountSteps·setGsap)을 미룬다(인트로 프레임과 경합 방지)
+intro.done.then(mountMotion);
 mountDiagnostics();
 
 export { ribbon, phones, scroll, jelly };

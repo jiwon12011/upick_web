@@ -219,21 +219,68 @@ function mountGet(root, scroll) {
       if (!u || !scroll?.onSection) return;
       const stroke = u.querySelector('[data-get-stroke]');
       const uDot = u.querySelector('[data-get-udot]');
+      const grad = u.querySelector('[data-get-ugrad]');            // 최종 그라데이션 U(정적 상태의 모습)
+      const gDot = u.querySelector('[data-get-gdot]');
+      const blob = root.querySelector('[data-get-blob]');
+      const lobes = blob?.querySelector('[data-get-lobes]');
+      const lav = blob?.querySelector('[data-get-lav]');
       gsap.matchMedia().add(NO_MOTION, () => {
-        if (p >= .5) return; // 이미 지나간 섹션이면 정적 유지
+        if (p >= .5) return; // 이미 지나간 섹션이면 정적 유지(그라데이션 U, 블롭 없음)
         const len = stroke.getTotalLength();
-        // 한 획: 외곽선을 그린 뒤 면을 채우고, u점과 마침표(노란 원)를 톡
+        const dots = gDot ? [uDot, gDot] : [uDot];
+        const layers = [lav, lobes].filter(Boolean);
+        // 한 획: 외곽선을 그리는 동안 U 뒤에서 블롭이 부풀어 감싸고(0s 라벤더 타원, .12s 두 로브),
+        // .78s 그라데이션 U가 올라온 뒤 블롭은 페이드아웃해 사라진다. u점·마침표(노란 원)는 톡.
+        // fill·opacity 제어는 이 타임라인 한 곳. 블롭은 svg 요소 단위 transform/opacity만(path morph·filter 없음)
         const tl = gsap.timeline({ paused: true })
           .fromTo(stroke, { strokeDasharray: len, strokeDashoffset: len, fillOpacity: 0, strokeOpacity: 1 },
-            { strokeDashoffset: 0, duration: .9, ease: 'power2.inOut' })
-          .to(stroke, { fillOpacity: 1, strokeOpacity: 0, duration: .3, ease: 'power1.out' }, '-=.12')
-          .fromTo(uDot, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: .45, ease: 'back.out(3)' }, '-=.2')
-          .fromTo(dot, { scale: 0 }, { scale: 1, duration: .4, ease: 'back.out(4)' }, '-=.25');
+            { strokeDashoffset: 0, duration: .9, ease: 'power2.inOut' }, 0)
+          .to(stroke, { fillOpacity: 1, strokeOpacity: 0, duration: .3, ease: 'power1.out' }, .78)
+          .fromTo(dots, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: .45, ease: 'back.out(3)' }, .88)
+          .fromTo(dot, { scale: 0 }, { scale: 1, duration: .4, ease: 'back.out(4)' }, 1.08);
+        if (grad) tl.fromTo(grad, { opacity: 0 }, { opacity: 1, duration: .45, ease: 'power1.out' }, .78);
+        if (blob && layers.length) {
+          // 첫 프레임은 예열(.001)에서 시작: autoAlpha 0(visibility hidden)으로 떨어지면 미리 올린 레이어 래스터를 버린다
+          tl.fromTo(blob, { opacity: .001, visibility: 'inherit' }, { opacity: 1, duration: .15, ease: 'none', immediateRender: false }, 0);
+          if (lav) tl.fromTo(lav, { scale: .28 }, { scale: 1, duration: .7, ease: 'back.out(1.2)' }, 0);
+          if (lobes) tl.fromTo(lobes, { scale: .28, opacity: .01 }, { scale: 1, opacity: 1, duration: .65, ease: 'back.out(1.2)' }, .12);
+          tl.to(blob, { autoAlpha: 0, duration: .6, ease: 'power1.inOut' }, 1.6)
+            .set(layers, { willChange: 'auto' });
+        }
         tl.progress(0).pause();
-        const onP = () => { if (reached()) { tl.play(); listeners.delete(onP); } };
+        // 예열: 섹션이 화면 아래 1vh 안으로 들어오면 블롭 레이어를 합성 레이어로 올리고(opacity .001로 래스터 선행) U 중심 origin을 잰다.
+        // 재생 순간에 will-change를 켜면 첫 프레임에 래스터가 몰려 33ms를 넘었다. 다시 멀어지면(재생 전) 내린다
+        let warm = false, played = false;
+        const setWarm = (on) => {
+          if (!blob || !layers.length || played || on === warm) return;
+          warm = on;
+          if (!on) { gsap.set(blob, { autoAlpha: 0 }); gsap.set(layers, { willChange: 'auto' }); return; }
+          const br = blob.getBoundingClientRect(), ur = u.getBoundingClientRect();   // 예열 때 1회만 읽는다
+          const ox = ur.left + ur.width / 2 - br.left, oy = ur.top + ur.height / 2 - br.top;
+          if (lobes) gsap.set(lobes, { transformOrigin: `${ox.toFixed(1)}px ${oy.toFixed(1)}px` });
+          // 라벤더 레이어 박스는 블롭의 left 60% · top 16.842%(css/sections.css)
+          if (lav) gsap.set(lav, { transformOrigin: `${(ox - br.width * .6).toFixed(1)}px ${(oy - br.height * .16842).toFixed(1)}px` });
+          gsap.set(layers, { willChange: 'transform, opacity' });
+          gsap.set(blob, { opacity: .001, visibility: 'inherit' });
+        };
+        const near = (i) => !i || i.y + i.vh * 2 >= i.top;   // 섹션 윗변이 화면 아래 1vh 안
+        const prev = root.previousElementSibling;
+        const offPrev = prev ? scroll.onSection(prev, (_v, i) => setWarm(i.y + i.vh * 2 >= i.top + i.height)) : null;
+        const onP = () => {
+          if (near(info)) setWarm(true);
+          if (!reached()) return;
+          listeners.delete(onP);
+          setWarm(true);
+          played = true;
+          offPrev?.();
+          tl.play();
+        };
         listeners.add(onP);
         onP(p);
-        return () => { listeners.delete(onP); tl.progress(1).kill(); gsap.set([stroke, uDot, dot], { clearProps: 'all' }); };
+        return () => {
+          listeners.delete(onP); offPrev?.(); tl.progress(1).kill();
+          gsap.set([stroke, ...dots, dot, grad, blob, ...layers].filter(Boolean), { clearProps: 'all' });
+        };
       });
     },
   };

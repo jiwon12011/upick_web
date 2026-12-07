@@ -85,7 +85,15 @@ export function mountJellyHero({ stage, ribbon }) {
   let bobY = 0, uAlpha = 1, lastKey = '', copyOp = -1, curtainKey = '', fbKey = '';
   let copyBoxes = [], stageTop = 0, cur = { s: 1, ty: 0, hy: 0 };   // 히어로 카피 글자 상자(stage 좌표, 변형 전)와 현재 커튼 값
   const introT0 = performance.now() + 150;
-  let introDone = y > 40;
+  // 인트로(B안, js/intro.js): html.intro-on이면 U 포즈를 인트로가 소유한다.
+  //   hold: 숨김(running false) → play(poseAt): 2D 로고 U 자리에서 교체·회전 착지 → end(): 일반 pose(y)로(마지막 포즈 = 홈이라 이음매 없음)
+  //   기존 등장 스프링(introOf)은 쓰지 않는다. GL 부팅은 단계별로 프레임을 나누고 인트로가 멈출 수 있다(pauseGL)
+  const introOn = document.documentElement.classList.contains('intro-on') && !reducedMq.matches;
+  let intro = introOn ? { hold: true } : null;
+  let introRot = 0, introTiltZ = -0.12, idleW = 1;   // 인트로 y회전(2π→0)·기울기 z(0→-0.12)·idle 가중치(0→1)
+  let dprHoldUntil = introOn ? Infinity : 0;          // 적응형 DPR 정지(인트로 종료 +500ms까지)
+  let glPause = null, glNotBefore = 0;
+  let introDone = y > 40 || introOn;
 
   // 리본 선단 진행값(scroll.js ribbonTarget과 같은 식, 꼬리 보정 제외) — 착지 계산용
   const targetLen = (yy) => ribbon.progressAt(yy + innerHeight * TIP);
@@ -106,14 +114,26 @@ export function mountJellyHero({ stage, ribbon }) {
   const textRight = (el) => textBoxes(el).reduce((r, q) => Math.max(r, q.r), 0);
 
   // 히어로 카피 글자 상자를 stage 좌표(변형 전)로: 범위 상자 - 카피 상자를 현재 stage 배율로 나눠 되돌리고 offset 위치를 더한다
+  // 제목은 글자 span으로 분해돼 있다(인트로 팝) → .sr-only 원문은 빼고, 같은 줄의 글자 상자는 하나로 합친다(copyGap 비용 유지)
   function measureCopy() {
     copyBoxes = [];
     if (!copy) return;
     stageTop = (stage.parentElement?.offsetTop || 0) + stage.offsetTop;
     const cr = copy.getBoundingClientRect(), sc = cr.width / (copy.offsetWidth || cr.width || 1) || 1;
-    for (const q of textBoxes(copy)) {
-      const t = q.t - window.scrollY;
-      copyBoxes.push({ l: copy.offsetLeft + (q.l - cr.left) / sc, r: copy.offsetLeft + (q.r - cr.left) / sc, t: copy.offsetTop + (t - cr.top) / sc, b: copy.offsetTop + (q.b - window.scrollY - cr.top) / sc });
+    const lines = [];
+    const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (n.parentElement?.closest('.sr-only')) continue;
+      const range = document.createRange(); range.selectNodeContents(n);
+      for (const q of range.getClientRects()) {
+        if (q.width <= 1) continue;
+        const line = lines.find((L) => Math.abs(L.t - q.top) < 2 && Math.abs(L.b - q.bottom) < 2);
+        if (line) { line.l = Math.min(line.l, q.left); line.r = Math.max(line.r, q.right); }
+        else lines.push({ l: q.left, r: q.right, t: q.top, b: q.bottom });
+      }
+    }
+    for (const q of lines) {
+      copyBoxes.push({ l: copy.offsetLeft + (q.l - cr.left) / sc, r: copy.offsetLeft + (q.r - cr.left) / sc, t: copy.offsetTop + (q.t - cr.top) / sc, b: copy.offsetTop + (q.b - cr.top) / sc });
     }
   }
   // U 상자와 히어로 카피 글자 사이 최소 간격(px, 화면). 커튼 변형(배율·이동)과 카피 이동을 반영
@@ -380,10 +400,22 @@ export function mountJellyHero({ stage, ribbon }) {
   function apply(now = performance.now()) {
     if (!W) return;
     curtain(y);
-    const P = pose(y);
+    let P = pose(y);
     const I = introOf(now);
+    idleW = 1; introRot = 0; introTiltZ = -0.12;
+    if (intro) {
+      const Q = intro.poseAt ? intro.poseAt(now) : null;
+      if (!Q) P = { ...P, alpha: 0, shadow: 0 };   // hold: 오버레이 아래에서 숨김
+      else {
+        P = { ...P, gx: Q.gx, gy: Q.gy, h: Q.k * Ubase, sx: Q.sx, sy: Q.sy, lean: 0, alpha: 1, shadow: 0.9 * Q.idleW, groundY: undefined };
+        idleW = Q.idleW; introRot = Q.rot; introTiltZ = Q.tiltZ;
+      }
+    }
     const idleK = reducedMq.matches ? 0 : 1 - smooth(y / (H * 0.12));
-    const gy = P.gy + bobY * idleK;
+    // 커서 쏠림(히어로 홈에서만): 틸트와 같은 pointer 값으로 x ±2.5%W · y ±2%W
+    const lookK = idleK * idleW;
+    const gx = P.gx + pointer.x * W * 0.025 * lookK;
+    const gy = P.gy + bobY * idleK * idleW + pointer.y * W * 0.02 * lookK;
     const k = (P.h / Ubase) * I.k;
     // 데스크톱은 착지 진입에서 압축을 준비하고 접점에서 한 번 최대가 된다.
     // 녹음 거리/알파는 그대로: 빠른 스크롤에도 시간 임펄스가 소멸 뒤로 밀리지 않는다.
@@ -391,18 +423,19 @@ export function mountJellyHero({ stage, ribbon }) {
       ? smooth((y - (y1 - H * 0.08)) / (H * 0.08))
       : 1 - smooth((y - y1) / (H * LANDMELT));
     const pr = reducedMq.matches ? 0 : mobile ? pressAt(now - pressT0) : landingPress;
-    const sx = P.sx * (1 + 0.10 * pr), sy = P.sy * (1 - 0.14 * pr);
+    // 인트로 회전: GL이면 셰이더 메시가 y로 돈다(renderOnce). 폴백 SVG면 scaleX = cos(회전)으로 도는 것처럼
+    const sx = P.sx * (1 + 0.10 * pr) * (!glReady && introRot ? Math.cos(introRot) : 1), sy = P.sy * (1 - 0.14 * pr);
     const alpha = P.alpha * I.a;
     gShift = P.gshift;
-    const key = `${r1(P.gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${P.lean.toFixed(1)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${P.reveal.toFixed(2)}`;
+    const key = `${r1(gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${P.lean.toFixed(1)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${P.reveal.toFixed(2)}`;
     if (key !== lastKey) {
       lastKey = key;
-      body.style.transform = `translate3d(${r1(P.gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${P.lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
+      body.style.transform = `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${P.lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
       body.style.opacity = alpha.toFixed(3);
       root.style.visibility = alpha < 0.004 ? 'hidden' : '';
       uAlpha = alpha;
       const gnd = P.groundY !== undefined ? P.groundY : P.gy;
-      shadow.style.transform = `translate3d(${r1(P.gx)}px, ${r1(gnd + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
+      shadow.style.transform = `translate3d(${r1(gx)}px, ${r1(gnd + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
       shadow.style.opacity = (P.shadow * I.a).toFixed(3);
       ribbon?.setReveal?.(reducedMq.matches ? 1 : P.reveal);
     }
@@ -464,10 +497,30 @@ export function mountJellyHero({ stage, ribbon }) {
   }
 
   const idle = () => new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 1000 }) : setTimeout(res, 50)));
-  async function bootGL() {
+  const nextFrame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));   // 이번 프레임 렌더 직후
+  const mark = (name) => { try { performance.mark(name); } catch {} };
+  // staged(인트로): idle을 기다리지 않고 바로 시작하되 단계마다 프레임을 나눈다.
+  //   import는 즉시(네트워크), 무거운 단계(context·메시·setSize·compile·워밍 render)는 glNotBefore(로고 색 순환 구간) 이후,
+  //   인트로가 pauseGL(true)하면(블롭 구간) 다음 단계에서 멈췄다가 풀리면 이어간다.
+  async function bootGL(staged = false) {
+    const gate = async (heavy) => {
+      if (!staged) return;
+      await nextFrame();
+      for (;;) {
+        if (glPause) { await glPause.p; continue; }
+        const w = heavy ? glNotBefore - performance.now() : 0;
+        if (w > 1) { await new Promise((res) => setTimeout(res, w)); continue; }
+        return;
+      }
+    };
     try {
+      // three 평가(모바일 수백 ms 한 덩어리)도 색 순환 구간으로: 받기는 head modulepreload가 이미 시작했다
+      await gate(true);
       THREE = await import(THREE_URL);
+      mark('three:imported');
+      await gate(false);
       const { createJellyU } = await import('./jelly-u.js');
+      await gate(true);
       const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' })
         || canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
       if (!gl) throw new Error('no webgl');
@@ -475,6 +528,7 @@ export function mountJellyHero({ stage, ribbon }) {
       renderer.setClearColor(0x000000, 0);
       dprBase = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
       dpr = dprBase;
+      await gate(true);
       scene = new THREE.Scene();
       const half = (U_SIZE.h * 1.38) / 2;
       camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 20);
@@ -482,14 +536,17 @@ export function mountJellyHero({ stage, ribbon }) {
       ju = createJellyU(THREE, { coarse, colors: readBrandColors() });
       scene.add(ju.holder);
       if (reducedMq.matches) { ju.uniforms.uBreath.value = 0; ju.spinner.rotation.y = -0.28; }
+      await gate(true);
       sizeRenderer();
       // 셰이더 선컴파일: 첫 렌더의 콜드 컴파일(수백 ms long task)이 스크롤 중에 걸리지 않게 유휴 시간에 미리 한다.
       // compileAsync(KHR_parallel_shader_compile)가 있으면 메인 스레드를 막지 않는다. 그동안 폴백 SVG U가 보인다
-      await idle();
+      if (staged) await gate(true); else await idle();
       if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera);
-      await idle();
+      mark('gl:compiled');
+      if (staged) await gate(true); else await idle();
       glReady = true;
-      renderOnce(performance.now());
+      renderOnce(performance.now());   // 워밍 render(인트로 중이면 숨긴 상태에서 1회)
+      mark('gl:warm');
       root.classList.add('is-gl');
       setTimeout(() => root.classList.add('is-gl-done'), 450);
       wake();
@@ -505,8 +562,10 @@ export function mountJellyHero({ stage, ribbon }) {
     U.uTime.value = t; U.uWob.value = wob; U.uSway.value = sway;
     if (U.uGShift) U.uGShift.value = reducedMq.matches ? 0 : gShift;
     if (!reducedMq.matches) {
-      ju.spinner.rotation.y = Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35;
-      ju.tilt.rotation.x = 0.04 + pointer.y * 0.12;
+      // idle(숨쉬는 좌우 흔들림·커서 틸트)은 인트로 착지 동안 0→1로 서서히, 인트로 회전(2π→0)은 그 위에 더한다
+      ju.spinner.rotation.y = (Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35) * idleW + introRot;
+      ju.tilt.rotation.x = 0.04 + pointer.y * 0.12 * idleW;
+      ju.tilt.rotation.z = introTiltZ;
     }
     renderer.render(scene, camera);
   }
@@ -519,8 +578,8 @@ export function mountJellyHero({ stage, ribbon }) {
   function tick(now) {
     raf = 0;
     if (!running()) return;
-    const introOn = !introDone;
-    const moving = introOn || now - pressT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
+    const introLive = !introDone || !!intro;
+    const moving = introLive || now - pressT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
     if (!moving && now - lastRender < 32) { raf = requestAnimationFrame(tick); return; }   // 정지: 30fps
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -530,13 +589,14 @@ export function mountJellyHero({ stage, ribbon }) {
     sway += swayV * dt;
     wob *= Math.exp(-dt * 3.2);
     if (now - moveT > 220) velY *= Math.exp(-dt * 8);
-    pointer.x = lerp(pointer.x, pointer.tx, 1 - Math.exp(-dt * 6));
-    pointer.y = lerp(pointer.y, pointer.ty, 1 - Math.exp(-dt * 6));
+    // 커서 추종: quickTo(0.6s)류 — 시간상수 0.2s(0.6s에 95%)
+    pointer.x = lerp(pointer.x, pointer.tx, 1 - Math.exp(-dt * 5));
+    pointer.y = lerp(pointer.y, pointer.ty, 1 - Math.exp(-dt * 5));
     bobY = Math.sin(now / 1000 * 1.3) * H * 0.006;   // 호버 밥(히어로 홈에서만 보이도록 apply에서 idleK를 곱한다)
     apply(now);
     renderOnce(now);
     lastRender = now;
-    if (moving && glReady) {   // adaptDpr
+    if (moving && glReady && now >= dprHoldUntil) {   // adaptDpr(인트로 중·종료 +500ms까지 정지: setSize가 캔버스를 비우고 재할당한다)
       ema = ema * 0.92 + (now - (prevTick || now)) * 0.08;
       if (ema > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.85); sizeRenderer(); ema = 16; }
       else if (ema < 14 && dpr < dprBase) { dpr = Math.min(dprBase, dpr * 1.08); sizeRenderer(); }
@@ -573,11 +633,47 @@ export function mountJellyHero({ stage, ribbon }) {
   wake();
 
   // three는 load → idle 뒤에 받는다(LCP·초기 스크립트 경합 회피). 폴백 U가 먼저 보인다.
-  const start = () => (window.requestIdleCallback ? requestIdleCallback(bootGL, { timeout: 2500 }) : setTimeout(bootGL, 400));
-  if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  // 인트로 재생 중이면 지금 바로 단계별로(무거운 단계는 로고 색 순환 구간 = 시작 +0.7s(모바일 +0.4s)부터, head가 three를 미리 받아 둔다)
+  if (introOn) {
+    glNotBefore = performance.now() + (mobileMq.matches ? 400 : 700);
+    bootGL(true);
+  } else {
+    const start = () => (window.requestIdleCallback ? requestIdleCallback(() => bootGL(false), { timeout: 2500 }) : setTimeout(() => bootGL(false), 400));
+    if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  }
+
+  // 인트로(js/intro.js) 제어면. 인트로가 없으면 쓰이지 않는다
+  const introApi = {
+    get glReady() { return glReady; },
+    metrics: () => ({ W, H, Ubase }),
+    home: () => ({ gx: kf[0] ? kf[0].x : W / 2, gy: kf[0] ? kf[0].g : H * 0.62, k: (kf[0] ? kf[0].h : UhH) / (Ubase || 1) }),
+    // 교체: poseAt(now) -> { gx, gy(U 바닥), k(Ubase 배율), sx, sy, rot, tiltZ, idleW }. 같은 프레임에 그려 빈 캔버스 프레임이 없게
+    play(poseAt) {
+      intro = { poseAt };
+      lastKey = '';
+      const now = performance.now();
+      apply(now);
+      renderOnce(now);
+      wake();
+    },
+    kick(v = 1) { wob = Math.max(wob, v); swayV += 0.8; wake(); },   // 착지 출렁임(기존 uWob 임펄스)
+    end() {
+      if (!intro) return;
+      intro = null;
+      lastKey = '';
+      dprHoldUntil = performance.now() + 500;
+      apply();
+      wake();
+    },
+    // 블롭 구간: GL 부팅 단계 진행 정지(진행 중인 단계 다음에서 멈춤) / 재개
+    pauseGL(on) {
+      if (on && !glPause) { let res; const p = new Promise((r) => { res = r; }); glPause = { p, res }; }
+      else if (!on && glPause) { const g = glPause; glPause = null; g.res(); }
+    },
+  };
 
   const api = {
-    setScroll, relayout,
+    setScroll, relayout, intro: introApi,
     stats() {
       return { calls: renderer?.info.render.calls ?? 0, triangles: renderer?.info.render.triangles ?? 0, dpr, ema: +ema.toFixed(1), canvas: Math.round(jw), gl: glReady };
     },
