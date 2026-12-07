@@ -46,6 +46,9 @@ const TIP_P = 2.5;          // 캡 프로필 초타원 지수(2 = 타원). 클�
 // 광택: 중심선에서 GLOSS_SIDE·반폭 옆 평행 곡선 위의 흰 줄무늬(넓은 저투명 + 가는 밝은 심, round cap = 말랑한 끝).
 //   줄무늬 위상 = drawn × GLOSS_RATE → 스크롤(진행)의 순수 함수. 스크롤이 멈추면 정지(idle 흐름 없음 — 매 프레임 비용 0).
 //   완성 타일은 CSS 변수 --rfx-gl(컨테이너 1곳 쓰기)로 dashoffset만 움직이고, 선단 타일만 dash 목록을 다시 쓴다.
+// 2026-12-08 사용자 피드백: 리본 위 흰 선(가장자리·광택)과 정거장 링 제거. 다시 켜려면 true.
+const SHOW_SHEEN = false;   // 가장자리 선 + 광택 줄무늬
+const SHOW_RINGS = false;   // 정거장 링
 const EDGE_IN = 0.07;       // 가장자리 선 안쪽 들여쓰기(반폭 배수)
 const EDGE_A = 0.5;         // 가장자리 선 불투명도
 const GLOSS_SIDE = 0.36;    // 광택 줄 위치(반폭 배수, 진행 방향 오른손 쪽)
@@ -442,7 +445,8 @@ export function mountRibbon(container) {
     // 자르기는 translate 안쪽 그룹에 건다(clipPath 좌표 = 박스 좌표)
     const inner = clip ? el('g', { 'clip-path': `url(#${clip.id})` }) : layer;
     if (clip) { defs.append(clip); layer.append(inner); }
-    inner.append(body, ...edges, ...gloss);
+    if (SHOW_SHEEN) inner.append(body, ...edges, ...gloss);
+    else { inner.append(body); edges.length = 0; gloss.length = 0; }
     layer.style.visibility = 'hidden';   // 첫 setDrawn 전에 완성 상태로 번쩍이지 않게
     svg.append(defs, layer);
     return { svg, layer, inner, body, edges, gloss, t0: top, t1: top + span, state: '' };
@@ -482,7 +486,8 @@ export function mountRibbon(container) {
     tipPath = el('path', { fill: t.fill });
     tipRim = el('path', { fill: 'none', stroke: '#fff', 'stroke-opacity': EDGE_A, 'stroke-width': round(clamp(w * 0.006, 1.25, 2.5)), 'stroke-linejoin': 'round' });
     const tipGroup = el('g', { id: `c-rtip-${group}` });
-    tipGroup.append(tipPath, tipRim);
+    tipGroup.append(tipPath);
+    if (SHOW_SHEEN) tipGroup.append(tipRim);
     tipLayer.append(tipGroup);
     const c = small(Math.ceil(w + 4), `c-rg-${group}-cap`);
     capSvg = c.svg;
@@ -546,6 +551,7 @@ export function mountRibbon(container) {
   // ---------- 정거장 링 ----------
   // 물체(폰·스트립·설명) 레이아웃 박스를 피해, 각 정거장 중심에 가장 가까운 중심선 위 점을 고른다(길이 단조 증가).
   function placeRings(geo, W) {
+    if (!SHOW_RINGS) { rings = []; front.rings.replaceChildren(); return; }
     const R = clamp(geo.stroke * 0.075, 11, 26);
     const box = (n, layout) => n && boxOf(n, container, layout);
     const phones = [...root.querySelectorAll('.c-phone')];
