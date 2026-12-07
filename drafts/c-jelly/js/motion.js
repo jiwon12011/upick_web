@@ -45,7 +45,7 @@ export function createFx(gsap) {
 
 // 히어로 다음 원판 회전 구간(.c-breath)은 js/breath.js(GSAP 불필요, scroll.onSection pin 하나)가 소유한다.
 
-// 단계 설명 본문은 항상 완성 상태로 읽힌다. 배지·제목만 짧게 등장한다.
+// 단계 설명 본문은 항상 완성 상태로 읽힌다. 배지·제목도 처음부터 보이고(옅게) 진입 때 짧게 또렷해진다.
 // 스크린리더에는 원문을 한 번만 제공하고, 시각용 글자들은 접근성 트리에서 제외한다.
 export function mountSteps(gsap, scroll) {
   const steps = [...document.querySelectorAll('[data-step]')];
@@ -84,15 +84,19 @@ export function mountSteps(gsap, scroll) {
     title: split(step.querySelector('.c-step__title')) }));
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     const cleanups = prepared.map(({ step, badge, title }) => {
+      // 배지·제목은 처음부터 읽히는 상태(옅게)로 있고, 정거장에 들어오는 순간 짧은 하이라이트 스윕으로 또렷해진다.
+      // 본문만 보이고 제목 자리가 비어 '제목 누락'처럼 보이던 문제 방지(opacity 0 시작 금지).
       const tl = gsap.timeline({ paused: true });
-      if (badge) tl.fromTo(badge, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .24, ease: EASE.gsapFlow }, 0);
-      tl.fromTo(title, { opacity: 0 }, { opacity: 1, duration: .16, stagger: .015, ease: 'none' }, 0);
+      if (badge) tl.fromTo(badge, { opacity: .55, scale: .9 }, { opacity: 1, scale: 1, duration: .2, ease: EASE.gsapFlow }, 0);
+      tl.fromTo(title, { opacity: .4 }, { opacity: 1, duration: .12, stagger: { amount: .22 }, ease: 'none' }, 0);
       let entered = false;
       const off = scroll.onSection(step, (p, { actualY, top, height, vh }) => {
-        // 빠른 스크롤에서도 카드 중심을 지나기 전에 제목까지 읽힌다(추종 지연 대신 실제 위치).
+        // 진입 판정은 추종(lerp) 진행률 p가 아니라 실제 scrollY 기준: 카드 윗변이 화면 아래 10% 안으로 들어오면 바로 시작,
+        // 카드 중심이 화면 중앙을 지나면 완성 상태로 고정.
+        const rel = top - actualY;
         if (top + height / 2 - actualY <= vh / 2) { entered = true; tl.progress(1).pause(); }
-        else if (p <= 0) { entered = false; tl.pause(0); }
-        else if (!entered && p >= .2) { entered = true; tl.play(); }
+        else if (rel >= vh) { entered = false; tl.pause(0); }
+        else if (!entered && rel <= vh * .9) { entered = true; tl.play(); }
       });
       return () => { off(); tl.progress(1).kill(); gsap.set([badge, ...title].filter(Boolean), { clearProps: 'opacity,transform' }); };
     });

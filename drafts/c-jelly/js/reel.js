@@ -50,7 +50,9 @@ export function mountReel(root) {
   root.addEventListener('focusin', (event) => {
     pause();
     const tile = event.target.closest?.('.c-reel__tile');
-    if (tile) reveal(tile);
+    // 다음 프레임에 판정: 같은 focusin에서 dock.js가 덱 연출을 정리(슬라이드 translate 해제)하고,
+    // 브라우저가 overflow 컨테이너의 scrollLeft를 민 뒤여야 실제 위치를 읽는다.
+    if (tile) requestAnimationFrame(() => { if (document.activeElement === tile) reveal(tile); });
   });
   root.addEventListener('focusout', () => { if (!root.contains(document.activeElement)) resume(); });
   track.addEventListener('click', (event) => {

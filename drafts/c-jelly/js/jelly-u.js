@@ -1,7 +1,7 @@
 // 시안 C — 젤리 U (three 메시 + 단일 패스 셰이더)
 // 출처: drafts/d/js/chrome-u.js 의 U 지오메트리(튜브 + 끝 캡 + 점)만 복사해 포크했다. D 파일은 수정하지 않는다.
 // 재질: 브랜드 그라데이션(리본과 같은 --b1~b4) + 가짜 두께(SSS) + 노멀 오프셋 가짜 굴절 + 프레넬 림 + 큰 소프트 하이라이트 1 + 점 하이라이트 1
-//       + 버텍스 흔들림(uWob/uSway/uBreath) + 그라데이션 이동(uGShift, 착지 이음매). transmission·포스트프로세싱·환경맵 없음 → 드로 콜 4, 삼각형 수만 조절.
+//       + 버텍스 흔들림(uWob/uSway/uBreath). transmission·포스트프로세싱·환경맵 없음 → 드로 콜 4, 삼각형 수만 조절.
 // 색 일관성: 조명 곱이 1.0 근처가 되게 잡아 정면 평균색이 SVG 리본과 같다. 보간·출력은 sRGB 그대로(셰이더가 색공간 변환을 하지 않음).
 
 // U 외곽 크기(shape 로컬 유닛, tilt 전): stage가 '화면 대비 U 높이'를 스케일로 바꿀 때 쓴다
@@ -40,7 +40,7 @@ const FRAG = `
   precision highp float;
   uniform vec3 uC1, uC2, uC3, uC4;
   uniform vec3 uTint; uniform float uTintK;   // 원판 구간 물들임(js/breath.js → jelly-hero tick이 시간 기준으로 보간). 0이면 원래 색
-  uniform float uAlpha, uGloss, uGShift;
+  uniform float uAlpha, uGloss;
   varying vec3 vN; varying vec3 vL;
   // 물들임: C1은 tint를 18% 밝게, C2·C3은 tint 그대로, C4는 15% 어둡게 섞는다(uniform만 바뀜 → 재컴파일 없음)
   vec3 tc1(){ return mix(uC1, mix(uTint, vec3(1.0), 0.18), uTintK); }
@@ -58,7 +58,6 @@ const FRAG = `
     // 그라데이션 좌표: 왼쪽 위(주황) → 오른쪽 아래(라벤더) — 리본의 시작 → 끝 방향과 같다
     float g = 0.55 * (vL.x + 1.35) / 2.7 + 0.45 * (1.97 - vL.y) / 3.32;
     g = (g - 0.08) / 0.84;                          // U 범위(≈0.08~0.92)를 0~1로 펴서 주황~라벤더가 모두 보이게
-    g += uGShift;                                   // 착지 직전 0 → -0.55: U 바닥색이 리본 시작색(#FF8178 근처)으로 이어진다
     // 가짜 굴절: 노멀 쪽으로 샘플 좌표를 밀어 안쪽 색이 휘어 보이게 한다(가장자리일수록 크게)
     float bend = (1.0 - facing);
     vec3 base = grad(g + (n.x * 0.10 - n.y * 0.13) * (0.35 + bend));
@@ -90,7 +89,7 @@ const FRAG = `
 export function createJellyU(THREE, { coarse = false, colors = readBrandColors() } = {}) {
   const U = {
     uTime: { value: 0 }, uWob: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 1 },
-    uAlpha: { value: 1 }, uGloss: { value: 1 }, uGShift: { value: 0 },
+    uAlpha: { value: 1 }, uGloss: { value: 1 },
     uC1: { value: new THREE.Vector3() }, uC2: { value: new THREE.Vector3() },
     uC3: { value: new THREE.Vector3() }, uC4: { value: new THREE.Vector3() },
     uTint: { value: new THREE.Vector3(1, 1, 1) }, uTintK: { value: 0 },

@@ -52,6 +52,8 @@
 .upf-toggle[hidden]{display:none}
 .upf-toggle svg{width:16px;height:16px;fill:currentColor;pointer-events:none}
 .upf-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* 원 크기(31~36px)는 그대로, 터치 히트 영역만 44px */
+.upf-toggle::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);border-radius:50%;translate:-50% -50%}
 .upf-toggle .upf-icon-play,.upf-toggle[aria-pressed="true"] .upf-icon-pause{display:none}
 .upf-toggle[aria-pressed="true"] .upf-icon-play{display:block}
 @container (max-width:1020px){
@@ -118,6 +120,13 @@
  .upf-social a:hover,.upf-social a:focus-visible{transform:none}
 }
 
+/* 정책 링크(이용약관·개인정보처리방침) 터치 타깃 ≥ 44px: 글자 크기는 그대로, 링크 상자(높이)와 투명 ::before(폭)만 키운다 */
+@container (max-width:1200px){
+ .upf-policy a{position:relative;display:inline-flex;align-items:center;min-height:44px}
+ .upf-policy a::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:max(100%,44px);translate:-50% 0}
+ .upf-policy ul{row-gap:0}
+}
+
 /* 좁은 화면 전용: 회사 정보는 왼쪽에서 접고, SNS는 오른쪽에 고정합니다. */
 .upf-details-button,.upf-copy-short{display:none}
 @container (max-width:600px){
@@ -134,7 +143,7 @@
  .upf-bottom{display:contents}
  .upf-policy{grid-area:policy}
  .upf-policy p{display:none}
- .upf-policy ul{flex-direction:column;align-items:flex-start;gap:3px;font-size:12px}
+ .upf-policy ul{flex-direction:row;align-items:center;gap:0 14px;font-size:12px}   /* 가로 한 줄: 두 줄(21px×2)과 같은 높이에 44px 터치 높이 확보 */
  .upf-policy li{line-height:1.5}
  .upf-details-button{
    grid-area:details;justify-self:start;display:none;align-items:center;gap:5px;

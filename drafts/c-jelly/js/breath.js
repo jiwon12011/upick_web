@@ -6,9 +6,14 @@
 // - 진행: scroll.onSection(scene, fn, { mode: 'pin' }) 하나(새 scroll 리스너 없음). p = 실제 scrollY(actualY) 기준. θ(p)는 단조 3차(PCHIP) → 구간 경계가 부드럽다.
 // - 쓰기: 요소당 rotate·opacity(값이 바뀔 때만, toFixed(2)). 색점 비행만 안쪽 <i>에 WAAPI(translate·scale·opacity, 합성).
 //   레이아웃 읽기는 scroll.onMeasure에서만(카드는 순수 CSS 단위, 색점 원 반지름·정점·비행 거리는 px로 캐시).
-// - 젤리 U(jelly-hero)는 가운데 하단에서 같이 한 바퀴 돈다. 여기서는 물들임 상태만 넘긴다(jelly.tint.*). U 좌표는 jelly.breathU() 공유값.
+// - 젤리 U(jelly-hero)는 가운데 하단에서 앞면을 유지하며 문구 회전 속도만큼 고개만 돌리고(jelly.breathSway, ±15°),
+//   흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 여기서는 물들임(jelly.tint.*)과 고개 값만 넘긴다. U 좌표는 jelly.breathU() 공유값.
+// - 발견성: 색점은 정점에 가까울수록 커지고(<i> scale), 다음 차례 점만 펄스, 데스크톱도 힌트(색점이 화면에 있는 동안만).
+//   칸은 원근감(scale .92 + .08·visible, 카드 중심 기준 보정). 마지막 흡수 순간 칸3의 U가 젤리 U와 같이 출렁인다.
+// - pin 끝(p .9–1): 아치 바깥 테마 배경(::before)을 --bo로 크림에 페이드 → unpin 때 .c-flow 크림과 끊김 없음.
 // - 흡수(데스크톱): 색점이 정점(φ=0)에 닿으면 U 중심(바닥에서 0.55·Uh 위)으로 0.18s ease-in → U가 출렁이며 그 색으로 물든다.
-//   되감기: 정점에서 다시 튀어나오고(0.2s) U는 새로 물들지 않는다(바탕색만 직전 흡수색으로). 히스테리시스 1.5°.
+//   되감기: 정점에서 다시 튀어나오고(0.2s) U는 새로 물들지 않는다(바탕색만 직전 흡수색으로).
+//   흡수 여부 = θ ≥ 색점 각(스크롤의 순수 함수, 히스테리시스 없음) → 같은 위치면 정·역방향 같은 상태·같은 물들임.
 //   한 번에 크게 건너뛰면(빠른 스크롤·앵커 점프·화면 밖) 애니메이션 없이 상태만 맞춘다.
 // - 모바일(≤767): 칸1·칸2만, 색점 대신 칩 한 줄(p .8부터) → 탭 미리보기만.
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
@@ -17,13 +22,15 @@ const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // θ(p) 매듭(도). 데스크톱: A 칸1 등장·머묾 / B 교체 / C 칸2 머묾 / D 칸3·색점 등장 / E 색점 7개 흡수 / F U 수렴·칸3 퇴장
+// 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 2700px 기준 ≈ 270/324/378px).
+// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 끝 θ 150 → 칸3이 opacity ~.4로 걸쳐 빈 화면이 없다
 const DESK = {
-  knots: [[0, -20], [0.14, 6], [0.34, 58], [0.46, 72], [0.62, 118], [0.86, 154], [1, 180]],
-  cards: [0, 64, 136], vis: [26, 40], dot0: 118, dotStep: 6, ring: [0.56, 0.88], release: [0.86, 0.92],
+  knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 110], [0.84, 114], [1, 150]],
+  cards: [0, 56, 112], vis: [28, 44], dot0: 88, dotStep: 4, ring: [0.5, 0.88], release: [0.88, 0.96], sway: 400,
 };
-// 모바일: 0–.3 칸1 머묾, .3–.6 교체, .6–.85 칸2 머묾, .85–1 퇴장(칸 간격 40°)
-const MOB = { knots: [[0, -14], [0.3, 2], [0.6, 38], [0.85, 44], [1, 70]], cards: [0, 40], vis: [16, 30], chips: 0.8 };
-const HYST = 1.5;        // 흡수 해제 히스테리시스(도)
+// 모바일: 0–.3 칸1 머묾, .3–.6 교체, .6–.85 칸2 머묾, .85–1 퇴장(칸 간격 40°). 칩 p .62–.92
+const MOB = { knots: [[0, -14], [0.3, 2], [0.6, 38], [0.85, 44], [1, 70]], cards: [0, 40], vis: [16, 30], chips: [0.62, 0.92], sway: 150 };
+const BG = [0.9, 1];     // 아치 바깥 테마 배경 → 크림 페이드(pin p)
 const JUMP = 6;          // 한 번에 이만큼(도) 넘게 움직이면 비행 애니메이션 없이 상태만
 const FLY_MS = 180, POP_MS = 200;
 
@@ -47,6 +54,7 @@ function pchip(knots) {
   };
 }
 const thetaD = pchip(DESK.knots), thetaM = pchip(MOB.knots);
+const thetaSlope = (f, p) => (f(p + 0.004) - f(p - 0.004)) / 0.008;   // 도/p
 const visible = (phi, [a, b]) => { const q = Math.abs(phi); return q <= a ? 1 : q >= b ? 0 : 1 - (q - a) / (b - a); };
 const win = (p, a, b, e = 0.03) => smooth((p - a) / e) * (1 - smooth((p - (b - e)) / e));
 
@@ -61,29 +69,34 @@ export function mountBreath({ scroll, jelly }) {
   const arcPath = arcSvg?.querySelector('path');
   const dots = [...scene.querySelectorAll('[data-breath-dot]')].map((el, i) => ({
     el, i, dot: el.querySelector('i'), hex: el.dataset.color, a: DESK.dot0 + i * DESK.dotStep,
-    absorbed: false, anim: null, r: '', o: '', off: null,
+    absorbed: false, anim: null, r: '', o: '', s: '', off: null, next: false,
   }));
+  const hint = scene.querySelector('.c-breath__hint');
+  const bigU = scene.querySelector('.c-breath__card--3 b');
+
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
-  let mode = '', fly = 0, th = NaN, lastP = 0, live = false, ringO = '', groupO = '', groupOff = null;
+  let mode = '', fly = 0, th = NaN, lastP = 0, live = false, ringO = '', groupO = '', groupOff = null, bo = '', hintOn = null, swayV = NaN;
 
   const write = (o, el, key, prop, v) => { if (o[key] !== v) { o[key] = v; el.style[prop] = v; } };
   const setOff = (d, off) => {
     if (d.off === off) return;
     d.off = off;
-    d.el.classList.toggle('is-off', off);
-    d.el.tabIndex = off ? -1 : 0;
+    d.el.classList.toggle('is-off', off);   // 포인터만 뺀다. 탭 순서는 항상 유지(포커스 시 그 색점이 보이는 위치로 스크롤, 아래 focusin)
   };
   const lastAbsorbed = () => { for (let i = dots.length - 1; i >= 0; i--) if (dots[i].absorbed) return dots[i].hex; return null; };
 
   // 모드 전환(데스크톱 ↔ 모바일 ↔ reduced): 인라인 상태를 비우고 처음부터 다시 맞춘다
   function reset() {
-    th = NaN; ringO = ''; groupO = ''; groupOff = null;
-    cards.forEach((c) => { c.r = c.o = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; });
+    th = NaN; ringO = ''; groupO = ''; groupOff = null; bo = ''; hintOn = null; swayV = NaN;
+    scene.style.removeProperty('--bo');
+    hint?.classList.remove('is-on');
+    cards.forEach((c) => { c.r = c.o = c.t = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; c.el.style.transform = ''; });
     dots.forEach((d) => {
-      d.anim?.cancel(); d.anim = null; d.absorbed = false; d.r = d.o = ''; d.off = null;
-      d.el.style.rotate = ''; d.el.style.opacity = ''; d.el.classList.remove('is-off'); d.el.removeAttribute('tabindex');
+      d.anim?.cancel(); d.anim = null; d.absorbed = false; d.r = d.o = d.s = ''; d.off = null; d.next = false;
+      d.el.style.rotate = ''; d.el.style.opacity = ''; d.dot.style.scale = ''; d.el.classList.remove('is-off', 'is-next');
     });
+    jelly?.breathSway?.(0);
     if (ring) ring.style.opacity = '';
     if (group) { group.style.opacity = ''; group.classList.remove('is-off'); }
     jelly?.tint?.base(null);
@@ -101,8 +114,8 @@ export function mountBreath({ scroll, jelly }) {
     // H = 100svh(px). pin일 때 stage = 100svh, reduced(데스크톱)는 stage = 130svh
     const W = stage.clientWidth, H = stage.clientHeight / (reduced ? 1.3 : 1), vw = innerWidth / 100;
     if (!W || !H) return;
-    const dd = clamp(1.5 * vw, 16, 2.6 * H / 100);   // 색점 지름(CSS clamp(16px,1.5vw,2.6svh)과 같은 식)
-    const Rt = 90 * vw, cy = 0.34 * H + Rt;           // 문구 원 중심(카드는 CSS 90vw·34svh)
+    const dd = clamp(1.9 * vw, 20, 3.2 * H / 100);   // 색점 지름(CSS clamp(20px,1.9vw,3.2svh)과 같은 식)
+    const Rt = 90 * vw, cy = (innerHeight <= 520 && !reduced ? 0.30 : 0.34) * H + Rt;   // 문구 원 중심(카드는 CSS 90vw·34svh, 낮은 가로 화면 30svh)
     let gy;
     if (reduced) gy = 0.72 * H;
     else {
@@ -136,13 +149,17 @@ export function mountBreath({ scroll, jelly }) {
     ], { duration: animate ? FLY_MS : 0, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' });
     if (animate) jelly?.tint?.absorb(d.hex, FLY_MS);   // 닿는 순간(0.18s 뒤) 출렁임 + 물들임
     else jelly?.tint?.base(lastAbsorbed());
+    // 마지막 색점: 칸3의 U가 젤리 U 출렁임과 같은 순간 1 → 1.18 → 1
+    if (animate && d.i === dots.length - 1 && bigU?.animate) {
+      bigU.animate([{ scale: 1 }, { scale: 1.18, offset: 0.4 }, { scale: 1 }], { duration: 420, delay: FLY_MS, easing: 'cubic-bezier(.34,1.3,.64,1)' });
+    }
   }
   function release(d, animate) {
     d.absorbed = false;
     d.anim?.cancel();
     d.anim = animate ? d.dot.animate([
       { translate: `0 ${(fly * 0.25).toFixed(1)}px`, scale: 0.3, opacity: 0 },
-      { translate: '0 0', scale: 1, opacity: 1 },
+      { translate: '0 0', scale: 1.3, opacity: 1 },   // 정점 바로 아래 = 근접 scale(~1.3)과 이어지게
     ], { duration: POP_MS, easing: EASE.jelly }) : null;
     jelly?.tint?.base(lastAbsorbed());   // 되감기: U는 새로 물들지 않는다(바탕만 직전 흡수색)
   }
@@ -152,31 +169,46 @@ export function mountBreath({ scroll, jelly }) {
     if (mode === 'reduced' || !mode) return;
     const mobile = mode === 'mobile', C = mobile ? MOB : DESK;
     const prev = th;
-    th = (mobile ? thetaM : thetaD)(p);
+    const f = mobile ? thetaM : thetaD;
+    th = f(p);
     const animate = animateOk && live && Number.isFinite(prev) && Math.abs(th - prev) < JUMP;
+    // 원근: scale .92 + .08·visible. scale은 먼 transform-origin(원 중심) 기준이라 transform으로 카드 중심 기준이 되게 보정
+    const R = mobile ? 160 : 90;
     cards.forEach((c, i) => {
       if (i >= C.cards.length) return;
-      const phi = C.cards[i] - th;
+      const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
-      write(c, c.el, 'o', 'opacity', visible(phi, C.vis).toFixed(2));
+      write(c, c.el, 'o', 'opacity', v.toFixed(2));
+      write(c, c.el, 't', 'transform', k > 0.9995 ? '' : `scale(${k.toFixed(3)}) translateY(${(-R * (1 - k) / k).toFixed(3)}vw)`);
     });
+    // U 고개: 문구 회전 속도(-1..1). 정지 구간 0 → 앞면
+    const sw = +Math.tanh(thetaSlope(f, p) / C.sway).toFixed(3);
+    if (sw !== swayV) { swayV = sw; jelly?.breathSway?.(sw); }
+    // 아치 바깥 테마 배경 → 크림
+    const b = (1 - smooth((p - BG[0]) / (BG[1] - BG[0]))).toFixed(2);
+    if (b !== bo) { bo = b; if (b === '1.00') scene.style.removeProperty('--bo'); else scene.style.setProperty('--bo', b); }
     if (mobile) {
-      const o = smooth((p - MOB.chips) / 0.06);
+      const o = smooth((p - MOB.chips[0]) / 0.06) * (1 - smooth((p - MOB.chips[1]) / 0.08));
       if (group && groupO !== (groupO = o.toFixed(2))) group.style.opacity = groupO;
       const off = o < 0.5;
-      if (group && groupOff !== off) { groupOff = off; group.classList.toggle('is-off', off); dots.forEach((d) => { d.el.tabIndex = off ? -1 : 0; }); }
+      if (group && groupOff !== off) { groupOff = off; group.classList.toggle('is-off', off); }
       return;
     }
-    // 색점: 정점 도착 = 흡수, 정점 − 1.5° 아래로 되감기 = 해제
+    // 색점: 정점 도착 = 흡수, 정점 아래로 되감기 = 해제(θ의 순수 함수). 정점에 가까울수록 커진다(<i> scale, 흡수 비행 중엔 WAAPI가 덮음)
+    let next = null, anyOn = false;
     for (const d of dots) {
       if (!d.absorbed && th >= d.a) absorb(d, animate);
-      else if (d.absorbed && th < d.a - HYST) release(d, animate);
+      else if (d.absorbed && th < d.a) release(d, animate);
       const phi = d.absorbed ? 0 : d.a - th;
       const o = d.absorbed ? 1 : visible(phi, DESK.vis);
       write(d, d.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
       write(d, d.el, 'o', 'opacity', o.toFixed(2));
+      write(d, d.dot, 's', 'scale', d.absorbed ? '' : (1 + 0.35 * Math.max(0, 1 - Math.abs(phi) / 28)).toFixed(3));
       setOff(d, d.absorbed || o < 0.5);
+      if (!d.absorbed && o >= 0.5) { if (Math.abs(phi) <= 26) anyOn = true; if (!next) next = d; }   // 힌트: 점이 원 위쪽에 들어와야(칸2 머묾 중엔 끔)
     }
+    for (const d of dots) { const n = d === next; if (n !== d.next) { d.next = n; d.el.classList.toggle('is-next', n); } }
+    if (hint && anyOn !== hintOn) { hintOn = anyOn; hint.classList.toggle('is-on', anyOn); }
     const ro = win(p, DESK.ring[0], DESK.ring[1]).toFixed(2);
     if (ring && ro !== ringO) { ringO = ro; ring.style.opacity = ro; }
     // F 구간: 남은 물들임을 스크롤에 맞춰 0으로(U가 브랜드색으로 수렴)
@@ -190,9 +222,27 @@ export function mountBreath({ scroll, jelly }) {
     jelly?.tint?.preview(b.dataset.color);
   });
 
+  // 키보드: 색점은 항상 탭 순서에 있다. 키보드 포커스(:focus-visible)가 들어오면 그 색점이 정점 바로 아래(흡수 전)에 보이는
+  // 스크롤 위치로 즉시 옮긴다(모바일은 칩 줄이 다 보이는 p). 마우스 클릭 포커스는 이동하지 않는다.
+  const thetaInv = (f, target) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (f(m) < target) lo = m; else hi = m; } return lo; };
+  group?.addEventListener('focusin', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-breath-dot]') : null;
+    if (!b || mode === 'reduced' || !mode || !sec.span || !b.matches(':focus-visible')) return;
+    const d = dots.find((x) => x.el === b);
+    if (!d) return;
+    const p = mode === 'mobile' ? (MOB.chips[0] + MOB.chips[1]) / 2 : thetaInv(thetaD, d.a - 5);
+    const y = Math.round(sec.top + p * sec.span);
+    if (Math.abs(scrollY - y) < 2) return;
+    window.scrollTo({ top: y, behavior: 'instant' });
+    lastP = p; update(p, false);   // 회전·불투명도를 바로 맞춰 브라우저의 포커스 스크롤이 엉뚱한 곳으로 가지 않게
+    requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' }); });
+  });
+
+  const sec = { top: 0, span: 0 };
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {
     if (vis !== live) { live = vis; scene.classList.toggle('is-live', vis); }   // will-change는 보일 때만
+    sec.top = top; sec.span = Math.max(1, height - vh);
     lastP = clamp((actualY - top) / Math.max(1, height - vh));
     update(lastP);
   }, { mode: 'pin' });

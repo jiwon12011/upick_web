@@ -4,9 +4,9 @@ import { dev } from './dev.js';
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
-export const TIP = 0.70;     // 리본 선두가 따라가는 화면 높이 비율(jelly-hero가 착지 계산에 같은 값을 쓴다)
+export const TIP = 0.70;     // 리본 선두가 따라가는 화면 높이 비율
 const LEAD = 0.35;           // 선두-목표 최대 차이 (vh × 흐름 상한 k = 길이 단위)
-const TAU = { fine: 0.10, coarse: 0.08 };   // drawn 추종 시간상수(s). U(펜촉)도 같은 drawn을 탄다
+const TAU = { fine: 0.10, coarse: 0.08 };   // drawn 추종 시간상수(s)
 // 디버그(헤드리스 캡처용): ?vscroll=0.5&vh=900 -> 실제 스크롤 없이 엔진이 문서 50% 지점의 900px 뷰포트로 동작한 상태를 만든다.
 
 const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(parseFloat(dev.get('hp')))
@@ -58,6 +58,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let cardsKey = '';
   let booted = false;   // 첫 렌더(복원된 스크롤 위치)에서는 점 팝·빌보드 전환을 생략
   let drawn = 0;
+  let decorHook = null;          // 꾸밈(decor.js) 훅: render마다 (drawn, currentY, vh). 자체 리스너·rAF 없음
   const measureListeners = [];   // onMeasure 구독: measure()가 끝날 때마다 호출(문서 좌표 캐시 갱신용)
   // ---- X 카드 스크롤 게이트: 스트립 등장 지점(gateY)에서 페이지를 붙잡고, 막힌 아래 방향 입력이 등장 진행률(pushTarget)을 민다.
   // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 즉시 이동하며 진행 중인 카드를 함께 되감음. reduced·디버그·카드 없음이면 게이트 없음.
@@ -439,6 +440,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       const above = currentY >= gateY ? 1 : clamp(1 - (gateY - currentY) / (viewportHeight * 0.35));
       p = pushCur * above;
     }
+    // 리본 앞 레이어(패널 위·카드 아래): 카드가 다 들어온 뒤에만 켠다(들어오는 중엔 고정 구멍이 움직이는 카드와 어긋난다)
+    ribbon?.setFront?.(p >= 0.999);
     if (fx?.cards) {
       const key = p.toFixed(4);
       if (key !== cardsKey) { cardsKey = key; fx.cards(p); }
@@ -492,16 +495,19 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   }
 
   // 히어로: 젤리 U·커튼(js/jelly-hero.js)은 실제 scrollY의 함수다(페이지가 네이티브 스크롤로 움직이므로 lerp 값을 쓰지 않는다).
-  // 리본 drawn이 수렴하는 동안에도 매 tick 부른다(착지 뒤 U = 선단).
-  function renderHero() {
-    if (heroWrap) heroOnScroll?.(window.scrollY);
+  // 원판 끝 와이프도 여기서 같은 scrollY로 그린다(jelly-hero 풀 모드).
+  // sy = tick 시작에 읽은 실제 scrollY(perf: 리본 쓰기 뒤에 window.scrollY를 다시 읽으면 강제 스타일·레이아웃이 돈다 — 4x CPU 와이프 ~0.5ms/프레임).
+  // tick 밖 호출(초기·setFx)이나 디버그 가상 스크롤에서는 sy가 없어 이전처럼 window.scrollY를 읽는다.
+  function renderHero(sy) {
+    if (heroWrap) heroOnScroll?.(sy ?? window.scrollY);
   }
 
-  function render(dt) {
+  function render(dt, sy) {
     const ribbonDone = renderRibbon(dt);
-    renderHero();
+    renderHero(sy);
     sections.forEach(fireSection);
     const cardsDone = renderCards(dt);
+    decorHook?.(drawn, currentY, viewportHeight, sy);
 
     phoneItems.forEach(item => {
       if (reduced) { item.setPose(item.base); return; }
@@ -533,7 +539,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     prevScroll = targetY;
     currentY = reduced || snap ? targetY : currentY + (targetY - currentY) * (1 - Math.exp(-dt / 0.14));
     if (Math.abs(targetY - currentY) < 0.05) currentY = targetY;
-    const ribbonDone = render(dt);
+    const ribbonDone = render(dt, dbg ? undefined : targetY);
     if (currentY !== targetY || !ribbonDone || Math.abs(velocity) > 1) frame = requestAnimationFrame(tick);
     else lastTime = 0;
   }
@@ -680,5 +686,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     booted = true;
   }
 
-  return { refresh, destroy, setFx, onSection, onMeasure, registerAlertGate };
+  function setDecor(fn) { decorHook = typeof fn === 'function' ? fn : null; requestTick(); }
+  return { refresh, destroy, setFx, setDecor, onSection, onMeasure, registerAlertGate };
 }

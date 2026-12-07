@@ -1,19 +1,17 @@
-// 시안 C 히어로 — 젤리 U. 히어로에서는 숨쉬기·커서 틸트·등장만 하고, 스크롤하면 U가 한 줄의 연속 곡선으로 내려와
-// 리본 선단(펜촉) 위에 내려앉는다. 착지 뒤 U = 리본 선단: 같은 진행값(ribbon.drawn)으로 함께 움직이다 녹아 사라진다.
+// 시안 C 히어로 — 젤리 U. 히어로에서는 숨쉬기·커서 틸트·등장만 하고, 스크롤하면 U가 원판(.c-breath) 가운데 하단으로 내려와
+// 원판 구간 내내 그 자리에서 고개·축하 한 바퀴를 하고, 원판이 끝나면 브랜드 그라데이션 와이프 띠에 덮여 퇴장한다.
 //
 // 소유권: fixed U 레이어(.c-jelly), 히어로 → 숨 고르기 커튼 전환(stage·오브·카피·.c-breath의 CSS 변수),
-//         리본 공개 길이/불투명도(ribbon.setStart/setReveal). 리본 진행(drawn)은 scroll.js가 소유한다.
-// 위치·크기·녹음·커튼은 실제 scrollY(착지 뒤 위치는 ribbon.drawn)의 함수라 되감아도 같은 장면이 나온다.
-// 시간 기반은 장식뿐: 등장 스프링·숨쉬기·출렁임·커서 틸트·모바일 착지 눌림 1회(빠른 스크롤에도 건너뛰지 않게 시간 임펄스).
+//         원판 끝 → .c-flow 와이프(같은 three 캔버스의 풀스크린 쿼드, 시안 D 와이프 셰이더). 리본 진행(drawn)은 scroll.js가 소유한다.
+// 위치·크기·커튼·와이프는 실제 scrollY의 순수 함수라 되감아도 같은 장면이 나온다. 시간 기반은 장식뿐: 등장 스프링·숨쉬기·출렁임·커서 틸트.
 //
-// 하강(착지 전): 키프레임 사이를 Hermite로 잇고 각 키프레임에 '속도'를 준다. 키프레임 하나 = 경로 하나(settle 같은 덧씌움 없음).
-//   K0 히어로 홈(0) → KA 원판 가운데 하단(.c-breath pin p = BREATH.settle, A 구간 안) → KH pin 끝까지 그 자리(회전만, turn = 원판 p·2π)
-//   → 퇴장: 데스크톱 K45 → K5(착지점 왼쪽 위로 돌아 내려와 선단 진행 방향으로 착지, C자 스윕)
-//            모바일 카드 윗변 기준 상대좌표로 접근(카드와 겹치는 프레임 0)
-// y1(데스크톱) = 선단 진행값이 착지 길이(ribbon.launch.len)에 닿는 스크롤 → 착지 직전·직후 화면 속도가 같다.
+// 경로: 키프레임 사이를 Hermite로 잇고 각 키프레임에 '속도'를 준다.
+//   K0 히어로 홈(0) → KA 원판 가운데 하단(.c-breath pin p = BREATH.settle, A 구간 안) → KH pin 끝까지 그 자리(앞면 유지 + 고개 ±15°, 흡수 뒤 p .84–1 축하 한 바퀴)
+// 와이프(WIPE): pin 끝(축하 한 바퀴 직후)부터 WIPE.len·H 스크롤 동안 띠가 오른쪽 아래 → 왼쪽 위로 화면을 쓸고 지나간다.
+//   그동안 캔버스는 '풀 모드'(화면 크기, 카메라 프러스텀으로 U를 같은 화면 위치에 그림) — WebGL 컨텍스트는 하나 그대로.
+//   띠가 U를 다 덮으면 U를 렌더 대상에서 빼고(되감으면 복원), 띠가 지나간 자리엔 이미 .c-flow(리본은 화면 밖에서 흘러 들어오는 중)가 있다.
 // 원판 구간(js/breath.js)과의 계약: breathU() = 가운데 하단 U의 화면 좌표(색점 흡수 목표), tint.* = 셰이더 물들임 상태(보간은 여기 tick).
 import { U_SIZE, readBrandColors } from './jelly-u.js';
-import { TIP } from './scroll.js';
 import { dev } from './dev.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js';
@@ -23,27 +21,25 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const r1 = (v) => Math.round(v * 10) / 10;
 const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 
-// 착지 이후(단위: H, y1 기준)
-const AFTER = { blend: 0.06, meltStart: 0.18, meltEnd: 0.32 };
-const REVEAL = { pre: 0.02, len: 0.08, lenD: 0.08 };   // 리본 공개: 착지 0.02H 전부터 0.08H(데스크톱도 — U가 녹는 시간의 앞 2/3 동안 리본 선단이 짙어진다)
-// 데스크톱 착지 → 녹음 → 리본 인계를 한 동작으로(사용자: U가 자연스럽게 SVG가 되는 느낌).
-//   이전: 눌림 풀림·녹음·알파 0이 모두 0.035H(≈31px 스크롤) 안 → 리본 둥근 선단이 '툭' 대신 들어섰다.
-//   지금: 눌림 풀림은 짧게(LANDPRESS), 녹음은 0.12H. U는 선단(둥근 캡)에 붙은 채 줄기가 가라앉아 그릇(=캡 원)만 남고 리본 쪽으로 늘어나며 옅어진다.
-//   U 외곽 폭 = 리본 굵기 × 0.92(UhF)라 남은 그릇이 캡과 같은 크기로 겹친다
-const LANDPRESS = 0.035;                          // 착지 눌림이 풀리는 길이(H)
-const LANDMELT = 0.12;                            // 녹음·인계 길이(H)
-const GSHIFT = { len: 0.10, to: -0.55 };          // U 그라데이션: 착지 0.10H 전부터 바닥색 → 리본 시작색(#FF8178 근처)
-const MOBILE_AFTER = { shrink: 0.10, fade0: 0.06, fade1: 0.20, card: 12, drop0: 0.04 };
-const TIP_INSET = 0.15;                           // 리본 선단 중심 = U 바닥에서 stroke × 0.15 안쪽
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
-const BREATH = { settle: 0.13, g: 0.99, h: 0.82 };
-const EXIT_SPEED = 2;                             // 퇴장(KH → K45) 피크 화면 속도 상한(px/px)
+// mg·mh = 모바일(하단 툴바에 잘리지 않게 조금 위, 크게). hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
+const BREATH = { settle: 0.13, g: 0.99, h: 0.82, mg: 0.96, mh: 1.0, hMax: 0.36 };
+// 원판 구간 U 회전: 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
+const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
+// 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져
+//   U를 덮고, 이어서 시안 D의 대각 노이즈 띠가 그 원 가장자리에서 피어나 왼쪽 위 → 오른쪽 아래로 쓸고 지나간다.
+//   pos1 = 끝(p 1)의 띠 선두 d(띠 뒤가 오른쪽 아래 모서리를 다 지난 값), r0 = 원 시작 반지름, bloom = 띠가 원에서 퍼지는 속도(반지름/p, 화면 높이 단위).
+//   cards: 이 p부터 원판 문구·색점을 숨긴다(띠 아래에 있을 때 — 띠 뒤로 드러나는 원판 잔여 영역은 .c-flow와 같은 빈 크림).
+//   jam: 잼 한 쌍이 띠 뒤 경계(trail)에 얹혀 쓸려 오다 VOTE 옆 제자리에 착지 — 경계 = d가 pos - jam.e 인 평균선(노이즈 없음),
+//        최대 이동 jam.ride × min(W, H), 착지 탄성은 스크롤 H 단위(jam.k 감쇠·jam.f 주기·jam.sq 눌림).
+const WIPE = { len: 1.2, burst: 0.15, r0: 0.03, pos1: 2.55, bloom: 11, cards: 0.35,
+  jam: { e: 1.15, ride: 0.33, sq: 0.16, k: 0.05, f: 0.09 } };
 // 커튼(히어로 → .c-breath): 데스크톱 / 모바일(≤767)
 const CURTAIN = {
   d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, waveY: 1.08 },
   m: { end: 0.95, s: 0.04, r: 20, y: 0.22, dark: 0.05, orbY: 0.06, orbS: 0.04, copyY: 0.08, waveY: 0.96 },
 };
-// 모바일 착지 눌림 1회(시간 임펄스). 데스크톱은 짧은 녹음과 같은 스크롤 진행으로 압축한다.
+// 탭 눌림(시간 임펄스, 히어로 홈에서만)
 const PRESS_MS = 380;
 const pressAt = (ms) => {
   if (!(ms >= 0) || ms > PRESS_MS) return 0;
@@ -60,7 +56,33 @@ const d3 = (p0, p1, m0, m1, t) => {
   const t2 = t * t;
   return (6 * t2 - 6 * t) * p0 + (3 * t2 - 4 * t + 1) * m0 + (-6 * t2 + 6 * t) * p1 + (3 * t2 - 2 * t) * m1;
 };
-const unit = (x, y) => { const m = Math.hypot(x, y) || 1; return [x / m, y / m]; };
+// 와이프 띠(시안 D 4→5 와이프 셰이더 이식 + 원 터짐 항): 풀스크린 쿼드(카메라 무관). 노이즈 2옥타브로 일렁이는 대각 경계, 띠 안은 브랜드 그라데이션.
+//   d = 좌상 0 → 우하 1.3(시안 D 그대로). 원(uC 중심, uR 반지름) ∪ (선두 반평면 ∩ 원에서 퍼지는 반지름 uR2) − 띠 뒤(trail).
+//   색은 원·띠 모두 같은 g(띠 좌표) 식 → 원 안은 분홍~라벤더, 띠로 이어질 때 이음매 없음. 경계 하이라이트도 같은 톤.
+const WIPE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const WIPE_FRAG = `
+  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; varying vec2 vUv;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+  void main(){
+    vec2 q = vec2(vUv.x * uAspect, vUv.y);
+    float d = vUv.x * 0.75 + (1.0 - vUv.y) * 0.55;                 // 좌상 → 우하
+    float n = vn(q * 3.2) * 0.6 + vn(q * 7.5 + 4.0) * 0.4;
+    float e = d + (n - 0.5) * 0.34;
+    float rd = length(q - vec2(uC.x * uAspect, uC.y)) + (n - 0.5) * 0.12;   // 원 경계도 같은 노이즈(진폭만 작게)
+    float pos = uPos, width = 1.0;
+    float circ = smoothstep(uR, uR - 0.03, rd);
+    float bloom = smoothstep(uR2, uR2 - 0.1, rd);
+    float lead = smoothstep(pos, pos - 0.05, e) * bloom;
+    float trail = smoothstep(pos - width - 0.25, pos - width, e);
+    float g = clamp((e - (pos - width)) / width, 0.0, 1.0);
+    vec3 c0 = vec3(1.0, 0.61, 0.39), c1 = vec3(1.0, 0.44, 0.56), c2 = vec3(0.73, 0.61, 0.95);
+    vec3 col = mix(mix(c0, c1, smoothstep(0.0, 0.5, g)), c2, smoothstep(0.5, 1.0, g));
+    float hl = exp(-pow((e - pos + 0.04) / 0.035, 2.0)) * bloom + exp(-pow((rd - uR + 0.025) / 0.025, 2.0)) * (1.0 - lead);
+    col += 0.3 * min(hl, 1.0);                                       // 선두·원 경계 하이라이트
+    gl_FragColor = vec4(col, max(circ, lead) * trail * 0.97);
+  }`;
 
 export function mountJellyHero({ stage, ribbon }) {
   const root = document.querySelector('[data-jelly]');
@@ -71,8 +93,9 @@ export function mountJellyHero({ stage, ribbon }) {
   const orb = stage.querySelector('.c-hero__orb');
   const waves = stage.querySelector('[data-hero-waves]');
   const shade = stage.querySelector('[data-hero-shade]');
+  const themeSlot = stage.querySelector('[data-hero-theme-slot]');
+  const themeSwitch = stage.querySelector('[data-hero-theme-switch]');   // 비교 토글: 같은 --hx로 퇴장 초반에 페이드(css/hero-theme-motion.css)   // 히어로 테마 장면 슬롯: --hx(퇴장 진행값)만 쓴다
   const breath = document.querySelector('.c-breath');
-  const fbStop = document.querySelector('#jellyFb stop:last-child');
   if (!root || !body || !shadow) return null;
 
   // 투명한 버튼은 U 위에만 놓고, 포즈·스크롤 연출은 기존 렌더 루프가 계속 소유한다.
@@ -98,16 +121,17 @@ export function mountJellyHero({ stage, ribbon }) {
   let interactionReady = false, pendingPointerTap = null;
 
   // ---- 레이아웃(화면 크기 비율에서만 계산) ----
-  let W = 0, H = 0, UhH = 0, UhF = 0, Ubase = 0, jw = 0, stroke = 0, mobile = false;
-  let y1 = 0, launchLen = 0, landX = 0, landG = 0, landDoc = 0, vTip = [0, 0], meltLen = 0, kf = [];
-  let minX = 0, leanMax = 12, breathTop = 0, breathSpan = 1, breathU = null;
-  let phoneBox = null, exposeX = 0, exposeDoc = 0;   // 투표폰 문서 bbox(녹음 클램프), 모바일 리본 첫 노출점
+  let W = 0, H = 0, UhH = 0, UhF = 0, Ubase = 0, jw = 0, stroke = 0, mobile = false, kf = [];
+  let breathTop = 0, breathSpan = 1, breathU = null;
+  let wipeY0 = 0, wipeLen = 1, wipeHideP = 1;   // 와이프 시작 스크롤(= pin 끝)·길이(px), U가 원에 다 덮이는 p
+  const wg = { cx: 0.5, cy: 0.2, r1: 0.3, pos0: 1 };   // 와이프 기하: 원 중심(uv, 아래 = 0)·최종 반지름(화면 높이 단위)·띠 시작 pos
 
   let y = window.scrollY, lastY = -1, lastSetT = 0, velY = 0, moveT = 0;
-  let sway = 0, swayV = 0, wob = 0, pressT0 = -1e9, tapT0 = -1e9, lastTap = -1e9, gShift = 0;
+  let sway = 0, swayV = 0, wob = 0, tapT0 = -1e9, lastTap = -1e9;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, lx: 0, lt: 0 };
-  let bobY = 0, uAlpha = 1, lastKey = '', copyOp = -1, curtainKey = '', fbKey = '';
-  let scrollTurn = 0, isBehind = false;
+  let bobY = 0, uAlpha = 1, lastKey = '', copyOp = -1, curtainKey = '';
+  let scrollTurn = 0, swayT = 0;   // swayT: 원판 문구 회전 속도(-1..1, breath.js)
+  let wipeP = 0, full = false, fullW = 0, fullH = 0, uHidden = false, wipedCards = false;   // 와이프 진행·캔버스 풀 모드·U 렌더 제외·원판 문구 숨김
   // 원판 구간 물들임(js/breath.js가 상태만 넘긴다: absorb·base·preview·release). 보간은 tick에서 시간 기준 → uTint/uTintK uniform만 바뀐다
   //   base = 흡수된 마지막 색 25%(색은 시간상수 0.22s로 교차), flash = 흡수 순간 0→75%(0.3s)→25%(0.5s), preview = 탭 0.15s→80%·0.55s 유지·0.3s→0
   //   release = 스크롤 함수(F 구간 1→0). 최종 k = (base·flash 중 큰 값 → preview 섞기) × release
@@ -123,12 +147,6 @@ export function mountJellyHero({ stage, ribbon }) {
   let dprHoldUntil = introOn ? Infinity : 0;          // 적응형 DPR 정지(인트로 종료 +500ms까지)
   let glPause = null, glNotBefore = 0;
   let introDone = y > 40 || introOn;
-
-  // 리본 선단 진행값(scroll.js ribbonTarget과 같은 식, 꼬리 보정 제외) — 착지 계산용
-  const targetLen = (yy) => ribbon.progressAt(yy + innerHeight * TIP);
-  // 길이 → 선단 중심의 화면 좌표(스크롤 yy 기준)
-  const tipScreen = (len, yy) => { const p = ribbon.tipPoint(len); return p ? [p.x, p.y - yy] : [landX, landG]; };
-
 
   // 히어로 카피 글자 상자를 stage 좌표(변형 전)로: 범위 상자 - 카피 상자를 현재 stage 배율로 나눠 되돌리고 offset 위치를 더한다
   // 제목은 글자 span으로 분해돼 있다(인트로 팝) → .sr-only 원문은 빼고, 같은 줄의 글자 상자는 하나로 합친다(copyGap 비용 유지)
@@ -174,12 +192,10 @@ export function mountJellyHero({ stage, ribbon }) {
       breathSpan = Math.max(H * 0.72, breath.offsetHeight - H);   // = pin 길이(sticky stage 100svh)
     }
     mobile = mobileMq.matches;
-    leanMax = mobile ? 8 : 12;
     const aspect = U_SIZE.w / U_SIZE.h;
     stroke = ribbon?.stroke || (mobile ? W * 0.26 : clamp(W * 0.24, 240, 560));
     UhH = mobile ? Math.min(W * 0.70, H * 0.40) : Math.min(W * 0.34, H * 0.54);   // 히어로의 젤리 U를 키우되 카피·네비와의 안전 간격으로 최종 제한
-    UhF = stroke * 0.92 / aspect;                                                // 착지 U: 외곽 폭 = 리본 굵기 × 0.92
-    minX = UhF * aspect * 0.5 + W * 0.03;
+    UhF = stroke * 0.92 / aspect;                                                // 원판 U 크기 기준: 외곽 폭 = 리본 굵기 × 0.92
     measureCopy();
     // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
     const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
@@ -190,186 +206,114 @@ export function mountJellyHero({ stage, ribbon }) {
     jw = Ubase * 1.38;
     body.style.setProperty('--jw', `${jw}px`);
     shadow.style.setProperty('--sw', `${Ubase * aspect * 0.9}px`);
-    // 착지점
-    launchLen = ribbon?.launch ? ribbon.launch.len : 0;
-    if (!mobile && ribbon?.progressAt && ribbon.total > 1) {
-      // progressAt(d) = launchLen 인 문서 y를 이분 탐색 → y1 = d - TIP·vh
-      let lo = 0, hi = document.documentElement.scrollHeight + innerHeight;
-      for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (ribbon.progressAt(mid) < launchLen) lo = mid; else hi = mid; }
-      y1 = hi - innerHeight * TIP;
-      const [tx, ty] = tipScreen(launchLen, y1);
-      landX = tx; landG = ty;                       // 선단 중심(화면). U 바닥 = landG + TIP_INSET·stroke
-      // 착지 직후 선단 화면 속도(스크롤 px당) — 착지 직전 U 속도를 여기에 맞춘다
-      const e = 6, a = tipScreen(targetLen(y1 - e), y1 - e), b = tipScreen(targetLen(y1 + e), y1 + e);
-      vTip = [(b[0] - a[0]) / (2 * e), (b[1] - a[1]) / (2 * e)];
-      meltLen = targetLen(y1 + AFTER.meltStart * H);
-    } else {
-      // 모바일: 리본 시작은 단계 카드 아래에 깔린다 → U는 카드 윗변 12px 위에 내려앉아 페이지와 함께 올라가며 작아지고 사라진다
-      const card = document.querySelector('.c-step--vote');
-      const boxTop = ribbon?.boxTop || H * 1.9;
-      landDoc = card ? card.getBoundingClientRect().top + window.scrollY - MOBILE_AFTER.card : boxTop + H * 0.1;
-      landX = minX;
-      y1 = Math.max(landDoc - H * 0.58, H * 1.05);
-      vTip = [0, -1];
-    }
-    const groundAt = (gTip) => gTip + TIP_INSET * stroke;
-    // 투표폰 bbox(문서 좌표, .c-phone 외곽 — 화면 내부 마크업과 무관). U가 닿기 전에 alpha ≤ 0.3이 되게 클램프한다
-    const phoneEl = document.querySelector('.c-flow .c-phone');
-    // 실루엣은 .c-phone 상자(offset 크기)를 --rz만큼 돌린 사각형으로 본다(3D rx/ry는 작아서 무시)
-    if (phoneEl) {
-      const r = phoneEl.getBoundingClientRect(), rz = parseFloat(getComputedStyle(phoneEl).getPropertyValue('--rz')) || 0;
-      phoneBox = { cx: r.left + r.width / 2, cy: r.top + window.scrollY + r.height / 2, hw: phoneEl.offsetWidth / 2, hh: phoneEl.offsetHeight / 2, a: rz * Math.PI / 180 };
-    } else phoneBox = null;
-    if (mobile && ribbon?.tipPoint) {
-      // 모바일 리본 첫 노출점: 시작점(카드 아래, 화면 왼쪽 밖)을 화면 왼쪽 가장자리로 클램프 — 녹는 U가 이리로 떨어진다
-      const p0 = ribbon.tipPoint(launchLen);
-      exposeX = clamp(p0.x, 0, W); exposeDoc = p0.y;
-    }
 
     // ---- U 경로 키프레임(화면 좌표 x, g=U 바닥) ----
     const K0 = { y: 0, x: home.x, g: home.g, h: UhH, v: [0, 0] };
     // 원판 구간: 가운데 하단. 홈에서 곧장 내려와(커튼과 같은 박자) A 구간 안에 정지 → pin 끝까지 그 자리에서 회전만
-    const KB = { x: W * 0.5, g: H * BREATH.g, h: UhF * BREATH.h, v: [0, 0] };
+    const KB = { x: W * 0.5, g: H * (mobile ? BREATH.mg : BREATH.g), h: mobile ? UhF * BREATH.mh : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
     breathU = { x: KB.x, bottom: KB.g, h: KB.h };
     const yE = breathTop + breathSpan;
-    if (!mobile) {
-      const K5 = { y: y1, x: landX, g: groundAt(landG), h: UhF, v: vTip.slice() };
-      const K45 = { y: y1 - 0.06 * H, x: Math.max(minX - W * 0.015, landX - W * 0.02), g: K5.g - H * 0.045, h: UhF };
-      K45.v = [-0.5, clamp(1.5 * (K5.g - K45.g) / (K5.y - K45.y), 0.5, 1.4)];
-      // 퇴장 시작 = pin 끝. 다만 KH → K45 거리에 비해 스크롤이 짧으면 앞당긴다(Hermite 정지 출발 피크 ≈ 평균 1.5배 ≤ EXIT_SPEED)
-      const L = Math.hypot(K45.x - KB.x, K45.g - KB.g);
-      const yH = Math.min(yE, K45.y - Math.max(0.3 * H, 1.5 * L / EXIT_SPEED));
-      const yA = Math.min(breathTop + BREATH.settle * breathSpan, yH - 1);
-      kf = [K0, { ...KB, y: yA }, { ...KB, y: yH }, K45, K5];
-    } else {
-      // 모바일: pin 끝(또는 착지 0.3H 전)까지 가운데 하단 → 카드 윗변(landDoc) 기준 상대좌표로 접근
-      const yH = Math.min(yE, y1 - 0.3 * H);
-      const yA = Math.min(breathTop + BREATH.settle * breathSpan, yH - 1);
-      kf = [K0, { ...KB, y: yA }, { ...KB, y: yH }, { y: y1, x: landX, g: landDoc - y1, h: UhF, v: [0, -1], rel: true }];
-    }
-    // 리본은 착지점부터 보인다(모션 켜짐). reduced면 처음부터 완성
-    ribbon?.setStart?.(reducedMq.matches ? 0 : launchLen);
-    ribbon?.setCap?.(null);
+    const yA = Math.min(breathTop + BREATH.settle * breathSpan, yE - 1);
+    kf = [K0, { ...KB, y: yA }, { ...KB, y: yE }];
+    // 와이프: 원 중심 = U 중심(화면). 최종 반지름 = U 외접 반지름 + 0.1H(노이즈 경계까지 U를 다 덮는다) → 원이 U를 다 덮으면 U는 렌더에서 빠진다.
+    //   띠 시작 pos0 = 원 중심의 d + |∇d|·반지름(원 가장자리에서 선두가 이어지게)
+    wipeLen = WIPE.len * H; wipeY0 = yE;
+    const uR = Math.hypot(KB.h * aspect / 2, KB.h / 2) / H;
+    wg.cx = KB.x / W; wg.cy = 1 - (KB.g - KB.h / 2) / H; wg.r1 = uR + 0.1;
+    wg.pos0 = wg.cx * 0.75 + (1 - wg.cy) * 0.55 + Math.hypot(0.75 / (W / H), 0.55) * wg.r1;
+    wipeHideP = WIPE.burst * (1 - Math.cbrt(1 - clamp((uR + 0.06 - WIPE.r0) / (wg.r1 - WIPE.r0))));   // easeOutCubic 역함수
     sizeRenderer();
   }
 
   // ---------- pose ----------
-  // 착지 전: 키프레임 Hermite. 반환 {x,g,h,vx,vy}
+  // 키프레임 Hermite. 반환 {x,g,h,vx,vy}. 마지막 키프레임(KH, pin 끝) 뒤로는 그 자리(와이프가 덮는다)
   function descend(yy) {
     if (yy <= 0) return { x: kf[0].x, g: kf[0].g, h: kf[0].h, vx: 0, vy: 0 };
     let i = 0;
     while (i < kf.length - 2 && yy > kf[i + 1].y) i++;
     const a = kf[i], b = kf[i + 1], D = Math.max(1, b.y - a.y), t = clamp((yy - a.y) / D);
-    const hs = lerp(a.h, b.h, smooth(t));
-    if (b.rel) {
-      // 모바일 마지막 구간: 카드 윗변(=페이지에 붙은 착지점) 기준 상대좌표 R → 0, R' → 0 (단조 접근 = 카드와 겹치지 않음)
-      const L = (q) => ({ x: landX, g: landDoc - q });
-      const La = L(a.y), Lt = L(yy);
-      const R0 = [a.x - La.x, a.g - La.g], M0 = [(a.v[0] - 0) * D, (a.v[1] + 1) * D];
-      return {
-        x: Lt.x + h3(R0[0], 0, M0[0], 0, t), g: Lt.g + h3(R0[1], 0, M0[1], 0, t), h: hs,
-        vx: d3(R0[0], 0, M0[0], 0, t) / D, vy: d3(R0[1], 0, M0[1], 0, t) / D - 1,
-      };
-    }
     return {
-      x: h3(a.x, b.x, a.v[0] * D, b.v[0] * D, t), g: h3(a.g, b.g, a.v[1] * D, b.v[1] * D, t), h: hs,
+      x: h3(a.x, b.x, a.v[0] * D, b.v[0] * D, t), g: h3(a.g, b.g, a.v[1] * D, b.v[1] * D, t), h: lerp(a.h, b.h, smooth(t)),
       vx: d3(a.x, b.x, a.v[0] * D, b.v[0] * D, t) / D, vy: d3(a.g, b.g, a.v[1] * D, b.v[1] * D, t) / D,
     };
   }
   const preLean = (vx) => 6 * clamp(vx / 2, -1, 1);   // 하강 중: 수평 이동 방향으로 최대 6°
+  // 와이프 진행(스크롤의 순수 함수, 시안 D updateWipe와 같은 꼴). reduced면 0
+  const wipeAt = (yy) => (reducedMq.matches ? 0 : clamp((yy - wipeY0) / wipeLen));
+  // p → 원 반지름(터짐: easeOutCubic)·띠 선두 pos·띠가 원에서 퍼진 반지름(화면 높이 단위)
+  function wipeShape(p) {
+    const b = WIPE.burst, r = p < b ? lerp(WIPE.r0, wg.r1, easeOutCubic(p / b)) : wg.r1;
+    const t = Math.max(0, p - b);
+    return { r, pos: wg.pos0 + t / (1 - b) * (WIPE.pos1 - wg.pos0), r2: r + t * WIPE.bloom };
+  }
+  // 잼 와이프 타기(js/decor.js 훅): 제자리 중심 화면 좌표(fx, fy)·크기 → 그 자리 기준 오프셋 {x, y, sx, sy, o}. null = 기본(패럴랙스만)
+  //   띠 뒤 경계(평균선 d = pos - jam.e)가 제자리에 닿기 전엔 경계선 위(제자리에서 띠 진행 반대 방향으로 gap)에 얹혀 함께 쓸려 오고,
+  //   gap 0 = 착지 → 스크롤 H 단위 감쇠 진동으로 눌렸다 튄다. 최대 이동 jam.ride·min(W,H)(그보다 멀면 띠 아래라 투명)
+  function jamRide(fx, fy, size) {
+    if (reducedMq.matches || !W) return null;
+    if (!glReady) return { x: 0, y: 0, sx: 1, sy: 1, o: 1 };   // 띠가 없으면(WebGL 폴백) 제자리 정지
+    const J = WIPE.jam, { pos } = wipeShape(wipeAt(y));
+    const gx = 0.75 / W, gy = 0.55 / H, mag = Math.hypot(gx, gy);
+    const gap = (fx * gx + fy * gy - (pos - J.e)) / mag;   // px: 띠 진행 방향(우하)으로 경계가 제자리까지 남은 거리
+    const G = J.ride * Math.min(W, H);
+    if (gap > 0) {
+      const g = Math.min(gap, G), k = g / G;
+      // 경계 위: 진행 반대 방향으로 g만큼 + 굴러오는 살짝 들린 호. 띠에서 빠져나오며 나타난다(더 먼 구간은 띠 아래라 투명)
+      return { x: -g * gx / mag, y: -g * gy / mag - size * 0.18 * Math.sin(Math.PI * k), sx: 1 - 0.06 * k, sy: 1 + 0.06 * k, o: 1 - smooth((k - 0.75) / 0.25) };
+    }
+    // 착지: 감쇠 진동(바닥 기준 눌림 ↔ 늘어남). 스크롤의 순수 함수라 되감으면 역재생
+    const u = -gap / H, w = Math.exp(-u / J.k) * Math.cos(u * Math.PI * 2 / J.f) * smooth(u / 0.01);
+    return { x: 0, y: 0, sx: 1 + J.sq * w, sy: 1 - J.sq * w, o: 1 };   // 변형 기준 = 잼 바닥(css/decor.css .c-jam.is-ride)
+  }
 
   function pose(yy) {
-    const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, reveal: 0, gshift: 0, turn: 0 };
-    if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; P.reveal = 1; return P; }   // 정지: 히어로에 그대로
-    P.reveal = smooth((yy - (y1 - REVEAL.pre * H)) / ((mobile ? REVEAL.len : REVEAL.lenD) * H));
-    P.gshift = GSHIFT.to * smooth((yy - (y1 - GSHIFT.len * H)) / (GSHIFT.len * H));
-    // 원판 구간(.c-breath pin) 동안 원판과 같이 한 바퀴(끝 = 2π → 착지 자세가 그대로 이어진다). 위치는 키프레임(KA~KH)이 가운데 하단에 둔다
-    P.turn = clamp((yy - breathTop) / breathSpan) * Math.PI * 2;
-    if (yy < y1) {
-      const D = descend(yy);
-      P.gx = D.x; P.gy = D.g; P.h = D.h; P.lean = preLean(D.vx);
-      P.shadow = 0.9 * (1 - smooth((yy - H * 0.12) / (H * 0.2))) + 0.9 * smooth((yy - (y1 - H * 0.14)) / (H * 0.14));
-      return P;
-    }
-    const u = (yy - y1) / H;
-    P.h = UhF;
-    if (mobile) {
-      // 카드 윗변에 붙어 페이지와 함께 올라가며 작아지고(바닥 기준) 사라진다
-      // 녹는 동안 리본 첫 노출점(화면 왼쪽 가장자리)으로 끌려 내려가 리본 속으로 떨어진다(바톤 터치)
-      const dm = smooth((u - MOBILE_AFTER.drop0) / (MOBILE_AFTER.fade1 - MOBILE_AFTER.drop0));
-      P.gx = lerp(landX, exposeX, dm); P.gy = lerp(landDoc, exposeDoc + TIP_INSET * stroke, dm) - yy;
-      const k = lerp(1, 0.6, smooth(u / MOBILE_AFTER.shrink));
-      P.h = UhF * k;
-      P.alpha = 1 - smooth((u - MOBILE_AFTER.fade0) / (MOBILE_AFTER.fade1 - MOBILE_AFTER.fade0));
-      P.shadow = 0.9 * P.alpha;
-      P.lean = -8 * Math.sin(Math.PI * dm);   // 떨어지는 쪽(왼쪽)으로 살짝 기울었다 선다
-      P.groundY = P.gy;
-      phoneClamp(P, yy);
-      return P;
-    }
-    // 데스크톱: U = 리본 선단(펜촉). 착지 직후 0.06H 동안 '착지 속도로 외삽한 점' → 실제 선단(drawn)으로 블렌드(C1 연속)
-    const w = smooth(u / AFTER.blend);
-    const drawn = ribbon.drawn;
-    // 녹음: 선단은 계속 가고 U는 녹기 시작한 자리 근처에서 느려지며 alpha로 사라진다(선단이 U를 벗어난다)
-    const m = clamp((u - AFTER.meltStart) / (AFTER.meltEnd - AFTER.meltStart));
-    const lenU = m > 0 && drawn > meltLen ? meltLen + (drawn - meltLen) * (1 - smooth(m)) : drawn;
-    const tp = tipScreen(lenU, yy);
-    const ex = landX + vTip[0] * (yy - y1), eg = landG + vTip[1] * (yy - y1);
-    const ax = lerp(ex, tp[0], w), ag = lerp(eg, tp[1], w);
-    const tan = ribbon.tangentAt?.(lenU);
-    // 착지 녹음(사용자 확정: 착지 → 눌림 → 짧게 녹아 사라지고 리본이 이어받음).
-    // 반투명 U가 리본 시작 블롭 위에 오래 겹치지 않게: alpha는 가파르게, 그동안 U는 선단 진행 방향으로 끌리며 바닥 기준으로 납작해진다
-    const lm = smooth(u / LANDMELT);
-    const drag = lm * 0.22 * stroke;   // 선단 진행 방향으로 살짝 끌려 리본 몸통 쪽으로 늘어난다
-    P.gx = ax + (tan ? tan.x : 1) * drag; P.gy = ag + TIP_INSET * stroke + (tan ? tan.y : 0) * drag; P.groundY = P.gy;
-    const leanT = tan ? clamp(0.35 * (90 - tan.angle * 180 / Math.PI), -leanMax, leanMax) : 0;
-    P.lean = lerp(preLean(vTip[0]), leanT, w);
-    const flat = Math.max(lm, smooth(m));
-    // 줄기가 가라앉아(세로 0.5) 바닥 그릇만 남고, 폭은 리본 굵기 그대로(+4%) → 둥근 캡과 같은 실루엣으로 겹친다
-    P.sy = 1 - 0.5 * flat; P.sx = 1 + 0.04 * flat;
-    // 알파: 녹음 앞 30%는 거의 그대로(형태 변화가 먼저 보이게) → 뒤에서 리본 캡이 이어받는다
-    P.alpha = Math.min(1 - smooth(m), 1 - smooth((u - LANDMELT * 0.3) / (LANDMELT * 0.7)));
-    // 폰 클램프 없음: 착지 직전부터 U 레이어를 리본(z 0)과 폰(z 2) 사이로 내린다(apply의 behind) → 리본처럼 폰 뒤로 녹아 든다
-    P.shadow = 0.9 * P.alpha * (1 - 0.6 * w);
+    const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, turn: 0 };
+    if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; return P; }   // 정지: 히어로에 그대로
+    // 원판 구간(.c-breath pin): 정점·교체 구간에서 옆면(막대)으로 보이지 않게 앞면 유지 + 문구 속도만큼 고개(±15°, breath.js → breathSway).
+    // 색점 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴(끝 = 2π = 앞면). 위치는 키프레임(KA~KH)이 가운데 하단에 둔다
+    const bp = clamp((yy - breathTop) / breathSpan), spin = smooth((bp - SPIN.from) / (1 - SPIN.from));
+    P.turn = spin * Math.PI * 2 + (bp > 0 && bp < 1 ? swayT * SPIN.sway * (1 - spin) : 0);
+    const D = descend(yy);
+    P.gx = D.x; P.gy = D.g; P.h = D.h; P.lean = preLean(D.vx);
+    P.shadow = 0.9 * (1 - smooth((yy - H * 0.12) / (H * 0.2)));
+    // 퇴장: GL이면 띠가 U를 다 덮는 순간 렌더에서 뺀다(apply). 폴백 SVG U(띠 없음)는 같은 구간에서 옅어진다
+    const w = wipeAt(yy);
+    P.alpha = w >= 0.999 ? 0 : glReady ? 1 : 1 - smooth((w - 0.08) / Math.max(0.01, wipeHideP - 0.08));
     return P;
-  }
-  // 투표폰 클램프: U 상자와 (돌린) 폰 실루엣의 간격 d(px)가 0이 되기 전에 alpha ≤ 0.3, 겹치면 0으로.
-  // 착지 장면(눌림)은 보여야 하므로 착지 이후부터 0.05H에 걸쳐 클램프를 켠다(착지점이 폰 왼쪽 위 모서리에 붙어 있다 — 보고 참고)
-  function phoneClamp(P, yy) {
-    if (!phoneBox) return;
-    const on = smooth((yy - y1) / (0.05 * H));
-    if (on <= 0) return;
-    const hh = P.h * P.sy / 2, hw = P.h * (U_SIZE.w / U_SIZE.h) * P.sx / 2;
-    const ux = P.gx - phoneBox.cx, uy = (P.gy - hh) - (phoneBox.cy - yy);
-    const c = Math.cos(phoneBox.a), s = Math.sin(phoneBox.a);
-    const lx = ux * c + uy * s, ly = -ux * s + uy * c;               // 폰 로컬 좌표의 U 중심
-    const ex = hw * Math.abs(c) + hh * Math.abs(s), ey = hw * Math.abs(s) + hh * Math.abs(c);   // U 상자의 로컬 반폭
-    const dx = Math.abs(lx) - (phoneBox.hw + ex), dy = Math.abs(ly) - (phoneBox.hh + ey);
-    const d = dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy);   // 음수 = 겹침 깊이
-    const cap = d >= 0 ? 0.3 + 0.7 * smooth(d / (0.12 * H)) : 0.3 * (1 - smooth(-d / (0.05 * H)));
-    P.alpha = Math.min(P.alpha, lerp(P.alpha, cap, on));
   }
 
   // ---------- 커튼(히어로 → 숨 고르기). CSS 변수만 쓰고, 값이 바뀔 때만 쓴다 ----------
   const setVar = (el, name, v) => el && el.style.setProperty(name, v);
   function curtain(yy) {
     const C = mobile ? CURTAIN.m : CURTAIN.d;
-    const p = reducedMq.matches ? 0 : clamp((yy - 0.05 * H) / ((C.end - 0.05) * H));
+    // hx = 히어로 테마 장면 퇴장 진행값(0~1). reduced-motion에서도 그대로 써서 CSS가 opacity 페이드만 한다(css/hero-theme-motion.css)
+    const hx = clamp((yy - 0.05 * H) / ((C.end - 0.05) * H));
+    const p = reducedMq.matches ? 0 : hx;
+    const theme = document.documentElement.dataset.heroTheme;
+    // 테마 장면에선 레이어 흩어짐이 주연출이라 어두워짐은 약하게(배경이 원판 뒤로 '이어지는' 느낌 유지)
+    const themed = theme === 'curtain' || theme === 'ice';
+    const dark = themed ? C.dark * 0.3 : C.dark;
     const s = 1 - C.s * easeOutCubic(p);
     const r = Math.round(C.r * clamp(p / 0.35));
     const ty = Math.round(C.y * H * p * 10) / 10;
     // .c-breath: 아치 바깥 배경도 히어로 shade와 같은 --c-d로 어두워진다(흰 틈 제거, 새 리스너 없이 여기서 함께 쓴다)
     cur = { s, ty, hy: -C.copyY * H * p };
-    const key = `${p.toFixed(4)}|${mobile}`;
+    const key = `${hx.toFixed(4)}|${p > 0}|${mobile}|${theme}`;
     if (key === curtainKey) return;
     curtainKey = key;
+    setVar(themeSlot, '--hx', hx.toFixed(4));
+    setVar(themeSwitch, '--hx', hx.toFixed(4));   // 변수 1개만: 레이어별 transform은 CSS calc가 만든다
     setVar(stage, '--c-s', s.toFixed(4));
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
-    setVar(stage, '--seam-a', (0.92 * smooth(p)).toFixed(4));
-    const d = (C.dark * p).toFixed(4);
+    // 이음매 띠(stage::after, 테마만): 원판 아치 바깥(--paper-lo)과 히어로 하단이 만나는 수평 경계가 퇴장 초반부터 보여 빨리 올린다
+    setVar(stage, '--seam-a', (0.92 * smooth(p / 0.3)).toFixed(4));
+    const d = (dark * p).toFixed(4);
     setVar(shade, '--c-d', d);
     setVar(breath, '--bd', d);   // 미등록 변수라 ::before가 상속
+    // 원판 뒤 배경(::before)을 위로 민 양(테마만): hx 0 = 한 화면(윗변 = 히어로 하단 톤) → 1 = 0(화면 고정, 기존과 같음).
+    // 1-hx³: 아치가 대부분을 덮을 때까지 이음매를 하단 톤으로 붙잡는다. 같은 키 안에서만 써서 추가 비용 없음
+    setVar(breath, '--bd-y', `${(-H * (1 - hx * hx * hx)).toFixed(1)}px`);   // classic도 같은 방식(이음매 띠 ::after와 짝, QA 390 classic 수평 이음매)
     setVar(orb, '--o-y', `${(C.orbY * H * p).toFixed(1)}px`);
     setVar(orb, '--o-s', (1 + C.orbS * p).toFixed(4));
     setVar(waves, '--wave-y', `${(-C.waveY * H * easeOutCubic(p)).toFixed(1)}px`);
@@ -394,7 +338,7 @@ export function mountJellyHero({ stage, ribbon }) {
       const Q = intro.poseAt ? intro.poseAt(now) : null;
       if (!Q) P = { ...P, alpha: 0, shadow: 0 };   // hold: 오버레이 아래에서 숨김
       else {
-        P = { ...P, gx: Q.gx, gy: Q.gy, h: Q.k * Ubase, sx: Q.sx, sy: Q.sy, lean: 0, alpha: 1, shadow: 0.9 * Q.idleW, groundY: undefined };
+        P = { ...P, gx: Q.gx, gy: Q.gy, h: Q.k * Ubase, sx: Q.sx, sy: Q.sy, lean: 0, alpha: 1, shadow: 0.9 * Q.idleW };
         idleW = Q.idleW; introRot = Q.rot; introTiltZ = Q.tiltZ;
       }
     }
@@ -404,44 +348,40 @@ export function mountJellyHero({ stage, ribbon }) {
     const gx = P.gx + pointer.x * W * 0.025 * lookK;
     const gy = P.gy + bobY * idleK * idleW + pointer.y * W * 0.02 * lookK;
     const k = (P.h / Ubase) * I.k;
-    // 데스크톱은 착지 진입에서 압축을 준비하고 접점에서 한 번 최대가 된다.
-    // 녹음 거리/알파는 그대로: 빠른 스크롤에도 시간 임펄스가 소멸 뒤로 밀리지 않는다.
-    const landingPress = y < y1
-      ? smooth((y - (y1 - H * 0.08)) / (H * 0.08))
-      : 1 - smooth((y - y1) / (H * LANDPRESS));
-    const pr = reducedMq.matches ? 0 : Math.max(mobile ? pressAt(now - pressT0) : landingPress, pressAt(now - tapT0));
+    const pr = reducedMq.matches ? 0 : pressAt(now - tapT0);
     // 인트로 회전: GL이면 셰이더 메시가 y로 돈다(renderOnce). 폴백 SVG면 scaleX = cos(회전)으로 도는 것처럼
     const tapMs = now - tapT0;
     const tapLean = !reducedMq.matches && tapMs >= 0 && tapMs < 640
       ? -12 * Math.sin(tapMs / 1000 * Math.PI * 6) * Math.exp(-tapMs / 320) : 0;
     const sx = P.sx * (1 + 0.17 * pr) * (!glReady ? Math.cos(introRot + P.turn) : 1), sy = P.sy * (1 - 0.20 * pr);
     const alpha = P.alpha * I.a;
-    // 데스크톱 착지 0.06H 전부터: U 레이어를 리본과 같은 층(폰 뒤)으로. 그 전엔 폰과 겹치지 않는다(경로상 실측)
-    const behind = !mobile && !reducedMq.matches && !intro && y >= y1 - 0.06 * H;
-    if (behind !== isBehind) { isBehind = behind; root.classList.toggle('is-behind', behind); }
     const canPlay = !reducedMq.matches && !intro && y <= H * 0.035 && alpha > 0.95;
     interactionReady = canPlay;
     if (playButton.disabled !== !canPlay) playButton.disabled = !canPlay;
     scrollTurn = P.turn || 0;
-    gShift = P.gshift;
     const lean = P.lean + tapLean;
-    const key = `${r1(gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${lean.toFixed(1)}|${P.turn.toFixed(3)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${P.reveal.toFixed(2)}`;
+    // 와이프: 띠가 보이는 동안만 캔버스 풀 모드. U는 같은 화면 위치에 그대로 그려지고(place → renderOnce의 카메라 프러스텀), 띠가 다 덮으면 렌더에서 빠진다
+    wipeP = intro ? 0 : wipeAt(y);
+    const wantFull = glReady && wipeP > 0.001 && wipeP < 0.999;
+    const switched = wantFull !== full || (full && innerHeight !== fullH);
+    if (switched) { full = wantFull; sizeRenderer(false); }
+    uHidden = full && wipeP >= wipeHideP;
+    const wc = wipeP >= WIPE.cards;
+    if (wc !== wipedCards) { wipedCards = wc; breath?.classList.toggle('is-wiped', wc); }
+    place.x = gx; place.y = gy - 0.362 * jw * sy * k; place.kx = sx * k; place.ky = sy * k;
+    const key = `${r1(gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${lean.toFixed(1)}|${P.turn.toFixed(3)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${full}`;
     if (key !== lastKey) {
       lastKey = key;
-      body.style.transform = `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
+      // 풀 모드: 몸체 = 화면(0,0, 배율 1). 원점은 U 바닥(50% 86.2%, CSS transform-origin)
+      body.style.transform = full ? 'translate3d(0px, 0px, 0)'
+        : `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
       body.style.opacity = alpha.toFixed(3);
       root.style.visibility = alpha < 0.004 ? 'hidden' : '';
       uAlpha = alpha;
-      const gnd = P.groundY !== undefined ? P.groundY : P.gy;
-      shadow.style.transform = `translate3d(${r1(gx)}px, ${r1(gnd + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
+      shadow.style.transform = `translate3d(${r1(gx)}px, ${r1(P.gy + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
       shadow.style.opacity = (P.shadow * I.a).toFixed(3);
-      ribbon?.setReveal?.(reducedMq.matches ? 1 : P.reveal);
     }
-    // 폴백 SVG U: 하단 stop만 리본 시작색 쪽으로(three가 없을 때만)
-    if (fbStop && !glReady) {
-      const fk = (gShift / GSHIFT.to).toFixed(2);
-      if (fk !== fbKey) { fbKey = fk; fbStop.setAttribute('stop-color', mixHex('#B99BF2', '#FF8178', +fk)); }
-    }
+    if (switched) renderOnce(now);   // 크기 전환으로 비워진 캔버스를 같은 프레임에 다시 그린다(빈 프레임 방지)
     // 히어로 카피: U가 지나가기 전에 먼저 사라진다
     // 홈의 idle 이동은 제목 명도에 영향을 주지 않는다. 스크롤 경로가 글자에 접근하면 0까지 페이드한다.
     if (copy) {
@@ -455,7 +395,6 @@ export function mountJellyHero({ stage, ribbon }) {
       if (op !== copyOp) { copyOp = op; copy.style.opacity = op; }
     }
   }
-  const mixHex = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), clamp(t))).toString(16).padStart(2, '0')).join('');
 
   // ---------- 스크롤 입력(scroll.js) ----------
   // 스크롤이 멈춰도 drawn이 수렴하는 동안 scroll.js가 계속 부른다 → 같은 y여도 apply(키 비교로 쓰기는 변할 때만)
@@ -465,33 +404,45 @@ export function mountJellyHero({ stage, ribbon }) {
       const dt = Math.max(0.008, (now - lastSetT) / 1000);
       if (lastY >= 0) {
         velY = (ny - lastY) / dt;
-        // 경계 통과는 '넘었는지'로 판정 → 빠른 스크롤로 한 프레임에 건너뛰어도 놓치지 않는다
-        const down = ny > lastY;
-        if ((lastY < y1) !== (ny < y1)) {
-          wob = 1; swayV += (down ? 1 : -1) * 2.4;
-          if (down && mobile) pressT0 = now;   // 착지 눌림 1회(시간 임펄스)
-        }
-        const em = y1 + AFTER.meltStart * H;
-        if ((lastY < em) !== (ny < em)) { wob = Math.max(wob, 0.6); }
         wob = Math.max(wob, clamp(Math.abs(velY) / 4000, 0, 0.6));
       }
       lastSetT = now; moveT = now; lastY = ny; y = ny;
       if (introDone === false && ny > 40) introDone = true;
     }
     apply(now);
+    // 풀 모드(와이프)는 띠가 스크롤에 직결 → DOM과 같은 프레임에 그린다(tick은 같은 프레임이면 건너뛴다)
+    if (full) { renderOnce(now); lastRender = now; }
     wake();
   }
-  function relayout() { lastKey = ''; curtainKey = ''; fbKey = ''; layout(); apply(); }
+  function relayout() { lastKey = ''; curtainKey = ''; layout(); apply(); }
 
   // ---------- three / 렌더 ----------
   let THREE = null, renderer = null, scene = null, camera = null, ju = null, glReady = false;
-  let dprBase = 1, dpr = 1, ema = 16;
+  let dprBase = 1, dpr = 1, ema = 16, wipeMesh = null, camKey = '';
+  const place = { x: 0, y: 0, kx: 1, ky: 1 };   // U 월드 원점(캔버스 중심)의 화면 좌표·배율(apply가 쓴다, 풀 모드 카메라용)
 
-  function sizeRenderer() {
+  // 캔버스 크기: 평소 = U 상자(jw, CSS transform으로 움직임) / 풀 모드 = 화면(와이프 동안만, 스크롤 1회 진입·이탈 때만 재할당)
+  function sizeRenderer(draw = true) {
     if (!renderer || !jw) return;
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(Math.round(jw), Math.round(jw), false);
-    if (glReady) renderOnce(performance.now());   // setSize가 캔버스를 비우므로 같은 프레임에 다시 그린다(빈 프레임 방지)
+    if (full) { fullW = W; fullH = innerHeight; }
+    body.style.width = full ? `${fullW}px` : '';
+    body.style.height = full ? `${fullH}px` : '';
+    // 풀 모드는 화면 전체 버퍼 → DPR 1.5 상한(perf: 1440@DPR2 재할당 15ms·노이즈 셰이더 채움 비용 ~44%↓. U는 곧 띠에 덮인다)
+    renderer.setPixelRatio(full ? Math.min(dpr, 1.5) : dpr);
+    renderer.setSize(Math.round(full ? fullW : jw), Math.round(full ? fullH : jw), false);
+    if (draw && glReady) renderOnce(performance.now());   // setSize가 캔버스를 비우므로 같은 프레임에 다시 그린다(빈 프레임 방지)
+  }
+  // 카메라: 평소 = U 상자 대칭 프러스텀 / 풀 모드 = 화면 전체(U 원점이 place에 오게, 배율 kx·ky). 바뀔 때만 행렬 갱신
+  function placeCamera() {
+    const half = (U_SIZE.h * 1.38) / 2, u = (2 * half) / jw;
+    const f = full
+      ? [-place.x * u / place.kx, (fullW - place.x) * u / place.kx, place.y * u / place.ky, -(fullH - place.y) * u / place.ky]
+      : [-half, half, half, -half];
+    const key = f.map((v) => v.toFixed(4)).join('|');
+    if (key === camKey) return;
+    camKey = key;
+    [camera.left, camera.right, camera.top, camera.bottom] = f;
+    camera.updateProjectionMatrix();
   }
 
   const idle = () => new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 1000 }) : setTimeout(res, 50)));
@@ -533,6 +484,13 @@ export function mountJellyHero({ stage, ribbon }) {
       camera.position.set(0, 0, 8);
       ju = createJellyU(THREE, { coarse, colors: readBrandColors() });
       scene.add(ju.holder);
+      // 와이프 쿼드(풀 모드에서만 보임): 카메라 무관, 항상 마지막(U 위)에 그린다. 아래 선컴파일에 포함되게 보이는 상태로 추가
+      wipeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        vertexShader: WIPE_VERT, fragmentShader: WIPE_FRAG, transparent: true, depthTest: false, depthWrite: false,
+        uniforms: { uPos: { value: 0 }, uAspect: { value: 1.6 }, uC: { value: new THREE.Vector2(0.5, 0.2) }, uR: { value: 0 }, uR2: { value: 0 } },
+      }));
+      wipeMesh.renderOrder = 100; wipeMesh.frustumCulled = false;
+      scene.add(wipeMesh);
       if (reducedMq.matches) { ju.uniforms.uBreath.value = 0; ju.spinner.rotation.y = -0.28; }
       await gate(true);
       sizeRenderer();
@@ -540,6 +498,7 @@ export function mountJellyHero({ stage, ribbon }) {
       // compileAsync(KHR_parallel_shader_compile)가 있으면 메인 스레드를 막지 않는다. 그동안 폴백 SVG U가 보인다
       if (staged) await gate(true); else await idle();
       if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera);
+      wipeMesh.visible = false;
       mark('gl:compiled');
       if (staged) await gate(true); else await idle();
       glReady = true;
@@ -558,7 +517,14 @@ export function mountJellyHero({ stage, ribbon }) {
     if (!glReady) return;
     const t = now / 1000, U = ju.uniforms;
     U.uTime.value = t; U.uWob.value = wob; U.uSway.value = sway;
-    if (U.uGShift) U.uGShift.value = reducedMq.matches ? 0 : gShift;
+    placeCamera();
+    ju.holder.visible = !uHidden;
+    wipeMesh.visible = full;
+    if (full) {
+      const U = wipeMesh.material.uniforms, S = wipeShape(wipeP);
+      U.uPos.value = S.pos; U.uR.value = S.r; U.uR2.value = S.r2;
+      U.uAspect.value = fullW / Math.max(1, fullH); U.uC.value.set(wg.cx, wg.cy);
+    }
     if (U.uTint) { U.uTint.value.set(tint.out[0], tint.out[1], tint.out[2]); U.uTintK.value = tint.outK; }
     if (!reducedMq.matches) {
       // idle(숨쉬는 좌우 흔들림·커서 틸트)은 인트로 착지 동안 0→1로 서서히, 인트로 회전(2π→0)은 그 위에 더한다
@@ -571,6 +537,9 @@ export function mountJellyHero({ stage, ribbon }) {
 
   // ---------- 물들임(시간 기준). 진행 중이면 true(tick의 moving 조건) ----------
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  // 물들임 색은 흰색 22%를 섞은 파스텔로 쓴다: 원색(라임·실버·스카이)을 젤리 음영(C4 ×0.85·조명)과 섞으면 칙칙한 올리브/회색이 됐다(QA)
+  const tintRgb = (h) => hexRgb(h).map((c) => c + (1 - c) * 0.22);
+  const FLASH_K = 0.55;   // 흡수 순간 최대 물들임(0.75 → 0.55: 브랜드 그라데이션이 남아 탁해지지 않게)
   function tintStep(now, dt) {
     const T = tint;
     const a = 1 - Math.exp(-dt / 0.22);
@@ -585,7 +554,7 @@ export function mountJellyHero({ stage, ribbon }) {
           T.tCol = T.flash.col; T.tK = 0.25;
           wob = Math.max(wob, 0.7); swayV += 1.1;
         }
-        fk = t < 300 ? 0.75 * easeOutCubic(t / 300) : lerp(0.75, 0.25, smooth((t - 300) / 500));
+        fk = t < 300 ? FLASH_K * easeOutCubic(t / 300) : lerp(FLASH_K, 0.25, smooth((t - 300) / 500));
         if (t > 800) T.flash = null;
       }
       busy = true;
@@ -594,7 +563,8 @@ export function mountJellyHero({ stage, ribbon }) {
     T.k = lerp(T.k, T.tK, a);
     if (Math.abs(T.k - T.tK) < 0.002) T.k = T.tK; else busy = true;
     if (T.tCol && Math.abs(T.col[0] - T.tCol[0]) + Math.abs(T.col[1] - T.tCol[1]) + Math.abs(T.col[2] - T.tCol[2]) > 0.004) busy = true;
-    let col = T.col, k = Math.max(T.k, fk);
+    // 흡수 섬광 동안은 섬광 색을 그대로 쓴다(바탕색이 직전 색에서 교차하는 0.22s 동안 두 응원색이 섞여 회갈색이 되던 것 방지)
+    let col = T.flash && fk > T.k ? T.flash.col : T.col, k = Math.max(T.k, fk);
     if (T.prev) {
       const t = now - T.prev.t0;
       const e = t < 150 ? easeOutCubic(t / 150) : t < 700 ? 1 : 1 - smooth((t - 700) / 300);
@@ -619,7 +589,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (!running()) return;
     const introLive = !introDone || !!intro;
     const tinting = tintStep(now, Math.min(0.05, (now - lastT) / 1000));
-    const moving = introLive || tinting || now - pressT0 < PRESS_MS || now - tapT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
+    const moving = introLive || tinting || now - tapT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
     if (!moving && now - lastRender < 32) { raf = requestAnimationFrame(tick); return; }   // 정지: 30fps
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -634,8 +604,8 @@ export function mountJellyHero({ stage, ribbon }) {
     pointer.y = lerp(pointer.y, pointer.ty, 1 - Math.exp(-dt * 5));
     bobY = Math.sin(now / 1000 * 1.3) * H * 0.006;   // 호버 밥(히어로 홈에서만 보이도록 apply에서 idleK를 곱한다)
     apply(now);
-    renderOnce(now);
-    lastRender = now;
+    // 풀 모드: setScroll이 이번 프레임에 이미 그렸으면 건너뛰고, U가 띠 아래로 빠진 뒤 정지 상태면 다시 그릴 것이 없다
+    if (!(full && (now - lastRender < 8 || (uHidden && !moving)))) { renderOnce(now); lastRender = now; }
     if (moving && glReady && now >= dprHoldUntil) {   // adaptDpr(인트로 중·종료 +500ms까지 정지: setSize가 캔버스를 비우고 재할당한다)
       ema = ema * 0.92 + (now - (prevTick || now)) * 0.08;
       if (ema > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.85); sizeRenderer(); ema = 16; }
@@ -750,23 +720,25 @@ export function mountJellyHero({ stage, ribbon }) {
 
   // 원판 구간(js/breath.js) 제어면: 상태 대입 + wake만(탭 INP). 보간·uniform 쓰기는 tick
   const tintApi = {
-    absorb(hex, delay = 0) { tint.flash = { col: hexRgb(hex), t0: performance.now() + delay, hit: false }; wake(); },
+    absorb(hex, delay = 0) { tint.flash = { col: tintRgb(hex), t0: performance.now() + delay, hit: false }; wake(); },
     base(hex) {   // 흡수 상태가 바뀜(되감기·건너뛰기): 깜빡임 없이 바탕색만
       tint.flash = null;
-      if (hex) { tint.tCol = hexRgb(hex); if (tint.k < 0.01) tint.col = tint.tCol.slice(); tint.tK = 0.25; } else tint.tK = 0;
+      if (hex) { tint.tCol = tintRgb(hex); if (tint.k < 0.01) tint.col = tint.tCol.slice(); tint.tK = 0.25; } else tint.tK = 0;
       wake();
     },
-    preview(hex) { tint.prev = { col: hexRgb(hex), t0: performance.now() }; wob = Math.max(wob, 0.4); swayV += 0.6; wake(); },
+    preview(hex) { tint.prev = { col: tintRgb(hex), t0: performance.now() }; wob = Math.max(wob, 0.4); swayV += 0.6; wake(); },
     release(k) { if (k !== tint.rel) { tint.rel = k; wake(); } },
   };
 
   const api = {
-    setScroll, relayout, intro: introApi, tint: tintApi,
+    setScroll, relayout, intro: introApi, tint: tintApi, jamRide,
     breathU: () => breathU,
+    // 원판 문구 회전 속도(-1..1) → U 고개(±15°). 값 대입 + wake만(apply는 다음 tick)
+    breathSway(v) { if (v !== swayT) { swayT = v; moveT = performance.now(); wake(); } },
     stats() {
       return { calls: renderer?.info.render.calls ?? 0, triangles: renderer?.info.render.triangles ?? 0, dpr, ema: +ema.toFixed(1), canvas: Math.round(jw), gl: glReady };
     },
-    info() { return { phoneBox, exposeX, exposeDoc, y1, landDoc, landX, landG, H, W, launchLen, stroke, UhF, UhH, vTip, kf: kf.map((k) => ({ y: k.y, x: k.x, g: k.g, v: k.v })) }; },
+    info() { return { H, W, stroke, UhF, UhH, wipeY0, wipeLen, wipeHideP, wipeP, full, uHidden, kf: kf.map((k) => ({ y: k.y, x: k.x, g: k.g })) }; },
     pose: (yy) => pose(yy),
     destroy() { ro?.disconnect(); removeEventListener('pointermove', onPointer); removeEventListener('pointerdown', onPlayPointerDown, true); removeEventListener('pointerup', onPlayPointerUp, true); removeEventListener('pointercancel', onPlayPointerCancel, true); cancelAnimationFrame(raf); ju?.dispose(); renderer?.dispose(); },
   };

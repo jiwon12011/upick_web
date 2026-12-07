@@ -13,8 +13,12 @@ import { mountJellyHero } from './jelly-hero.js';
 import { mountIntro } from './intro.js';
 import { mountBreath } from './breath.js';
 import { markOffscreen } from './inview.js';
+import './hero-theme.js'; // 히어로 테마 장면(커튼/아이스블루) 로드·비교 토글
 import { mountDiagnostics } from './diagnostics.js';
+import { mountDecor } from './decor.js'; // 플로 꾸밈: 잼 구슬·왕관·소품(scroll.js 틱 훅)
+import './finale.js'; // 피날레: 전광판 깔때기 수렴(--rv 구독) · 다운로드 제목 흐림→선명
 import './footer.js'; // 클라우드 푸터 모션·모바일 사업자 정보 토글
+import './focus.js'; // 키보드 포커스가 화면 밖으로 나가지 않게(Tab 중 즉시 스크롤 + 보정)
 
 const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
@@ -38,6 +42,7 @@ const scroll = mountScroll({
 mountBreath({ scroll, jelly });             // 원판 회전 구간(.c-breath pin, GSAP 불필요). U 물들임은 jelly.tint
 const sections = mountSections({ scroll }); // 하단 섹션: 즉시 마운트, GSAP는 아래에서 주입
 mountDock({ scroll, ribbon });              // 후반부 전환: 리워드 블롭 줌아웃 도킹 -> 영상 카드 부채 (GSAP 불필요)
+mountDecor({ scroll, ribbon })?.setRide(jelly?.jamRide);   // 잼·왕관·소품: drawn/scrollY의 순수 함수. 잼은 원판 끝 와이프 경계를 타고 와 착지
 mountAlert(document.querySelector('[data-alert]'), scroll); // X 알림 카드 등장(진행률은 scroll.js pin 모드)
 
 // 화면 밖이면 .is-offscreen: 무한 CSS 애니메이션 정지(릴·다운로드 둥실)

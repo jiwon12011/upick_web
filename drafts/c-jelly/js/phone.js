@@ -30,11 +30,29 @@ function addSlabs(phone) {
 // 화면에서 멀어진 3D 폰(슬래브 12장 = 3D 레이어 다수)은 visibility:hidden으로 합성 대상에서 뺀다.
 // 모든 폰([data-phone]·[data-phone-deco])이 IO 하나를 공유한다.
 // rootMargin 100% = 위아래 한 화면 여유 → 들어오기 전에 미리 보이므로 깜빡임 없음. will-change는 쓰지 않는다.
+// 미리 칠하기: 3D 폰(원근 레이어)은 크롬이 화면 밖 타일을 미리 래스터하지 않아, 화면에 들어오는 첫 프레임에 50~67ms 히치가 났다
+// (투표 폰은 원판 끝 와이프 한가운데서 들어온다). → 컬링이 풀리는 순간(화면 한 장 앞) .phone-wrap을 불투명도 0.001로
+// 화면 안에 3프레임 옮겨 타일을 미리 만들고 되돌린다. 눈에 안 보이고, 상자(.c-phone) 위치·IO 관찰 대상은 그대로다.
+// 래스터 비용은 없어지지 않고 '컬링 해제 시점'으로 옮겨질 뿐이라, 진입이 와이프와 겹치는 폰만 [data-prewarm]으로 켠다
+// (투표 폰: 해제 = 원판 핀 중간. 1위 폰은 진입이 와이프 뒤라 켜면 오히려 히치를 와이프 끝으로 끌어온다 — 측정 확인).
+const raf = (fn) => requestAnimationFrame(fn);
+function prewarm(box, rect) {
+  const wrap = box.querySelector('.phone-wrap');
+  if (!wrap || wrap.style.translate) return;
+  const dy = (innerHeight - rect.height) / 2 - rect.top;
+  Object.assign(wrap.style, { translate: `0 ${Math.round(dy)}px`, opacity: '0.001', pointerEvents: 'none' });
+  raf(() => raf(() => raf(() => { wrap.style.translate = wrap.style.opacity = wrap.style.pointerEvents = ''; })));
+}
 let cullObserver = null;
 function cullOffscreen(target) {
   if (!('IntersectionObserver' in window)) return;
   cullObserver ??= new IntersectionObserver((entries) => {
-    for (const e of entries) e.target.style.visibility = e.isIntersecting ? '' : 'hidden';
+    for (const e of entries) {
+      const r = e.boundingClientRect;
+      if (e.isIntersecting && e.target.hasAttribute('data-prewarm') && e.target.classList.contains('is-culled') && (r.top > innerHeight || r.bottom < 0)) prewarm(e.target, r);
+      e.target.style.visibility = e.isIntersecting ? '' : 'hidden';
+      e.target.classList.toggle('is-culled', !e.isIntersecting);   // 화면 속 무한 애니메이션(ps-orbit) 정지용(phone-screen.css)
+    }
   }, { rootMargin: '100% 0px' });
   cullObserver.observe(target);
 }

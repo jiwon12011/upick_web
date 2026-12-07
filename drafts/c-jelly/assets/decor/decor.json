@@ -1,0 +1,60 @@
+{
+  "generatedBy": "tools/bake-decor.cjs",
+  "sources": {
+    "jam": "UPICK_Blue_Pink_Jam_3D_Matte.html",
+    "crown": "UPICK_Jelly_Crown_Badge_3D.html"
+  },
+  "sprites": {
+    "jam-pink-sway": {
+      "file": "jam-pink-sway.webp",
+      "frames": 15,
+      "frameW": 512,
+      "frameH": 512,
+      "stripW": 7680,
+      "loop": "pingpong",
+      "axis": "yaw±35°",
+      "bbox": [
+        16,
+        16,
+        495,
+        495
+      ],
+      "quality": 90,
+      "kb": 133.6
+    },
+    "jam-blue-sway": {
+      "file": "jam-blue-sway.webp",
+      "frames": 15,
+      "frameW": 512,
+      "frameH": 512,
+      "stripW": 7680,
+      "loop": "pingpong",
+      "axis": "yaw±35°",
+      "bbox": [
+        16,
+        16,
+        495,
+        495
+      ],
+      "quality": 90,
+      "kb": 143.9
+    },
+    "crown-apricot": {
+      "file": "crown-apricot.webp",
+      "frames": 12,
+      "frameW": 256,
+      "frameH": 256,
+      "stripW": 3072,
+      "loop": "pingpong",
+      "axis": "yaw±30°",
+      "bbox": [
+        27,
+        22,
+        227,
+        232
+      ],
+      "quality": 90,
+      "kb": 61.7
+    }
+  }
+}

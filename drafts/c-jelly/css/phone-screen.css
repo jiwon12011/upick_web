@@ -211,6 +211,7 @@
 .ps--win.is-celebrating .ps-best__photo { animation: ps-winner-pop .75s var(--ease-flow) both; }
 .ps-best__orbit-glow { opacity: .72; transform-box: view-box; transform-origin: 50% 49%; animation: ps-orbit-breathe 4s ease-in-out infinite; }
 .ps-best__sweep { transform-box: view-box; transform-origin: 50% 49%; animation: ps-orbit-spin 16s linear infinite; }
+.is-culled :is(.ps-best__orbit-glow, .ps-best__sweep) { animation-play-state: paused; }   /* 화면 밖 폰(js/phone.js 컬링) */
 .ps--win.is-celebrating .ps-best__fx { animation: ps-orbit-flash 1.1s var(--ease-flow) both; }
 .ps-best.is-rank-rising .ps-best__title { text-shadow: 0 0 calc(18 * var(--s)) rgba(0,240,255,.6); }
 .ps-best.is-rank-rising .ps-best__rank { animation: ps-rank-pulse .8s var(--ease-flow) both; }
@@ -407,6 +408,11 @@
 .ps-heart::before { content: ""; width: calc(38 * var(--s)); height: calc(35 * var(--s)); margin-top: calc(2 * var(--s)); }
 .ps-heart:disabled { background: #232323; color: #181818; cursor: default; }
 .ps-heart:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* 터치 히트 영역 ≥ 44px: 시각 크기는 그대로, 투명 ::after로 확장(행 높이 안에서 겹침 없음) */
+.ps-heart::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 52px); height: max(100%, 44px); border-radius: 22px; translate: -50% -50%; }   /* 가로는 화면 오른쪽 끝에 잘리는 몫(약 8px)만큼 더 */
+/* phone.js가 화면에서 먼 폰을 visibility:hidden으로 컬링해도 하트는 Tab 순서에 남는다(숨은 요소는 포커스 불가).
+   하트 버튼만 visible이라 컬링 비용 영향은 미미하고, 포커스되면 스크롤로 폰이 들어와 컬링이 풀린다. */
+.ps-heart:not(:disabled) { visibility: visible; }
 
 /* 하단 내비 영역(원본의 검은 띠) */
 .ps__dock {

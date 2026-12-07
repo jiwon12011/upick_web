@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>decor 스프라이트 미리보기</title>
+<style>
+  /* 스트립 재생 공식: background-size = (프레임수 × 표시크기) 100%, 위치 = -i × 표시크기.
+     % 단위로 쓰면 표시 크기와 무관: 프레임 i → background-position-x = i / (N-1) × 100% */
+  body{margin:0;padding:32px;font:14px/1.5 system-ui,sans-serif;background:#fbf3f6;color:#2c1d33}
+  .row{display:flex;flex-wrap:wrap;gap:32px;align-items:end}
+  figure{margin:0;text-align:center}
+  figcaption{margin-top:14px;font-size:12px;color:#6b5872}
+  .dark{background:#241a2e;padding:24px;border-radius:20px;margin-top:24px}
+  .dark figcaption{color:#cbb9d6}
+  .s{--n:24;--w:160px;width:var(--w);aspect-ratio:1;position:relative;
+     background:var(--img) 0 0/calc(var(--n)*100%) 100% no-repeat}
+  /* 순환(24f): steps(n) jump-end로 0..n-1 프레임만 보이고 끝값 n/(n-1)*100%는 표시되지 않음 → 23→0 이음매 없음 */
+  .cycle{animation:cycle var(--dur,1.2s) steps(var(--n)) infinite}
+  @keyframes cycle{from{background-position-x:0}to{background-position-x:calc(var(--n)/(var(--n) - 1)*100%)}}
+  .ping{--n:12;animation:play var(--dur,1.6s) steps(var(--n),jump-none) infinite alternate}
+  @keyframes play{from{background-position-x:0}to{background-position-x:100%}}
+  /* 그림자는 굽지 않음 — 별도 타원 */
+  .s::after{content:"";position:absolute;left:18%;right:18%;bottom:-10%;height:8%;border-radius:50%;
+     background:#5a2f6a33;filter:blur(6px);z-index:-1}
+  figure{position:relative;isolation:isolate}
+  .crown{--img:url(../assets/decor/crown-apricot.webp)}
+  .small .s{--w:80px}
+  label{display:block;margin:0 0 20px}
+  @media (prefers-reduced-motion:reduce){.s{animation:none}}
+</style>
+</head>
+<body>
+<label>속도 <input id="dur" type="range" min="0.4" max="4" step="0.1" value="1.2"> <output id="o">1.2s</output></label>
+<div class="row">
+  <figure><div class="s ping crown"></div><figcaption>crown-apricot · ±30° 12f 왕복</figcaption></figure>
+</div>
+<div class="row dark small">
+  <figure><div class="s ping crown"></div><figcaption>80px</figcaption></figure>
+</div>
+<script>
+  const r=document.getElementById('dur'),o=document.getElementById('o');
+  r.oninput=()=>{document.body.style.setProperty('--dur',r.value+'s');o.textContent=r.value+'s'};
+</script>
+</body>
+</html>

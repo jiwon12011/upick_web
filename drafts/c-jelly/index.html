@@ -25,6 +25,14 @@
     } catch (e) {}
   })();
   </script>
+  <!-- 히어로 테마(커튼/아이스블루/기본) 첫 페인트 전 결정: ?hero= > localStorage > curtain. 이후 소유자는 js/hero-theme.js -->
+  <script>
+  (function (d) {
+    var ok = /^(curtain|ice|classic)$/, q = null, s = null;
+    try { q = new URLSearchParams(location.search).get('hero'); s = localStorage.getItem('upick:hero-theme'); } catch (e) {}
+    d.dataset.heroTheme = ok.test(q) ? q : ok.test(s) ? s : 'curtain';
+  })(document.documentElement);
+  </script>
   <title>upick 시안 C</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -34,6 +42,8 @@
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/hero.css">
+  <link rel="stylesheet" href="css/hero-theme.css">
+  <link rel="stylesheet" href="css/hero-theme-motion.css">
   <link rel="stylesheet" href="css/phone.css">
   <link rel="stylesheet" href="css/phone-screen.css">
   <link rel="stylesheet" href="css/motion.css">
@@ -42,6 +52,8 @@
   <link rel="stylesheet" href="css/alert.css">
   <link rel="stylesheet" href="css/intro.css">
   <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="css/decor.css">
+  <link rel="stylesheet" href="css/ribbon-fx.css">
   <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
   <script type="module" src="js/main.js"></script>
@@ -152,6 +164,8 @@
 
       <!-- 히어로: 가운데 큰 젤리 U(아래 fixed 레이어 .c-jelly)가 주인공. 뒤에는 두 색의 느린 오브, 아래에 헤드라인.
            U는 여기서 점프하지 않는다(숨쉬기·커서 틸트·등장만). 스크롤하면 U가 따라 내려와 리본 시작점에 내려앉는다(js/jelly-hero.js) -->
+      <!-- 테마 장면 슬롯(js/hero-theme.js가 선택 테마의 SVG만 인라인 삽입). 레이어: .ht-layer(스크롤 --hx 전용) > .ht-idle(idle·인트로 전용) > .ht-art -->
+      <div class="ht-slot" data-hero-theme-slot aria-hidden="true"></div>
       <svg class="c-hero__waves" data-hero-waves viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id="hero-peach-wave" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#F9D8CA"/><stop offset=".62" stop-color="#FFE9DD" stop-opacity=".86"/><stop offset="1" stop-color="#FFF5E9" stop-opacity=".34"/></linearGradient>
@@ -171,6 +185,12 @@
       </div>
       <!-- 커튼 전환 때 stage를 살짝 어둡게(opacity만). js/jelly-hero.js가 --c-d로 제어 -->
       <div class="c-hero__shade" data-hero-shade aria-hidden="true"></div>
+      <!-- 히어로 배경 비교 토글(시안 검토용). 선택은 localStorage, ?hero= 쿼리가 우선 -->
+      <div class="ht-switch" role="group" aria-label="히어로 배경 비교" data-hero-theme-switch>
+        <button type="button" data-theme="curtain" aria-pressed="false">커튼</button>
+        <button type="button" data-theme="ice" aria-pressed="false">아이스블루</button>
+        <button type="button" data-theme="classic" aria-pressed="false">기본</button>
+      </div>
     </div>
   </div>
 
@@ -211,6 +231,28 @@
     <section class="c-flow" aria-label="UPICK 이용 방법">
       <div class="c-ribbon" data-ribbon aria-hidden="true"></div>
       <div class="c-flow__box">
+        <!-- 꾸밈 레이어(js/decor.js·css/decor.css): 잼 = "내 표"가 리본을 따라 굴러 1위 폰에 흡수, 왕관 착지, 정거장 사이 소품. 장식이라 스크린리더 제외 -->
+        <div class="c-decor" data-decor aria-hidden="true">
+          <svg width="0" height="0" class="c-decor__defs" focusable="false">
+            <defs>
+              <linearGradient id="decorPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9BB8"/><stop offset="1" stop-color="#E96AB4"/></linearGradient>
+              <linearGradient id="decorLav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9C8FF"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
+              <linearGradient id="decorApricot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD3A8"/><stop offset="1" stop-color="#FF9B63"/></linearGradient>
+              <symbol id="decorHeart" viewBox="0 0 32 30"><path d="M16 29C7 22.6 1 17.3 1 10.2 1 5.1 4.9 1 9.6 1c2.7 0 5 1.3 6.4 3.4C17.4 2.3 19.7 1 22.4 1 27.1 1 31 5.1 31 10.2 31 17.3 25 22.6 16 29Z"/></symbol>
+              <symbol id="decorStar" viewBox="0 0 32 32"><path d="M16 2.5l3.9 8.2 8.9 1.1-6.6 6.1 1.7 8.8L16 22.3l-7.9 4.4 1.7-8.8-6.6-6.1 8.9-1.1Z" stroke-linejoin="round" stroke-width="2.4" stroke="currentColor"/></symbol>
+              <symbol id="decorSpark" viewBox="0 0 32 32"><path d="M16 1c1.2 8.2 6.8 13.8 15 15-8.2 1.2-13.8 6.8-15 15-1.2-8.2-6.8-13.8-15-15C9.2 14.8 14.8 9.2 16 1Z"/></symbol>
+            </defs>
+          </svg>
+          <span class="c-decor__prop c-decor__prop--p1" data-prop="0.06"><i class="c-decor__idle"><svg class="c-decor__svg is-apricot"><use href="#decorStar"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p2" data-prop="-0.04"><i class="c-decor__idle"><svg class="c-decor__svg is-pink"><use href="#decorHeart"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p3 is-desk" data-prop="0.09"><i class="c-decor__idle is-twinkle"><svg class="c-decor__svg is-lav"><use href="#decorSpark"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p4 is-desk" data-prop="0.05"><i class="c-decor__idle"><svg class="c-decor__svg is-lav"><use href="#decorHeart"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p5 is-desk" data-prop="-0.03"><i class="c-decor__idle is-twinkle"><svg class="c-decor__svg is-apricot"><use href="#decorSpark"/></svg></i></span>
+          <!-- 잼 한 쌍: 블루(뒤·작게) + 핑크(앞·크게). 원본 셰이더로 구운 yaw ±35° 스프라이트(assets/decor/jam-*-sway.webp) -->
+          <span class="c-jam c-jam--blue" data-prop="0.025" data-tilt="-0.004"><i class="c-jam__pop"><i class="c-jam__shadow"></i><i class="c-jam__float"><i class="c-jam__hop"><i class="c-jam__ball"></i></i></i></i></span>
+          <span class="c-jam c-jam--pink" data-prop="0.06" data-tilt="0.006"><i class="c-jam__pop"><i class="c-jam__shadow"></i><i class="c-jam__float"><i class="c-jam__hop"><i class="c-jam__ball"></i></i></i></i></span>
+          <span class="c-crown" data-crown><i class="c-crown__land"><i class="c-crown__float"><i class="c-crown__img"></i></i></i></span>
+        </div>
 
         <!-- 단계 설명(.c-step): 박스 % 좌표로 리본이 지나지 않는 빈 자리에 둔다(style.css --a-s*-*). 등장 연출은 data-step 기준으로 추후 -->
         <!-- 1 VOTE -->
@@ -221,7 +263,7 @@
             <p class="c-step__desc">UPICK 앱에서 좋아하는 아이돌에게 투표하고</p>
           </div>
           <!-- 폰 구조: 접지 그림자(3D 밖) + wrap(원근) > phone(회전·preserve-3d) > [슬래브는 JS] + 버튼 + 앞판 -->
-          <figure class="c-phone c-phone--vote">
+          <figure class="c-phone c-phone--vote" data-prewarm>
             <span class="phone__shadow" aria-hidden="true"></span>
             <div class="phone-wrap">
               <div class="phone" data-phone>

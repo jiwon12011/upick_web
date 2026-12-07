@@ -37,6 +37,8 @@ html { overflow-x: clip; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+  /* 키보드(Tab) 탐색 중에는 포커스 스크롤을 즉시로: 먼 거리 부드러운 스크롤 동안 포커스가 화면 밖에 머무는 문제(js/focus.js) */
+  html.is-keynav { scroll-behavior: auto; }
 }
 
 .sr-only {
@@ -192,12 +194,16 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     transform: none;
   }
   .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 6px; }
-  .c-nav__list a { padding: 15px 2px; font-size: 13px; } /* 터치 높이 = 44 */
+  .c-nav__list a { display: flex; align-items: center; height: 44px; padding: 0 2px; font-size: 13px; } /* 터치 높이 = 알약 높이 44 */
   .c-nav__list a::after { bottom: 9px; }
+  /* 터치 폭 ≥ 44: 짧은 단어(Win 등)는 투명 ::before로 가로만 넓힌다(시각 변화 없음) */
+  .c-nav__list a::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: max(100%, 44px); translate: -50% 0; }
 
   /* 스토어: 라벨 숨김(aria-label 유지) → 아이콘 원. 네비와 세로 중심 맞춤(y = 34) */
   .c-store { top: calc(12px + (44px - var(--m-btn)) / 2); right: var(--m-edge); gap: 6px; }
-  .c-store__btn { width: var(--m-btn); height: var(--m-btn); justify-content: center; padding: 0; }
+  .c-store__btn { position: relative; width: var(--m-btn); height: var(--m-btn); justify-content: center; padding: 0; }
+  /* 원은 34~40px 그대로, 히트 영역만 44px(투명 ::before) */
+  .c-store__btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); border-radius: 50%; translate: -50% -50%; }
   .c-store__btn svg { width: 18px; height: 18px; }
   .c-store__label { display: none; }
 }
@@ -210,8 +216,12 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* 320급: 네비 pill 폭 확보 */
 @media (max-width: 359px) {
   :root { --m-btn: 34px; --m-gap: 4px; }
-  .c-nav__home { display: none; }
   .c-nav__list a { padding-inline: 0; font-size: 12px; }
+  /* 브랜드는 숨기지 않고 로고 u 글리프로 축약(이름은 aria-label "upick 맨 위로"가 유지) */
+  .c-nav__home a {
+    width: 16px; font-size: 0; color: transparent;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 52 138 172'%3E%3Cpath fill='%231B1030' d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle fill='%231B1030' cx='118' cy='78.78' r='24.38'/%3E%3C/svg%3E") center / 14px auto no-repeat;
+  }
 }
 
 /* =================== flow =================== */
@@ -219,6 +229,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* 리본 섹션 배경: 히어로와 같은 크림 바탕에 리본 뒤 옅은 radial 틴트 */
 .c-flow {
   position: relative;
+  z-index: 4; /* 원판(.c-breath, z 3) 위: 화면 밖 진입점에서 오는 리본이 플로 윗변 위(원판 끝자리)로 넘쳐도 잘리지 않는다(와이프가 원판 문구를 숨긴 뒤에만 보이는 구간) */
   overflow-x: clip; /* 카드 스트립·리본이 만드는 가로 넘침을 섹션에서 자른다 */
   background-color: var(--paper);
   background-image:
@@ -227,15 +238,19 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   background-size: 100% 100%, 100% 100%;
   background-position: center top;
 }
+/* reduced-motion: 와이프·문구 숨김이 없어 정적 원판 칸3과 겹치지 않게 기존 쌓임(원판 아래)으로 */
+@media (prefers-reduced-motion: reduce) { .c-flow { z-index: auto; } }
 .c-flow__box {
   /* 높이/폭. 1위 폰 -> 전광판 구간을 절반으로 줄였다(앞 구간의 절대 위치는 그대로: 이전 3.2222 기준 vote 14%/cards 30%/win 70%).
      카드 스트립 폭 = 3×card-w+여백 ≈ 55.4cqw → left 40%면 오른쪽 95% 안에 완전히 들어온다(JS 밀어내기 불필요) */
   /* 02 CHECK → 03 YOUR PICK 단축(사용자 확정): 1위 폰과 그 아래 전부를 0.40W 당겼다(2.54 → 2.14).
      vote·cards는 절대 위치(W 배수) 그대로 → %만 새 비율로 환산. 리본 꼬리 점(ribbon.js DESKTOP_POINTS)도 같은 만큼 압축 */
-  --flow-ratio: 2.14;
-  --a-vote-x: 23%;  --a-vote-y: 21.13%; /* 투표폰 중심(= 0.452W, 이전과 같음) */
-  --a-cards-x: 40%; --a-cards-y: 45.22%; /* 카드 스트립 왼쪽 위(= 0.968W, 이전과 같음) */
-  --a-win-x: 77%;   --a-win-y: 77.33%;  /* 1위폰 중심 = 1.655W(이전 2.055W). 스트립 아래 약 0.2W 띄움 */
+  /* 꼬리 단축(2.14 → 2.0, QA 빈 화면): 1위 폰 그림자 아래 0.24W가 리본만 보이는 빈 화면이었다 → 0.14W 당김.
+     모든 목업·소품은 절대 위치(W 배수) 그대로 %만 환산(×1.07). 리본은 DESKTOP_POINTS가 절대 위치라 마지막 하강만 짧아진다 */
+  --flow-ratio: 2.0;
+  --a-vote-x: 23%;  --a-vote-y: 22.61%; /* 투표폰 중심(= 0.452W, 이전과 같음) */
+  --a-cards-x: 40%; --a-cards-y: 48.39%; /* 카드 스트립 왼쪽 위(= 0.968W, 이전과 같음) */
+  --a-win-x: 77%;   --a-win-y: 82.74%;  /* 1위폰 중심 = 1.655W(이전 2.055W). 스트립 아래 약 0.2W 띄움 */
   /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
   --step-gap: clamp(44px, 3.06cqw, 64px);  /* cqw = 박스 폭(≈화면 폭): 1440까진 하한값 그대로, 위로 비례 */
   --step-w: clamp(380px, 26.4cqw, 520px);
@@ -350,6 +365,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   border-radius: 1.4cqw;
   background: rgba(255, 255, 255, .88);
   box-shadow: 0 24px 48px -28px rgba(59, 47, 143, .35);
+  overflow: clip;   /* 카드 등장(오른쪽에서 밀려 들어옴, scroll.js) 중 FINAL 카드가 흰 패널 밖으로 넘치던 것 → 패널 안에서만 보인다(QA 데스크톱) */
 }
 .c-card {
   display: flex;
@@ -684,7 +700,21 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward__edge-f { stroke: #d8d5df; stroke-dasharray: none; stroke-dashoffset: 0; opacity: 1; }
 .c-reward__edge-b { display: none; }
 @media (max-width: 767px) { .c-reward__edge path { stroke-width: 20; } }
+/* 회색 완성 윤곽(scroll.js buildRing의 바탕 path, pathLength 없음)은 리빌 중 이미지·컬러 테두리보다 먼저 블롭 밖 빈 크림 위에
+   떠 보였다(QA 1440 y6900~7200). 무장~도킹 전에는 숨기고 컬러 두 경로만 원과 함께 펼친다. 무장 전(reduced·JS 없음)·완성 후는 그대로 */
+.c-reward__frame.is-armed:not(.is-docked) .c-reward__edge > path:not([pathLength]) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .c-reward__edge path { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 1; }
   .c-reward__edge-b { display: none; }
 }
+
+/* [3] 깔때기 수렴: 리본 끝 → 테두리. js/finale.js가 접점(--fx/--fy)·반경(--fr, mask)·opacity를 --rv의 순수 함수로 준다.
+   테두리 선 위·프레임 안. 리본 경로/굵기는 그대로이고 전광판 쪽 색면만 차오른다. */
+.c-reward__funnel {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+  visibility: hidden;
+  /* 부드러운 원형 전선(clip-path의 칼같은 끝 대신): 반경 --fr 바깥 40%를 서서히 지운다 */
+  -webkit-mask: radial-gradient(circle at var(--fx, 20%) var(--fy, 10%), #000 calc(var(--fr, 0px) * .55), #0000 var(--fr, 0px));
+  mask: radial-gradient(circle at var(--fx, 20%) var(--fy, 10%), #000 calc(var(--fr, 0px) * .55), #0000 var(--fr, 0px));
+}
+@media (prefers-reduced-motion: reduce) { .c-reward__funnel { display: none; } }
