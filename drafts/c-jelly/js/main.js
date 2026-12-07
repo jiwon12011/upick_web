@@ -13,6 +13,7 @@ import { mountJellyHero } from './jelly-hero.js';
 import { mountIntro } from './intro.js';
 import { markOffscreen } from './inview.js';
 import { mountDiagnostics } from './diagnostics.js';
+import './footer.js'; // 클라우드 푸터 모션·모바일 사업자 정보 토글
 
 const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
@@ -49,6 +50,7 @@ async function mountMotion() {
     const gsap = gsapMod.gsap || gsapMod.default;
     root.classList.add('has-gsap');
     scroll.setFx?.(motion.createFx(gsap));     // 현재 스크롤 상태를 그대로 다시 적용한다
+    motion.mountBreath?.(gsap, scroll);
     motion.mountReward?.(gsap, scroll);
     motion.mountSteps?.(gsap, scroll);
     sections.setGsap(gsap);

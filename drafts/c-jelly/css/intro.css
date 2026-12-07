@@ -9,7 +9,6 @@
   --t0: .15s; --st: .09s; --pop: .9s;
   --cyc0: .2s; --cyc: .72s;          /* 팝 시작 뒤 색 순환 시작 · 4색 1회 길이 */
   --gr0: .85s; --gr: .3s;            /* 그라데이션 고정(크로스페이드) 시작 · 길이 */
-  --lab0: .5s; --lab: .5s;
   --e-pop: linear(0, 0.21, 0.458, 0.703, 0.913, 1.073, 1.177, 1.228, 1.235, 1.21, 1.166, 1.114, 1.063, 1.018, 0.985, 0.963, 0.952, 0.951, 0.956, 0.965, 0.976, 0.987, 0.996, 1.003, 1.008, 1.01, 1.01, 1.009, 1.007, 1.005, 1.003, 1.001, 0.999, 0.998, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 1);   /* elastic.out(1,.45) */
   --e-ic: linear(0, 0.2, 0.428, 0.651, 0.845, 1, 1.109, 1.175, 1.202, 1.2, 1.177, 1.141, 1.101, 1.062, 1.027, 1, 0.981, 0.969, 0.964, 0.965, 0.969, 0.975, 0.982, 0.989, 0.995, 1, 1.003, 1.005, 1.006, 1.006, 1.006, 1.004, 1.003, 1.002, 1.001, 1, 0.999, 0.999, 0.999, 0.999, 1);    /* elastic.out(1,.5) */
   position: fixed;
@@ -32,14 +31,13 @@
 .c-intro__bg { position: absolute; inset: 0; background: var(--ink); opacity: .999; }
 
 /* ---------- 로고: 글자마다 별도 <svg>(같은 viewBox) → 글자별 transform이 합성 레이어에서 돈다 ---------- */
-.c-intro__logo,
-.c-intro__icons {
+.c-intro__logo {
   position: absolute;
   left: 50%;
-  top: 47svh;
-  width: min(70vw, 130svh);
+  top: 50svh;
+  width: min(60vw, 112svh);
   aspect-ratio: 626 / 308;
-  translate: -50% -35.1%;
+  translate: -50% -50%;
 }
 .c-intro__ch {
   position: absolute;
@@ -74,29 +72,6 @@
   75%, 100% { color: #B99BF2; }
 }
 
-/* ---------- 3D 아이콘(데스크톱만): 로고 박스 기준 위치·크기(w=로고 폭, h=로고 높이). 회전은 rotate 속성, 떠오름은 transform ---------- */
-.c-intro__ic { position: absolute; display: block; opacity: 0; animation: c-intro-rise .8s var(--e-ic) var(--ic-d) both, c-intro-in .2s linear var(--ic-d) both; }
-.c-intro__ic svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.c-intro__ic--crown { left: -10.5%; top: -7.15%; width: 9%; aspect-ratio: 1; rotate: -14deg; --ic-d: 1s; }
-.c-intro__ic--heart { left: 99.75%; top: 1.36%; width: 8.5%; aspect-ratio: 1; rotate: 12deg; --ic-d: 1.1s; }
-.c-intro__ic--stick { left: 102.15%; top: 55.7%; width: 7.7%; aspect-ratio: 48 / 100; rotate: 16deg; --ic-d: 1.2s; }
-@keyframes c-intro-rise { from { transform: translate3d(0, 40%, 0); } to { transform: none; } }
-
-/* ---------- 라벨(장식, 오버레이 전체가 aria-hidden) ---------- */
-.c-intro__label {
-  position: absolute;
-  bottom: max(24px, 4svh);
-  margin: 0;
-  font: 700 clamp(12px, .9vw, 17px)/1.2 var(--font-body);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: rgba(255, 251, 227, .72);
-  white-space: nowrap;
-  animation: c-intro-fade var(--lab) ease-out var(--lab0) both;
-}
-.c-intro__label--l { left: 2.8vw; }
-.c-intro__label--r { right: 2.8vw; }
-
 /* ---------- 덮는 원(paper = 히어로 배경 → 이음매 없음). 크기·위치는 JS(최종 지름 div에 scale만) ---------- */
 .c-intro__blob { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--paper); transform: scale(0); }
 
@@ -107,11 +82,8 @@
 
 /* ---------- 모바일(≤767): 1.4s, 로고 85vw, 아이콘 생략, 왼쪽 라벨만 가운데 ---------- */
 @media (max-width: 767px) {
-  .intro-on .c-intro { --t0: .3s; --st: .05s; --pop: .7s; --cyc0: .15s; --cyc: .48s; --gr0: .6s; --gr: .2s; --lab0: .3s; --lab: .4s; }
-  .c-intro__logo, .c-intro__icons { top: 45svh; width: 85vw; }
-  .c-intro__icons { display: none; }
-  .c-intro__label--r { display: none; }
-  .c-intro__label--l { left: 6vw; right: 6vw; text-align: center; white-space: normal; }
+  .intro-on .c-intro { --t0: .3s; --st: .05s; --pop: .7s; --cyc0: .15s; --cyc: .48s; --gr0: .6s; --gr: .2s; }
+  .c-intro__logo { top: 50svh; width: 74vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,7 @@ const TILE_MOBILE = 300;
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 // progressAt: 스크롤 1px당 선단 진행(경로 px) 상한. 가로로 긴 구간에서 선단이 튀지 않게 누르고, 밀린 만큼 세로 구간에서 따라잡는다.
 // 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)
-const FLOW_K = 1.6;
+const FLOW_K = 1.7;
 const FLOW_DY = 4;          // progress 테이블 y 간격(px)
 const FLOW_SMOOTH = 72;     // 속도(기울기) 평활 창 반폭(px, 2회 박스 필터 = 삼각 창). 상한/하한 사이 전환을 둥글게
 
@@ -598,7 +598,7 @@ export function mountRibbon(container) {
     const i = Math.floor(t);
     return flow[i] + (flow[i + 1] - flow[i]) * (t - i);
   }
-  /** progressAt의 기울기 상한 k를 바꾸고 테이블을 다시 만든다(기본 FLOW_K=1.6). */
+  /** progressAt의 기울기 상한 k를 바꾸고 테이블을 다시 만든다(기본 FLOW_K=1.7). */
   function setFlowLimit(k) {
     const next = Math.max(1.05, +k || FLOW_K);
     if (next === flowK) return;

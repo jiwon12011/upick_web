@@ -79,9 +79,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (!gateLocked() || dy === 0) return false;
     const y = window.scrollY;
     if (dy > 0) {
-      if (y > gateY + 1 || y + dy <= gateY) return false;     // 이미 아래거나 지점에 못 미침 -> 그대로
+      if (y < gateY && y + dy <= gateY) return false;        // 게이트에 닿기 전 입력은 네이티브 스크롤
       const rest = y < gateY ? y + dy - gateY : dy;
-      if (y < gateY) jumpTo(gateY);
+      if (Math.abs(y - gateY) > 1) jumpTo(gateY);            // 관성·스크롤바로 넘어왔어도 잠금점에 고정
       pushTarget = Math.min(1, pushTarget + rest / pushRange());
     } else {
       if (y > gateY + 1 || pushTarget <= 0) return false;       // 되밀 진행이 없으면 페이지가 올라간다
@@ -133,17 +133,15 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (gateInput(Math.abs(k) <= 1 ? k * innerHeight : k)) e.preventDefault();
     });
     onSingleTouchGate(gateInput);
-    // 스크롤바·관성으로 위에서 지점을 넘으면 되돌린다. 처음부터 아래(복원·앵커)면 완료 처리
-    let gateLastY = window.scrollY;
+    // 스크롤바·관성이 잠금 중에 경계를 넘겨도 같은 잠금점으로 되돌린다.
     scrollChecks.push(() => {
       let y = window.scrollY;
-      if (multiTouch) { gateLastY = y; return; }
+      if (multiTouch) return;
       if (bypass) openBypass();
       if (y > gateY + 1 && (pushTarget < 1 || pushCur < 1)) {
-        if (gateLocked() && gateLastY <= gateY + 1) { jumpTo(gateY); y = gateY; }
-        else if (!gateLocked() || gateLastY > gateY + 1) markDone();
+        if (gateLocked()) { jumpTo(gateY); y = gateY; }
+        else markDone();
       }
-      gateLastY = y;
     });
     onGate(document, 'click', e => {
       const a = e.target instanceof Element && e.target.closest('a[href*="#"]');

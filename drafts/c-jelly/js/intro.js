@@ -28,7 +28,7 @@ const linearOK = typeof CSS !== 'undefined' && CSS.supports?.('animation-timing-
 const toEasing = (fn, fallback) => (linearOK ? `linear(${Array.from({ length: 41 }, (_, i) => +fn(i / 40).toFixed(3)).join(', ')})` : fallback);
 const E_POP = toEasing(elasticOut(1, 0.5), 'cubic-bezier(.34,1.56,.64,1)');    // 제목 글자
 const E_SOFT = toEasing(elasticOut(1, 0.6), 'cubic-bezier(.34,1.4,.64,1)');     // 오브·내비
-const P2IN = 'cubic-bezier(.32,0,.67,0)', P2OUT = 'cubic-bezier(.33,1,.68,1)', P2IO = 'cubic-bezier(.65,0,.35,1)', P3OUT = 'cubic-bezier(.25,1,.5,1)';
+const P2IN = 'cubic-bezier(.32,0,.67,0)', P2IO = 'cubic-bezier(.65,0,.35,1)', P3OUT = 'cubic-bezier(.25,1,.5,1)';
 const p2out = (t) => 1 - (1 - t) ** 3;
 const el7 = elasticOut(1, 0.7);
 
@@ -41,12 +41,12 @@ const U_GLYPH = { cx: 76.85, cy: 137.23, bottom: 220.05, h: 165.65 };
 const DESK = {
   fall: 2.00, fallDur: 0.40, fallGap: 0.04, move: [2.05, 2.50], ufill: [2.05, 0.30],
   blob: 2.25, blobDur: 0.55, blobs: [[0, 0, 1, 2.25], [-0.30, 0.35, 0.6, 2.32], [0.25, -0.35, 0.55, 2.39], [0.35, 0.30, 0.5, 2.46]],
-  cover: 2.80, spin: 1.0, kick: 0.90, orb: 0.20, orbDur: 0.9, h1: 0.45, h1Gap: 0.035, nav: 0.80, store: 0.90, sub: 1.10, subDur: 0.5, cap: 3.0,
+  cover: 2.80, spin: 1.0, kick: 0.90, orb: 0.20, orbDur: 0.9, h1: 0.45, h1Gap: 0.035, nav: 0.80, store: 0.90, cap: 3.0,
 };
 const MOB = {
   fall: 1.40, fallDur: 0.30, fallGap: 0.04, move: [1.42, 1.80], ufill: [1.42, 0.20],
   blob: 1.55, blobDur: 0.40, blobs: [[0, 0, 1, 1.55], [-0.30, 0.35, 0.6, 1.62]],
-  cover: 1.95, spin: 0.8, kick: 0.70, orb: 0.15, orbDur: 0.8, h1: 0.35, h1Gap: 0.06, nav: 0.60, store: 0.70, sub: 0.85, subDur: 0.45, cap: 2.4,
+  cover: 1.95, spin: 0.8, kick: 0.70, orb: 0.15, orbDur: 0.8, h1: 0.35, h1Gap: 0.06, nav: 0.60, store: 0.70, cap: 2.4,
 };
 
 export function mountIntro({ jelly } = {}) {
@@ -69,12 +69,10 @@ export function mountIntro({ jelly } = {}) {
   const uCh = logo.querySelector('.c-intro__ch--u');
   const uGrad = uCh?.querySelector('.c-intro__ugrad');
   const pick = chars.filter((c) => c !== uCh);
-  const decor = [...overlay.querySelectorAll('.c-intro__label, .c-intro__icons')];
   const blobEls = [...overlay.querySelectorAll('.c-intro__blob')].slice(0, T.blobs.length);
   const stage = document.querySelector('[data-hero-stage]');
   const title = stage?.querySelector('.c-hero__title > [aria-hidden="true"]');
   const units = title ? [...title.querySelectorAll(mobile ? '.c-hero__w' : '.c-hero__ch')] : [];
-  const sub = stage?.querySelector('.c-hero__sub');
   const orb = stage?.querySelector('.c-hero__orb');
   const nav = document.querySelector('.c-nav');
   const store = document.querySelector('.c-store');
@@ -143,7 +141,6 @@ export function mountIntro({ jelly } = {}) {
       { transform: `translate3d(0, 30svh, 0) rotate(${i % 2 ? 4 : -4}deg)`, opacity: 1, offset: 0.5 },
       { transform: `translate3d(0, 60svh, 0) rotate(${i % 2 ? 8 : -8}deg)`, opacity: 0 },
     ], { duration: T.fallDur * 1000, delay: at(T.fall + i * T.fallGap), easing: P2IN, fill: 'forwards' }));
-    decor.forEach((d) => add(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: at(T.fall), fill: 'forwards' }));
     // U: 가운데로 + 로컬 대각 그라데이션(3D U와 같은 색 축)으로 크로스페이드
     add(uCh, [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${G.dx.toFixed(1)}px, 0, 0)` }],
       { duration: (T.move[1] - T.move[0]) * 1000, delay: at(T.move[0]), easing: P2IO, fill: 'forwards' });
@@ -181,8 +178,6 @@ export function mountIntro({ jelly } = {}) {
       add(el, [0, 1, 2, 3].map((j) => ({ color: B[(k + j) % 4], easing: 'steps(1, end)' })).concat({ color: INK }),
         { duration: 480, delay: d, fill: 'backwards' });
     });
-    add(sub, [{ transform: 'translate3d(0, .5em, 0)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-      { duration: T.subDur * 1000, delay: at(c + T.sub), easing: P2OUT, fill: 'backwards' });
     // 내비: CSS transform(translateX -50%)과 안 겹치게 개별 translate 속성
     add(nav, [{ translate: '0 calc(-100% - 40px)' }, { translate: '0 0' }], { duration: 800, delay: at(c + T.nav), easing: E_SOFT, fill: 'backwards' });
     add(store, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: at(c + T.store), fill: 'backwards' });
@@ -191,12 +186,12 @@ export function mountIntro({ jelly } = {}) {
   function cover() {
     covered = true;
     mark('cover');
-    overlay.classList.add('is-covered');      // 배경·블롭·라벨·PICK 숨김(paper = 히어로 배경) → 2D U만 남는다
+    overlay.classList.add('is-covered');      // 배경·블롭·PICK 숨김(paper = 히어로 배경) → 2D U만 남는다
     jelly.intro.play(poseAt);                 // 같은 자리·크기의 3D U(또는 폴백 SVG U)가 아래에서 보인다
     add(uCh, [{ opacity: 1 }, { opacity: 0 }], { duration: XFADE * 1000, fill: 'forwards' });
   }
 
-  const endAt = T.cover + Math.max(T.spin, T.sub + T.subDur, T.nav + 0.8, T.h1 + (units.length - 1) * T.h1Gap + 0.55);
+  const endAt = T.cover + Math.max(T.spin, T.nav + 0.8, T.h1 + (units.length - 1) * T.h1Gap + 0.55);
   const events = [
     { t: T.fall, fn: fall },
     { t: T.blob, fn: blobStart },

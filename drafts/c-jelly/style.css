@@ -375,7 +375,6 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.c-card__who span { color: #6B6478; }
 .c-card__x { flex: none; width: 1.3cqw; height: auto; fill: var(--ink); }
 .c-card__img {
   width: 100%;
@@ -586,7 +585,6 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     --a-win-x: 58%;   --a-win-y: 87%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
     --card-w: 27.5cqw;
   }
-  .c-card__who span { display: none; }   /* 좁은 카드: 계정명만(핸들 생략) */
   .c-cards { gap: 2.4cqw; padding: 2.4cqw; border-radius: 4cqw; }
   .c-card { gap: 2cqw; }
   .c-card__post { border-radius: 3cqw; }

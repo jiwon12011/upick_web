@@ -10,25 +10,40 @@
 @property --c-d { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --o-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --o-s { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --wave-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --wave-a { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --seam-a { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --h-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --b-r { syntax: '<length>'; inherits: true; initial-value: 0px; }   /* ::before(모서리 채움)가 읽어야 해서 상속 — .c-breath 하위는 글자 2줄뿐 */
-@property --b-a { syntax: '<number>'; inherits: false; initial-value: 0; }
-
 .c-hero {
   position: relative;
   z-index: 2;
-  background-color: #F2E9D0;   /* stage가 작아지며 드러나는 뒤 바탕(body #fff는 유지) */
+  background-color: var(--paper);   /* transform 가장자리에 배경색 띠가 생기지 않게 stage와 톤을 맞춘다 */
 }
 .c-hero__stage {
   position: relative;
   height: 100svh;
   overflow: clip;
   background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 48% 50% at 50% 43%, rgba(255, 246, 220, .78), transparent 100%),
+    radial-gradient(ellipse 55% 54% at 49% 76%, rgba(255, 153, 177, .24), transparent 80%),
+    linear-gradient(125deg, #FFF8EA 0%, #FFFDF7 48%, #FFF9F5 100%);
   /* 아래 가운데를 기준으로 작아지며 천천히 내려간다(= 페이지보다 느리게 올라감). 라운드는 정수 px, border-radius + overflow:clip */
-  transform: translate3d(0, var(--c-y), 0) scale(var(--c-s));
+  /* 세로만 접어 다음 씬을 드러낸다. 양옆 배경 띠가 생기지 않게 가로 크기는 유지. */
+  transform: translate3d(0, var(--c-y), 0) scale(1, var(--c-s));
   transform-origin: 50% 100%;
-  border-radius: var(--c-r);
+  border-radius: 0 0 var(--c-r) var(--c-r);
   will-change: transform;   /* 무거움 표시: 전체 화면 레이어 1장(perf-engineer 확인 대상) */
+}
+.c-hero__stage::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  height: clamp(120px, 22svh, 260px);
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper) 40%, transparent) 46%, var(--paper) 100%);
+  opacity: var(--seam-a, 0);
+  pointer-events: none;
 }
 .c-hero__shade {
   position: absolute;
@@ -39,6 +54,25 @@
   will-change: opacity;   /* 전체 화면 레이어를 매 프레임 다시 칠하지 않게 합성 opacity만 */
 }
 .c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.c-hero__waves {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: var(--wave-a, 1);
+  transform: translate3d(0, var(--wave-y, 0px), 0);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.c-hero__wave-contour {
+  fill: none;
+  stroke: #FFFDF8;
+  stroke-width: 2;
+  stroke-opacity: .30;
+  vector-effect: non-scaling-stroke;
+}
 
 /* ---------- 오브: U 뒤의 부드러운 브랜드 빛(2색, 낮은 채도). transform만 천천히 흔든다 ---------- */
 .c-hero__orb {
@@ -48,6 +82,7 @@
   width: min(70vw, 100svh);
   aspect-ratio: 1;
   margin: calc(min(78vw, 130svh) / -2) 0 0 calc(min(78vw, 130svh) / -2);
+  z-index: 1;
   pointer-events: none;
   transform: translate3d(0, var(--o-y), 0) scale(var(--o-s));   /* 커튼 패럴랙스 */
 }
@@ -68,6 +103,39 @@
   transform: translate3d(10%, 4%, 0);
   animation: c-orb-b 21s ease-in-out infinite alternate;
 }
+.c-hero__orb::before,
+.c-hero__orb::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.62);
+}
+.c-hero__orb::before {
+  border: 1px solid rgba(255,255,255,.68);
+  box-shadow: 0 0 30px rgba(255,111,142,.22), inset 0 0 32px rgba(255,255,255,.12);
+  animation: c-hero-ring 1.7s cubic-bezier(.16,.75,.25,1) .22s both;
+}
+.c-hero__orb::after {
+  width: 88%;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.50), rgba(255,155,185,.17) 34%, transparent 72%);
+  animation: c-hero-flare 1.35s ease-out .18s both;
+}
+@keyframes c-hero-ring {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.62); }
+  28% { opacity: .76; }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.22); }
+}
+@keyframes c-hero-flare {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.56); }
+  30% { opacity: .86; }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.08); }
+}
 @keyframes c-orb-a { to { transform: translate3d(-3%, 5%, 0) scale(1.1); } }
 @keyframes c-orb-b { to { transform: translate3d(4%, -4%, 0) scale(1.08); } }
 .c-hero.is-offscreen .c-hero__orb i { animation-play-state: paused; will-change: auto; }
@@ -77,24 +145,19 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 69%;
+  top: 77%;
+  z-index: 2;
   padding: 0 6vw;
   text-align: center;
   transform: translate3d(0, var(--h-y), 0);   /* 커튼: 카피가 먼저 위로 빠진다(opacity 페이드는 JS 인라인) */
 }
 .c-hero__title {
   margin: 0;
-  font: 800 clamp(30px, 4.6vw, 88px)/1.05 var(--font-body);
+  font: 800 clamp(28px, 4vw, 76px)/1.05 var(--font-body);
   letter-spacing: -.02em;
   color: var(--ink);
   text-wrap: balance;
 }
-.c-hero__sub {
-  margin: .7em 0 0;
-  font: 500 clamp(14px, 1.45vw, 28px)/1.5 var(--font-body);
-  color: var(--ink-sub);
-}
-
 /* ---------- 젤리 U: 화면에 고정된 작은 캔버스. 위치·눌림·녹음은 body의 transform 하나, 캔버스 내부는 흔들림·광택만.
    z-index는 flow 내용(≤5)·히어로(2)보다 위, 네비(50)보다 아래 ---------- */
 .c-jelly {
@@ -113,7 +176,52 @@
   width: var(--jw, 0);
   height: var(--jw, 0);
   transform-origin: 50% 86.2%;   /* U 바닥(=착지점) — canvas 변 대비 (1/2 + 1/(2·1.38)) */
+  transform-style: preserve-3d;
   will-change: transform, opacity;
+}
+.c-jelly__play {
+  position: absolute;
+  z-index: 2;
+  inset: 12% 19% 14%;
+  border: 0;
+  border-radius: 44% 44% 48% 48%;
+  padding: 0;
+  color: transparent;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-jelly__play:disabled { pointer-events: none; }
+.c-jelly__spark {
+  position: absolute;
+  z-index: 3;
+  left: var(--spark-x, 50%);
+  top: var(--spark-y, 50%);
+  color: #E96AB4;
+  font: 800 clamp(18px, 2.2vw, 30px)/1 var(--font-body);
+  opacity: 0;
+  pointer-events: none;
+}
+.c-jelly__spark--1 { --dx: -44px; --dy: -56px; color: #FF9B63; }
+.c-jelly__spark--2 { --dx: 48px; --dy: -48px; color: #B99BF2; }
+.c-jelly__spark--3 { --dx: -52px; --dy: 44px; color: #FF6F8E; }
+.c-jelly__spark--4 { --dx: 54px; --dy: 40px; color: #FFB85C; }
+.c-jelly__play.is-playing .c-jelly__spark {
+  animation: jelly-spark-pop .72s cubic-bezier(.16,.8,.3,1) both;
+}
+.c-jelly__play.is-playing .c-jelly__spark--2 { animation-delay: .035s; }
+.c-jelly__play.is-playing .c-jelly__spark--3 { animation-delay: .07s; }
+.c-jelly__play.is-playing .c-jelly__spark--4 { animation-delay: .02s; }
+@keyframes jelly-spark-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.25) rotate(-30deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(42deg); }
+}
+.c-jelly__play:focus-visible {
+  outline: 3px solid color-mix(in srgb, #e96ab4 72%, white);
+  outline-offset: 3px;
 }
 .c-jelly__canvas,
 .c-jelly__fallback {
@@ -154,60 +262,53 @@
 }
 
 /* ---------- 숨 고르기: 히어로와 투표 흐름 사이의 여백(카피 한 줄 + 아이브로우). 크림 바탕 그대로 ---------- */
-/* 커튼: 히어로 stage 위로 덮으며 올라온다(z 3 > .c-hero 2). 위 라운드·그림자는 JS(--b-r/--b-a)가 p .85→1에서 0으로 편다 */
+/* 히어로 아래에서 올라오는 단일 곡면 섹션 */
 .c-breath {
   position: relative;
   z-index: 3;
-  height: 90svh;
-  padding: 20svh 0 0 8vw;
-  background-color: var(--paper);
-  border-radius: var(--b-r) var(--b-r) 0 0;
-  box-shadow: 0 -24px 48px -12px rgb(27 16 48 / var(--b-a));
+  height: 200svh;
+  padding: 0;
+  background: transparent;
 }
-/* 위 라운드 바깥(모서리 r×r 안, 원호 밖)을 히어로 뒤 바탕색으로 채운다 — 아래는 .c-hero 밖이라 그대로 두면 body 흰색이 비친다.
-   z-index:-1 = .c-breath 쌓임 맥락 안에서 자기 배경 위·글자 아래. 원호 안은 투명이라 크림 바탕이 그대로 보인다 */
-.c-breath::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--b-r);
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 100% 100%, transparent calc(var(--b-r) - .5px), #F2E9D0 var(--b-r)) left top / var(--b-r) var(--b-r) no-repeat,
-    radial-gradient(circle at 0 100%, transparent calc(var(--b-r) - .5px), #F2E9D0 var(--b-r)) right top / var(--b-r) var(--b-r) no-repeat;
+.c-breath__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  isolation: isolate;
+  /* 단일 큰 타원 곡선: 중앙이 먼저 올라오고 양옆이 부드럽게 따라온다. */
+  border-radius: 50% 50% 0 0 / 30svh 30svh 0 0;
+  background: var(--paper);
+  box-shadow: 0 -8px 64px -34px rgb(45 27 58 / .075);
 }
-/* 아이브로우: 다른 섹션 .c-sec__eyebrow와 같은 체계(13px · ≥1600 15px · ≤767 12px / 700 / .08em / 대문자). 색만 크림 대비용 #C92A76 */
-.c-breath__eyebrow {
-  margin: 0 0 12px;
-  font: 700 13px/1.2 var(--font-body);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: #C92A76;   /* 전역 --pink는 유지 */
-}
-/* 제목: 다른 H2 계열(--s-h2: 1440 ≈ 63px)과 같은 비율, 자간 -.035em */
-.c-breath__title {
-  margin: 0;
-  max-width: 48vw;
-  font: 800 clamp(32px, 4.4vw, 96px)/1.18 var(--font-body);
-  letter-spacing: -.035em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-@media (min-width: 1600px) {
-  .c-breath__eyebrow { font-size: 15px; }
-}
-
+.c-breath__copy { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.c-breath__title { position: absolute; left: 50%; top: 43%; width: min(90vw, 1500px); margin: 0; transform: translate(-50%,-50%); text-align: center; font: 800 clamp(38px,6vw,104px)/1.12 var(--font-body); letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }
+.c-breath__platform { position: absolute; left: 67%; top: 48%; width: min(30vw,520px); margin: 0; color: var(--ink); font: 600 clamp(24px,3vw,48px)/1.28 var(--font-body); letter-spacing: -.04em; opacity: 0; }
+.c-breath__platform span { display: block; margin-bottom: 10px; color: #756B7E; font-size: .48em; font-weight: 700; letter-spacing: .04em; }
+.c-breath__platform strong { display: inline-block; font-size: 1.45em; font-weight: 850; letter-spacing: -.055em; background: linear-gradient(100deg,#FF9B63,#FF6F8E,#E96AB4,#B99BF2); color: transparent; background-clip: text; }
 @media (max-width: 767px) {
-  .c-hero__copy { top: 66%; }
-  .c-hero__title { font-size: 9vw; }
-  .c-hero__sub { font-size: 3.9vw; }
+  .c-hero__copy { top: 74%; }
+  .c-hero__title { font-size: 8vw; }
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
-  .c-breath { height: 80svh; padding: 15svh 6vw 0; box-shadow: 0 -12px 28px -8px rgb(27 16 48 / var(--b-a)); }
-  .c-breath__title { max-width: 100%; font-size: 8.2vw; }
-  .c-breath__eyebrow { font-size: 12px; }
+  .c-hero__waves { width: 150%; left: -25%; }
+  .c-breath { height: 180svh; padding: 0; }
+  .c-breath__stage { border-radius: 50% 50% 0 0 / 24svh 24svh 0 0; }
+  .c-breath__title { top: 39%; width: 90vw; font-size: 9vw; }
+  .c-breath__platform { left: 50%; top: 24%; width: 88vw; transform: translateX(-50%); text-align: center; font-size: 7vw; }
+  .c-breath__platform span { margin-bottom: 4px; font-size: .44em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .c-hero__orb i { animation: none !important; }
+  .c-hero__orb::before,
+  .c-hero__orb::after { animation: none; opacity: 0; }
+  .c-jelly__play.is-playing .c-jelly__spark { animation: none; }
   .c-hero__stage { will-change: auto; }
+  .c-breath { height: auto; min-height: 100svh; }
+  .c-breath__stage { position: relative; height: 100svh; }
+  .c-breath__title { left: 8vw; top: 22%; width: 48vw; transform: translateY(-50%); text-align: left; }
+  .c-breath__platform { left: auto; right: 8vw; top: 42%; width: 34vw; opacity: 1; transform: none; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .c-breath__title { left: 6vw; top: 27%; width: 88vw; transform: none; text-align: center; font-size: 8vw; }
+  .c-breath__platform { left: 6vw; right: auto; top: 56%; width: 88vw; transform: none; text-align: center; font-size: 6vw; }
 }

@@ -35,8 +35,8 @@ const MOBILE_AFTER = { shrink: 0.10, fade0: 0.06, fade1: 0.20, card: 12, drop0: 
 const TIP_INSET = 0.15;                           // 리본 선단 중심 = U 바닥에서 stroke × 0.15 안쪽
 // 커튼(히어로 → .c-breath): 데스크톱 / 모바일(≤767)
 const CURTAIN = {
-  d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, br: 32, sh: [-24, 48, -12, 0.14] },
-  m: { end: 0.95, s: 0.04, r: 20, y: 0.22, dark: 0.05, orbY: 0.06, orbS: 0.04, copyY: 0.08, br: 20, sh: [-12, 28, -8, 0.12] },
+  d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, waveY: 1.08 },
+  m: { end: 0.95, s: 0.04, r: 20, y: 0.22, dark: 0.05, orbY: 0.06, orbS: 0.04, copyY: 0.08, waveY: 0.96 },
 };
 // 모바일 착지 눌림 1회(시간 임펄스). 데스크톱은 짧은 녹음과 같은 스크롤 진행으로 압축한다.
 const PRESS_MS = 380;
@@ -64,25 +64,45 @@ export function mountJellyHero({ stage, ribbon }) {
   const shadow = root?.querySelector('[data-jelly-shadow]');
   const copy = stage.querySelector('[data-hero-copy]');
   const orb = stage.querySelector('.c-hero__orb');
+  const waves = stage.querySelector('[data-hero-waves]');
   const shade = stage.querySelector('[data-hero-shade]');
   const breath = document.querySelector('.c-breath');
   const fbStop = document.querySelector('#jellyFb stop:last-child');
   if (!root || !body || !shadow) return null;
 
+  // 투명한 버튼은 U 위에만 놓고, 포즈·스크롤 연출은 기존 렌더 루프가 계속 소유한다.
+  root.removeAttribute('aria-hidden');
+  const playButton = document.createElement('button');
+  playButton.type = 'button';
+  playButton.className = 'c-jelly__play';
+  playButton.setAttribute('aria-label', '젤리 U 흔들기');
+  playButton.disabled = true;
+  playButton.setAttribute('aria-description', '누르면 통통 튀며 별가루가 퍼집니다.');
+  ['✦', '✧', '✦', '✧'].forEach((glyph, i) => {
+    const spark = document.createElement('span');
+    spark.className = `c-jelly__spark c-jelly__spark--${i + 1}`;
+    spark.textContent = glyph;
+    spark.setAttribute('aria-hidden', 'true');
+    playButton.append(spark);
+  });
+  body.append(playButton);
+
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
   const coarse = matchMedia('(pointer: coarse)').matches;
+  let interactionReady = false, pendingPointerTap = null;
 
   // ---- 레이아웃(화면 크기 비율에서만 계산) ----
   let W = 0, H = 0, UhH = 0, UhF = 0, Ubase = 0, jw = 0, stroke = 0, mobile = false;
   let y1 = 0, launchLen = 0, landX = 0, landG = 0, landDoc = 0, vTip = [0, 0], meltLen = 0, kf = [];
-  let minX = 0, leanMax = 12;
+  let minX = 0, leanMax = 12, breathTop = 0, breathSpan = 1, breathEndRaw = 2;
   let phoneBox = null, exposeX = 0, exposeDoc = 0;   // 투표폰 문서 bbox(녹음 클램프), 모바일 리본 첫 노출점
 
   let y = window.scrollY, lastY = -1, lastSetT = 0, velY = 0, moveT = 0;
-  let sway = 0, swayV = 0, wob = 0, pressT0 = -1e9, gShift = 0;
+  let sway = 0, swayV = 0, wob = 0, pressT0 = -1e9, tapT0 = -1e9, lastTap = -1e9, gShift = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, lx: 0, lt: 0 };
   let bobY = 0, uAlpha = 1, lastKey = '', copyOp = -1, curtainKey = '', fbKey = '';
+  let scrollTurn = 0;
   let copyBoxes = [], stageTop = 0, cur = { s: 1, ty: 0, hy: 0 };   // 히어로 카피 글자 상자(stage 좌표, 변형 전)와 현재 커튼 값
   const introT0 = performance.now() + 150;
   // 인트로(B안, js/intro.js): html.intro-on이면 U 포즈를 인트로가 소유한다.
@@ -152,17 +172,22 @@ export function mountJellyHero({ stage, ribbon }) {
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight;
     if (!W || !H) return;
+    if (breath) {
+      breathTop = breath.getBoundingClientRect().top + window.scrollY;
+      breathSpan = Math.max(H * 0.72, breath.offsetHeight - H);
+      breathEndRaw = breath.offsetHeight / breathSpan;
+    }
     mobile = mobileMq.matches;
     leanMax = mobile ? 8 : 12;
     const aspect = U_SIZE.w / U_SIZE.h;
     stroke = ribbon?.stroke || (mobile ? W * 0.26 : clamp(W * 0.24, 240, 560));
-    UhH = mobile ? Math.min(W * 0.62, H * 0.34) : Math.min(W * 0.30, H * 0.46);   // 히어로 홈 U 높이(유지)
+    UhH = mobile ? Math.min(W * 0.70, H * 0.40) : Math.min(W * 0.34, H * 0.54);   // 히어로의 젤리 U를 키우되 카피·네비와의 안전 간격으로 최종 제한
     UhF = stroke * 0.92 / aspect;                                                // 착지 U: 외곽 폭 = 리본 굵기 × 0.92
     minX = UhF * aspect * 0.5 + W * 0.03;
     measureCopy();
     // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
     const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
-    const home = { x: W * 0.5, g: Math.min(H * 0.62, copyTop - 32) };
+    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.71 : 0.73), copyTop - 18) };
     const navBottom = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
     UhH = Math.max(1, Math.min(UhH, home.g - navBottom - 20));
     Ubase = Math.max(UhH, UhF);
@@ -296,15 +321,26 @@ export function mountJellyHero({ stage, ribbon }) {
   const preLean = (vx) => 6 * clamp(vx / 2, -1, 1);   // 하강 중: 수평 이동 방향으로 최대 6°
 
   function pose(yy) {
-    const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, reveal: 0, gshift: 0 };
+    const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, reveal: 0, gshift: 0, turn: 0 };
     if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; P.reveal = 1; return P; }   // 정지: 히어로에 그대로
     P.reveal = smooth((yy - (y1 - REVEAL.pre * H)) / ((mobile ? REVEAL.len : REVEAL.lenD) * H));
     P.gshift = GSHIFT.to * smooth((yy - (y1 - GSHIFT.len * H)) / (GSHIFT.len * H));
+    // U가 고정된 원형 장면 안에서 스크롤에 맞춰 한 바퀴 회전한다.
+    const sceneRaw = (yy - breathTop) / breathSpan;
+    const sceneP = clamp(sceneRaw);
+    const anchor = smooth(sceneP / 0.32) * (1 - smooth((sceneRaw - (breathEndRaw - 0.22)) / 0.22));
+    P.turn = sceneP * Math.PI * 2;
+    const settle = (Q) => {
+      Q.gx = lerp(Q.gx, W * 0.5, anchor);
+      Q.gy = lerp(Q.gy, H * 0.99, anchor);
+      Q.h = lerp(Q.h, UhF * 0.82, anchor);
+      return Q;
+    };
     if (yy < y1) {
       const D = descend(yy);
       P.gx = D.x; P.gy = D.g; P.h = D.h; P.lean = preLean(D.vx);
       P.shadow = 0.9 * (1 - smooth((yy - H * 0.12) / (H * 0.2))) + 0.9 * smooth((yy - (y1 - H * 0.14)) / (H * 0.14));
-      return P;
+      return settle(P);
     }
     const u = (yy - y1) / H;
     P.h = UhF;
@@ -320,7 +356,7 @@ export function mountJellyHero({ stage, ribbon }) {
       P.lean = -8 * Math.sin(Math.PI * dm);   // 떨어지는 쪽(왼쪽)으로 살짝 기울었다 선다
       P.groundY = P.gy;
       phoneClamp(P, yy);
-      return P;
+      return settle(P);
     }
     // 데스크톱: U = 리본 선단(펜촉). 착지 직후 0.06H 동안 '착지 속도로 외삽한 점' → 실제 선단(drawn)으로 블렌드(C1 연속)
     const w = smooth(u / AFTER.blend);
@@ -344,7 +380,7 @@ export function mountJellyHero({ stage, ribbon }) {
     P.alpha = Math.min(1 - smooth(m), (1 - lm) ** 2);   // 제곱: 중간 반투명 구간을 짧게
     phoneClamp(P, yy);
     P.shadow = 0.9 * P.alpha * (1 - 0.6 * w);
-    return P;
+    return settle(P);
   }
   // 투표폰 클램프: U 상자와 (돌린) 폰 실루엣의 간격 d(px)가 0이 되기 전에 alpha ≤ 0.3, 겹치면 0으로.
   // 착지 장면(눌림)은 보여야 하므로 착지 이후부터 0.05H에 걸쳐 클램프를 켠다(착지점이 폰 왼쪽 위 모서리에 붙어 있다 — 보고 참고)
@@ -372,7 +408,6 @@ export function mountJellyHero({ stage, ribbon }) {
     const r = Math.round(C.r * clamp(p / 0.35));
     const ty = Math.round(C.y * H * p * 10) / 10;
     // .c-breath: 위 라운드·그림자는 커튼이 아래로 밀린 만큼(p 0→.15) 들어오고, p .85→1에서 0으로 펴진다
-    const bk = reducedMq.matches ? 0 : smooth(p / 0.15) * (1 - smooth((p - 0.85) / 0.15));
     cur = { s, ty, hy: -C.copyY * H * p };
     const key = `${p.toFixed(4)}|${mobile}`;
     if (key === curtainKey) return;
@@ -380,14 +415,13 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(stage, '--c-s', s.toFixed(4));
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
+    setVar(stage, '--seam-a', (0.92 * smooth(p)).toFixed(4));
     setVar(shade, '--c-d', (C.dark * p).toFixed(4));
     setVar(orb, '--o-y', `${(C.orbY * H * p).toFixed(1)}px`);
     setVar(orb, '--o-s', (1 + C.orbS * p).toFixed(4));
+    setVar(waves, '--wave-y', `${(-C.waveY * H * easeOutCubic(p)).toFixed(1)}px`);
+    setVar(waves, '--wave-a', (1 - 0.22 * smooth(p)).toFixed(4));
     setVar(copy, '--h-y', `${(-C.copyY * H * p).toFixed(1)}px`);
-    if (breath) {
-      setVar(breath, '--b-r', `${Math.round(C.br * bk)}px`);
-      setVar(breath, '--b-a', (C.sh[3] * bk).toFixed(4));
-    }
   }
 
   // ---------- 적용 ----------
@@ -422,15 +456,23 @@ export function mountJellyHero({ stage, ribbon }) {
     const landingPress = y < y1
       ? smooth((y - (y1 - H * 0.08)) / (H * 0.08))
       : 1 - smooth((y - y1) / (H * LANDMELT));
-    const pr = reducedMq.matches ? 0 : mobile ? pressAt(now - pressT0) : landingPress;
+    const pr = reducedMq.matches ? 0 : Math.max(mobile ? pressAt(now - pressT0) : landingPress, pressAt(now - tapT0));
     // 인트로 회전: GL이면 셰이더 메시가 y로 돈다(renderOnce). 폴백 SVG면 scaleX = cos(회전)으로 도는 것처럼
-    const sx = P.sx * (1 + 0.10 * pr) * (!glReady && introRot ? Math.cos(introRot) : 1), sy = P.sy * (1 - 0.14 * pr);
+    const tapMs = now - tapT0;
+    const tapLean = !reducedMq.matches && tapMs >= 0 && tapMs < 640
+      ? -12 * Math.sin(tapMs / 1000 * Math.PI * 6) * Math.exp(-tapMs / 320) : 0;
+    const sx = P.sx * (1 + 0.17 * pr) * (!glReady ? Math.cos(introRot + P.turn) : 1), sy = P.sy * (1 - 0.20 * pr);
     const alpha = P.alpha * I.a;
+    const canPlay = !reducedMq.matches && !intro && y <= H * 0.035 && alpha > 0.95;
+    interactionReady = canPlay;
+    if (playButton.disabled !== !canPlay) playButton.disabled = !canPlay;
+    scrollTurn = P.turn || 0;
     gShift = P.gshift;
-    const key = `${r1(gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${P.lean.toFixed(1)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${P.reveal.toFixed(2)}`;
+    const lean = P.lean + tapLean;
+    const key = `${r1(gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${lean.toFixed(1)}|${P.turn.toFixed(3)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${P.reveal.toFixed(2)}`;
     if (key !== lastKey) {
       lastKey = key;
-      body.style.transform = `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${P.lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
+      body.style.transform = `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
       body.style.opacity = alpha.toFixed(3);
       root.style.visibility = alpha < 0.004 ? 'hidden' : '';
       uAlpha = alpha;
@@ -563,7 +605,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (U.uGShift) U.uGShift.value = reducedMq.matches ? 0 : gShift;
     if (!reducedMq.matches) {
       // idle(숨쉬는 좌우 흔들림·커서 틸트)은 인트로 착지 동안 0→1로 서서히, 인트로 회전(2π→0)은 그 위에 더한다
-      ju.spinner.rotation.y = (Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35) * idleW + introRot;
+      ju.spinner.rotation.y = (Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35) * idleW + introRot + scrollTurn;
       ju.tilt.rotation.x = 0.04 + pointer.y * 0.12 * idleW;
       ju.tilt.rotation.z = introTiltZ;
     }
@@ -579,7 +621,7 @@ export function mountJellyHero({ stage, ribbon }) {
     raf = 0;
     if (!running()) return;
     const introLive = !introDone || !!intro;
-    const moving = introLive || now - pressT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
+    const moving = introLive || now - pressT0 < PRESS_MS || now - tapT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
     if (!moving && now - lastRender < 32) { raf = requestAnimationFrame(tick); return; }   // 정지: 30fps
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -619,6 +661,42 @@ export function mountJellyHero({ stage, ribbon }) {
     wake();
   }
   addEventListener('pointermove', onPointer, { passive: true });
+  function playJelly(clientX = null, clientY = null) {
+    const now = performance.now();
+    if (!interactionReady || now - lastTap < 620) return;
+    lastTap = now;
+    tapT0 = now;
+    const hit = playButton.getBoundingClientRect();
+    const ox = clientX == null ? 0.5 : clamp((clientX - hit.left) / Math.max(1, hit.width));
+    const oy = clientY == null ? 0.5 : clamp((clientY - hit.top) / Math.max(1, hit.height));
+    playButton.style.setProperty('--spark-x', `${(ox * 100).toFixed(1)}%`);
+    playButton.style.setProperty('--spark-y', `${(oy * 100).toFixed(1)}%`);
+    wob = Math.max(wob, 1.25);
+    swayV += 1.7;
+    playButton.classList.remove('is-playing');
+    void playButton.offsetWidth;
+    playButton.classList.add('is-playing');
+    wake();
+  }
+  // 버튼 hit-test가 다른 레이어의 stacking context에 막혀도 U 위치에서 탭을 안정적으로 인식한다.
+  // 포인터를 눌렀다가 스크롤한 경우는 10px 이동 기준으로 걸러 세로 스크롤을 보존한다.
+  const onPlayPointerDown = (e) => {
+    if (!interactionReady || (e.target instanceof Element && e.target.closest('a,button,input,textarea,select,[role="button"]') && !playButton.contains(e.target))) return;
+    const r = playButton.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    pendingPointerTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  const onPlayPointerUp = (e) => {
+    const p = pendingPointerTap;
+    if (!p || p.id !== e.pointerId) return;
+    pendingPointerTap = null;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 10) playJelly(e.clientX, e.clientY);
+  };
+  const onPlayPointerCancel = () => { pendingPointerTap = null; };
+  addEventListener('pointerdown', onPlayPointerDown, { capture: true, passive: true });
+  addEventListener('pointerup', onPlayPointerUp, { capture: true, passive: true });
+  addEventListener('pointercancel', onPlayPointerCancel, { capture: true, passive: true });
+  playButton.addEventListener('click', (e) => { if (e.detail === 0) playJelly(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   // 리사이즈(stage 크기 변화): rAF로 묶어 다시 레이아웃
@@ -679,7 +757,7 @@ export function mountJellyHero({ stage, ribbon }) {
     },
     info() { return { phoneBox, exposeX, exposeDoc, y1, landDoc, landX, landG, H, W, launchLen, stroke, UhF, UhH, vTip, kf: kf.map((k) => ({ y: k.y, x: k.x, g: k.g, v: k.v })) }; },
     pose: (yy) => pose(yy),
-    destroy() { ro?.disconnect(); removeEventListener('pointermove', onPointer); cancelAnimationFrame(raf); ju?.dispose(); renderer?.dispose(); },
+    destroy() { ro?.disconnect(); removeEventListener('pointermove', onPointer); removeEventListener('pointerdown', onPlayPointerDown, true); removeEventListener('pointerup', onPlayPointerUp, true); removeEventListener('pointercancel', onPlayPointerCancel, true); cancelAnimationFrame(raf); ju?.dispose(); renderer?.dispose(); },
   };
   if (dev.get('jelly') === '1') window.__jelly = api;   // 디버그: 렌더 통계·좌표
   return api;

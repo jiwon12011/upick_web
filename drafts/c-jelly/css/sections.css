@@ -316,66 +316,8 @@
 
 /* 배경: 중앙 브랜드 워시 */
 .c-get {
-  background:
-    radial-gradient(60% 50% at 50% 42%, rgba(233, 106, 180, .14), rgba(255, 155, 99, .08) 50%, transparent 75%),
-    #FFF9F6;
+  background: linear-gradient(180deg, #FFF9F6 0%, #FFF5F0 58%, #FFE5DD 100%);
 }
-/* 떠 있는 장식: 제목 칼럼(.c-get__inner) 안에서 제목 글자 크기 --t 기준으로 놓는다 → 폭이 바뀌어도 구도 유지.
-   제목 폭 ≈ 6.7t(가운데 정렬) · 제목 높이 t · 버튼 줄은 제목 아래 32px.
-   구도: 마침표(노란 점)에서 오른쪽 위로 점 3개가 떠오르고, 그라데이션 U가 왼쪽 아래(제목·버튼 옆)를 받친다 = 대각선 프레임 */
-.c-get__decor { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.c-get__float {
-  position: absolute;
-  display: block;
-  rotate: var(--r, 0deg);
-}
-.c-get__float--u { left: calc(50% - 5.15 * var(--t)); top: calc(.72 * var(--t)); width: calc(1.15 * var(--t)); --r: -8deg; }
-.c-get__float--u svg { display: block; width: 100%; height: auto; aspect-ratio: 138 / 172; overflow: visible; filter: drop-shadow(0 4px 0 rgba(185, 155, 242, .45)); }
-/* 점 3개: 래퍼는 칼럼 전체 좌표계. 마침표 오른쪽 위로 작은→큰→작은 */
-.c-get__float--dots { inset: 0; }
-.c-get__float--dots i { position: absolute; border-radius: 50%; }
-.c-get__float--dots i:nth-child(1) { left: calc(50% + 3.55 * var(--t)); top: calc(.02 * var(--t)); width: calc(.13 * var(--t)); aspect-ratio: 1; background: #B99BF2; }
-.c-get__float--dots i:nth-child(2) { left: calc(50% + 3.85 * var(--t)); top: calc(-.62 * var(--t)); width: calc(.26 * var(--t)); aspect-ratio: 1; background: #FF6F8E; }
-.c-get__float--dots i:nth-child(3) { left: calc(50% + 3.3 * var(--t)); top: calc(-1.02 * var(--t)); width: calc(.15 * var(--t)); aspect-ratio: 1; background: #FFD23F; }
-
-@media (max-width: 767px) {
-  .c-get { padding-block: 120px 150px; }
-  /* 좁은 화면: 제목이 칼럼을 거의 채운다 → U는 버튼 아래 왼쪽, 점은 제목 오른쪽 끝 위로 */
-  .c-get__float--u { left: 4px; top: auto; bottom: -96px; width: 64px; --r: -10deg; }
-  .c-get__float--dots i:nth-child(1) { left: calc(50% + 2.75 * var(--t)); top: calc(-.42 * var(--t)); }
-  .c-get__float--dots i:nth-child(2) { left: calc(50% + 2.95 * var(--t)); top: calc(-1.1 * var(--t)); }
-  .c-get__float--dots i:nth-child(3) { left: calc(50% + 2.25 * var(--t)); top: calc(-1.32 * var(--t)); }
-}
-
-/* 둥실: translate만(회전은 rotate 속성으로 분리), 요소마다 길이·위상 다르게 */
-@media (prefers-reduced-motion: no-preference) {
-  .c-get__float { animation: c-get-float var(--dur, 7s) ease-in-out var(--delay, 0s) infinite alternate; }
-  .c-get__float.is-offscreen { animation-play-state: paused; } /* 화면 밖이면 정지(js/inview.js) */
-  .c-get__float--u { --dur: 8s; --delay: -1.2s; }
-  .c-get__float--dots { --dur: 6s; --delay: -3s; }
-}
-@keyframes c-get-float {
-  from { translate: 0 -10px; }
-  to { translate: 0 10px; }
-}
-/* blob: SVG 두 로브 + 라벤더 보조. blur 없음. 1440 기준 1100×380 → 76.4vw×26.4vw(1920에서도 같은 비율).
-   평소(정적·reduced-motion·GSAP 없음)엔 숨김: U 드로잉 때만 U 뒤에서 부풀었다가 페이드아웃(sections.js mountGet가 autoAlpha로 켠다).
-   visibility라 레이아웃은 살아 있어 트리거 때 U 중심 origin을 잴 수 있다 */
-.c-get__blob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: -1;
-  width: 76.4vw;
-  max-width: 92vw;
-  height: 26.4vw;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  visibility: hidden;
-}
-.c-get__blob-layer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
-/* 라벤더 타원 레이어는 타원 경계상자(viewBox 660 64 380 264 = 1100×380 중 x 60%·y 16.842%·w 34.545%·h 69.474%)로만 → 합성 레이어 면적 약 1/4 */
-.c-get__blob-layer--lav { inset: auto; left: 60%; top: 16.842%; width: 34.545%; height: 69.474%; }
 .c-get__inner { --t: min(clamp(44px, 7vw, 140px), (100vw - 2 * var(--s-pad-x)) / 7); /* 제목 폭 ≈ 6.7t → 320에서도 U가 줄바꿈되지 않게 */ position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
 .c-get__title {
   margin: 0;
@@ -390,13 +332,7 @@
 /* 로고 u 글리프: 글자 높이(x-height~cap)에 맞춘다. ink 단색 */
 .c-get__u { display: inline-block; width: .74em; height: .94em; margin: 0 .02em 0 .06em; vertical-align: -.06em; overflow: visible; }
 .c-get__u path, .c-get__u circle { fill: var(--s-ink); }
-/* 드로잉 단계 외곽선(sections.js가 stroke-opacity 0→1→0). 평소엔 숨김 → 정지·reduced-motion 화면엔 영향 없음 */
-.c-get__u path { stroke: var(--s-ink); stroke-width: 7; stroke-linejoin: round; stroke-opacity: 0; }
-/* 최종 U: 히어로 젤리 U와 같은 그라데이션(#jellyFb 정지점 복사본 #c-get-ufill — 원본은 히어로가 정지색을 바꾸고 display:none 서브트리에 있다)
-   + 크림 바탕·블롭 위 대비용 얇은 로즈 외곽선. 정적 상태(reduced·GSAP 없음)도 이 모습. 드로잉 때는 타임라인이 opacity 0에서 올린다 */
-.c-get__u .c-get__u-grad path, .c-get__u .c-get__u-grad circle { fill: url(#c-get-ufill); stroke: #D4466E; stroke-width: 4; stroke-opacity: .85; stroke-linejoin: round; }
-.c-get__dot { display: inline-block; width: .16em; height: .16em; margin-left: .06em; border-radius: 50%; background: var(--s-yellow); vertical-align: baseline; }
-.c-get__sub { margin: 20px auto 0; font-size: min(24px, max(clamp(14px, 1.4vw, 18px), 1.25vw)); /* 1440 이하는 기존 값, 위로는 1.25vw(1440 = 18) */ font-weight: 600; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+.c-get__u .c-get__u-grad path, .c-get__u .c-get__u-grad circle { fill: url(#c-get-ufill); }
 .c-get__stores { display: flex; justify-content: center; gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
 .c-get__btn {
   display: inline-flex;
