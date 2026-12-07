@@ -157,7 +157,7 @@
 }
 .c-hero__title {
   margin: 0;
-  font: 800 clamp(28px, 4vw, 76px)/1.05 var(--font-body);
+  font: 800 clamp(25px, 3.2vw, 60px)/1.05 var(--font-body);
   letter-spacing: -.02em;
   color: var(--ink);
   text-wrap: balance;
@@ -316,7 +316,7 @@
   rotate: 84deg;
   opacity: 0;
   text-align: center;
-  font: 800 clamp(24px, 3.8vw, 6.8svh)/1.1 var(--font-body);   /* 사용자: 원판 문구가 커서 디자이너 스펙(5.4vw)의 약 70%로 */
+  font: 800 clamp(24px, 3.1vw, 56px)/1.12 var(--font-body);
   letter-spacing: -.045em;
   color: var(--ink);
   text-wrap: balance;
@@ -331,25 +331,10 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
-.c-breath__card--2 strong { display: inline-block; font-size: 1.4em; letter-spacing: -.055em; line-height: 1; }
+.c-breath__card--2 strong { display: inline-block; font-size: 1.15em; letter-spacing: -.055em; line-height: 1; }
 .c-breath__card--3 b { padding-right: .04em; }
 .c-breath.is-live .c-breath__card,
 .c-breath.is-live .c-breath__dot { will-change: rotate, opacity; }
-/* 정적 테두리 호(회전 없음, 색점 원 ±50°) · 모이는 지점 링(p .56~.88) */
-.c-breath__arc { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: rgb(27 16 48 / .12); stroke-width: max(1px, .07vw); }
-.c-breath__ring {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: var(--gy, 52svh);
-  width: calc(var(--dd) * 1.9);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  box-sizing: border-box;
-  border: max(1px, .08vw) dashed rgb(27 16 48 / .22);
-  border-radius: 50%;
-  opacity: 0;
-}
 /* 색점 7개: 버튼(hit area) = 회전 단위, 안쪽 <i> = 보이는 점(흡수 비행은 WAAPI translate·scale·opacity). 그림자는 정적 */
 .c-breath__dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .c-breath__hint { display: none; }
@@ -388,13 +373,13 @@
 .c-breath__dot:focus-visible { outline: max(2px, .14vw) solid var(--ink); outline-offset: .3vw; }
 @media (max-width: 767px) {
   .c-hero__copy { top: 74%; }
-  .c-hero__title { font-size: 8vw; }
+  .c-hero__title { font-size: clamp(24px, 6.4vw, 30px); }
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
   .c-hero__waves { width: 150%; left: -25%; }
   /* 모바일: 240svh(pin 140svh), 칸1·칸2만(R_t 160vw, 정점 36svh, 간격 40°). 색점 대신 66svh 칩 한 줄(탭 미리보기만) */
   .c-breath { height: 240svh; padding: 0; }
   .c-breath__stage { border-radius: 50% 50% 0 0 / 24svh 24svh 0 0; }
-  .c-breath__card { top: 36svh; width: 90vw; transform-origin: 50% calc(50% + 160vw); rotate: 54deg; font-size: clamp(21px, 6.8vw, 4.6svh); }
+  .c-breath__card { top: 36svh; width: 90vw; transform-origin: 50% calc(50% + 160vw); rotate: 54deg; font-size: clamp(21px, 6.2vw, 28px); }
   .c-breath__card--1 { rotate: 14deg; opacity: 1; }
   .c-breath__card--3, .c-breath__arc, .c-breath__ring { display: none; }
   .c-breath__dots {

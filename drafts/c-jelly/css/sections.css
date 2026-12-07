@@ -20,22 +20,22 @@
   /* 간격·형태 */
   --s-max: 1140px;
   --s-pad-x: 32px;
-  --s-sec-y: clamp(72px, 10vw, 192px);
-  --s-gap-content: 48px;             /* 서브 → 콘텐츠 */
+  --s-sec-y: clamp(72px, 8vw, 144px);
+  --s-gap-content: 40px;             /* 서브 → 콘텐츠 */
   --s-shadow: 0 1px 3px rgba(17, 19, 24, .04), 0 12px 32px -12px rgba(27, 16, 48, .14);
   --s-shadow-hover: 0 20px 48px -16px rgba(27, 16, 48, .22);
 
   /* 타이포 */
-  --s-h2: clamp(32px, 4.4vw, 96px);   /* 1440 = 63.4 → 1920 = 84.5(×1.333). 캐러셀·X 알림·벤토 iframe 제목 공통 */
+  --s-h2: clamp(32px, 3.3vw, 60px);   /* 큰 화면에서도 섹션 타이틀 상한 유지 */
   --s-h2-track: -.035em;
   --s-ease: var(--ease-flow);   /* 흐름 토큰(style.css) 별칭 */
 }
 @media (max-width: 767px) {
-  :root { --s-pad-x: 20px; --s-gap-content: 32px; }
+  :root { --s-pad-x: 20px; --s-gap-content: 30px; --s-sec-y: 68px; --s-h2: clamp(28px, 7.2vw, 32px); }
 }
 /* 넓은 화면(≥1600): 1140 칼럼이 휑해 보이지 않게 칼럼만 한 단계 키운다(제목은 --s-h2 vw로 비례) */
 @media (min-width: 1600px) {
-  :root { --s-max: 1320px; --s-gap-content: 56px; }
+  :root { --s-max: 1320px; --s-gap-content: 48px; }
 }
 
 /* ---------- 공통 머리 ---------- */
@@ -43,7 +43,7 @@
 .c-sec__head { max-width: var(--s-max); margin: 0 auto var(--s-gap-content); text-align: center; }
 .c-sec__eyebrow { margin: 0 0 12px; font-size: clamp(13px, .9vw, 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
 .c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); text-wrap: balance; }
-.c-sec__lead { max-width: max(560px, 38.9vw); margin: 16px auto 0; font-size: clamp(16px, 1.4vw, 28px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+.c-sec__lead { max-width: max(560px, 38.9vw); margin: 16px auto 0; font-size: clamp(16px, 1.25vw, 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
 @media (max-width: 767px) { .c-sec__eyebrow { font-size: 12px; } }
 
 /* =================== 1. 영상 캐러셀 =================== */

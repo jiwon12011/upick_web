@@ -80,8 +80,8 @@ html { overflow-x: clip; }
   top: 20px;
   left: 50%;
   z-index: 50;
-  width: min(680px, 48vw, calc(100% - 760px)); /* 가운데 정렬 유지하며 스토어(오른쪽 ~380px)와 안 닿게 */
-  height: 68px;
+  width: min(560px, 42vw, calc(100% - 760px)); /* 스토어와 여백을 유지하며 네비 비율 축소 */
+  height: 52px;
   border: 1px solid rgba(255, 255, 255, .7);
   border-radius: 999px;
   background: rgba(255, 255, 255, .74);
@@ -98,10 +98,10 @@ html { overflow-x: clip; }
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 40px;
+  gap: 28px;
   height: 100%;
   margin: 0;
-  padding: 0 36px;
+  padding: 0 24px;
   list-style: none;
 }
 .c-nav__list a {
@@ -110,7 +110,7 @@ html { overflow-x: clip; }
   padding: 10px 2px;
   border-radius: 4px;
   color: var(--ink);
-  font: 600 17px/1 var(--font-body);
+  font: 600 15px/1 var(--font-body);
   text-decoration: none;
   transition: color .25s ease;
 }
@@ -133,11 +133,11 @@ html { overflow-x: clip; }
 /* ---------- 스토어: 네비와 세로 중심 맞춤(y=54) ---------- */
 .c-store {
   position: fixed;
-  top: 28px;
+  top: 23px;
   right: 40px;
   z-index: 50;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -145,9 +145,9 @@ html { overflow-x: clip; }
 .c-store__btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 20px;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
@@ -156,8 +156,8 @@ html { overflow-x: clip; }
   transition: background-color .2s ease;
 }
 .c-store__btn:hover { background: #2E1F4A; }
-.c-store__btn svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
-.c-store__label { font: 700 14px/1 var(--font-body); white-space: nowrap; }
+.c-store__btn svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
+.c-store__label { font: 700 13px/1 var(--font-body); white-space: nowrap; }
 /* 다운로드 섹션이 보이는 동안 고정 스토어를 숨긴다(클래스는 sections.js가 html에 토글) */
 .c-store { transition: opacity .25s ease, visibility .25s; }
 html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
@@ -210,7 +210,8 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* 320급: 네비 pill 폭 확보 */
 @media (max-width: 359px) {
   :root { --m-btn: 34px; --m-gap: 4px; }
-  .c-nav__list a { padding-inline: 0; font-size: 11px; }
+  .c-nav__home { display: none; }
+  .c-nav__list a { padding-inline: 0; font-size: 12px; }
 }
 
 /* =================== flow =================== */
@@ -583,8 +584,8 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* ≥1600: 폰·카드·리본을 화면 비율에 맞춰 키운다(1440은 그대로). 스트립 폭 ≈ 58.6cqw → left 37% */
 @media (min-width: 1600px) {
   .c-flow__box {
-    --phone-w: max(190px, 22cqw);
-    --card-w: 18cqw;
+    --phone-w: clamp(190px, 20cqw, 340px);
+    --card-w: min(17cqw, 300px);
     --a-cards-x: 37%;
   }
 }
@@ -628,10 +629,15 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     background: rgba(255, 251, 227, .82);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다. 바탕 .82로 충분히 가린다 */
   }
-  .c-step__badge { width: 44px; font-size: 17px; box-shadow: 0 6px 12px -5px rgba(214, 63, 140, .5); }
-  .c-step__title { font-size: 26px; scroll-margin-top: 180px; }   /* 모바일 H2(32px)보다 한 단계 아래 */
+  .c-step__badge { width: 40px; font-size: 16px; box-shadow: 0 6px 12px -5px rgba(214, 63, 140, .5); }
+  .c-step__title { font-size: 24px; scroll-margin-top: 180px; }
   .c-step--win .c-step__title { scroll-margin-top: 180px; }
   .c-step__desc { max-width: 26ch; font-size: 15px; }
+}
+
+/* 작은 모바일(360–389px): 첫 단계 카드가 고정 네비 아래로 숨지 않게 위쪽 여유를 확보한다. */
+@media (min-width: 360px) and (max-width: 389px) {
+  .c-flow__box { --a-vote-y: 25%; }
 }
 
 /* 작은 폰에서도 첫 설명 카드가 히어로 영역으로 올라가지 않게 세로 공간을 확보한다. */
