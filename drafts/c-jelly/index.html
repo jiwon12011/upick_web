@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 매 방문 재생(재방문·새로고침·뒤로가기·데이터 절약 포함).
-       생략 = 해시 딥링크(#download 등)·reduced-motion뿐. 개발용 ?intro=0 / ?intro=1. 재생하면 스크롤 복원을 끄고 맨 위에서 시작(인트로는 히어로로 착지한다). 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
+  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 새 문서 로드마다 재생(재방문·새로고침·데이터 절약 포함).
+       생략 = 해시 딥링크(#download 등)·reduced-motion, 그리고 bfcache 복원(뒤로/앞으로 가기: 이 스크립트가 다시 돌지 않고 떠날 때 화면 그대로 돌아온다.
+       인트로 도중 떠났다면 intro.js의 visibilitychange 처리로 멈춘 장면부터 이어진다). bfcache를 못 타는 뒤로가기는 새 로드라 재생된다. 개발용 ?intro=0 / ?intro=1. 재생하면 스크롤 복원을 끄고 맨 위에서 시작(인트로는 히어로로 착지한다). 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
   <script>
   (function () {
     try {

@@ -2,6 +2,7 @@
 // 주입식: mountSections({ scroll })로 즉시 마운트하고, GSAP는 도착하면 setGsap(gsap)으로 넣는다.
 // GSAP가 없으면 blob 모프·U 드로잉 없이 동작한다. (X 알림은 js/alert.js)
 // 자체 scroll 리스너는 쓰지 않는다(진행원은 scroll.js 하나).
+import { EASE } from './ease.js';
 import { mountReel } from './reel.js';
 import { mountBentoDrag } from './bento-drag.js';
 
@@ -149,7 +150,7 @@ function mountBento(root) {
     if (!item.paths) return;
     const d = item.hover ? item.paths.hover : item.paths.rest;
     if (animate && morph && gsap) {
-      gsap.to(item.path, { attr: { d }, duration: item.hover ? .38 : .3, ease: 'power3.out', overwrite: true });
+      gsap.to(item.path, { attr: { d }, duration: item.hover ? .38 : .3, ease: EASE.gsapFlow, overwrite: true });
     } else {
       gsap?.killTweensOf(item.path);
       item.path.setAttribute('d', d);

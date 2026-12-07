@@ -37,8 +37,10 @@ const el7 = elasticOut(1, 0.7);
 
 // 로고 viewBox(11 5 626 308)와 U 글리프(getBBox 실측)
 const LOGO = { x: 11, y: 5, w: 626 };
-const XFADE = 0.09;   // 2D → 3D U 교체: 3D가 2D와 같은 정지 포즈로 머무는 시간(s). 2D는 이 안(U_OUT)에 빠진다
-const U_OUT = { ms: 80, easing: 'cubic-bezier(.55,0,1,.45)' };   // 2D U 퇴장: ease-in = 앞 프레임은 2D가 거의 불투명(3D 점은 2D 점 안에 숨음), 반투명 겹침은 마지막 1~2프레임만
+const XFADE = 0.09;   // 2D → 3D U 교체: 3D가 2D와 같은 정지 포즈로 머무는 시간(s, 실제 cover() 호출 시각 기준). 2D는 이 안(U_OUT)에 빠진다
+// 2D U 퇴장: 페이드 없이 2프레임(33ms) 불투명 유지 뒤 컷. 3D 점이 2D 점보다 지름 15~20% 작고 왼쪽 아래로 7~8px(1440) 어긋나
+// 반투명 겹침 프레임(예전 ease-in 80ms의 불투명도 ~.55)에서 점이 둘로 보였다 → 겹침 프레임 자체를 없앤다(불투명 2D가 3D 첫 프레임을 가린다)
+const U_OUT = { ms: 33, easing: 'steps(1, end)' };
 const U_GLYPH = { cx: 76.85, cy: 137.23, bottom: 220.05, h: 165.65 };
 // 3D 메시(튜브+캡+점)는 글리프보다 몸통이 크게 나온다: k = 글리프 높이/Ubase 그대로면 몸통 폭 +5.6%·높이 +9.3%(왼쪽 줄기 윗단 17px 위, 1440).
 // 2D·3D를 같은 포즈로 찍어 비교(CDP, 1440×900·1920×1080·1440×700·390×844 일치)한 보정: 배율 ×0.93(바닥 고정), x −0.9% 글리프 높이.
@@ -88,7 +90,7 @@ export function mountIntro({ jelly } = {}) {
   let resolveDone;
   const done = new Promise((r) => { resolveDone = r; });
   const anims = [];
-  let ended = false, covered = false, forced = false, raf = 0, G = null, uMove = null, hiddenAt = 0;
+  let ended = false, covered = false, forced = false, raf = 0, G = null, uMove = null, hiddenAt = 0, tc = 0;
 
   // t0 = 1단계 CSS 애니메이션 시작 시각(문서 타임라인 = performance.now 기준). 아직 대기 중이면 지금으로 두고 준비되면 보정
   let t0 = performance.now();
@@ -125,14 +127,17 @@ export function mountIntro({ jelly } = {}) {
   // ---------- 젤리 U 포즈(교체 후): jelly-hero의 rAF가 매 프레임 읽는다 ----------
   function poseAt(now) {
     const home = jelly.intro.home();
-    // 교체 구간(XFADE) 동안은 2D U와 같은 정지 포즈(U_FIT 보정), 그 뒤 회전·홈 이동(끝 시각은 cover + spin 유지)
-    const u = clamp((now - t0 - (T.cover + XFADE) * 1000) / ((T.spin - XFADE) * 1000));
-    // ov = elastic 출렁임 몫(스쿼시·스트레치). 출발 직후 elastic이 가장 가팔라 교체 프레임 바로 뒤 세로 +11%로 '툭' 늘어났다
-    //   → 처음 30% 구간은 0에서 서서히 들어오게(smoothstep). 착지 쪽 출렁임은 그대로
-    const e = p2out(u), el = el7(u), w = clamp(u / 0.3), ov = (el - e) * w * w * (3 - 2 * w);
+    // 교체 구간(XFADE) 동안은 2D U와 같은 정지 포즈(U_FIT 보정), 그 뒤 회전·홈 이동(끝 시각 = 실제 cover + spin)
+    // 정지 구간의 기준은 명목 시각(t0 + cover)이 아니라 cover()가 실제로 불린 시각(tc). loop의 이벤트는 rAF 단위로 늦게 불려
+    // 명목 기준이면 3D가 뜨자마자(2D가 아직 덮고 있는 XFADE 안) 이미 회전·확대가 시작돼 높이가 +4% 새었다
+    const u = clamp((now - tc - XFADE * 1000) / ((T.spin - XFADE) * 1000));
+    // ov = elastic 출렁임 몫(스쿼시·스트레치). 출발 직후 elastic이 가장 가팔라 교체 직후 세로로 '툭' 늘어났다
+    //   → 처음 30% 구간(데스크톱 ~270ms)은 3차 ease-in으로 0에서 들어온다(100ms ≈ 5%, 150ms ≈ 17% 가중). 착지 쪽 출렁임은 그대로
+    const e = p2out(u), el = el7(u), w = clamp(u / 0.3), ov = (el - e) * w * w * w;
     return {
       gx: lerp(G.gx, home.gx, e), gy: lerp(G.gy, home.gy, el), k: lerp(G.k, home.k, e),
-      sx: 1 - ov * 0.15, sy: 1 + ov * 0.3,   /* QA: 회전 중 sy/sx 1.29 → 약 1.17 */ rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e,
+      // 회전 중 sy/sx 최대(ov ≈ .46, u ≈ .3): 1.101 / .959 ≈ 1.15 (이전 .3/.15 + smoothstep은 계산 1.24, 실측 1.29)
+      sx: 1 - ov * 0.09, sy: 1 + ov * 0.22, rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e,
     };
   }
 
@@ -206,10 +211,11 @@ export function mountIntro({ jelly } = {}) {
 
   function cover() {
     covered = true;
+    tc = performance.now();                   // poseAt의 정지·회전 기준(2D 퇴장 애니메이션과 같은 시작점)
     mark('cover');
     overlay.classList.add('is-covered');      // 배경·블롭·PICK 숨김(paper = 히어로 배경) → 2D U만 남는다
     jelly.intro.play(poseAt);                 // 같은 자리·크기의 3D U(또는 폴백 SVG U)가 아래에서 보인다(XFADE 동안 정지)
-    // 2D U는 3D가 움직이기 전에 다 빠진다(ease-in 80ms < XFADE 90ms) → 점 두 개가 반투명으로 겹치는 프레임 최소화
+    // 2D U는 2프레임 불투명으로 3D 첫 프레임을 가린 뒤 한 번에 빠진다(33ms < XFADE 90ms) → 점 두 개가 반투명으로 겹치는 프레임 없음
     add(uCh, [{ opacity: 1 }, { opacity: 0 }], { duration: U_OUT.ms, easing: U_OUT.easing, fill: 'forwards' });
   }
 
@@ -275,7 +281,9 @@ export function mountIntro({ jelly } = {}) {
       held = [...new Set(overlay.getAnimations({ subtree: true }).concat(anims))].filter((a) => a.playState === 'running');
       held.forEach((a) => a.pause());
     } else if (hiddenAt) {
-      t0 += performance.now() - hiddenAt;
+      const away = performance.now() - hiddenAt;
+      t0 += away;
+      if (tc) tc += away;   // 교체 뒤 숨겼으면 젤리 U 포즈 시계도 같이 민다
       hiddenAt = 0;
       held.forEach((a) => a.play());   // 멈췄던 것만(끝난 애니메이션을 다시 돌리지 않게)
       held = [];

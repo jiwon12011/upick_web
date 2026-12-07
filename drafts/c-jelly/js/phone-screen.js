@@ -1,5 +1,6 @@
 // 폰 화면 목업: 첫 투표 화면에서만 반복 투표·득표수·순위 변경을 보여준다.
 
+import { EASE } from './ease.js';
 const fmt = new Intl.NumberFormat('ko-KR');
 const rankTimers = new WeakMap();
 
@@ -84,7 +85,7 @@ function mountVoteDemo(root, api) {
     });
     if (!reduced.matches) sorted.forEach((row) => {
       const delta = before.get(row) - row.getBoundingClientRect().top;
-      if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE.flow });
     });
     api.sync();
     return sorted;
@@ -119,7 +120,7 @@ function mountVoteDemo(root, api) {
       burst(button);
       const name = row.querySelector('.ps-row__name').textContent.trim();
       button.setAttribute('aria-label', `${name}에게 데모 투표, ${next.toLocaleString('ko-KR')}표`);
-      if (!reduced.matches) button.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.58)' }, { transform: 'scale(1)' }], { duration: 540, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (!reduced.matches) button.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.58)' }, { transform: 'scale(1)' }], { duration: 540, easing: EASE.flow });
       countTo(row, next);
       const sorted = rankRows();
       const newRank = sorted.indexOf(row) + 1;
@@ -250,7 +251,7 @@ function mountWinnerDemo(root, api) {
     if (!reduced.matches) {
       for (const node of list.querySelectorAll('[data-row]')) {
         const delta = before.has(node) ? before.get(node) - node.getBoundingClientRect().top : 0;
-        if (delta) node.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        if (delta) node.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE.flow });
       }
     }
     animateCount(item, oldCount, item.count);
@@ -265,7 +266,7 @@ function mountWinnerDemo(root, api) {
       const motion = avatar.animate([
         { transform: 'translate(0,0) scale(1,1)' },
         { transform: `translate(${avatarTo.left - avatarFrom.left}px,${avatarTo.top - avatarFrom.top}px) scale(${avatarTo.width / avatarFrom.width},${avatarTo.height / avatarFrom.height})` },
-      ], { duration: 680, easing: 'cubic-bezier(.22,.8,.25,1)', fill: 'both' });
+      ], { duration: 680, easing: EASE.flow, fill: 'both' });
       motion.finished.catch(() => {}).then(() => {
         avatar.remove();
         root.classList.remove('is-morphing');

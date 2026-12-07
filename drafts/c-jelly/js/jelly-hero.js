@@ -358,7 +358,7 @@ export function mountJellyHero({ stage, ribbon }) {
     const s = 1 - C.s * easeOutCubic(p);
     const r = Math.round(C.r * clamp(p / 0.35));
     const ty = Math.round(C.y * H * p * 10) / 10;
-    // .c-breath: 위 라운드·그림자는 커튼이 아래로 밀린 만큼(p 0→.15) 들어오고, p .85→1에서 0으로 펴진다
+    // .c-breath: 아치 바깥 배경도 히어로 shade와 같은 --c-d로 어두워진다(흰 틈 제거, 새 리스너 없이 여기서 함께 쓴다)
     cur = { s, ty, hy: -C.copyY * H * p };
     const key = `${p.toFixed(4)}|${mobile}`;
     if (key === curtainKey) return;
@@ -367,7 +367,9 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
     setVar(stage, '--seam-a', (0.92 * smooth(p)).toFixed(4));
-    setVar(shade, '--c-d', (C.dark * p).toFixed(4));
+    const d = (C.dark * p).toFixed(4);
+    setVar(shade, '--c-d', d);
+    setVar(breath, '--c-d', d);
     setVar(orb, '--o-y', `${(C.orbY * H * p).toFixed(1)}px`);
     setVar(orb, '--o-s', (1 + C.orbS * p).toFixed(4));
     setVar(waves, '--wave-y', `${(-C.waveY * H * easeOutCubic(p)).toFixed(1)}px`);

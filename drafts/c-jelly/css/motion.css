@@ -5,13 +5,13 @@
 
 
 /* ===== GSAP가 없을 때만 쓰는 폴백 (html.has-gsap이 없을 때) ===== */
-html:not(.has-gsap) [data-stop].is-hit { animation: c-stop-pop .55s cubic-bezier(.34, 1.56, .64, 1) both; }
+html:not(.has-gsap) [data-stop].is-hit { animation: c-stop-pop .55s var(--ease-jelly) both; }
 @keyframes c-stop-pop { 0% { scale: 1; } 40% { scale: 1.5; } 100% { scale: 1; } }
 
 /* 빌보드 점등: opacity만 (filter 금지). 기본 0, 점등 시 1 */
 [data-billboard-glow] { opacity: 0; }
 [data-billboard-glow].is-lit { opacity: 1; }
-html:not(.has-gsap) [data-billboard-glow] { transition: opacity .9s ease-out; }
+html:not(.has-gsap) [data-billboard-glow] { transition: opacity .9s var(--ease-flow); }
 
 /* reduced-motion: 정지 자세 (점 팝 없음, 빌보드 전환 없음) */
 @media (prefers-reduced-motion: reduce) {

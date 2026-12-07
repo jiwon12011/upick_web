@@ -8,6 +8,7 @@
 // - 한 번 끝나면(마퀴 시작) 소비된다: 이후엔 리워드가 원래 자리에서 보통 스크롤. 새로고침 전 재생 없음.
 // - reduced-motion·영상 재생 중·포커스 진입·오류: 연출 없이 최종(정적) 상태.
 import { TIP } from './scroll.js';
+import { EASE } from './ease.js';
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, f) => a + (b - a) * f;
@@ -28,7 +29,7 @@ function bezier(x1, y1, x2, y2) {
   };
 }
 const easeInOut = bezier(.65, 0, .35, 1);   // 줌아웃 이동
-const easeOut = bezier(.22, 1, .36, 1);     // 풀블리드로 부풀기
+const easeOut = bezier(.16, 1, .3, 1);      // 풀블리드로 부풀기(= 흐름 토큰 EASE.flow 곡선)
 
 // 진행 구간(스크롤 t 0..1): 부풀기 -> 홀드 -> 줌아웃·이동 -> 크로스페이드
 const T_INFLATE = .15, T_HOLD = .30, T_MOVE = .86;
@@ -221,8 +222,8 @@ export function mountDock({ scroll, ribbon } = {}) {
       const arc = Math.min(narrow ? 4 : m.cw * .024, a * a * m.cw * .004);   // (|d|²) × 0.4vw 만큼 위로
       const ds = a === 1 ? .96 : .92;
       return el.animate([
-        { translate: `${dx}px 0px`, rotate: '0deg', scale: ds, opacity: 1, offset: 0, easing: 'cubic-bezier(.3,.6,.3,1)' },
-        { translate: `${(dx * .3).toFixed(1)}px ${(-arc).toFixed(1)}px`, rotate: `${rot.toFixed(2)}deg`, scale: 1.02, opacity: 1, offset: FAN_BACK, easing: 'cubic-bezier(.34,1.3,.64,1)' },
+        { translate: `${dx}px 0px`, rotate: '0deg', scale: ds, opacity: 1, offset: 0, easing: EASE.flow },
+        { translate: `${(dx * .3).toFixed(1)}px ${(-arc).toFixed(1)}px`, rotate: `${rot.toFixed(2)}deg`, scale: 1.02, opacity: 1, offset: FAN_BACK, easing: EASE.jelly },
         { translate: '0px 0px', rotate: '0deg', scale: 1, opacity: 1, offset: 1 },
       ], { duration: FAN_MS, delay: a * FAN_STAGGER, fill: 'backwards' });
     });

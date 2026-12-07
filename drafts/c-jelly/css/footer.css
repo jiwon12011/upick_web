@@ -3,7 +3,7 @@
 
 .upf,.upf *{box-sizing:border-box}
 .upf{position:relative;isolation:isolate;container-type:inline-size;color:#2f2046;background:#ffe5dd;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
-.upf-stage{position:relative;isolation:isolate;aspect-ratio:2/1;overflow:hidden;translate:0 72px;transition:translate 1.15s cubic-bezier(.2,.72,.18,1);--cloud-speed:78s;--city-speed:70s;--tree-speed:41s;--lane-speed:1.4s;--wheel-speed:2.4s}
+.upf-stage{position:relative;isolation:isolate;aspect-ratio:2/1;overflow:hidden;translate:0 72px;transition:translate 1.15s var(--ease-flow);--cloud-speed:78s;--city-speed:70s;--tree-speed:41s;--lane-speed:1.4s;--wheel-speed:2.4s}
 .upf-stage.is-in-view{translate:0 0}
 .upf-art,.upf-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .upf-art>svg,.upf-piece>svg,.upf-skin>svg{width:100%;height:auto;display:block;overflow:visible}
@@ -78,7 +78,7 @@
 .upf-stage .upf-car{transform-origin:50% 97%}
 .upf-stage .upf-board,.upf-stage .upf-car{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0;color:inherit}
 .upf-board:focus-visible,.upf-car:focus-visible{outline:2px solid #7547ae;outline-offset:3px;border-radius:10px}
-.upf-glow{opacity:0;transform:scale(.72);transform-box:fill-box;transform-origin:center;transition:opacity .23s ease,transform .26s cubic-bezier(.2,.7,.25,1)}
+.upf-glow{opacity:0;transform:scale(.72);transform-box:fill-box;transform-origin:center;transition:opacity .23s ease,transform .26s var(--ease-flow)}
 .upf-glow-2{transition-delay:75ms}.upf-glow-3{transition-delay:150ms}
 @media (hover:hover) and (pointer:fine){.upf-board:hover .upf-glow{opacity:1;transform:scale(1)}}
 .upf-board:focus-visible .upf-glow,.upf-board.is-lit .upf-glow{opacity:1;transform:scale(1)}

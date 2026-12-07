@@ -61,9 +61,9 @@
    되감기(.is-shown 해제)는 위 기본 규칙: opacity 160ms + 작은 위 이동. transform/opacity(컴포지터)만 쓴다. 첫 카드의 시작 높이는 폰 시계 아래(스택 top 31cqw - 6cqw)라 시계를 가리지 않는다 */
 /* 배경이 ~93% 불투명이라 backdrop-filter(blur)는 눈에 거의 안 보이면서 카드마다 블러 패스 비용만 컸다 → 제거.
    상시 will-change도 뺐다: 트랜지션은 그 자체로 합성 레이어를 잠깐 올리므로 충분하다. */
-#alerts .notif-card.is-shown { opacity: 1; transform: translate3d(var(--offset), 0, 0) rotate(0deg) scale(1); transition: opacity .12s linear, transform .52s cubic-bezier(.34, 1.56, .64, 1); }
+#alerts .notif-card.is-shown { opacity: 1; transform: translate3d(var(--offset), 0, 0) rotate(0deg) scale(1); transition: opacity .12s linear, transform .52s var(--ease-jelly); }
 /* 마지막(3번째) 카드가 안착할 때 X 배지가 통통: 개별 scale 속성만(기존 skew/rotate transform은 건드리지 않는다) */
-#alerts .x-badge.is-pop { animation: x-badge-pop .52s cubic-bezier(.3, 0, .3, 1) both; }
+#alerts .x-badge.is-pop { animation: x-badge-pop .52s var(--ease-flow) both; }
 @keyframes x-badge-pop { 0% { scale: 1; } 40% { scale: 1.12; } 72% { scale: .97; } 100% { scale: 1; } }
 #alerts .notif-icon { width: 4.8cqw; height: 4.8cqw; flex: none; display: grid; place-items: center; border-radius: 1.25cqw; background: #211d21; color: #fff; align-self: flex-start; margin-top: .35cqw; }
 #alerts .notif-icon svg { width: 63%; height: 63%; }

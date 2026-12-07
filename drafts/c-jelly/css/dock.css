@@ -23,7 +23,7 @@
 .c-reel__slide { z-index: var(--z, auto); }
 
 /* 도킹 중 head는 숨겼다가 도킹이 끝나면 아래서 올라오며 나타난다(400ms) */
-.c-reel .c-sec__head { transition: opacity .4s ease-out, translate .4s ease-out; }
+.c-reel .c-sec__head { transition: opacity .4s var(--ease-flow), translate .4s var(--ease-flow); }
 .c-reel.is-dock-wait .c-sec__head { opacity: 0; translate: 0 16px; }
 
 /* 덱: 모든 카드가 도킹 칸에 겹쳐 있다(뒤 카드는 작게). 전환 없음 -> 되감을 때도 즉시 덱으로.
@@ -32,7 +32,7 @@
 .c-reel.is-deck .c-reel__slide.is-dock { translate: none; scale: none; }
 
 /* 캡션은 덱·펼침 동안 숨겼다가 펼침이 끝나면 페이드인 */
-.c-reel__tile-caption { transition: opacity .3s ease-out; }
+.c-reel__tile-caption { transition: opacity .3s var(--ease-flow); }
 .c-reel.is-deck .c-reel__tile-caption, .c-reel.is-fanning .c-reel__tile-caption { opacity: 0; transition: none; }
 
 /* 마퀴는 도킹·펼침이 끝날 때까지 정지(JS가 .is-intro를 뗀다) */

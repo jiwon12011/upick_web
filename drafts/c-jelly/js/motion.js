@@ -1,6 +1,7 @@
 // GSAP 모션: X 카드 scrub + scroll.js가 부르는 효과 훅 + 단계 설명·리워드 진입.
 // 히어로(젤리 U → 선)는 GSAP와 무관하게 js/jelly-hero.js가 소유한다(진행도 p는 scroll.js 하나뿐).
 // 스크롤 진행원은 scroll.js 하나뿐이다. ScrollTrigger는 쓰지 않고, 엔진이 준 진행률을 타임라인에 꽂는다.
+import { EASE } from './ease.js';
 const $ = (sel) => document.querySelector(sel);
 
 export function createFx(gsap) {
@@ -19,9 +20,9 @@ export function createFx(gsap) {
     cardsTl = gsap.timeline({ paused: true });
     cardsTl.fromTo(strip, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'none', immediateRender: true }, 0);
     cards.forEach((card, i) => {
-      cardsTl.fromTo(card, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.4, ease: 'power2.inOut', immediateRender: true }, i * 0.2);
+      cardsTl.fromTo(card, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.4, ease: EASE.gsapFlow, immediateRender: true }, i * 0.2);
     });
-    if (over > 1) cardsTl.to(strip, { x: -over, duration: 0.25, ease: 'power2.inOut' }, 0.75);
+    if (over > 1) cardsTl.to(strip, { x: -over, duration: 0.25, ease: EASE.gsapFlow }, 0.75);
     cardsTl.to({}, { duration: 0.001 }, 0.999);   // 길이를 1로 맞춰 progress(p) = 엔진 p
     cardsTl.progress(0);
   }
@@ -34,10 +35,10 @@ export function createFx(gsap) {
     cards: (p) => cardsTl && cardsTl.progress(p),
     stop(node, hit, animate) {
       if (!hit || !animate) return;
-      gsap.fromTo(node, { '--ps': 1 }, { '--ps': 1.5, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: true });
+      gsap.fromTo(node, { '--ps': 1 }, { '--ps': 1.5, duration: 0.18, ease: EASE.gsapFlow, yoyo: true, repeat: 1, overwrite: true });
     },
     glow(node, lit, animate) {
-      gsap.to(node, { opacity: lit ? 1 : 0, duration: animate ? 0.9 : 0, ease: 'power2.out', overwrite: true });
+      gsap.to(node, { opacity: lit ? 1 : 0, duration: animate ? 0.9 : 0, ease: EASE.gsapFlow, overwrite: true });
     },
   };
 }
@@ -84,7 +85,7 @@ export function mountSteps(gsap, scroll) {
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     const cleanups = prepared.map(({ step, badge, title }) => {
       const tl = gsap.timeline({ paused: true });
-      if (badge) tl.fromTo(badge, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .24, ease: 'back.out(1.7)' }, 0);
+      if (badge) tl.fromTo(badge, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .24, ease: EASE.gsapFlow }, 0);
       tl.fromTo(title, { opacity: 0 }, { opacity: 1, duration: .16, stagger: .015, ease: 'none' }, 0);
       let entered = false;
       const off = scroll.onSection(step, (p, { actualY, top, height, vh }) => {
@@ -108,8 +109,8 @@ export function mountReward(gsap, scroll) {
   const mm = gsap.matchMedia();
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     const tl = gsap.timeline({ paused: true });
-    if (frame) tl.fromTo(frame, { '--rs': 0.94, '--ry': '30px' }, { '--rs': 1, '--ry': '0px', duration: 1, ease: 'power3.out' }, 0);
-    if (phone) tl.fromTo(phone, { '--py': '60px' }, { '--py': '0px', duration: 1, ease: 'power3.out' }, 0.15);
+    if (frame) tl.fromTo(frame, { '--rs': 0.94, '--ry': '30px' }, { '--rs': 1, '--ry': '0px', duration: 1, ease: EASE.gsapFlow }, 0);
+    if (phone) tl.fromTo(phone, { '--py': '60px' }, { '--py': '0px', duration: 1, ease: EASE.gsapFlow }, 0.15);
     // 씬이 화면 아래에서 올라와 p 0.12 -> 0.52 사이에 진입을 마친다
     const off = scroll.onSection(scene, (p) => tl.progress(Math.min(1, Math.max(0, (p - 0.12) / 0.4))));
     return () => { off(); tl.progress(1); };   // reduced로 바뀌면 완성 자세

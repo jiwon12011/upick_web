@@ -12,6 +12,7 @@
 //   한 번에 크게 건너뛰면(빠른 스크롤·앵커 점프·화면 밖) 애니메이션 없이 상태만 맞춘다.
 // - 모바일(≤767): 칸1·칸2만, 색점 대신 칩 한 줄(p .8부터) → 탭 미리보기만.
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
+import { EASE } from './ease.js';
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
@@ -142,7 +143,7 @@ export function mountBreath({ scroll, jelly }) {
     d.anim = animate ? d.dot.animate([
       { translate: `0 ${(fly * 0.25).toFixed(1)}px`, scale: 0.3, opacity: 0 },
       { translate: '0 0', scale: 1, opacity: 1 },
-    ], { duration: POP_MS, easing: 'cubic-bezier(.34,1.56,.64,1)' }) : null;
+    ], { duration: POP_MS, easing: EASE.jelly }) : null;
     jelly?.tint?.base(lastAbsorbed());   // 되감기: U는 새로 물들지 않는다(바탕만 직전 흡수색)
   }
 

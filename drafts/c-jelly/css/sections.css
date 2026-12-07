@@ -28,7 +28,7 @@
   /* 타이포 */
   --s-h2: clamp(32px, 4.4vw, 96px);   /* 1440 = 63.4 → 1920 = 84.5(×1.333). 캐러셀·X 알림·벤토 iframe 제목 공통 */
   --s-h2-track: -.035em;
-  --s-ease: cubic-bezier(.22, 1, .36, 1);
+  --s-ease: var(--ease-flow);   /* 흐름 토큰(style.css) 별칭 */
 }
 @media (max-width: 767px) {
   :root { --s-pad-x: 20px; --s-gap-content: 32px; }
@@ -243,7 +243,7 @@
   transform-box: fill-box;
   transform-origin: center;
   transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) scale(var(--s, 1));
-  transition: transform .46s cubic-bezier(.2, .78, .22, 1);
+  transition: transform .46s var(--ease-flow);
 }
 .c-bento__art .piece:nth-of-type(2) { transition-delay: 25ms; }
 .c-bento__art .piece:nth-of-type(3) { transition-delay: 55ms; }

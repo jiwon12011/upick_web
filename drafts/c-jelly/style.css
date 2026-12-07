@@ -5,6 +5,15 @@
   --ink-sub: #4A3A5C;
   --pink: #FF5FA2;
   --paper: #FFFBE3;
+  /* 종이 톤 계열: 히어로 그라데이션 시작(빛 받는 쪽) / 끝(= 히어로 하단·원판 아치 바깥). --paper에서 파생해 원판 stage와 경계 색이 어긋나지 않게 */
+  --paper-hi: color-mix(in srgb, var(--paper) 45%, #fff);
+  --paper-lo: color-mix(in srgb, var(--paper) 90%, #FFEFF0);
+
+  /* 이징 2종(사용자 확정): 흐름 = expo.out 계열(등장·리빌·페이드·스크럽 보간), 젤리 = 감쇠 스프링(U·블롭·X 알림 카드·덱 부채 등 탄성).
+     JS 쪽 같은 값: js/ease.js(EASE). linear() 미지원 브라우저는 아래 @supports에서 back-out 근사로 내려간다 */
+  --ease-flow: cubic-bezier(.16, 1, .3, 1);
+  /* 감쇠 스프링 ζ .55 · ω 11(오버슈트 약 12.6%, 끝에서 정착) 31점 샘플 */
+  --ease-jelly: linear(0, .058, .2, .383, .572, .745, .889, .997, 1.07, 1.111, 1.126, 1.122, 1.106, 1.084, 1.06, 1.038, 1.018, 1.003, .993, .987, .984, .984, .986, .989, .992, .995, .997, .999, 1.001, 1.001, 1);
   --chip-light: #D6D8DC;
 
   /* 리본 토큰(ribbon.js 고정값과 같은 값 — 참고·연동용) */
@@ -12,6 +21,9 @@
   --ribbon-c0: #FF9B63; /* 리본 시작색 = 전환 화면 첫 색 */
 
   --font-body: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@supports not (animation-timing-function: linear(0, 1)) {
+  :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); }
 }
 
 body {
@@ -217,10 +229,12 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-flow__box {
   /* 높이/폭. 1위 폰 -> 전광판 구간을 절반으로 줄였다(앞 구간의 절대 위치는 그대로: 이전 3.2222 기준 vote 14%/cards 30%/win 70%).
      카드 스트립 폭 = 3×card-w+여백 ≈ 55.4cqw → left 40%면 오른쪽 95% 안에 완전히 들어온다(JS 밀어내기 불필요) */
-  --flow-ratio: 2.54;                  /* 1위 폰도 0.2W 당겨(카드 스트립 아래 리본만 보이는 빈 구간 축소) 전광판까지 거리는 유지 */
-  --a-vote-x: 23%;  --a-vote-y: 17.8%; /* 투표폰 중심 */
-  --a-cards-x: 40%; --a-cards-y: 38.1%; /* 카드 스트립 왼쪽 위 */
-  --a-win-x: 77%;   --a-win-y: 80.9%;  /* 1위폰 중심(단계 03 글 자리 확보로 74->77) */
+  /* 02 CHECK → 03 YOUR PICK 단축(사용자 확정): 1위 폰과 그 아래 전부를 0.40W 당겼다(2.54 → 2.14).
+     vote·cards는 절대 위치(W 배수) 그대로 → %만 새 비율로 환산. 리본 꼬리 점(ribbon.js DESKTOP_POINTS)도 같은 만큼 압축 */
+  --flow-ratio: 2.14;
+  --a-vote-x: 23%;  --a-vote-y: 21.13%; /* 투표폰 중심(= 0.452W, 이전과 같음) */
+  --a-cards-x: 40%; --a-cards-y: 45.22%; /* 카드 스트립 왼쪽 위(= 0.968W, 이전과 같음) */
+  --a-win-x: 77%;   --a-win-y: 77.33%;  /* 1위폰 중심 = 1.655W(이전 2.055W). 스트립 아래 약 0.2W 띄움 */
   /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
   --step-gap: clamp(44px, 3.06cqw, 64px);  /* cqw = 박스 폭(≈화면 폭): 1440까진 하한값 그대로, 위로 비례 */
   --step-w: clamp(380px, 26.4cqw, 520px);
@@ -545,7 +559,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward__frame.is-armed.is-docked .c-reward__vector { clip-path: none; }
 /* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다 */
 .c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; }
-.c-reward__frame.is-armed .c-reward__vector { transition: filter .5s ease-out; }
+.c-reward__frame.is-armed .c-reward__vector { transition: filter .5s var(--ease-flow); }
 @media (pointer: coarse) {
   .c-reward__frame.is-armed .c-reward__vector image { scale: 1; }   /* 터치 기기: 내부 image 확대 애니메이션 생략 */
 }
@@ -579,10 +593,12 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 @media (max-width: 767px) {
   /* 모바일은 각 목업 위에 설명 카드가 들어가도록 세로 스택 공간을 확보한다. */
   .c-flow__box {
-    --flow-ratio: 5.7;
-    --a-vote-x: 36%;  --a-vote-y: 20%;
-    --a-cards-x: 4%;  --a-cards-y: 50%;  /* 각 목업 위에 단계 카드가 들어갈 세로 공간 확보 */
-    --a-win-x: 58%;   --a-win-y: 87%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
+    /* CHECK → YOUR PICK 단축: 1위 폰 이하를 0.36W 당김(5.7 → 5.34). vote·cards 절대 위치는 그대로(%만 환산).
+       스트립 아래 ~ 03 설명 카드 위 간격이 남는 만큼만 줄였다(390에서 약 55px, 360에서 약 34px 남김) */
+    --flow-ratio: 5.34;
+    --a-vote-x: 36%;  --a-vote-y: 21.35%;
+    --a-cards-x: 4%;  --a-cards-y: 53.37%;  /* 각 목업 위에 단계 카드가 들어갈 세로 공간 확보 */
+    --a-win-x: 58%;   --a-win-y: 86.12%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
     --card-w: 27.5cqw;
   }
   .c-cards { gap: 2.4cqw; padding: 2.4cqw; border-radius: 4cqw; }
@@ -620,7 +636,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 
 /* 작은 폰에서도 첫 설명 카드가 히어로 영역으로 올라가지 않게 세로 공간을 확보한다. */
 @media (max-width: 359px) {
-  .c-flow__box { --flow-ratio: 6.5; --a-vote-y: 23%; --a-vote-x: 40%; }
+  .c-flow__box { --flow-ratio: 6.5; --a-vote-y: 23%; --a-vote-x: 40%; --a-cards-y: 50%; --a-win-y: 87%; }   /* 좁은 폰은 이전 배치 유지(설명 카드 줄바꿈 여유) */
 }
 
 /* 리워드·리본 토큰 모바일 */

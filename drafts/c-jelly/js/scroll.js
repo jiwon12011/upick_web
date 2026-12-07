@@ -64,10 +64,11 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const gateEnabled = !!strip && !dbg && dev.get('gate') !== '0';
   const GATE_AT = 0.30;                 // 멈춤 지점: 스트립 상단이 화면 30% 높이에 올 때
   let gateY = 0, pushTarget = 0, pushCur = 0, bypass = false, bypassTimer = 0;
+  let deepHold = false;   // 초기 해시 딥링크 정착 중(아래 deepTarget): 카드·알림 게이트 모두 통과(사용자 입력 또는 load+3s에 해제)
   const pushRange = () => Math.max(300, viewportHeight * 0.5);   // 이만큼의 입력(px) = 등장 100%
   let multiTouch = false; // 핀치 중에는 입력·스크롤 위치 보정 모두 우회한다.
   const gateOn = () => gateEnabled && !reduced && !multiTouch;
-  const gateLocked = () => gateOn() && !bypass && (pushTarget < 1 || pushCur < 0.995);
+  const gateLocked = () => gateOn() && !bypass && !deepHold && (pushTarget < 1 || pushCur < 0.995);
   const jumpTo = top => window.scrollTo({ top, behavior: 'instant' });   // CSS smooth 무시
   function openBypass() {
     bypass = true; clearTimeout(bypassTimer);
@@ -171,7 +172,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       bypassTimer = setTimeout(() => { bypass = false; }, 600);
     };
     gateCleanups.push(() => clearTimeout(bypassTimer));
-    const locked = () => !bypass && !multiTouch && !preference.matches && getActive() < cards.length;
+    const locked = () => !bypass && !deepHold && !multiTouch && !preference.matches && getActive() < cards.length;
 
     // 끝 이전(또는 끝)에서 아래로 dy만큼 가려는 입력: 넘치면 끝까지만 보내고 true(취소 대상)
     function clampDown(dy) {
@@ -635,32 +636,36 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   booted = true;
 
   // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나,
-  // 카드 게이트가 잠금점으로 되돌렸다(CHECK에서 멈춤). → 대상이 게이트 아래면 복원 스크롤과 같은 규칙으로 통과 처리하고,
-  // load 뒤(측정 끝) 대상으로 한 번 더 정확히 스크롤한다. 그 전에 사용자가 직접 움직였으면 건드리지 않는다.
+  // 카드 게이트가 잠금점으로 되돌렸다(y≈3930, CHECK에서 멈춤). → 정착 중(deepHold)엔 카드·알림 게이트를 모두 통과시키고,
+  // 첫 measure 직후(load를 기다리지 않음) + 이후 measure마다(load 뒤 3초까지) 대상으로 다시 스크롤한다.
+  // 새 scroll 리스너 없이 onMeasure 훅만 쓴다. 사용자가 직접 움직이면 즉시 손을 뗀다.
   const deepTarget = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   if (deepTarget) {
-    let touched = false;
-    const touch = () => { touched = true; };
+    deepHold = true;
+    let touched = false, until = Infinity, pending = 0, settling = false;
     const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    const release = () => { deepHold = false; inputs.forEach(t => removeEventListener(t, touch, { capture: true })); };
+    function touch() { touched = true; release(); }
     inputs.forEach(t => addEventListener(t, touch, { passive: true, capture: true }));
     const pass = () => { if (gateEnabled && deepTarget.getBoundingClientRect().top + window.scrollY > gateY + 1) markDone(); };
     pass();
-    let until = 0, pending = 0;
     const settle = () => {
       pending = 0;
       if (dead || touched || performance.now() > until) return;
+      settling = true;   // 아래 measure()가 부르는 onMeasure 구독이 settle을 매 프레임 다시 거는 루프 방지
       measure();
+      settling = false;
       pass();   // 첫 render가 '충분히 위(y 0)'로 보고 게이트를 초기화했을 수 있다 → 다시 통과 처리
       deepTarget.scrollIntoView({ behavior: 'instant', block: 'start' });   // scroll-margin 존중, CSS smooth 무시
       currentY = targetY = prevScroll = scrollNow();
       requestTick();
     };
+    // 등록 즉시 1회(= 위 첫 measure 뒤) 다음 프레임에 정착, 이후 pin 스페이서·GSAP 주입·폰트 등으로 measure가 다시 돌면 다시 맞춘다
+    onMeasure(() => { if (!pending && !settling && !touched && performance.now() < until) pending = requestAnimationFrame(settle); });
     const start = () => {
       until = performance.now() + 3000;
-      requestAnimationFrame(() => requestAnimationFrame(settle));
-      // load 뒤에도 GSAP 주입(핀 스페이서)·지연 섹션이 문서 높이를 바꾸면 measure가 다시 돈다 → 3초 동안은 대상에 다시 맞춘다
-      onMeasure(() => { if (!pending && !touched && performance.now() < until) pending = requestAnimationFrame(settle); });
-      setTimeout(() => inputs.forEach(t => removeEventListener(t, touch, { capture: true })), 3100);
+      if (!pending && !touched) pending = requestAnimationFrame(() => requestAnimationFrame(settle));
+      setTimeout(() => { if (!touched) release(); }, 3100);
     };
     if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
   }

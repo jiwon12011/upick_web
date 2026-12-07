@@ -17,7 +17,7 @@
 .c-hero {
   position: relative;
   z-index: 2;
-  background-color: var(--paper);   /* transform 가장자리에 배경색 띠가 생기지 않게 stage와 톤을 맞춘다 */
+  background-color: var(--paper-lo);   /* transform 가장자리에 배경색 띠가 생기지 않게 stage 하단 톤(--paper-lo)과 맞춘다 */
 }
 .c-hero__stage {
   position: relative;
@@ -27,7 +27,7 @@
   background-image:
     radial-gradient(ellipse 48% 50% at 50% 43%, rgba(255, 246, 220, .78), transparent 100%),
     radial-gradient(ellipse 55% 54% at 49% 76%, rgba(255, 153, 177, .24), transparent 80%),
-    linear-gradient(125deg, #FFF8EA 0%, #FFFDF7 48%, #FFF9F5 100%);
+    linear-gradient(125deg, var(--paper-hi) 0%, color-mix(in srgb, var(--paper-hi) 50%, #fff) 48%, var(--paper-lo) 100%);   /* 시작·끝 = 종이 토큰 → 원판 stage(--paper)·아치 바깥(--paper-lo)과 경계 색이 이어진다 */
   /* 아래 가운데를 기준으로 작아지며 천천히 내려간다(= 페이지보다 느리게 올라감). 라운드는 정수 px, border-radius + overflow:clip */
   /* 세로만 접어 다음 씬을 드러낸다. 양옆 배경 띠가 생기지 않게 가로 크기는 유지. */
   transform: translate3d(0, var(--c-y), 0) scale(1, var(--c-s));
@@ -41,7 +41,7 @@
   z-index: 0;
   inset: auto 0 -1px;
   height: clamp(120px, 22svh, 260px);
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper) 40%, transparent) 46%, var(--paper) 100%);
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper-lo) 40%, transparent) 46%, var(--paper-lo) 100%);
   opacity: var(--seam-a, 0);
   pointer-events: none;
 }
@@ -119,12 +119,12 @@
 .c-hero__orb::before {
   border: 1px solid rgba(255,255,255,.68);
   box-shadow: 0 0 30px rgba(255,111,142,.22), inset 0 0 32px rgba(255,255,255,.12);
-  animation: c-hero-ring 1.7s cubic-bezier(.16,.75,.25,1) .22s both;
+  animation: c-hero-ring 1.7s var(--ease-flow) .22s both;
 }
 .c-hero__orb::after {
   width: 88%;
   background: radial-gradient(ellipse at center, rgba(255,255,255,.50), rgba(255,155,185,.17) 34%, transparent 72%);
-  animation: c-hero-flare 1.35s ease-out .18s both;
+  animation: c-hero-flare 1.35s var(--ease-flow) .18s both;
 }
 @keyframes c-hero-ring {
   0% { opacity: 0; transform: translate(-50%,-50%) scale(.62); }
@@ -211,7 +211,7 @@
 .c-jelly__spark--3 { --dx: -52px; --dy: 44px; color: #FF6F8E; }
 .c-jelly__spark--4 { --dx: 54px; --dy: 40px; color: #FFB85C; }
 .c-jelly__play.is-playing .c-jelly__spark {
-  animation: jelly-spark-pop .72s cubic-bezier(.16,.8,.3,1) both;
+  animation: jelly-spark-pop .72s var(--ease-flow) both;
 }
 .c-jelly__play.is-playing .c-jelly__spark--2 { animation-delay: .035s; }
 .c-jelly__play.is-playing .c-jelly__spark--3 { animation-delay: .07s; }
@@ -233,7 +233,7 @@
   width: 100%;
   height: 100%;
 }
-.c-jelly__canvas { opacity: 0; transition: opacity .35s ease-out; }
+.c-jelly__canvas { opacity: 0; transition: opacity .35s var(--ease-flow); }
 .c-jelly.is-gl .c-jelly__canvas { opacity: 1; }
 /* 폴백 SVG는 U 높이(=canvas/1.38)에 맞춘다 */
 .c-jelly__fallback {
@@ -245,7 +245,7 @@
   transform: translate(-50%, -50%);
   overflow: visible;
   filter: drop-shadow(0 4px 6px rgba(233, 106, 180, .3));
-  transition: opacity .35s ease-out;
+  transition: opacity .35s var(--ease-flow);
 }
 .c-jelly.is-gl .c-jelly__fallback { opacity: 0; }
 .c-jelly.is-gl-done .c-jelly__fallback { display: none; }
@@ -271,7 +271,10 @@
   z-index: 3;
   height: 400svh;
   padding: 0;
-  background: transparent;
+  /* 아치(stage border-radius) 바깥 = '이어지는 히어로': body 흰색 대신 히어로 하단 톤을 깔고,
+     히어로 shade와 같은 --c-d(jelly-hero curtain()이 여기에도 쓴다)로 함께 어두워진다. stage가 sticky라 pin 내내 모서리를 덮는다 */
+  background-color: var(--paper-lo);
+  background-image: linear-gradient(rgb(27 16 48 / var(--c-d)) 0 0);
   --dd: clamp(16px, 1.5vw, 2.6svh);   /* 색점 지름 */
 }
 .c-breath__stage {
