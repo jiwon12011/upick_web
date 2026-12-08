@@ -1,4 +1,4 @@
-/* 히어로 테마 장면(커튼 / 아이스블루) — 배치·idle·인트로 키프레임·테마 변수. 마크업은 js/hero-theme.js가 만든다.
+/* 히어로 테마 장면(아이스블루. 기본(classic)은 장면 없음) — 배치·idle·인트로 키프레임·테마 변수. 마크업은 js/hero-theme.js가 만든다.
    레이어 3단 계약:
      .ht-layer  = 배치(position/size)만. transform은 비워 둔다 → motion(css/hero-theme-motion.css)이 --hx * --depth로 쓴다
      .ht-idle   = idle 키프레임은 transform, 인트로 키프레임은 translate/scale 개별 속성 → 둘이 합성될 뿐 서로 덮지 않는다
@@ -6,31 +6,20 @@
    path 단위 애니메이션·filter 없음. 정지: 화면 밖(.c-hero.is-offscreen) · 탭 숨김([data-paused]) · reduced-motion */
 
 /* ---------- 테마 배경 변수: 원판 구간(.c-breath) 아치 너머·히어로 가장자리 띠가 장면과 이어지게 ---------- */
-:root[data-hero-theme="curtain"] {
-  --paper-lo: #e6eefb;
-  --hero-bg:
-    radial-gradient(ellipse 34% 30% at 50% 75%, rgb(249 214 196 / .5), transparent 100%),
-    radial-gradient(ellipse 72% 70% at 50% 46%, #f8f9fe 0%, #e9eefb 60%, #cfd9f4 100%);
-}
 :root[data-hero-theme="ice"] {
-  --paper-lo: #ded9f4;
+  --paper-lo: #eae6f8;   /* 옅게(화이트 쪽 ~35%): 이전 #ded9f4 */
   --hero-bg:
     radial-gradient(ellipse 40% 67% at 50% 51%, rgb(248 250 255 / .97), rgb(248 250 255 / .39) 62%, transparent 100%),
-    linear-gradient(180deg, #c3ccf1 0%, #f4f2ff 50%, #ded9f4 100%);
+    linear-gradient(180deg, #d8def6 0%, #f8f7ff 50%, #eae6f8 100%);   /* 이전 #c3ccf1 / #f4f2ff / #ded9f4. assets/hero/ice/bg.svg와 같은 값 */
 }
 /* 인트로 오버레이의 덮는 원(paper)도 장면 톤으로 → 오버레이가 걷힐 때 이음매 없음 */
-:root[data-hero-theme="curtain"] .c-intro__blob { background: #eef3fc; }
-:root[data-hero-theme="ice"] .c-intro__blob { background: #ece7fb; }
+:root[data-hero-theme="ice"] .c-intro__blob { background: #f3effc; }
 
 /* 테마가 켜지면 기본 장식(물결·오브)은 숨긴다. 제목·젤리 U·nav는 그대로 */
-:root:is([data-hero-theme="curtain"], [data-hero-theme="ice"]) :is(.c-hero__waves, .c-hero__orb) { display: none; }
+:root[data-hero-theme="ice"] :is(.c-hero__waves, .c-hero__orb) { display: none; }
 /* 제목 가독성: 밝은 장면 위 얇은 빛 번짐(장면 대비 보조) */
-:root:is([data-hero-theme="curtain"], [data-hero-theme="ice"]) .c-hero__title { text-shadow: 0 0 .5em rgb(255 255 255 / .7); }
-/* 제목 위치(무대 포스터 구도): 위 = nav, 가운데 = 포디움 위 U, 아래 = 제목.
-   U 바닥은 jelly-hero.js가 min(73svh(모바일 71svh), 제목 글자 윗변 - 18px)로 잡으므로, 제목을 포디움 앞면 아래까지 내려도 U는 그대로 73svh에 선다.
-   → 제목 윗변 = 포디움 앞면(바닥 + 포디움 폭 × .096) 아래 약 24px. 기본(classic)은 css/hero.css 값(77% / 74%) 그대로 */
-:root[data-hero-theme="curtain"] .c-hero__copy { top: 83%; }
-:root[data-hero-theme="ice"] .c-hero__copy { top: 78%; }   /* 아이스는 포디움이 없어 U 그림자 바로 아래(빈 띠가 생기지 않게) */
+:root[data-hero-theme="ice"] .c-hero__title { text-shadow: 0 0 .5em rgb(255 255 255 / .7); }
+:root[data-hero-theme="ice"] .c-hero__copy { top: 78%; }   /* 제목 위치: U 그림자 바로 아래(빈 띠가 생기지 않게). 기본(classic)은 css/hero.css 값(77% / 74%) 그대로 */
 
 /* ---------- 슬롯·공통 ---------- */
 .ht-slot {
@@ -45,14 +34,8 @@
   inset: 0;
   isolation: isolate;
   /* 장면 크기 변수(레이어 배치가 공유) */
-  --ct-w: clamp(120px, 21.25vw, 52svh);   /* 커튼 폭(viewBox 340/1600) */
-  --ct-tuck: 0px;                          /* 좁은 화면에서 화면 밖으로 밀어 넣는 양 */
   --rk-w: 28.5vw;                          /* 랙 폭(viewBox 450~460/1600) */
   --rk-tuck: 0px;
-  /* 젤리 U 실측 공식(js/jelly-hero.js layout: home.g = 0.73H, UhH = min(.34W, .54H, g - nav바닥 - 20))을 CSS로 옮긴 값 */
-  --floor: 73svh;                                      /* U 바닥(그림자) 높이 → 포디움 윗면 중심 */
-  --u-h: min(34vw, 54svh, 73svh - 92px);               /* U 높이(nav 바닥 72px + 20) */
-  --pd-w: max(200px, calc(var(--u-h) * 1.28));         /* 포디움 폭(viewBox 700×160) ≈ U 폭의 1.7배 → U가 윗면 안쪽에 선다 */
   opacity: 0;
 }
 .ht.is-ready { opacity: 1; transition: opacity .5s ease; }
@@ -61,39 +44,6 @@
 .ht-art { display: block; width: 100%; height: 100%; overflow: visible; }
 [data-side="right"] > .ht-idle { transform-origin: 100% 0; }
 
-/* ---------- 커튼 배치 ---------- */
-.ht-layer--curtain-back-left,
-.ht-layer--curtain-left { inset: 0 auto 0 calc(-1 * var(--ct-tuck)); width: var(--ct-w); }
-.ht-layer--curtain-back-right,
-.ht-layer--curtain-right { inset: 0 calc(-1 * var(--ct-tuck)) 0 auto; width: var(--ct-w); }
-.ht-layer--curtain-back-right .ht-art,
-.ht-layer--curtain-right .ht-art { scale: -1 1; }   /* 같은 파일을 좌우 반전(정적) */
-.ht-layer--valance { inset: 0 -1% auto; height: min(18.8svh, 14vw + 40px); }
-.ht-layer--cloud { inset: auto -3% 0; height: clamp(40px, 13svh, 120px); }
-.ht-layer--podium {
-  inset: auto;
-  left: calc(50% - var(--pd-w) / 2);
-  top: calc(var(--floor) - var(--pd-w) * .0958);   /* 윗면 중심(viewBox y 707 = 41.9%)을 --floor에 맞춘다. 폭:높이 = 700:160 */
-  width: var(--pd-w);
-  aspect-ratio: 700 / 160;
-}
-.ht-bulb {
-  position: absolute;
-  width: max(5px, calc(var(--pd-w) * .0103));
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: #ffe2b9;
-}
-.ht-bulb::after {   /* 빛 번짐: idle 깜빡임은 이 의사요소 opacity만 */
-  content: "";
-  position: absolute;
-  inset: -120%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 226 185 / .85), rgb(255 226 185 / 0));
-  opacity: .55;
-}
-
 /* ---------- 아이스 배치 ---------- */
 .ht-layer--glow { inset: -15.9% 10.9% auto; height: 134.1%; }
 .ht-layer--rack-left-far,
@@ -101,7 +51,7 @@
 .ht-layer--rack-right-far,
 .ht-layer--rack-right-near { inset: 0 calc(-1 * var(--rk-tuck)) 0 auto; width: var(--rk-w); }
 
-/* ---------- 반짝이(두 테마 공통): 바깥 .ht-spark = 위치 + motion용 --dx/--dy/--rot, 안쪽 = idle ---------- */
+/* ---------- 반짝이: 바깥 .ht-spark = 위치 + motion용 --dx/--dy/--rot, 안쪽 = idle ---------- */
 .ht-spark {
   position: absolute;
   left: var(--x);
@@ -117,22 +67,14 @@
 /* ---------- 좁은 세로 화면: 비균일 스케일을 1.7배 안쪽으로 묶고 남는 폭은 화면 밖으로 밀어 넣는다 ---------- */
 @media (max-width: 767px) {
   .ht {
-    --ct-w: 60vw; --ct-tuck: 20vw;     /* 가로 눌림 1.73 → 1.45배 */
     --rk-w: 72vw; --rk-tuck: 30vw;     /* 1.84 → 1.58배 */
-    --floor: 71svh;
-    --u-h: min(70vw, 40svh);
-    --pd-w: calc(var(--u-h) * 1.2);
   }
-  :root[data-hero-theme="curtain"] .c-hero__copy { top: min(78.5%, var(--copy-max, 100%)); }   /* --copy-max: css/hero.css(토글과 간격 ≥ 24) */
   :root[data-hero-theme="ice"] .c-hero__copy { top: min(76%, var(--copy-max, 100%)); }
   .ht-layer--glow { inset: -10% -30% auto; height: 120%; }
 }
 /* 낮은 가로 화면(844×390 등): U가 작아진다 */
 @media (max-height: 500px) and (orientation: landscape) {
-  :root[data-hero-theme="curtain"] .c-hero__copy { top: 82.5%; }
   :root[data-hero-theme="ice"] .c-hero__copy { top: 80%; }
-  /* 토글: 가운데 제목과 겹치지 않게 왼쪽 세로 배치 */
-  .ht-switch { flex-direction: column; top: 50%; bottom: auto; translate: 0 -50%; border-radius: 24px; }
 }
 
 /* ---------- 비교 토글 ---------- */
@@ -165,19 +107,13 @@
 .ht-switch button[aria-pressed="true"] { background: #211333; color: #fff; box-shadow: 0 2px 8px rgb(33 19 51 / .25); }   /* 스토어 버튼과 같은 잉크 */
 .ht-switch button:focus-visible { outline: 2px solid #302048; outline-offset: 2px; }
 @media (max-width: 389px) { .ht-switch button { min-width: 44px; padding: 0 10px; font-size: 12px; } }   /* 두 글자 버튼도 터치 폭 44 */
+/* 낮은 가로 화면(844×390 등): 가운데 제목과 겹치지 않게 왼쪽 세로 배치.
+   기본 .ht-switch보다 뒤에 둬야 bottom:auto가 이긴다(앞에 두면 top 50% + bottom 16이 함께 걸려 알약이 세로로 늘어났다) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ht-switch { flex-direction: column; top: 50%; bottom: auto; translate: 0 -50%; border-radius: 24px; }
+}
 
-/* ================= idle (transform/opacity만, .ht-idle·.ht-spark__idle·.ht-bulb::after) ================= */
-.ht[data-ht="curtain"] .ht-layer--curtain-left > .ht-idle,
-.ht[data-ht="curtain"] .ht-layer--curtain-right > .ht-idle { animation: ht-sway 9s ease-in-out infinite; --sx: -9px; --sk: -.34deg; transform-origin: 0 0; }
-.ht[data-ht="curtain"] .ht-layer--curtain-right > .ht-idle { --sx: 9px; --sk: .34deg; animation-delay: -1s; transform-origin: 100% 0; }
-.ht[data-ht="curtain"] .ht-layer--curtain-back-left > .ht-idle,
-.ht[data-ht="curtain"] .ht-layer--curtain-back-right > .ht-idle { animation: ht-sway 11s ease-in-out -4s infinite; --sx: -5px; --sk: -.2deg; transform-origin: 0 0; }
-.ht[data-ht="curtain"] .ht-layer--curtain-back-right > .ht-idle { --sx: 5px; --sk: .2deg; animation-delay: -6s; transform-origin: 100% 0; }
-.ht-layer--valance > .ht-idle { animation: ht-breathe 7s ease-in-out infinite; transform-origin: 50% 0; }
-.ht-layer--cloud > .ht-idle { animation: ht-drift 14s ease-in-out infinite; }
-.ht-bulb::after { animation: ht-bulb 2.4s ease-in-out calc(var(--i) * -.35s) infinite; }
-.ht[data-ht="curtain"] .ht-spark__idle { animation: ht-twinkle var(--dur) ease-in-out var(--delay) infinite; }
-
+/* ================= idle (transform/opacity만, .ht-idle·.ht-spark__idle) ================= */
 .ht-layer--glow > .ht-idle { animation: ht-glow 8s ease-in-out infinite; }
 .ht-layer--rack-left-near > .ht-idle { animation: ht-float 8.8s ease-in-out infinite; --fy: -12px; }
 .ht-layer--rack-right-near > .ht-idle { animation: ht-float 8.8s ease-in-out -2.8s infinite; --fy: 12px; }
@@ -185,13 +121,8 @@
 .ht-layer--rack-right-far > .ht-idle { animation: ht-float 11.5s ease-in-out -1.5s infinite; --fy: -7px; }
 .ht[data-ht="ice"] .ht-spark__idle { animation: ht-bubble var(--dur) ease-in-out var(--delay) infinite; }
 
-@keyframes ht-sway { 0%, 100% { transform: none; } 50% { transform: translateX(var(--sx)) skewY(var(--sk)); } }
-@keyframes ht-breathe { 0%, 100% { transform: none; } 50% { transform: scaleY(1.035); } }
-@keyframes ht-drift { 0%, 100% { transform: none; } 50% { transform: translateX(1.5%); } }
 @keyframes ht-float { 0%, 100% { transform: none; } 50% { transform: translateY(var(--fy)); } }
 @keyframes ht-glow { 0%, 100% { opacity: .86; } 50% { opacity: 1; } }
-@keyframes ht-bulb { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
-@keyframes ht-twinkle { 0%, 100% { opacity: .75; transform: scale(.9) rotate(0deg); } 45%, 55% { opacity: 1; transform: scale(1.18) rotate(12deg); } }
 /* 거품 상승: 아래에서 떠올라 사라진다 → 처음 위치로 보이지 않게 돌아온다 */
 @keyframes ht-bubble {
   0% { opacity: 0; transform: translateY(18px) scale(.7); }
@@ -200,24 +131,6 @@
 }
 
 /* ================= 인트로(.ht.is-intro, 1회): translate/scale/opacity 개별 속성만 → idle transform과 합성 ================= */
-/* 커튼: 닫힘(가로로 늘어 가운데를 덮음, --ct-close는 JS가 잼) → 열림 */
-.ht[data-ht="curtain"]:not(.is-intro) :is(.ht-layer--curtain-left, .ht-layer--curtain-right, .ht-layer--curtain-back-left, .ht-layer--curtain-back-right) > .ht-idle { scale: var(--ct-close, 2.4) 1; }
-.ht[data-ht="curtain"]:not(.is-intro) .ht-layer--valance > .ht-idle { translate: 0 -100%; }
-.ht[data-ht="curtain"]:not(.is-intro) :is(.ht-layer--podium, .ht-layer--sparks) > .ht-idle,
-.ht[data-ht="curtain"]:not(.is-intro) .ht-bulb { opacity: 0; }
-.ht.is-intro :is(.ht-layer--curtain-left, .ht-layer--curtain-right) > .ht-idle { animation: ht-sway 9s ease-in-out infinite, ht-open 1.5s cubic-bezier(.65, 0, .25, 1) .15s backwards; }
-.ht.is-intro .ht-layer--curtain-right > .ht-idle { animation-delay: -1s, .15s; }
-.ht.is-intro :is(.ht-layer--curtain-back-left, .ht-layer--curtain-back-right) > .ht-idle { animation: ht-sway 11s ease-in-out -4s infinite, ht-open 1.7s cubic-bezier(.65, 0, .25, 1) .25s backwards; }
-.ht.is-intro .ht-layer--valance > .ht-idle { animation: ht-breathe 7s ease-in-out infinite, ht-drop .9s cubic-bezier(.2, .9, .3, 1.15) backwards; }
-.ht.is-intro .ht-layer--podium > .ht-idle { animation: ht-rise .8s cubic-bezier(.2, .8, .3, 1) .6s backwards; }
-.ht.is-intro .ht-bulb { animation: ht-light .35s ease-out calc(1s + var(--i) * .09s) backwards; }
-.ht.is-intro[data-ht="curtain"] .ht-layer--sparks > .ht-idle { animation: ht-fade .6s ease 1.2s backwards; }
-@keyframes ht-open { from { scale: var(--ct-close, 2.4) 1; } }
-@keyframes ht-drop { from { translate: 0 -100%; } }
-@keyframes ht-rise { from { translate: 0 30%; opacity: 0; } }
-@keyframes ht-light { from { opacity: 0; scale: .4; } 60% { opacity: 1; scale: 1.5; } }
-@keyframes ht-fade { from { opacity: 0; } }
-
 /* 아이스: 랙이 깊이 순서(먼 → 가까운)로 바깥에서 미끄러져 들어온다 */
 .ht[data-ht="ice"]:not(.is-intro) :is(.ht-layer--rack-left-far, .ht-layer--rack-left-near) > .ht-idle { translate: -105% 0; }
 .ht[data-ht="ice"]:not(.is-intro) :is(.ht-layer--rack-right-far, .ht-layer--rack-right-near) > .ht-idle { translate: 105% 0; }
@@ -241,5 +154,5 @@
 /* ---------- reduced-motion: 정지 상태(최종 장면을 그대로) ---------- */
 @media (prefers-reduced-motion: reduce) {
   .ht, .ht *, .ht *::after { animation: none !important; transition: none !important; }
-  .ht .ht-idle, .ht .ht-bulb { translate: none !important; scale: none !important; opacity: 1 !important; }
+  .ht .ht-idle { translate: none !important; scale: none !important; opacity: 1 !important; }
 }

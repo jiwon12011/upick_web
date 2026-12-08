@@ -1,31 +1,31 @@
 import { dev } from './dev.js';
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
-// 한 엔진(이 파일)이 리본·X 카드·정거장·빌보드·폰 자세를 모두 소유한다.
+// 한 엔진(이 파일)이 리본·X 카드·리워드 리빌·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
 export const TIP = 0.70;     // 리본 선두가 따라가는 화면 높이 비율
 const LEAD = 0.35;           // 선두-목표 최대 차이 (vh × 흐름 상한 k = 길이 단위)
-const TAU = { fine: 0.10, coarse: 0.08 };   // drawn 추종 시간상수(s)
+const POSE = { rx: 2.5, ry: 10, rz: 3 };   // 폰 스크롤 자세 진폭(deg). 모바일은 x0.7
+const TAU = { fine: 0.14, coarse: 0.09 };   // drawn 추종 시간상수(s). 데스크톱은 currentY 추종(0.14)과 한 박자. 터치(모바일)는 손가락 스크롤에 자세가 늦게 따라와 굼뜨므로 .09로 빠르게
 // 디버그(헤드리스 캡처용): ?vscroll=0.5&vh=900 -> 실제 스크롤 없이 엔진이 문서 50% 지점의 900px 뷰포트로 동작한 상태를 만든다.
 
 const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(parseFloat(dev.get('hp')))
   ? { frac: clamp(parseFloat(dev.get('vscroll')) || 0), hp: parseFloat(dev.get('hp')), h: +dev.get('vh') || 0 } : null;
 
-// fx(선택): GSAP 효과 훅 { cards(p), stop(node,hit,animate), glow(node,lit,animate) }.
-// fx가 없으면(CDN 실패) 카드는 인라인 transform으로, 점·빌보드는 클래스 토글만으로 동작한다.
+// fx(선택): GSAP 효과 훅 { layout(), cards(p) }(js/motion.js createFx).
+// fx가 없으면(CDN 실패) 카드는 인라인 transform으로 동작한다.
 export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initialFx = null } = {}) {
   let fx = initialFx;
-  if (!flow) return { refresh() {}, destroy() {}, onSection() { return () => {}; }, onMeasure() { return () => {}; } };
+  if (!flow) return { refresh() {}, destroy() {}, onSection() { return () => {}; }, onReach() { return () => {}; }, onMeasure() { return () => {}; } };
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
+  const mobileQuery = matchMedia('(max-width: 767px)');
   const forceFull = dev.get('ribbon') === 'full';
   const snap = dev.get('snap') === '1';   // 디버그: lerp 없이 즉시 수렴(캡처용)
   const phoneItems = phones.filter(phone => phone.box).map(phone => ({ ...phone, node: phone.box }));
   const strip = document.querySelector('[data-cards]');
   const cards = strip ? Array.from(strip.querySelectorAll('[data-card]'), node => ({ node, last: '' })) : [];
-  const stops = Array.from(document.querySelectorAll('[data-stop]'), node => ({ node, y: 0, len: 0, hit: false }));
-  const glow = document.querySelector('[data-billboard-glow]');
   const original = new Map();
   phoneItems.forEach(item => original.set(item.box, item.box.getAttribute('style')));
   const readNumber = (style, name, fallback) => {
@@ -54,15 +54,15 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let flowHeight = 1;
   let documentHeight = viewportHeight;
   let stripTop = 0;
-  let glowOn = null;
   let cardsKey = '';
-  let booted = false;   // 첫 렌더(복원된 스크롤 위치)에서는 점 팝·빌보드 전환을 생략
   let drawn = 0;
   let decorHook = null;          // 꾸밈(decor.js) 훅: render마다 (drawn, currentY, vh). 자체 리스너·rAF 없음
   const measureListeners = [];   // onMeasure 구독: measure()가 끝날 때마다 호출(문서 좌표 캐시 갱신용)
   // ---- X 카드 스크롤 게이트: 스트립 등장 지점(gateY)에서 페이지를 붙잡고, 막힌 아래 방향 입력이 등장 진행률(pushTarget)을 민다.
   // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 즉시 이동하며 진행 중인 카드를 함께 되감음. reduced·디버그·카드 없음이면 게이트 없음.
-  const gateEnabled = !!strip && !dbg && dev.get('gate') !== '0';
+  // 사용자 결정(2026-12-08): 02 카드 게이트(페이지 붙잡기) 끔 — 버벅임. 카드는 아래 renderCards의 '게이트 없음' 경로(스크롤 위치 진행률)로 들어온다. 되살리려면 true로
+  const CARD_GATE = false;
+  const gateEnabled = CARD_GATE && !!strip && !dbg && dev.get('gate') !== '0';
   const GATE_AT = 0.30;                 // 멈춤 지점: 스트립 상단이 화면 30% 높이에 올 때
   let gateY = 0, pushTarget = 0, pushCur = 0, bypass = false, bypassTimer = 0;
   let deepHold = false;   // 초기 해시 딥링크 정착 중(아래 deepTarget): 카드·알림 게이트 모두 통과(사용자 입력 또는 load+3s에 해제)
@@ -263,17 +263,13 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       gateY = Math.max(0, Math.round(stripTop - viewportHeight * GATE_AT));
     }
     sections.forEach(measureSection);
+    reaches.forEach(measureReach);
     if (heroWrap && heroStage) {
       wrapTop = heroWrap.getBoundingClientRect().top + actualY;
       pinLen = Math.max(0, heroWrap.offsetHeight - heroStage.offsetHeight);
     }
     ribbon?.resize();
     heroOnMeasure?.();   // 리본 착지점이 바뀌었을 수 있다 → U 경로 재계산
-    stops.forEach(stop => {
-      const rect = stop.node.getBoundingClientRect();
-      stop.y = rect.top + actualY + rect.height / 2;
-      stop.len = ribbon ? ribbon.lengthAtY(stop.y) : 0;
-    });
     measureListeners.forEach(fn => fn());
     needsMeasure = false;
   }
@@ -285,107 +281,41 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return () => { const i = measureListeners.indexOf(fn); if (i >= 0) measureListeners.splice(i, 1); };
   }
 
-  // 리본 목표 길이: 화면 70% 높이의 '진행 길이'(ribbon.progressAt: 1px당 증가 1..k로 고르게). 마지막 한 화면에서는 선단이 바닥까지 내려가 완성된다.
+  // 리본 목표 길이: 화면 70% 높이의 '진행 길이'(ribbon.progressAt: 1px당 증가 1..k로 고르게). 리본 끝(리워드 중심)이 70% 선에 닿으면 완성(문서 끝 tail 보정은 뒤에 섹션이 붙어 죽은 코드라 제거).
   // 실제 scrollY(targetY) 기준 — lerp된 currentY와 drawn lerp가 겹쳐 생기던 이중 지연을 없앤다. 속도 부스트는 없다(멈출 때 되감김 없음).
   function ribbonTarget() {
     if (!ribbon) return 0;
     if (reduced || forceFull) return ribbon.total;
-    const maxScroll = Math.max(0, documentHeight - viewportHeight);
-    const tailRange = Math.min(viewportHeight, maxScroll);
-    const tail = tailRange > 0 ? smoothstep((targetY - (maxScroll - tailRange)) / tailRange) : 1;
-    const tipY = targetY + viewportHeight * (TIP + (1 - TIP) * tail);
+    const tipY = targetY + viewportHeight * TIP;
     const at = ribbon.progressAt || ribbon.lengthAtY;
     return clamp(at(tipY), 0, ribbon.total);
   }
 
-  // 회색 완성 윤곽선 위로, 선단이 블롭에 닿는 길이(c.len)부터 리본 끝까지 이미지/무지개색이 펼쳐진다.
+  // 선단이 블롭에 닿는 길이(c.len)부터 리본 끝까지 이미지가 펼쳐진다(테두리 선 없음 — 리본 round cap + 원형 clip만으로 hand-off).
   // 리본 진입점(--ox/--oy)에서 원형 reveal이 블롭 모양으로 퍼진다. 시간 transition이 아니라 drawn에 직결(스크럽) —
   // 리본이 쭉 그려지는 속도 그대로 이미지가 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
-  let revealKey = '', armedFor = null, edgeEl, edgeKey = '', ringParts = [];
-  // E에서 양쪽 반둘레를 240점씩 샘플링한다. 반경 누적최대 테이블은 resize 때만 만든다.
-  // 매 프레임에는 이미지와 같은 원 반경에서 두 dash 길이만 역조회한다.
-  function buildRing(c) {
-    edgeEl ||= document.querySelector('[data-reward-edge]') || false;
-    ringParts = []; edgeKey = '';
-    if (!edgeEl || !c.ring) return;
-    const { points, distances, total, entry, scaleX, scaleY } = c.ring;
-    const pointAt = distance => {
-      const d = ((distance % total) + total) % total;
-      let lo = 0, hi = distances.length - 1;
-      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (distances[mid] < d) lo = mid; else hi = mid; }
-      const t = (d - distances[lo]) / (distances[hi] - distances[lo] || 1);
-      return { x: points[lo].x + (points[hi].x - points[lo].x) * t, y: points[lo].y + (points[hi].y - points[lo].y) * t };
-    };
-    const ns = 'http://www.w3.org/2000/svg';
-    const node = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const key in attrs) n.setAttribute(key, attrs[key]); return n; };
-    const defs = node('defs', {}), paths = [], start = pointAt(entry);
-    const base = node('path', { d: document.querySelector('#reward-shape path').getAttribute('d') });
-    Object.assign(base.style, { fill: 'none', stroke: '#d8d5df', strokeDasharray: 'none', strokeDashoffset: '0', opacity: '1' });
-    for (const direction of [1, -1]) {
-      const sampled = [], radii = [];
-      let maxRadius = 0;
-      for (let i = 0; i <= 240; i++) {
-        const p = pointAt(entry + direction * total * .505 * i / 240);
-        sampled.push(p);
-        maxRadius = Math.max(maxRadius, Math.hypot((p.x - start.x) * scaleX, (p.y - start.y) * scaleY));
-        radii.push(maxRadius);
-      }
-      const end = sampled[sampled.length - 1], id = `reward-ring-${direction === 1 ? 'f' : 'b'}`;
-      const gradient = node('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: start.x, y1: start.y, x2: end.x, y2: end.y });
-      for (const [offset, color] of [[0, 'var(--b1, #FF9B63)'], [.30, 'var(--b2, #FF6F8E)'], [.65, 'var(--b3, #E96AB4)'], [1, 'var(--b4, #B99BF2)']]) {
-        const stop = node('stop', { offset }); stop.style.stopColor = color; gradient.append(stop);
-      }
-      defs.append(gradient);
-      const path = node('path', { d: sampled.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' '), pathLength: '.505' });
-      const prop = direction === 1 ? '--af' : '--ab';
-      Object.assign(path.style, { stroke: `url(#${id})`, strokeLinecap: 'round', strokeLinejoin: 'round', strokeDashoffset: '0', strokeDasharray: `var(${prop}, .505) 1`, opacity: '1', visibility: 'hidden' });
-      ringParts.push({ path, radii, prop, last: '', radius: c.radiusPx }); paths.push(path);
-    }
-    edgeEl.replaceChildren(defs, base, ...paths);
-  }
-  function renderRing(progress) {
-    const t = clamp(progress), key = t.toFixed(5);
-    if (key === edgeKey) return;
-    edgeKey = key;
-    for (const part of ringParts) {
-      const r = t * part.radius;
-      let lo = 0, hi = 240;
-      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (part.radii[mid] <= r) lo = mid; else hi = mid; }
-      const f = clamp((r - part.radii[lo]) / (part.radii[hi] - part.radii[lo] || 1));
-      const a = t >= 1 ? .505 : t <= 0 ? 0 : Math.min(.505, (lo + f) / 240 * .505);
-      const value = a.toFixed(5);
-      if (value === part.last) continue;
-      part.last = value;
-      edgeEl.style.setProperty(part.prop, value);
-      part.path.style.visibility = a > 0 ? '' : 'hidden';
-    }
-  }
+  let revealKey = '', armedFor = null;
   function renderDock() {
     const c = ribbon?.contact;
     if (!rewardFrame) return;
     if (!c || reduced || forceFull) {
-      if (c && armedFor !== c) { armedFor = c; buildRing(c); }
       if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; }
-      renderRing(1);
       return;
     }
     if (armedFor !== c || !rewardFrame.classList.contains('is-armed')) {
-      const changed = armedFor !== c;
       armedFor = c;
       rewardVec.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
       rewardVec.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
       rewardVec.style.setProperty('--rr', c.radius.toFixed(3) + '%');
-      if (changed) buildRing(c);
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
     }
-    // [접점 c.len, 리본 끝 total]의 동일한 원 반경으로 이미지와 양방향 색을 함께 펼친다.
+    // [접점 c.len, 리본 끝 total] 거리 진행률 = 원형 리빌 반경. 지연 없이 drawn에 직결이라 역스크롤도 그대로 되감는다.
     const end = ribbon.total, start = c.len;
     const t = clamp((drawn - start) / Math.max(1, end - start));
-    renderRing(t); // 지연 없이 같은 거리 진행률로 동시에 시작하고, 역스크롤도 그대로 되감는다.
     const key = t.toFixed(4);
     if (key === revealKey) return;
     revealKey = key;
@@ -406,22 +336,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     }
     ribbon.setDrawn(drawn);
     renderDock();
-    // 정거장 점: 리본이 점 높이를 지나면 .is-hit (되감으면 해제)
-    stops.forEach(stop => {
-      const hit = drawn >= stop.len - 0.5 && stop.len > 0;
-      if (hit !== stop.hit) {
-        stop.hit = hit; stop.node.classList.toggle('is-hit', hit);
-        fx?.stop(stop.node, hit, booted && !reduced && !forceFull);
-      }
-    });
-    // 빌보드 점등: 진행률 97% 이상 (opacity만)
-    if (glow) {
-      const lit = drawn / ribbon.total >= 0.97;
-      if (lit !== glowOn) {
-        glowOn = lit; glow.classList.toggle('is-lit', lit);
-        fx?.glow(glow, lit, booted && !reduced && !forceFull);
-      }
-    }
     return target === drawn;
   }
 
@@ -494,6 +408,36 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return () => { const i = sections.indexOf(item); if (i >= 0) sections.splice(i, 1); };
   }
 
+  // ---- onReach(el, fn, opts): 리본 선두가 el 중심 높이에 닿는 정도 0 -> 1 (단계 설명 등 '리본이 닿을 때 반응'하는 요소용)
+  //   선두 y(문서 좌표) = ribbon.tipPoint(drawn).y — drawn의 순수 함수라 되감으면 같은 자리에서 정확히 되돌아온다.
+  //   opts.lead(기본 0.3): 선두가 el 중심보다 lead x vh 위에 올 때 0, 중심에 닿으면 1. fn(sp)은 sp가 바뀔 때만(등록 직후 1회 포함).
+  //   reduced·리본 없음: drawn = total / currentY 기반 폴백이라 완성 상태(1)로 간다.
+  const reaches = [];
+  function measureReach(item) {
+    const rect = item.el.getBoundingClientRect();
+    item.y = rect.top + window.scrollY + rect.height / 2;
+  }
+  function tipScreenY() {
+    const p = ribbon?.tipPoint?.(drawn);
+    return p ? p.y : currentY + viewportHeight * TIP;
+  }
+  function fireReach(item, tipY) {
+    const lead = Math.max(1, viewportHeight * item.lead);
+    const v = +clamp((tipY - (item.y - lead)) / lead).toFixed(3);
+    if (v === item.last) return;
+    item.last = v;
+    item.fn(v);
+  }
+  function onReach(el, fn, opts = {}) {
+    if (!el || typeof fn !== 'function') return () => {};
+    const item = { el, fn, lead: opts.lead ?? 0.3, y: 0, last: NaN };
+    reaches.push(item);
+    measureReach(item);
+    fireReach(item, tipScreenY());
+    requestTick();
+    return () => { const i = reaches.indexOf(item); if (i >= 0) reaches.splice(i, 1); };
+  }
+
   // 히어로: 젤리 U·커튼(js/jelly-hero.js)은 실제 scrollY의 함수다(페이지가 네이티브 스크롤로 움직이므로 lerp 값을 쓰지 않는다).
   // 원판 끝 와이프도 여기서 같은 scrollY로 그린다(jelly-hero 풀 모드).
   // sy = tick 시작에 읽은 실제 scrollY(perf: 리본 쓰기 뒤에 window.scrollY를 다시 읽으면 강제 스타일·레이아웃이 돈다 — 4x CPU 와이프 ~0.5ms/프레임).
@@ -504,6 +448,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
 
   function render(dt, sy) {
     const ribbonDone = renderRibbon(dt);
+    if (reaches.length) { const ty = tipScreenY(); reaches.forEach(item => fireReach(item, ty)); }
     renderHero(sy);
     sections.forEach(fireSection);
     const cardsDone = renderCards(dt);
@@ -513,13 +458,16 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (reduced) { item.setPose(item.base); return; }
       // 화면 위아래 한 화면 밖이면 자세 갱신을 건너뛴다
       if (item.top > currentY + viewportHeight * 2 || item.top + item.height < currentY - viewportHeight) return;
-      const p = smoothstep((currentY + viewportHeight - item.top) / Math.max(1, viewportHeight + item.height));
-      const phase = p * 2 - 1;
+      // 자세 곡선: 들어올 때(p 0 -> .5) 기울어 있다가 화면 중앙에서 base로 안착(ease-out), 떠날 때(.5 -> 1) 반대로 살짝만 기운다. currentY의 순수 함수.
+      const lin = clamp((currentY + viewportHeight - item.top) / Math.max(1, viewportHeight + item.height));
+      const enter = 1 - Math.pow(1 - clamp(lin / 0.5), 3);   // 0 -> 1 (ease-out cubic, 중앙에서 정착)
+      const phase = -(1 - enter) + 0.3 * smoothstep((lin - 0.5) / 0.5);   // -1(진입) -> 0(중앙) -> +0.3(이탈)
       const direction = item.base.ry < 0 ? -1 : 1;
+      const amp = mobileQuery.matches ? 0.7 : 1;
       item.setPose({
-        rx: +(item.base.rx - phase * 1.8).toFixed(3),
-        ry: +(item.base.ry + direction * phase * 4).toFixed(3),
-        rz: +(item.base.rz - direction * phase * 0.9).toFixed(3),
+        rx: +(item.base.rx - phase * POSE.rx * amp).toFixed(3),
+        ry: +(item.base.ry + direction * phase * POSE.ry * amp).toFixed(3),
+        rz: +(item.base.rz - direction * phase * POSE.rz * amp).toFixed(3),
         gx: +(item.base.gx + phase * 16).toFixed(2),
       });
     });
@@ -639,13 +587,13 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   if (gateEnabled && window.scrollY > gateY + 1) markDone();   // 복원된 스크롤이 이미 지점 아래
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
   render(1 / 60);
-  booted = true;
 
   // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나,
   // 카드 게이트가 잠금점으로 되돌렸다(y≈3930, CHECK에서 멈춤). → 정착 중(deepHold)엔 카드·알림 게이트를 모두 통과시키고,
   // 첫 measure 직후(load를 기다리지 않음) + 이후 measure마다(load 뒤 3초까지) 대상으로 다시 스크롤한다.
   // 새 scroll 리스너 없이 onMeasure 훅만 쓴다. 사용자가 직접 움직이면 즉시 손을 뗀다.
-  const deepTarget = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  const hashId = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return null; } })();   // 깨진 %시퀀스(URIError)면 딥링크 무시
+  const deepTarget = hashId ? document.getElementById(hashId) : null;
   if (deepTarget) {
     deepHold = true;
     let touched = false, until = Infinity, pending = 0, settling = false;
@@ -679,13 +627,10 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // GSAP가 늦게 도착하면 주입한다: 현재 상태를 애니메이션 없이 다시 적용한다.
   function setFx(next) {
     fx = next;
-    cardsKey = ''; glowOn = null; layoutKey = '';
-    stops.forEach(stop => { if (stop.hit) fx?.stop(stop.node, true, false); });
-    booted = false;
+    cardsKey = ''; layoutKey = '';
     measure(); render(1 / 60);
-    booted = true;
   }
 
   function setDecor(fn) { decorHook = typeof fn === 'function' ? fn : null; requestTick(); }
-  return { refresh, destroy, setFx, setDecor, onSection, onMeasure, registerAlertGate };
+  return { refresh, destroy, setFx, setDecor, onSection, onReach, onMeasure, registerAlertGate, get viewportHeight() { return viewportHeight; } };
 }

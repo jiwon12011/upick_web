@@ -39,7 +39,7 @@
 | `js/alert.js`, `css/alert.css` | X 알림 카드 3장, 최소 450ms 간격. `scroll.onSection(..., { mode: 'pin' })`과 `registerAlertGate` 사용 |
 | `js/inview.js`, `js/dev.js`, `js/diagnostics.js` | 화면 밖 반복 모션 정지, 로컬 옵션, 8초 rAF/long-task 계측 |
 
-`bento-drag.js`와 `sections.js`의 인라인 벤토 헬퍼는 남아 있지만, 현재 벤토 UI의 수정 대상은 iframe의 `assets/bento-reference.html`이다.
+벤토 UI는 iframe의 `assets/bento-reference.html`만 수정 대상이다(예전 `bento-drag.js`·`sections.js` 인라인 벤토 헬퍼는 제거됨).
 GSAP·three·웹폰트는 외부 CDN 의존성이 남아 있다. Tailwind 런타임 CDN은 사용하지 않는다.
 
 ## 이번 수정

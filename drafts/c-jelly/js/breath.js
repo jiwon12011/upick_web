@@ -26,7 +26,7 @@ const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 // 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 끝 θ 150 → 칸3이 opacity ~.4로 걸쳐 빈 화면이 없다
 const DESK = {
   knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 110], [0.84, 114], [1, 150]],
-  cards: [0, 56, 112], vis: [28, 44], dot0: 88, dotStep: 4, ring: [0.5, 0.88], release: [0.88, 0.96], sway: 400,
+  cards: [0, 56, 112], vis: [28, 44], dot0: 88, dotStep: 4, release: [0.88, 0.96], sway: 400,
 };
 // 모바일(원판 없음): 문구 3장이 위쪽 한 자리에서 차례로 올라와 바뀐다(세로 자막 넘김).
 // cards[i] = [들어옴 p, 나감 p](나감 > 1 = 끝까지). 칸1은 p .06부터: 히어로 U가 시트 가운데로 내려오는 동안(settle .13) 문구를 가리지 않게.
@@ -58,7 +58,6 @@ function pchip(knots) {
 const thetaD = pchip(DESK.knots);
 const thetaSlope = (f, p) => (f(p + 0.004) - f(p - 0.004)) / 0.008;   // 도/p
 const visible = (phi, [a, b]) => { const q = Math.abs(phi); return q <= a ? 1 : q >= b ? 0 : 1 - (q - a) / (b - a); };
-const win = (p, a, b, e = 0.03) => smooth((p - a) / e) * (1 - smooth((p - (b - e)) / e));
 
 export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
@@ -83,9 +82,6 @@ export function mountBreath({ scroll, jelly }) {
   });
   const cards = [...scene.querySelectorAll('[data-breath-card]')].map((el) => ({ el, r: '', o: '' }));
   const group = scene.querySelector('[data-breath-dots]');
-  const ring = scene.querySelector('[data-breath-ring]');
-  const arcSvg = scene.querySelector('[data-breath-arc]');
-  const arcPath = arcSvg?.querySelector('path');
   const dots = [...scene.querySelectorAll('[data-breath-dot]')].map((el, i) => ({
     el, i, dot: el.querySelector('i'), hex: el.dataset.color, a: DESK.dot0 + i * DESK.dotStep,
     absorbed: false, anim: null, r: '', o: '', s: '', off: null, next: false,
@@ -95,7 +91,7 @@ export function mountBreath({ scroll, jelly }) {
 
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
-  let mode = '', fly = 0, th = NaN, lastP = 0, live = false, ringO = '', groupO = '', groupOff = null, bo = '', hintOn = null, swayV = NaN, mPrev = NaN;
+  let mode = '', fly = 0, th = NaN, lastP = 0, live = false, groupO = '', groupOff = null, bo = '', hintOn = null, swayV = NaN, mPrev = NaN;
 
   const write = (o, el, key, prop, v) => { if (o[key] !== v) { o[key] = v; el.style[prop] = v; } };
   const setOff = (d, off) => {
@@ -107,7 +103,7 @@ export function mountBreath({ scroll, jelly }) {
 
   // 모드 전환(데스크톱 ↔ 모바일 ↔ reduced): 인라인 상태를 비우고 처음부터 다시 맞춘다
   function reset() {
-    th = NaN; ringO = ''; groupO = ''; groupOff = null; bo = ''; hintOn = null; swayV = NaN; mPrev = NaN;
+    th = NaN; groupO = ''; groupOff = null; bo = ''; hintOn = null; swayV = NaN; mPrev = NaN;
     scene.style.removeProperty('--bo');
     hint?.classList.remove('is-on');
     cards.forEach((c) => { c.r = c.o = c.t = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; c.el.style.transform = ''; });
@@ -116,7 +112,6 @@ export function mountBreath({ scroll, jelly }) {
       d.el.style.rotate = ''; d.el.style.opacity = ''; d.dot.style.scale = ''; d.el.classList.remove('is-off', 'is-next');
     });
     jelly?.breathSway?.(0);
-    if (ring) ring.style.opacity = '';
     if (group) { group.style.opacity = ''; group.classList.remove('is-off'); }
     jelly?.tint?.base(null);
     jelly?.tint?.release(1);
@@ -130,7 +125,6 @@ export function mountBreath({ scroll, jelly }) {
     // 정적(reduced) 색점은 장식: 버튼 기능·접근성 트리에서 뺀다
     if (group) { group.inert = reduced; if (reduced) group.setAttribute('aria-hidden', 'true'); else group.removeAttribute('aria-hidden'); }
     if (mobile) {
-      arcSvg?.removeAttribute('viewBox');
       // 칩 → U 중심 비행 벡터(stage 좌표). pin 중 stage 윗변 = 화면 윗변이라 U 화면 좌표를 그대로 쓴다.
       // <i>는 흡수 후 WAAPI translate가 남아 있을 수 있어 버튼(움직이지 않음) 중심으로 잰다
       const sr = stage.getBoundingClientRect(), U = jelly?.breathU?.();
@@ -158,15 +152,8 @@ export function mountBreath({ scroll, jelly }) {
       fly = U ? (U.bottom - 0.55 * U.h) - gy : 0.3 * H;   // 흡수 비행 거리(정점 → U 중심)
     }
     const Rd = reduced ? 90 * vw - 0.18 * H : cy - gy;   // 동심원(reduced는 정점 72svh 기준 같은 반지름 식)
-    const ccy = gy + Rd;
     scene.style.setProperty('--gy', `${gy.toFixed(1)}px`);
     scene.style.setProperty('--rd', `${Rd.toFixed(1)}px`);
-    // 정적 테두리 호(회전 없음): 색점 원 ±50°
-    if (arcSvg && arcPath) {
-      arcSvg.setAttribute('viewBox', `0 0 ${W} ${stage.clientHeight}`);
-      const A = 50 * Math.PI / 180, x0 = W / 2 - Rd * Math.sin(A), x1 = W / 2 + Rd * Math.sin(A), yA = ccy - Rd * Math.cos(A);
-      arcPath.setAttribute('d', `M${x0.toFixed(1)} ${yA.toFixed(1)}A${Rd.toFixed(1)} ${Rd.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${yA.toFixed(1)}`);
-    }
     if (!reduced) update(lastP, false);
   }
 
@@ -186,7 +173,7 @@ export function mountBreath({ scroll, jelly }) {
     else jelly?.tint?.base(lastAbsorbed());
     // 마지막 색점: 칸3의 U가 젤리 U 출렁임과 같은 순간 1 → 1.18 → 1
     if (animate && d.i === dots.length - 1 && bigU?.animate) {
-      bigU.animate([{ scale: 1 }, { scale: 1.18, offset: 0.4 }, { scale: 1 }], { duration: 420, delay: FLY_MS, easing: 'cubic-bezier(.34,1.3,.64,1)' });
+      bigU.animate([{ scale: 1 }, { scale: 1.18, offset: 0.4 }, { scale: 1 }], { duration: 420, delay: FLY_MS, easing: EASE.jelly });
     }
   }
   function release(d, animate) {
@@ -283,13 +270,11 @@ export function mountBreath({ scroll, jelly }) {
     }
     for (const d of dots) { const n = d === next; if (n !== d.next) { d.next = n; d.el.classList.toggle('is-next', n); } }
     if (hint && anyOn !== hintOn) { hintOn = anyOn; hint.classList.toggle('is-on', anyOn); }
-    const ro = win(p, DESK.ring[0], DESK.ring[1]).toFixed(2);
-    if (ring && ro !== ringO) { ringO = ro; ring.style.opacity = ro; }
     // F 구간: 남은 물들임을 스크롤에 맞춰 0으로(U가 브랜드색으로 수렴)
     jelly?.tint?.release(+(1 - smooth((p - DESK.release[0]) / (DESK.release[1] - DESK.release[0]))).toFixed(3));
   }
 
-  // 탭 = 1초 미리보기(상태 대입 + wake만). 흡수된 점·숨은 점은 is-off(포인터·탭 순서에서 빠짐)
+  // 탭 = 1초 미리보기(상태 대입 + wake만). 흡수된 점·숨은 점은 is-off(포인터만 빠진다. 탭 순서는 유지 — 아래 focusin이 그 점이 보이는 위치로 스크롤)
   group?.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('[data-breath-dot]') : null;
     if (!b || b.classList.contains('is-off') || mode === 'reduced') return;

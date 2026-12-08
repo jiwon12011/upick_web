@@ -22,9 +22,9 @@
 /* 겹침 순서는 JS가 --z로 준다(가운데가 맨 위) */
 .c-reel__slide { z-index: var(--z, auto); }
 
-/* 도킹 중 head는 숨겼다가 도킹이 끝나면 아래서 올라오며 나타난다(400ms) */
-.c-reel .c-sec__head { transition: opacity .4s var(--ease-flow), translate .4s var(--ease-flow); }
-.c-reel.is-dock-wait .c-sec__head { opacity: 0; translate: 0 16px; }
+/* 도킹 중 head·컨트롤 줄(정지 토글·YouTube 링크)은 숨겼다가 도킹이 끝나면 아래서 올라오며 나타난다(400ms) */
+.c-reel :is(.c-sec__head, .c-reel__controls) { transition: opacity .4s var(--ease-flow), translate .4s var(--ease-flow); }
+.c-reel.is-dock-wait :is(.c-sec__head, .c-reel__controls) { opacity: 0; translate: 0 16px; pointer-events: none; }
 
 /* 덱: 모든 카드가 도킹 칸에 겹쳐 있다(뒤 카드는 작게). 전환 없음 -> 되감을 때도 즉시 덱으로.
    도킹 칸(.is-dock)의 opacity·translate는 JS가 인라인으로 크로스페이드한다 */
@@ -40,8 +40,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .c-reel.is-deck .c-reel__slide { translate: none; scale: none; opacity: 1; }
-  .c-reel.is-dock-wait .c-sec__head { opacity: 1; translate: none; }
-  .c-reel .c-sec__head, .c-reel__tile-caption { transition: none; }
+  .c-reel.is-dock-wait :is(.c-sec__head, .c-reel__controls) { opacity: 1; translate: none; pointer-events: auto; }
+  .c-reel :is(.c-sec__head, .c-reel__controls), .c-reel__tile-caption { transition: none; }
   .c-reel.is-deck .c-reel__tile-caption, .c-reel.is-fanning .c-reel__tile-caption { opacity: 1; }
   .c-reward__frame.is-zooming { transform: none !important; opacity: 1 !important; }
   .dock-pending [data-reward-frame] { opacity: 1; animation: none; }

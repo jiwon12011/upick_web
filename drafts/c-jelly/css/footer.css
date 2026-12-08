@@ -2,7 +2,7 @@
 
 
 .upf,.upf *{box-sizing:border-box}
-.upf{position:relative;isolation:isolate;container-type:inline-size;color:#2f2046;background:#ffe5dd;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.upf{position:relative;isolation:isolate;container-type:inline-size;color:#2f2046;background:#FFF1EC;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 .upf-stage{position:relative;isolation:isolate;aspect-ratio:2/1;overflow:hidden;translate:0 72px;transition:translate 1.15s var(--ease-flow);--cloud-speed:78s;--city-speed:70s;--tree-speed:41s;--lane-speed:1.4s;--wheel-speed:2.4s}
 .upf-stage.is-in-view{translate:0 0}
 .upf-art,.upf-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
@@ -48,7 +48,7 @@
 @keyframes upf-slide{from{transform:translateX(0px)}to{transform:translateX(-1440px)}}
 @keyframes upf-lanes{from{stroke-dashoffset:0}to{stroke-dashoffset:94}}
 @keyframes upf-roll{to{transform:rotate(360deg)}}
-.upf-toggle{position:absolute;z-index:3;right:clamp(10px,2cqw,30px);bottom:clamp(9px,1.5cqw,22px);padding:0;width:36px;height:36px;border:1px solid #f7ddea99;border-radius:50%;background:#3e3055;color:#fff;cursor:pointer;display:grid;place-items:center}
+.upf-toggle{position:absolute;z-index:3;right:clamp(10px,2cqw,30px);bottom:clamp(9px,1.5cqw,22px);padding:0;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:#2D1B3A;color:#fff;cursor:pointer;display:grid;place-items:center}
 .upf-toggle[hidden]{display:none}
 .upf-toggle svg{width:16px;height:16px;fill:currentColor;pointer-events:none}
 .upf-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
@@ -57,7 +57,7 @@
 .upf-toggle .upf-icon-play,.upf-toggle[aria-pressed="true"] .upf-icon-pause{display:none}
 .upf-toggle[aria-pressed="true"] .upf-icon-play{display:block}
 @container (max-width:1020px){
- .upf-stage{aspect-ratio:auto;padding:22px 16px max(43cqw,174px);background:linear-gradient(#fff5ef,#ffe5dc)}
+ .upf-stage{aspect-ratio:auto;padding:22px 16px max(43cqw,174px);background:linear-gradient(#FFF1EC,#FBE6EE)}
  .upf-art{inset:auto 0 0;height:auto;aspect-ratio:2/1}
  .upf-bubble{position:relative;inset:auto;width:min(100%,520px);margin:auto;aspect-ratio:auto;z-index:2}
  .upf-skin{display:none}
@@ -172,7 +172,7 @@
  .upf-stage{
   aspect-ratio:auto;min-height:clamp(400px,54cqw,680px);
   padding:clamp(23px,4.5cqw,58px) clamp(24px,4.8cqw,58px) max(150px,24cqw);
-  background:#FFF5EF;
+  background:#FFF1EC;
  }
  .upf-art{inset:auto 0 0;height:auto;aspect-ratio:2/1}
  .upf-board{left:63.5%;top:27.5%;width:31%}
@@ -228,11 +228,14 @@
  .upf-copy-long{display:none}
  .upf-copy-short{display:inline}
 }
+/* 큰 터치 태블릿(1201~1366, 가로 iPad Pro 등)도 위 태블릿 레이아웃. 본문은 위 블록과 한 글자도 다르지 않다 — 고칠 때 둘 다.
+   하나로 못 묶는 이유: @container(폭)와 @media(pointer)는 OR로 합칠 수 없고, 폭 조건을 @media로 바꾸면
+   데스크톱 스크롤바 폭만큼 컨테이너 경계(600/1200)와 어긋나 모바일·태블릿 규칙이 겹친다. */
 @media (hover:none) and (pointer:coarse){ @container (min-width:1201px) and (max-width:1366px){
  .upf-stage{
   aspect-ratio:auto;min-height:clamp(400px,54cqw,680px);
   padding:clamp(23px,4.5cqw,58px) clamp(24px,4.8cqw,58px) max(150px,24cqw);
-  background:#FFF5EF;
+  background:#FFF1EC;
  }
  .upf-art{inset:auto 0 0;height:auto;aspect-ratio:2/1}
  .upf-board{left:63.5%;top:27.5%;width:31%}

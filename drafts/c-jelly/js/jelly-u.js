@@ -7,17 +7,14 @@
 // U 외곽 크기(shape 로컬 유닛, tilt 전): stage가 '화면 대비 U 높이'를 스케일로 바꿀 때 쓴다
 export const U_SIZE = { h: 3.32, w: 2.7, cy: 0.31 };   // cy = U 외곽 세로 중심(로컬 y)
 
-// 리본(ribbon.js GRAD_STOPS)과 같은 정지점. CSS 변수 --b1~b4가 있으면 그 값을 쓴다.
-export const GRAD_STOPS = [0, 0.30, 0.65, 1];
-const DEFAULT_COLORS = ['#FF9B63', '#FF6F8E', '#E96AB4', '#B99BF2'];
-
-export function readBrandColors(el = document.documentElement) {
-  const cs = getComputedStyle(el);
-  return DEFAULT_COLORS.map((fb, i) => {
-    const hex = (cs.getPropertyValue(`--b${i + 1}`) || '').trim();
-    return /^#[0-9a-f]{6}$/i.test(hex) ? hex : fb;
-  });
-}
+// 색·정지점은 리본과 같은 출처(js/brand.js). CSS 변수 --b1~b4가 있으면 그 값을 쓴다.
+// readBrandColors는 jelly-hero.js가 이 모듈에서 가져가므로 그대로 다시 내보낸다.
+import { BRAND_COLORS, BRAND_STOPS, readBrandColors } from './brand.js';
+export { readBrandColors };
+const DEFAULT_COLORS = BRAND_COLORS;
+// 셰이더 상수용 GLSL float 리터럴(항상 소수점 포함): 정지점 s1·s2와 구간 길이
+const glf = (v) => v.toFixed(4);
+const [, S1, S2] = BRAND_STOPS;
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 const VERT = `
@@ -48,7 +45,7 @@ const FRAG = `
   vec3 grad(float g){
     g = clamp(g, 0.0, 1.0);
     vec3 c1 = tc1(), c2 = mix(uC2, uTint, uTintK), c3 = mix(uC3, uTint, uTintK), c4 = tc4();
-    return g < 0.30 ? mix(c1, c2, g / 0.30) : g < 0.65 ? mix(c2, c3, (g - 0.30) / 0.35) : mix(c3, c4, (g - 0.65) / 0.35);
+    return g < ${glf(S1)} ? mix(c1, c2, g / ${glf(S1)}) : g < ${glf(S2)} ? mix(c2, c3, (g - ${glf(S1)}) / ${glf(S2 - S1)}) : mix(c3, c4, (g - ${glf(S2)}) / ${glf(1 - S2)});
   }
   void main(){
     vec3 n = normalize(vN);

@@ -20,7 +20,7 @@
 #alerts .promo-inner { position: relative; max-width: 1440px; height: 100%; margin: auto; }
 
 /* ---------- 카피 ---------- */
-/* 왼쪽 기준선 = 다른 섹션의 max(--s-max) 칼럼(.c-sec__head·.c-foot__inner) 왼쪽. .promo-inner는 화면 가운데 정렬이라
+/* 왼쪽 기준선 = 다른 섹션의 max(--s-max) 칼럼(.c-sec__head) 왼쪽. .promo-inner는 화면 가운데 정렬이라
    (100% - --s-max)/2 가 곧 화면 기준 칼럼 왼쪽과 같다(1440 → 150, 1920 → 300). 좁으면 --s-pad-x */
 #alerts .promo-copy { position: absolute; left: max(var(--s-pad-x), (100% - var(--s-max)) / 2); top: 50%; transform: translateY(-50%); width: 42%; z-index: 3; }
 /* 타이틀 묶음은 영상 캐러셀(.c-sec__eyebrow/title/lead, css/sections.css)과 같은 토큰·서체로 통일한다. 정렬만 2단 배치에 맞춰 왼쪽 */

@@ -14,25 +14,6 @@
   --e: calc(var(--q) * var(--q) * (3 - 2 * var(--q)));
 }
 
-/* ================= 커튼: 막이 걷히고 무대가 내려가며 U만 다음 장면으로 '뛰어내린다' ================= */
-/* 발란스: 가장 먼저 위로 걷힌다 */
-.ht[data-ht="curtain"] .ht-layer--valance { --hl: .4; transform: translate3d(0, calc(-120% * var(--e)), 0); }
-/* 앞 커튼: 바깥으로 쓸려 나가며 밑단이 바깥으로 휘날린다(위 모서리 축 회전) */
-.ht[data-ht="curtain"] .ht-layer--curtain-left { transform-origin: 0 0; transform: translate3d(calc(-110vw * var(--e)), 0, 0) rotate(calc(8deg * var(--e))); }
-.ht[data-ht="curtain"] .ht-layer--curtain-right { transform-origin: 100% 0; transform: translate3d(calc(110vw * var(--e)), 0, 0) rotate(calc(-8deg * var(--e))); }
-/* 뒤 커튼: 늦게·덜(깊이 0.7) → 앞뒤가 벌어지며 깊이가 읽힌다 */
-.ht[data-ht="curtain"] .ht-layer--curtain-back-left { --h0: .03; transform-origin: 0 0; transform: translate3d(calc(-60vw * var(--e)), 0, 0) rotate(calc(4deg * var(--e))); }
-.ht[data-ht="curtain"] .ht-layer--curtain-back-right { --h0: .03; transform-origin: 100% 0; transform: translate3d(calc(60vw * var(--e)), 0, 0) rotate(calc(-4deg * var(--e))); }
-/* 포디움: U가 떠난 자리에서 가라앉으며 사라진다 */
-.ht[data-ht="curtain"] .ht-layer--podium {
-  --h0: .04; --hl: .42;
-  transform-origin: 50% 100%;
-  transform: translate3d(0, calc(40% * var(--e)), 0) scale(calc(1 - .1 * var(--e)));
-  opacity: calc(1 - var(--e));
-}
-/* 바닥 구름: 가장 가까운 층 → 아래로 빠르게 */
-.ht[data-ht="curtain"] .ht-layer--cloud { --hl: .45; transform: translate3d(0, calc(110% * var(--e)), 0); }
-
 /* ================= 아이스: 랙이 깊이별로 열리고 빛이 번지며 U만 남는다 ================= */
 .ht[data-ht="ice"] .ht-layer--rack-left-near { transform-origin: 0 50%; transform: translate3d(calc(-120vw * var(--e)), 0, 0) scale(calc(1 + .15 * var(--q))); }
 .ht[data-ht="ice"] .ht-layer--rack-right-near { transform-origin: 100% 50%; transform: translate3d(calc(120vw * var(--e)), 0, 0) scale(calc(1 + .15 * var(--q))); }
@@ -46,7 +27,7 @@
 /* 빛: 커지며 번진다(레이어 opacity는 이미 1이라 '상승'은 면적으로 표현) */
 .ht[data-ht="ice"] .ht-layer--glow { --hl: .6; transform: scale(calc(1 + .35 * var(--e))); }
 
-/* ================= 반짝이(두 테마): 색종이처럼 개체별 --dx/--dy/--rot으로 흩어지며 사라짐 =================
+/* ================= 반짝이: 색종이처럼 개체별 --dx/--dy/--rot으로 흩어지며 사라짐 =================
    ideator 안은 hx .7~1이었으나 그 구간엔 원판 아치가 이미 화면 70% 이상을 덮어 안 보인다 → .02 + i·.025부터 .42 구간(아치 위에서 끝남) */
 .ht-spark {
   --q: clamp(0, calc((var(--hx, 0) - .02 - var(--i) * .025) / .42), 1);
@@ -56,22 +37,10 @@
 }
 
 /* ================= 인트로 박자(--ht-land = U 착지 출렁임 시각, intro.js T.kick과 같은 값) =================
-   시작점: 인트로 오버레이 '덮기(cover)' 순간(js/hero-theme.js가 is-covered를 보고 is-intro). U 등장 쪽은 건드리지 않고 장면을 U에 맞춘다.
-   커튼: 발란스 낙하 0 → 막 열림 .05~.8 → 전구 왼쪽부터 80ms 간격, 마지막(가장 큰) 전구 피크 = 착지 → 반짝이가 가운데서 터져 나옴 */
+   시작점: 인트로 오버레이 '덮기(cover)' 순간(js/hero-theme.js가 is-covered를 보고 is-intro). U 등장 쪽은 건드리지 않고 장면을 U에 맞춘다. */
 .ht { --ht-land: .9s; }
 @media (max-width: 767px) { .ht { --ht-land: .7s; } }
 
-.ht.is-intro .ht-layer--valance > .ht-idle { animation: ht-breathe 7s ease-in-out infinite, ht-drop .7s cubic-bezier(.2, .9, .3, 1.15) backwards; }
-.ht.is-intro :is(.ht-layer--curtain-left, .ht-layer--curtain-right) > .ht-idle { animation: ht-sway 9s ease-in-out infinite, ht-open .75s cubic-bezier(.6, 0, .2, 1) .05s backwards; }
-.ht.is-intro .ht-layer--curtain-right > .ht-idle { animation-delay: -1s, .05s; }
-.ht.is-intro :is(.ht-layer--curtain-back-left, .ht-layer--curtain-back-right) > .ht-idle { animation: ht-sway 11s ease-in-out -4s infinite, ht-open .85s cubic-bezier(.6, 0, .2, 1) .1s backwards; }
-.ht.is-intro .ht-layer--curtain-back-right > .ht-idle { animation-delay: -6s, .1s; }
-.ht.is-intro .ht-layer--podium > .ht-idle { animation: ht-rise .6s cubic-bezier(.2, .8, .3, 1) .15s backwards; }
-/* 전구: 피크(60% = .21s)가 착지 - (6 - i)·80ms에 온다 */
-.ht.is-intro .ht-bulb { animation: ht-light-pop .35s ease-out calc(var(--ht-land) - .21s - (6 - var(--i)) * 80ms) backwards; }
-.ht-bulb[data-bulb="6"] { --pk: 2.2; }
-.ht.is-intro[data-ht="curtain"] .ht-layer--sparks > .ht-idle { animation: ht-burst .6s cubic-bezier(.2, 1.3, .4, 1) var(--ht-land) backwards; }
-@keyframes ht-light-pop { from { opacity: 0; scale: .4; } 60% { opacity: 1; scale: var(--pk, 1.5); } }
 @keyframes ht-burst { from { opacity: 0; scale: .55; } 40% { opacity: 1; } }
 
 /* 아이스: 먼 랙 → 가까운 랙 순서로 미끄러져 들어오고, 가까운 랙은 살짝 지나쳤다 돌아온다(착지 무렵 정지) */

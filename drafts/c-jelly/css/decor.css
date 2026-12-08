@@ -1,6 +1,6 @@
-/* 플로 꾸밈(js/decor.js): 잼 구슬·왕관 뱃지·정거장 사이 소품.
+/* 플로 꾸밈(js/decor.js): 왕관 뱃지·정거장 사이 소품.
    레이어는 .c-flow__box 좌표(%·cqw)를 공유한다. z-index를 주지 않아 쌓임 맥락을 만들지 않는다 →
-   잼(z1)은 리본(z0)·폰 위, 카드 스트립·설명(z2) 아래로 지나간다(CHECK에서 카드 뒤로 숨는 깊이).
+   소품·왕관은 리본(z0)·폰 위에 놓인다. 잼 한 쌍은 제거(나중에 SVG로 다시 넣을 예정: index.html [data-decor] 자리).
    transform/opacity/background-position만 움직인다. filter 금지. 화면 밖(.is-offscreen)이면 idle 정지. */
 .c-decor {
   position: absolute;
@@ -8,90 +8,6 @@
   pointer-events: none;
 }
 .c-decor__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-
-/* ---------- 잼 한 쌍(주인공 소품): 크림 바탕에 '놓인' 3D 오브젝트 ----------
-   원본(UPICK_Blue_Pink_Jam_3D_Matte) 셰이더를 512px·15프레임(yaw ±35°, 코사인 간격)으로 구운 스프라이트를 그대로 쓴다.
-   색 보정·반투명 없음. 입체감은 원본처럼 매트 음영 + 접지 그림자 + 바탕 하이라이트로만.
-   층: .c-jam(배치·패럴랙스, JS) > __pop(등장 팝) > __shadow + __float(둥실) > __hop(하트 탭) > __ball(스프라이트) */
-.c-jam {
-  position: absolute;
-  z-index: 1;
-  left: var(--x); top: var(--y);
-  width: var(--s);
-  aspect-ratio: 1;
-  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-  will-change: transform;
-}
-.c-jam--pink { --x: 79.5%; --y: 25.68%; --s: clamp(140px, 14.6cqw, 220px); --glow: rgba(255, 237, 245, .95); }
-.c-jam--blue { --x: 93%;   --y: 19.69%; --s: clamp(100px, 10cqw, 150px);   --glow: rgba(237, 242, 255, .95); }
-.c-jam__pop, .c-jam__float, .c-jam__hop, .c-jam__ball, .c-jam__shadow { position: absolute; display: block; }
-.c-jam__pop, .c-jam__float, .c-jam__hop, .c-jam__ball { inset: 0; }
-.c-jam__pop { opacity: 0; transform: scale(.7); transform-origin: 50% 85%; }
-.c-jam.is-in .c-jam__pop { animation: c-jam-pop .95s both; }
-/* 와이프 타기(js/decor.js setRide, js/jelly-hero.js jamRide): 팝 대신 띠 경계를 타고 와 바닥 기준으로 착지 눌림 */
-.c-jam.is-ride { transform-origin: 50% 85%; }
-.c-jam.is-ride .c-jam__pop { animation: none; opacity: 1; transform: none; }
-.c-jam--blue.is-in .c-jam__pop { animation-delay: .14s; }
-/* 바탕 하이라이트(원본 타일의 흰 방사광): 공 뒤 크림 위에 은은하게. 그림자는 그 위, 공은 맨 위 */
-.c-jam__pop::before {
-  content: "";
-  position: absolute;
-  inset: -34% -34% -24%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--glow) 0%, rgba(255, 255, 255, .5) 42%, rgba(255, 255, 255, 0) 100%);
-}
-/* 접지 그림자: 원본 drop-shadow(#553370 15%)와 같은 톤의 타원 + 접점 진한 코어 */
-.c-jam__shadow {
-  left: 10%; top: 80%;
-  width: 80%; height: 24%;
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, rgba(85, 51, 112, .30), rgba(85, 51, 112, 0) 70%),
-    radial-gradient(closest-side, rgba(85, 51, 112, .16), rgba(85, 51, 112, 0));
-  background-size: 62% 70%, 100% 100%;
-  background-position: center 45%, center;
-  background-repeat: no-repeat;
-}
-/* 공을 감싸는 부드러운 낙영(원본 drop-shadow(0 14px 17px #55337026)을 filter 없이 근사) */
-.c-jam__float::before {
-  content: "";
-  position: absolute;
-  inset: 4% 2% -2%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(85, 51, 112, .20) 78%, rgba(85, 51, 112, 0) 100%);
-  transform: translateY(5%) scale(1.06);
-}
-.c-jam__ball {
-  background: 50% 0 / 1500% 100% no-repeat;   /* 기본 = 7번(정지 자세) */
-}
-/* 스프라이트(약 340KB)는 지연 로드: decor.js가 원판 구간 진입·꾸밈 층 1.5화면 앞에서 .is-sprites를 붙인다(IO 없으면 즉시) */
-.is-sprites .c-jam--pink .c-jam__ball { background-image: url(../assets/decor/jam-pink-sway.webp); }
-.is-sprites .c-jam--blue .c-jam__ball { background-image: url(../assets/decor/jam-blue-sway.webp); }
-/* idle: yaw ±35° 왕복(하트 프린트는 항상 앞면) + 둥실, 그림자는 떠오를 때 작아진다. 음수 지연 = 가운데 자세에서 시작 */
-.c-jam.is-in .c-jam__ball { animation: c-jam-sway var(--sway, 5.6s) calc(var(--sway, 5.6s) / -2) steps(14) infinite alternate; }
-.c-jam.is-in .c-jam__float { animation: c-jam-float var(--bob, 4.8s) .95s ease-in-out infinite; }
-.c-jam.is-in .c-jam__shadow { animation: c-jam-shadow var(--bob, 4.8s) .95s ease-in-out infinite; }
-.c-jam--blue { --sway: 7s; --bob: 5.6s; }
-@keyframes c-jam-sway { from { background-position-x: 0%; } to { background-position-x: 100%; } }
-@keyframes c-jam-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-@keyframes c-jam-shadow { 0%, 100% { transform: none; opacity: 1; } 50% { transform: scale(.9); opacity: .78; } }
-/* 젤리 팝: scale .7 → 1.06 → 1 */
-@keyframes c-jam-pop {
-  0%   { opacity: 0; transform: scale(.7); animation-timing-function: cubic-bezier(.3, .7, .4, 1); }
-  20%  { opacity: 1; }
-  46%  { transform: scale(1.06, 1.03); animation-timing-function: ease-in-out; }
-  70%  { transform: scale(.985, 1.01); }
-  100% { opacity: 1; transform: none; }
-}
-/* 하트 탭: 핑크잼이 톡 튄다 */
-.c-jam__hop.is-hop { animation: c-jam-hop .62s var(--ease-flow); transform-origin: 50% 100%; }
-@keyframes c-jam-hop {
-  0% { transform: none; }
-  18% { transform: translateY(2%) scale(1.06, .92); }
-  45% { transform: translateY(-22%) scale(.96, 1.05); }
-  78% { transform: translateY(1%) scale(1.04, .96); }
-  100% { transform: none; }
-}
 
 /* ---------- 왕관 뱃지: WIN 폰 우상단 ---------- */
 .c-crown {
@@ -105,7 +21,10 @@
 }
 .c-crown__land, .c-crown__float, .c-crown__img { position: absolute; inset: 0; display: block; }
 .c-crown__land { opacity: 0; transform: scale(.6); transform-origin: 50% 90%; }
-.c-crown__img { background: 45.45% 0 / 1200% 100% no-repeat; }
+.c-crown__img {
+  background: 45.45% 0 / 1200% 100% no-repeat;
+  transition: translate .6s var(--ease-flow), rotate .6s var(--ease-flow);   /* 마우스 따라오기(js/decor.js): 쫀득하게 따라가고 놓으면 제자리 */
+}
 .is-sprites .c-crown__img { background-image: url(../assets/decor/crown-apricot.webp); }
 /* 접지 그림자 */
 .c-crown__float::before {
@@ -165,12 +84,46 @@
 .c-decor__svg.is-lav { fill: url(#decorLav); color: #B99BF2; }
 .c-decor__svg.is-apricot { fill: url(#decorApricot); color: #FFB37E; }
 .c-decor__prop--p1 { --x: 68%; --y: 35.31%; --s: clamp(22px, 2.2cqw, 40px); }
-.c-decor__prop--p2 { --x: 91.4%; --y: 41.52%; --s: clamp(28px, 3cqw, 54px); }
+.c-decor__prop--p2 { --x: 91.4%; --y: 38.5%; --s: clamp(28px, 3cqw, 54px); }
 .c-decor__prop--p3 { --x: 7.8%;  --y: 40.87%; --s: clamp(24px, 2.4cqw, 44px); }
-.c-decor__prop--p4 { --x: 94%;   --y: 64.84%; --s: clamp(20px, 2cqw, 36px); }
+.c-decor__prop--p4 { --x: 94%;   --y: 68%; --s: clamp(20px, 2cqw, 36px); }
 .c-decor__prop--p5 { --x: 10.4%; --y: 65.91%; --s: clamp(20px, 2cqw, 36px); }
 .c-decor__prop--p2 .c-decor__idle { animation-delay: 1.6s !important; }
 .c-decor__prop--p4 .c-decor__idle { animation-delay: 2.3s !important; }
+
+/* 새 별빛 소품: 01 근처(q1·q2) · 02→03(q3~q5). 좌표는 .c-flow__box % (비율 2.0 기준, 리본 DESKTOP_POINTS 밖) */
+.c-decor__prop--q1 { --x: 52%;   --y: 10.5%; --s: clamp(22px, 2.2cqw, 40px); }
+.c-decor__prop--q2 { --x: 95.5%; --y: 15%;   --s: clamp(20px, 2cqw, 36px); }
+.c-decor__prop--q3 { --x: 4.5%;  --y: 77%;   --s: clamp(22px, 2.2cqw, 40px); }
+.c-decor__prop--q4 { --x: 95%;   --y: 80%;   --s: clamp(24px, 2.4cqw, 44px); }
+.c-decor__prop--q5 { --x: 60%;   --y: 95%;   --s: clamp(20px, 2cqw, 36px); }
+.c-decor__prop--q3 .c-decor__idle { animation-delay: 1.4s !important; }
+
+/* ---------- 픽셀 소품: 타일(rect)을 아래→위 행 그룹(--g)으로 톡톡 켠다. 되감으면 역순(--n). transform·opacity만 ---------- */
+.c-px { display: block; width: 100%; height: 100%; }
+.c-px__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.c-px__t {
+  opacity: 0;
+  transform: scale(.2);
+  transform-box: fill-box;
+  transform-origin: center;
+  /* 퇴장: 위→아래 역순(빠르게) */
+  transition: opacity .16s ease-out calc((var(--n, 10) - var(--g)) * 22ms), transform .22s ease-in calc((var(--n, 10) - var(--g)) * 22ms);
+}
+.is-in .c-px__t {
+  opacity: 1;
+  transform: none;
+  transition: opacity .18s ease-out calc(var(--g) * 48ms), transform .42s var(--ease-jelly) calc(var(--g) * 48ms);
+}
+/* 완성 후: 아주 느린 둥실 + 몇 타일만 반짝(시작은 등장이 끝난 뒤) */
+.is-in .c-px { animation: c-px-bob 8s 1.4s ease-in-out infinite; }
+.is-in .c-px__t.tw { animation: c-px-tw 3.4s calc(1.6s + var(--g) * .35s) ease-in-out infinite; }
+.c-decor__prop--h1 { --x: 79.5%; --y: 25.7%; --s: clamp(140px, 14.6cqw, 220px); }
+.c-decor__prop--x1 { --x: 72%;   --y: 8%;    --s: clamp(22px, 2.3cqw, 40px); }
+.c-decor__prop--x2 { --x: 22%;   --y: 46%;   --s: clamp(26px, 2.7cqw, 48px); }
+.c-decor__prop--x3 { --x: 51%;   --y: 94%;   --s: clamp(26px, 2.6cqw, 46px); }
+@keyframes c-px-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.5%); } }
+@keyframes c-px-tw { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.65); } }
 
 @keyframes c-float {
   0%, 100% { transform: translateY(0) rotate(0); }
@@ -182,20 +135,19 @@
 }
 
 /* 화면 밖: idle 정지 */
-.is-offscreen .c-decor__idle, .c-crown.is-offscreen *, .c-jam.is-offscreen * { animation-play-state: paused !important; }
+.is-offscreen .c-decor__idle, .is-offscreen .c-px, .is-offscreen .c-px__t, .c-crown.is-offscreen * { animation-play-state: paused !important; }
 
 /* 모바일: 소품 절반 */
 @media (max-width: 767px) {
   .c-decor__prop.is-desk { display: none; }
   .c-decor__prop--p1 { --x: 90%; --y: 40%; --s: 20px; }
   .c-decor__prop--p2 { --x: 12%; --y: 37%; --s: 26px; }
-  .c-jam--pink { --x: 80%;   --y: 20.4%; --s: clamp(90px, 28cqw, 120px); }
-  .c-jam--blue { --x: 86%;   --y: 14.2%; --s: clamp(64px, 19cqw, 84px); }
+  .c-decor__prop--h1 { --x: 83%; --y: 19.5%; --s: 21cqw; }   /* 투표폰 오른쪽 여백에 작게 */
 }
 
-/* reduced-motion: 굴림·패럴랙스·idle 없음. 잼은 JS가 VOTE 옆 리본 위에, 왕관은 착지 상태로 고정 */
+/* reduced-motion: 굴림·패럴랙스·idle 없음. 왕관은 착지 상태로 고정 */
 @media (prefers-reduced-motion: reduce) {
   .c-decor *, .c-decor *::before, .c-decor *::after { animation: none !important; transition: none !important; }
-  .c-decor__idle, .c-jam__pop { opacity: 1 !important; transform: none !important; }
+  .c-decor__idle, .c-px__t { opacity: 1 !important; transform: none !important; }
   .c-crown.is-on .c-crown__land { opacity: 1; transform: none; }
 }

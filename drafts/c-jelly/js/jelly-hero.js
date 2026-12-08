@@ -30,10 +30,7 @@ const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
 //   U를 덮고, 이어서 시안 D의 대각 노이즈 띠가 그 원 가장자리에서 피어나 왼쪽 위 → 오른쪽 아래로 쓸고 지나간다.
 //   pos1 = 끝(p 1)의 띠 선두 d(띠 뒤가 오른쪽 아래 모서리를 다 지난 값), r0 = 원 시작 반지름, bloom = 띠가 원에서 퍼지는 속도(반지름/p, 화면 높이 단위).
 //   cards: 이 p부터 원판 문구·색점을 숨긴다(띠 아래에 있을 때 — 띠 뒤로 드러나는 원판 잔여 영역은 .c-flow와 같은 빈 크림).
-//   jam: 잼 한 쌍이 띠 뒤 경계(trail)에 얹혀 쓸려 오다 VOTE 옆 제자리에 착지 — 경계 = d가 pos - jam.e 인 평균선(노이즈 없음),
-//        최대 이동 jam.ride × min(W, H), 착지 탄성은 스크롤 H 단위(jam.k 감쇠·jam.f 주기·jam.sq 눌림).
-const WIPE = { len: 1.2, burst: 0.15, r0: 0.03, pos1: 2.55, bloom: 11, cards: 0.35,
-  jam: { e: 1.15, ride: 0.33, sq: 0.16, k: 0.05, f: 0.09 } };
+const WIPE = { len: 1.2, burst: 0.15, r0: 0.03, pos1: 2.55, bloom: 11, cards: 0.35 };
 // 커튼(히어로 → .c-breath): 데스크톱 / 모바일(≤767)
 const CURTAIN = {
   d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, waveY: 1.08 },
@@ -59,9 +56,12 @@ const d3 = (p0, p1, m0, m1, t) => {
 // 와이프 띠(시안 D 4→5 와이프 셰이더 이식 + 원 터짐 항): 풀스크린 쿼드(카메라 무관). 노이즈 2옥타브로 일렁이는 대각 경계, 띠 안은 브랜드 그라데이션.
 //   d = 좌상 0 → 우하 1.3(시안 D 그대로). 원(uC 중심, uR 반지름) ∪ (선두 반평면 ∩ 원에서 퍼지는 반지름 uR2) − 띠 뒤(trail).
 //   색은 원·띠 모두 같은 g(띠 좌표) 식 → 원 안은 분홍~라벤더, 띠로 이어질 때 이음매 없음. 경계 하이라이트도 같은 톤.
+//   색 = brand.js(--b1~b4 우선)의 b1·b2·b4 세 점(g 0 / .5 / 1). 원래 와이프 룩(3색 smoothstep)을 그대로 두려고 BRAND_STOPS 4점은 쓰지 않는다.
+//   셰이더 상수처럼 sRGB 값을 그대로 넣는다(THREE.Color는 선형 변환이 끼어 색이 바뀐다 — jelly-u.js와 같은 방식).
+const hexToVec = (THREE, hex) => new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
 const WIPE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const WIPE_FRAG = `
-  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; varying vec2 vUv;
+  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; uniform vec3 uCol0, uCol1, uCol2; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -77,7 +77,7 @@ const WIPE_FRAG = `
     float lead = smoothstep(pos, pos - 0.05, e) * bloom;
     float trail = smoothstep(pos - width - 0.25, pos - width, e);
     float g = clamp((e - (pos - width)) / width, 0.0, 1.0);
-    vec3 c0 = vec3(1.0, 0.61, 0.39), c1 = vec3(1.0, 0.44, 0.56), c2 = vec3(0.73, 0.61, 0.95);
+    vec3 c0 = uCol0, c1 = uCol1, c2 = uCol2;                         // 브랜드 b1 · b2 · b4(js/brand.js, mountJellyHero가 넣는다)
     vec3 col = mix(mix(c0, c1, smoothstep(0.0, 0.5, g)), c2, smoothstep(0.5, 1.0, g));
     float hl = exp(-pow((e - pos + 0.04) / 0.035, 2.0)) * bloom + exp(-pow((rd - uR + 0.025) / 0.025, 2.0)) * (1.0 - lead);
     col += 0.3 * min(hl, 1.0);                                       // 선두·원 경계 하이라이트
@@ -104,8 +104,15 @@ export function mountJellyHero({ stage, ribbon }) {
   playButton.type = 'button';
   playButton.className = 'c-jelly__play';
   playButton.setAttribute('aria-label', '젤리 U 흔들기');
-  playButton.disabled = true;
-  playButton.setAttribute('aria-description', '누르면 통통 튀며 별가루가 퍼집니다.');
+  // 재생 가능 여부는 disabled 대신 aria-disabled + tabindex로 표시한다: disabled는 포커스된 버튼에서 포커스를 날려
+  // (스크롤로 히어로를 벗어나는 순간) 키보드 위치가 문서 처음으로 튄다. 클릭 차단은 [aria-disabled] pointer-events(css/hero.css)
+  playButton.setAttribute('aria-disabled', 'true');
+  playButton.tabIndex = -1;
+  const playHint = document.createElement('span');
+  playHint.id = 'jelly-play-hint';
+  playHint.className = 'sr-only';
+  playHint.textContent = '누르면 통통 튀며 별가루가 퍼집니다.';
+  playButton.setAttribute('aria-describedby', playHint.id);
   ['✦', '✧', '✦', '✧'].forEach((glyph, i) => {
     const spark = document.createElement('span');
     spark.className = `c-jelly__spark c-jelly__spark--${i + 1}`;
@@ -114,10 +121,13 @@ export function mountJellyHero({ stage, ribbon }) {
     playButton.append(spark);
   });
   body.append(playButton);
+  root.append(playHint);   // 버튼 밖 형제: 설명이 버튼 내용(이름 계산)에 섞이지 않게
+  let playOn = false;
 
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
   const coarse = matchMedia('(pointer: coarse)').matches;
+  const lowGpu = coarse || mobileMq.matches;   // 렌더러 품질 분기(antialias·DPR 상한). 부팅 시 1회 판정
   let interactionReady = false, pendingPointerTap = null;
 
   // ---- 레이아웃(화면 크기 비율에서만 계산) ----
@@ -246,25 +256,6 @@ export function mountJellyHero({ stage, ribbon }) {
     const t = Math.max(0, p - b);
     return { r, pos: wg.pos0 + t / (1 - b) * (WIPE.pos1 - wg.pos0), r2: r + t * WIPE.bloom };
   }
-  // 잼 와이프 타기(js/decor.js 훅): 제자리 중심 화면 좌표(fx, fy)·크기 → 그 자리 기준 오프셋 {x, y, sx, sy, o}. null = 기본(패럴랙스만)
-  //   띠 뒤 경계(평균선 d = pos - jam.e)가 제자리에 닿기 전엔 경계선 위(제자리에서 띠 진행 반대 방향으로 gap)에 얹혀 함께 쓸려 오고,
-  //   gap 0 = 착지 → 스크롤 H 단위 감쇠 진동으로 눌렸다 튄다. 최대 이동 jam.ride·min(W,H)(그보다 멀면 띠 아래라 투명)
-  function jamRide(fx, fy, size) {
-    if (reducedMq.matches || !W) return null;
-    if (!glReady) return { x: 0, y: 0, sx: 1, sy: 1, o: 1 };   // 띠가 없으면(WebGL 폴백) 제자리 정지
-    const J = WIPE.jam, { pos } = wipeShape(wipeAt(y));
-    const gx = 0.75 / W, gy = 0.55 / H, mag = Math.hypot(gx, gy);
-    const gap = (fx * gx + fy * gy - (pos - J.e)) / mag;   // px: 띠 진행 방향(우하)으로 경계가 제자리까지 남은 거리
-    const G = J.ride * Math.min(W, H);
-    if (gap > 0) {
-      const g = Math.min(gap, G), k = g / G;
-      // 경계 위: 진행 반대 방향으로 g만큼 + 굴러오는 살짝 들린 호. 띠에서 빠져나오며 나타난다(더 먼 구간은 띠 아래라 투명)
-      return { x: -g * gx / mag, y: -g * gy / mag - size * 0.18 * Math.sin(Math.PI * k), sx: 1 - 0.06 * k, sy: 1 + 0.06 * k, o: 1 - smooth((k - 0.75) / 0.25) };
-    }
-    // 착지: 감쇠 진동(바닥 기준 눌림 ↔ 늘어남). 스크롤의 순수 함수라 되감으면 역재생
-    const u = -gap / H, w = Math.exp(-u / J.k) * Math.cos(u * Math.PI * 2 / J.f) * smooth(u / 0.01);
-    return { x: 0, y: 0, sx: 1 + J.sq * w, sy: 1 - J.sq * w, o: 1 };   // 변형 기준 = 잼 바닥(css/decor.css .c-jam.is-ride)
-  }
 
   function pose(yy) {
     const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, turn: 0 };
@@ -291,7 +282,7 @@ export function mountJellyHero({ stage, ribbon }) {
     const p = reducedMq.matches ? 0 : hx;
     const theme = document.documentElement.dataset.heroTheme;
     // 테마 장면에선 레이어 흩어짐이 주연출이라 어두워짐은 약하게(배경이 원판 뒤로 '이어지는' 느낌 유지)
-    const themed = theme === 'curtain' || theme === 'ice';
+    const themed = theme === 'ice';
     const dark = themed ? C.dark * 0.3 : C.dark;
     const s = 1 - C.s * easeOutCubic(p);
     const r = Math.round(C.r * clamp(p / 0.35));
@@ -307,7 +298,7 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
     // 이음매 띠(stage::after, 테마만): 원판 아치 바깥(--paper-lo)과 히어로 하단이 만나는 수평 경계가 퇴장 초반부터 보여 빨리 올린다
-    setVar(stage, '--seam-a', (0.92 * smooth(p / 0.3)).toFixed(4));
+    setVar(stage, '--seam-a', (themed ? 0.92 : 0.92 * smooth(p / 0.3)).toFixed(4));   // 아이스: 처음부터 하단을 아치 바깥 톤으로 녹여 둔다(정지 상태에서도 경계선이 안 보이게)
     const d = (dark * p).toFixed(4);
     setVar(shade, '--c-d', d);
     setVar(breath, '--bd', d);   // 미등록 변수라 ::before가 상속
@@ -357,13 +348,19 @@ export function mountJellyHero({ stage, ribbon }) {
     const alpha = P.alpha * I.a;
     const canPlay = !reducedMq.matches && !intro && y <= H * 0.035 && alpha > 0.95;
     interactionReady = canPlay;
-    if (playButton.disabled !== !canPlay) playButton.disabled = !canPlay;
+    if (playOn !== canPlay) {
+      playOn = canPlay;
+      playButton.setAttribute('aria-disabled', String(!canPlay));
+      // 탭 순서에서만 빠진다. 이미 포커스가 있으면 그대로 두어 포커스를 잃지 않는다(재생은 playJelly의 interactionReady가 막는다)
+      playButton.tabIndex = canPlay ? 0 : -1;
+    }
     scrollTurn = P.turn || 0;
     const lean = P.lean + tapLean;
     // 와이프: 띠가 보이는 동안만 캔버스 풀 모드. U는 같은 화면 위치에 그대로 그려지고(place → renderOnce의 카메라 프러스텀), 띠가 다 덮으면 렌더에서 빠진다
     wipeP = intro ? 0 : wipeAt(y);
     const wantFull = glReady && wipeP > 0.001 && wipeP < 0.999;
-    const switched = wantFull !== full || (full && innerHeight !== fullH);
+    // 모바일 주소창 접힘/펼침으로 innerHeight만 소폭(<15%) 바뀌면 setSize(버퍼 재할당·깜빡임)를 반복하지 않는다. 큰 변화(회전 등)만 재할당.
+    const switched = wantFull !== full || (full && Math.abs(innerHeight - fullH) > fullH * 0.15);
     if (switched) { full = wantFull; sizeRenderer(false); }
     uHidden = full && wipeP >= wipeHideP;
     const wc = wipeP >= WIPE.cards;
@@ -427,8 +424,8 @@ export function mountJellyHero({ stage, ribbon }) {
     if (full) { fullW = W; fullH = innerHeight; }
     body.style.width = full ? `${fullW}px` : '';
     body.style.height = full ? `${fullH}px` : '';
-    // 풀 모드는 화면 전체 버퍼 → DPR 1.5 상한(perf: 1440@DPR2 재할당 15ms·노이즈 셰이더 채움 비용 ~44%↓. U는 곧 띠에 덮인다)
-    renderer.setPixelRatio(full ? Math.min(dpr, 1.5) : dpr);
+    // 풀 모드는 화면 전체 버퍼 → DPR 상한 데스크톱 1.5 / 터치·모바일 1.0(perf: 1440@DPR2 재할당 15ms·노이즈 셰이더 채움 비용 ~44%↓. U는 곧 띠에 덮인다)
+    renderer.setPixelRatio(full ? Math.min(dpr, lowGpu ? 1 : 1.5) : dpr);
     renderer.setSize(Math.round(full ? fullW : jw), Math.round(full ? fullH : jw), false);
     if (draw && glReady) renderOnce(performance.now());   // setSize가 캔버스를 비우므로 같은 프레임에 다시 그린다(빈 프레임 방지)
   }
@@ -470,24 +467,27 @@ export function mountJellyHero({ stage, ribbon }) {
       await gate(false);
       const { createJellyU } = await import('./jelly-u.js');
       await gate(true);
-      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' })
-        || canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+      // 터치·모바일: MSAA 끔(타일 GPU에서 대역폭·메모리 비용이 크다. 젤리 U는 부드러운 셰이딩이라 계단이 거의 안 보인다)
+      const glOpts = { alpha: true, antialias: !lowGpu, premultipliedAlpha: true, powerPreference: 'low-power' };
+      const gl = canvas.getContext('webgl2', glOpts) || canvas.getContext('webgl', glOpts);
       if (!gl) throw new Error('no webgl');
       renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
       renderer.setClearColor(0x000000, 0);
-      dprBase = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
+      dprBase = Math.min(devicePixelRatio || 1, lowGpu ? 1.25 : 2);   // 터치·모바일 1.25 상한(적응형 DPR은 이 아래에서만 오르내린다)
       dpr = dprBase;
       await gate(true);
       scene = new THREE.Scene();
       const half = (U_SIZE.h * 1.38) / 2;
       camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 20);
       camera.position.set(0, 0, 8);
-      ju = createJellyU(THREE, { coarse, colors: readBrandColors() });
+      const brand = readBrandColors();
+      ju = createJellyU(THREE, { coarse, colors: brand });
       scene.add(ju.holder);
       // 와이프 쿼드(풀 모드에서만 보임): 카메라 무관, 항상 마지막(U 위)에 그린다. 아래 선컴파일에 포함되게 보이는 상태로 추가
       wipeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         vertexShader: WIPE_VERT, fragmentShader: WIPE_FRAG, transparent: true, depthTest: false, depthWrite: false,
-        uniforms: { uPos: { value: 0 }, uAspect: { value: 1.6 }, uC: { value: new THREE.Vector2(0.5, 0.2) }, uR: { value: 0 }, uR2: { value: 0 } },
+        uniforms: { uPos: { value: 0 }, uAspect: { value: 1.6 }, uC: { value: new THREE.Vector2(0.5, 0.2) }, uR: { value: 0 }, uR2: { value: 0 },
+          uCol0: { value: hexToVec(THREE, brand[0]) }, uCol1: { value: hexToVec(THREE, brand[1]) }, uCol2: { value: hexToVec(THREE, brand[3]) } },
       }));
       wipeMesh.renderOrder = 100; wipeMesh.frustumCulled = false;
       scene.add(wipeMesh);
@@ -731,7 +731,7 @@ export function mountJellyHero({ stage, ribbon }) {
   };
 
   const api = {
-    setScroll, relayout, intro: introApi, tint: tintApi, jamRide,
+    setScroll, relayout, intro: introApi, tint: tintApi,
     breathU: () => breathU,
     // 원판 문구 회전 속도(-1..1) → U 고개(±15°). 값 대입 + wake만(apply는 다음 tick)
     breathSway(v) { if (v !== swayT) { swayT = v; moveT = performance.now(); wake(); } },

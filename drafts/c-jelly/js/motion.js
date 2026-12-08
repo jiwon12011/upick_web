@@ -20,9 +20,9 @@ export function createFx(gsap) {
     cardsTl = gsap.timeline({ paused: true });
     cardsTl.fromTo(strip, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'none', immediateRender: true }, 0);
     cards.forEach((card, i) => {
-      cardsTl.fromTo(card, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.4, ease: EASE.gsapFlow, immediateRender: true }, i * 0.2);
+      cardsTl.fromTo(card, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.4, ease: 'power1.inOut', immediateRender: true }, i * 0.2);
     });
-    if (over > 1) cardsTl.to(strip, { x: -over, duration: 0.25, ease: EASE.gsapFlow }, 0.75);
+    if (over > 1) cardsTl.to(strip, { x: -over, duration: 0.25, ease: 'power1.inOut' }, 0.75);
     cardsTl.to({}, { duration: 0.001 }, 0.999);   // 길이를 1로 맞춰 progress(p) = 엔진 p
     cardsTl.progress(0);
   }
@@ -33,13 +33,6 @@ export function createFx(gsap) {
   return {
     layout,
     cards: (p) => cardsTl && cardsTl.progress(p),
-    stop(node, hit, animate) {
-      if (!hit || !animate) return;
-      gsap.fromTo(node, { '--ps': 1 }, { '--ps': 1.5, duration: 0.18, ease: EASE.gsapFlow, yoyo: true, repeat: 1, overwrite: true });
-    },
-    glow(node, lit, animate) {
-      gsap.to(node, { opacity: lit ? 1 : 0, duration: animate ? 0.9 : 0, ease: EASE.gsapFlow, overwrite: true });
-    },
   };
 }
 
@@ -89,15 +82,15 @@ export function mountSteps(gsap, scroll) {
       const tl = gsap.timeline({ paused: true });
       if (badge) tl.fromTo(badge, { opacity: .55, scale: .9 }, { opacity: 1, scale: 1, duration: .2, ease: EASE.gsapFlow }, 0);
       tl.fromTo(title, { opacity: .4 }, { opacity: 1, duration: .12, stagger: { amount: .22 }, ease: 'none' }, 0);
-      let entered = false;
-      const off = scroll.onSection(step, (p, { actualY, top, height, vh }) => {
-        // 진입 판정은 추종(lerp) 진행률 p가 아니라 실제 scrollY 기준: 카드 윗변이 화면 아래 10% 안으로 들어오면 바로 시작,
-        // 카드 중심이 화면 중앙을 지나면 완성 상태로 고정.
-        const rel = top - actualY;
-        if (top + height / 2 - actualY <= vh / 2) { entered = true; tl.progress(1).pause(); }
-        else if (rel >= vh) { entered = false; tl.pause(0); }
-        else if (!entered && rel <= vh * .9) { entered = true; tl.play(); }
-      });
+      // 리본 선두가 이 설명 중심보다 0.5vh 앞에 오면 또렷해지기 시작해 0.3vh 앞(창의 40%)에서 완성 — 중심에 닿을 때까지 기다리지 않는다(늦게 뜨던 문제).
+      // 한 번 완성되면 되감을 때는 창 앞 12%까지 물러나야 옅어진다(살짝 위로 올려 다시 보려 할 때 사라지던 문제).
+      // 두 매핑은 경계에서 값이 같아(완성 = 1, 해제 = 0) 튀지 않는다. 스크럽이라 시간 기반 play 없음
+      let done = false;
+      const off = scroll.onReach(step, (sp) => {
+        if (!done && sp >= 0.4) done = true;
+        else if (done && sp <= 0) done = false;
+        tl.progress(done ? Math.min(1, sp / 0.12) : Math.min(1, sp / 0.4));
+      }, { lead: 0.5 });
       return () => { off(); tl.progress(1).kill(); gsap.set([badge, ...title].filter(Boolean), { clearProps: 'opacity,transform' }); };
     });
     return () => cleanups.forEach((clean) => clean());
@@ -113,8 +106,8 @@ export function mountReward(gsap, scroll) {
   const mm = gsap.matchMedia();
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     const tl = gsap.timeline({ paused: true });
-    if (frame) tl.fromTo(frame, { '--rs': 0.94, '--ry': '30px' }, { '--rs': 1, '--ry': '0px', duration: 1, ease: EASE.gsapFlow }, 0);
-    if (phone) tl.fromTo(phone, { '--py': '60px' }, { '--py': '0px', duration: 1, ease: EASE.gsapFlow }, 0.15);
+    if (frame) tl.fromTo(frame, { '--rs': 0.94, '--ry': '30px' }, { '--rs': 1, '--ry': '0px', duration: 1, ease: 'power1.inOut' }, 0);
+    if (phone) tl.fromTo(phone, { '--py': '60px' }, { '--py': '0px', duration: 1, ease: 'power1.inOut' }, 0.15);
     // 씬이 화면 아래에서 올라와 p 0.12 -> 0.52 사이에 진입을 마친다
     const off = scroll.onSection(scene, (p) => tl.progress(Math.min(1, Math.max(0, (p - 0.12) / 0.4))));
     return () => { off(); tl.progress(1); };   // reduced로 바뀌면 완성 자세

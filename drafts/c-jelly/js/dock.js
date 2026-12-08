@@ -29,7 +29,8 @@ function bezier(x1, y1, x2, y2) {
   };
 }
 const easeInOut = bezier(.65, 0, .35, 1);   // 줌아웃 이동
-const easeOut = bezier(.16, 1, .3, 1);      // 풀블리드로 부풀기(= 흐름 토큰 EASE.flow 곡선)
+// 풀블리드로 부풀기: 흐름 토큰 EASE.flow 문자열(cubic-bezier)에서 숫자를 읽어 같은 곡선을 JS로 쓴다(값 중복 없음)
+const easeOut = bezier(...EASE.flow.match(/-?[\d.]+/g).map(Number));
 
 // 진행 구간(스크롤 t 0..1): 부풀기 -> 홀드 -> 줌아웃·이동 -> 크로스페이드
 const T_INFLATE = .15, T_HOLD = .30, T_MOVE = .86;
@@ -70,7 +71,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       // 읽기 먼저(애니메이션 타이밍·레이아웃), 쓰기(--dx 등)는 뒤에 몰아서 강제 레이아웃을 한 번으로
       const anim = track.getAnimations().find((a) => a.animationName === 'c-reel-loop');
       const loopMs = anim ? anim.effect.getComputedTiming().duration : 0;
-      const cw = document.documentElement.clientWidth, vh = innerHeight, sy = window.scrollY;
+      const cw = document.documentElement.clientWidth, vh = scroll?.viewportHeight || innerHeight, sy = window.scrollY;
       const sr = scene.getBoundingClientRect();     // 씬은 변형이 없다(변형은 프레임에만)
       const st = stage.getBoundingClientRect();
       const hr = head ? head.getBoundingClientRect() : null;
@@ -95,7 +96,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       const stageMid = st.top + sy + st.height / 2;
       // 헤더 아래 끝(문서). 숨김 상태면 translate 16px만큼 아래로 잡혀 여유가 된다
       const headBottom = hr ? hr.bottom + sy : -Infinity;
-      const sFull = Math.max(1, Math.min(cw / W, vh / H));   // 가로 풀블리드(≈1.25), 낮은 화면에선 세로 한도
+      const sFull = Math.max(1, Math.min(1.12, cw * .92 / W, vh * .92 / H));   // 살짝만 부풀기(최대 1.12배, 화면 92% 안). 풀블리드는 너무 커서 제한
       const sEnd = tw / W;
 
       // 시작: 씬 중앙이 화면 중앙이고, 리본이 윤곽을 다 그린(도킹) 뒤. 끝: 도킹 타일 중심이 화면 56% 높이.
@@ -269,12 +270,28 @@ export function mountDock({ scroll, ribbon } = {}) {
     section.classList.remove('is-fanning');
   }
 
+  // 리본 끝 걷어 들이기: 홀드 동안 빌보드는 화면에 고정인데 리본(문서)은 올라가서, 빌보드 밑에 숨어 있던 끝(round cap)이
+  // 빌보드가 떠날 때 '띡 끊긴 선'으로 드러난다. 끝을 빌보드 이동 구간 동안 길이로 되감아 화면 위 밖(-0.6 x 굵기)까지 걷어 들인다.
+  // y·t만의 순수 함수(되감으면 그대로 되돌아온다). 새 레이어·장식 없음 — ribbon.setCap(상한)만 쓰므로 타일 flush 경로 그대로.
+  function trimRibbon(t, y, consumedNow) {
+    if (!ribbon || typeof ribbon.setCap !== 'function') return;
+    const a = m.compact ? .2 : T_HOLD, b = m.compact ? .7 : T_MOVE;
+    // 소비(펼침 끝) 뒤 되감기: 프레임이 제자리라 끝은 다시 가려진다 -> 도킹이 완전히 끝난 구간(t>=1)에서만 유지
+    const q = consumedNow && t < 1 ? 0 : easeInOut(clamp((t - a) / (b - a)));
+    if (q <= 0) { ribbon.setCap(Infinity, 0); return; }
+    const top = Math.min(ribbon.total, ribbon.lengthAtY(y - ribbon.stroke * .6));
+    // 둥근 끝이 보이지 않게 끝점 둘레를 알파로 녹인다(굵기 유지, 투명도만). 빌보드에 가려진 초반엔 q가 작아 거의 0
+    ribbon.setCap(lerp(ribbon.total, top, q), Math.min(1, q * 5));
+  }
+
   function update(_p, info) {
-    if (consumed || !m) return;
+    if (!m) return;
     try {
       // 실제 scrollY 기준(보간값 아님): 프레임이 문서와 함께 네이티브로 움직이므로 같은 값이어야 화면 고정이 밀리지 않는다
       const y = Number.isFinite(info.actualY) ? info.actualY : info.y;
       const t = clamp((y - m.yS) / m.R);
+      trimRibbon(t, y, consumed);
+      if (consumed) return;
       if (!primed) {
         primed = true;
         if (t >= 1) { finish(); return; }   // 이미 지나간 위치로 복원/진입: 연출 없이 최종 상태
