@@ -23,7 +23,7 @@ const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
 // mg·mh = 모바일(하단 툴바에 잘리지 않게 조금 위, 크게). hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
-const BREATH = { settle: 0.13, g: 0.99, h: 0.82, mg: 0.96, mh: 1.0, hMax: 0.36 };
+const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.96, mh: 1.0, hMax: 0.40 };
 // 원판 구간 U 회전: 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
 const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
 // 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져

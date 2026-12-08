@@ -269,19 +269,19 @@
   will-change: transform, opacity;
 }
 
-/* ---------- 원판 회전 구간(js/breath.js): 히어로 아래에서 올라오는 단일 곡면 섹션 + pin(데스크톱 300svh, 모바일 140svh) ----------
+/* ---------- 원판 회전 구간(js/breath.js): 히어로 아래에서 올라오는 단일 곡면 섹션 + pin(데스크톱 220svh, 모바일 140svh) ----------
    원판 레이어 없음: 카드·색점마다 left 50% · top = 정점 · transform-origin (50%, 50% + R) → JS는 개별 rotate·opacity만 쓴다.
    문구 원 R_t = 90vw, 정점 34svh(카드 세로 중심). 색점 원은 같은 중심, 정점 = --gy(JS: U 윗면 실측), 반지름 --rd. 기본 상태 = p 0 장면 */
 .c-breath {
   position: relative;
   z-index: 3;
-  height: 400svh;
+  height: 320svh;
   padding: 0;
   /* 아치(stage border-radius) 바깥 = '이어지는 히어로': body 흰색 대신 히어로 하단 톤을 깔고,
      히어로 shade와 같은 --c-d(jelly-hero curtain()이 여기에도 쓴다)로 함께 어두워진다. stage가 sticky라 pin 내내 모서리를 덮는다 */
   /* pin 끝(p .9–1)에 ::before가 --bo로 투명해지면 이 크림(--paper)이 드러나 다음 섹션(.c-flow 크림)과 끊김 없이 이어진다 */
   background-color: var(--paper);
-  --dd: clamp(22px, 2.2vw, 3.6svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
+  --dd: clamp(26px, 2.6vw, 4.2svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
   /* 원판 윗변 = 문구 원과 같은 중심의 진짜 원호(타원 border-radius는 위가 납작해 보였다).
      --rt 문구 원 반지름 · --ct 문구 정점 · --lip 화면 위 ~ 원판 꼭대기 여백(그 위로 히어로 배경이 이어진다) */
   --rt: 90vw;
@@ -342,7 +342,7 @@
       transparent calc(var(--disc-r) - 22svh),
       rgb(45 27 58 / .045) calc(var(--disc-r) - 1px));
 }
-/* ---------- LP판 스킨(비교 시안, ?disc=lp → js/breath.js가 .is-lp) ----------
+/* ---------- LP판 스킨(기본. 크림 판은 토글/?disc=cream → js/breath.js가 .is-lp 제거) ----------
    크림 원판(stage 배경)은 그대로 두고 그 위에 비닐 층(::before)·무지개 테(::after)를 얹는다.
    pin 끝 크림 전환(--bo 1→0)에 비닐·테·톤암·흰 글자가 함께 빠져 크림 원판 → .c-flow로 이어진다 */
 .c-breath__arm { display: none; }
@@ -436,7 +436,7 @@
   rotate: 84deg;
   opacity: 0;
   text-align: center;
-  font: 800 clamp(24px, 3.1vw, 56px)/1.12 var(--font-body);
+  font: 800 clamp(24px, 3.4vw, 72px)/1.12 var(--font-body);
   letter-spacing: -.045em;
   color: var(--ink);
   text-wrap: balance;

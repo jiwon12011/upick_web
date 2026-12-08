@@ -22,7 +22,7 @@ const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // θ(p) 매듭(도). 데스크톱: A 칸1 등장·머묾 / B 교체 / C 칸2 머묾 / D 칸3·색점 등장 / E 색점 7개 흡수 / F U 수렴·칸3 퇴장
-// 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 2700px 기준 ≈ 270/324/378px).
+// 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 1980px 기준 ≈ 198/238/277px).
 // 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 끝 θ 150 → 칸3이 opacity ~.4로 걸쳐 빈 화면이 없다
 const DESK = {
   knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 110], [0.84, 114], [1, 150]],
@@ -63,8 +63,8 @@ export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
   if (!scene || !scroll?.onSection) return null;
   const stage = scene.querySelector('.c-breath__stage');
-  // 비교용 시안: 크림 판 / LP판(css/hero.css .c-breath.is-lp). ?disc= 쿼리 > localStorage > 크림
-  const DISC_KEY = 'upick-c-disc';
+  // 원판 스킨: LP판(기본, css/hero.css .c-breath.is-lp) / 크림 판(토글). ?disc= 쿼리 > localStorage > LP
+  const DISC_KEY = 'upick-c-disc-v2';   // v2: 기본이 LP로 바뀌어 예전 저장값(크림 자동 저장분) 무시
   const discSwitch = scene.querySelector('[data-breath-switch]');
   let armV = '';
   const setDisc = (v) => {
@@ -140,7 +140,7 @@ export function mountBreath({ scroll, jelly }) {
     // H = 100svh(px). pin일 때 stage = 100svh, reduced(데스크톱)는 stage = 130svh
     const W = stage.clientWidth, H = stage.clientHeight / (reduced ? 1.3 : 1), vw = innerWidth / 100;
     if (!W || !H) return;
-    const dd = clamp(2.2 * vw, 22, 3.6 * H / 100);   // 색점 지름(CSS clamp(22px,2.2vw,3.6svh)과 같은 식)
+    const dd = clamp(2.6 * vw, 26, 4.2 * H / 100);   // 색점 지름(CSS clamp(26px,2.6vw,4.2svh)과 같은 식)
     const Rt = 90 * vw, cy = (innerHeight <= 520 && !reduced ? 0.30 : 0.34) * H + Rt;   // 문구 원 중심(카드는 CSS 90vw·34svh, 낮은 가로 화면 30svh)
     let gy;
     if (reduced) gy = 0.72 * H;
@@ -297,7 +297,7 @@ export function mountBreath({ scroll, jelly }) {
     requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' }); });
   });
 
-  setDisc(discInit === 'lp' ? 'lp' : 'cream');
+  setDisc(discInit === 'cream' ? 'cream' : 'lp');
   const sec = { top: 0, span: 0 };
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {

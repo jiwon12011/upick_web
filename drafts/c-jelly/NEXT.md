@@ -1,4 +1,23 @@
-# c-jelly 남은 작업 (2026-12-08 새벽 작업 반영)
+# c-jelly 남은 작업
+
+## ★ 다음 할 것 (2026-12-08 저녁)
+
+### 1. 리본 끝 "면 뒤로 가려짐" — A안·B안 둘 다 만들어 비교 (사용자 요청)
+mindmarket.com 원리: 선은 끝나지 않고 계속 가고, 불투명 면(크림 시트)이 둥근 윗모서리로 올라와 덮는다. 선 끝 페이드·트림 없음 — 시트 모서리 곡선이 끝 처리를 대신한다.
+현재: 리본 끝이 리워드 블롭 이미지(`#reward-shape`, 가장자리 투명) 뒤로 들어가고, `dock.js`의 `ribbon.setCap(len, fade)`가 끝 방사형 페이드를 건다 → "들어간다" 느낌이 약함.
+- **A안 (motion-engineer 추천, 중간 규모):** `.c-reward`를 크림 시트로 — `background: var(--paper)`, 둥근 윗모서리(vw clamp), 음수 margin-top으로 `.c-flow` 하단과 겹침, z를 리본 위로(`.c-flow` overflow-x: clip / stacking 확인, 필요하면 `.c-ribbon`을 공통 래퍼로). `ribbon.js` desktop·mobile 끝점을 시트 윗변보다 stroke 하나 이상 아래로 연장, `setCap` 끝 페이드 0. 선택: 시트 올라옴 스크럽(transform만, reduced-motion은 정적 겹침). 주의: 리워드 장면이 "시트 위 카드"처럼 보일 수 있음 → 디자인 확인.
+  파일: style.css, js/ribbon.js, js/dock.js, (css/ribbon-fx.css z), (js/motion.js 올라옴 연출 시)
+- **B안 (큰 규모):** 리워드 다음 섹션(영상 등)이 올라와 덮음 — 리본이 리워드를 통과해 길어져 지오메트리·`.c-ribbon` 높이·타일 수 증가.
+- 비교 방식 제안: 원판 LP/크림처럼 쿼리 토글(`?end=sheet` / `?end=next`)로 두 안을 같은 페이지에서 전환. 1440/1920/390, 정·역방향 스크롤, reduced-motion 검수 + perf 가볍게.
+
+### 2. 이번에 반영된 것 (확인용)
+- 원판 스킨 기본 = LP판, 토글로 크림 판(`?disc=cream`). 저장 키 `upick-c-disc-v2`.
+- 큰 화면 배율: 맞물린 장면(히어로·원판·리본·폰·카드·리워드 장면·인트로·벤토 iframe)은 vw 그대로, 독립 블록(섹션 글자·여백·내비·영상 타일·다운로드·알림)만 `style.css --vw`(1440 초과분의 3/4, 1920 ≈ 1.25배). 크기만 줄이고 배치는 그대로 두면 비율이 깨진다 — 완화는 묶음 단위로만.
+- 원판 여백 축소(designer): pin 300→220svh(섹션 400→320svh), 회전 문구 3.1vw/56 → 3.4vw/72, 색점 `--dd` clamp(26px, 2.6vw, 4.2svh)(breath.js 같은 식), 원판 U BREATH h .82→.90·hMax .36→.40.
+- 원판 보류 후보: 와이프 WIPE.len 1.2→0.9, `--ct`/`--lip` 조정, DESK.knots 꼬리 .84→.94 안에서 끝내기, SPIN 단축.
+
+---
+
 
 ## ★ 2026-12-08 새벽 작업 — 아침에 확인할 것
 

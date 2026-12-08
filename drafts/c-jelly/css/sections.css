@@ -12,16 +12,16 @@
   /* 간격·형태 */
   --s-max: 1140px;
   --s-pad-x: 32px;
-  --s-sec-y: clamp(96px, 10vw, 160px);   /* 섹션 상하 여백 통일(designer: 80~200 들쭉날쭉 → 한 식) */
+  --s-sec-y: clamp(96px, calc(10 * var(--vw)), 160px);   /* 섹션 상하 여백 통일(designer: 80~200 들쭉날쭉 → 한 식) */
   --s-gap-content: 40px;             /* 서브 → 콘텐츠 */
 
   /* 타이포 */
-  --s-h2: clamp(36px, 4.2vw, 56px);   /* 섹션 h2 통일(영상·벤토 iframe·X 알림 같은 식, 다운로드 제목 제외) */
+  --s-h2: clamp(36px, calc(4.2 * var(--vw)), 56px);   /* 섹션 h2 통일(영상·벤토 iframe·X 알림 같은 식, 다운로드 제목 제외) */
   --s-h2-track: -.035em;
   --s-ease: var(--ease-flow);   /* 흐름 토큰(style.css) 별칭 */
 }
 @media (max-width: 767px) {
-  :root { --s-pad-x: 20px; --s-gap-content: 30px; --s-sec-y: 68px; --s-h2: clamp(28px, 8.2vw, 32px); }
+  :root { --s-pad-x: 20px; --s-gap-content: 30px; --s-sec-y: 68px; --s-h2: clamp(28px, calc(8.2 * var(--vw)), 32px); }
 }
 /* 넓은 화면(≥1600): 1140 칼럼이 휑해 보이지 않게 칼럼만 한 단계 키운다(제목은 --s-h2 vw로 비례) */
 @media (min-width: 1600px) {
@@ -31,9 +31,9 @@
 /* ---------- 공통 머리 ---------- */
 .c-sec { position: relative; padding: var(--s-sec-y) var(--s-pad-x); }
 .c-sec__head { max-width: var(--s-max); margin: 0 auto var(--s-gap-content); text-align: center; }
-.c-sec__eyebrow { margin: 0 0 12px; font-size: clamp(13px, .9vw, 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
+.c-sec__eyebrow { margin: 0 0 12px; font-size: clamp(13px, calc(.9 * var(--vw)), 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
 .c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); text-wrap: balance; }
-.c-sec__lead { max-width: max(560px, 38.9vw); margin: 16px auto 0; font-size: clamp(16px, 1.25vw, 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+.c-sec__lead { max-width: max(560px, calc(38.9 * var(--vw))); margin: 16px auto 0; font-size: clamp(16px, calc(1.25 * var(--vw)), 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
 @media (max-width: 767px) { .c-sec__eyebrow { font-size: 12px; } }
 
 /* =================== 1. 영상 캐러셀 =================== */
@@ -51,7 +51,7 @@
 
 .c-reel__carousel { width: calc(100% + 2 * var(--s-pad-x)); margin-left: calc(-1 * var(--s-pad-x)); overflow: hidden; }
 .c-reel__stage { overflow: hidden; }
-.c-reel__track { --tile-w: clamp(230px, 27vw, 520px); --tile-gap: 10px; display: flex; width: max-content; gap: var(--tile-gap); margin: 0; padding: 0; list-style: none; animation: c-reel-loop 55s linear infinite; }
+.c-reel__track { --tile-w: clamp(230px, calc(27 * var(--vw)), 520px); --tile-gap: 10px; display: flex; width: max-content; gap: var(--tile-gap); margin: 0; padding: 0; list-style: none; animation: c-reel-loop 55s linear infinite; }
 .c-reel__carousel:is(.is-paused, .is-offscreen) .c-reel__track { animation-play-state: paused; } /* 호버·재생 중 / 화면 밖(js/inview.js) */
 @keyframes c-reel-loop { to { transform: translateX(calc(-50% - var(--tile-gap) / 2)); } }
 .c-reel__slide { flex: 0 0 var(--tile-w); min-width: 0; }
@@ -69,7 +69,7 @@
 .c-reel__close { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgb(20 14 28 / .62); color: #fff; font: 700 20px/1 var(--font-body, sans-serif); cursor: pointer; }
 .c-reel__close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* 마퀴 아래 한 줄: 정지/재생 토글(WCAG 2.2.2, js/reel.js가 켤 때만 보임) + YouTube 텍스트 링크 */
-.c-reel__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; max-width: var(--s-max); margin: clamp(20px, 1.8vw, 32px) auto 0; }
+.c-reel__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; max-width: var(--s-max); margin: clamp(20px, calc(1.8 * var(--vw)), 32px) auto 0; }
 .c-reel__toggle { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(27, 16, 48, .16); border-radius: 50%; background: #fff; color: var(--s-ink); cursor: pointer; transition: background-color .2s ease; }
 .c-reel__toggle[hidden] { display: none; }
 .c-reel__toggle:hover { background: #f1eef6; }
@@ -77,17 +77,17 @@
 .c-reel__toggle svg { width: 14px; height: 14px; fill: currentColor; pointer-events: none; }
 .c-reel__toggle .c-reel__icon-play, .c-reel__toggle[aria-pressed="true"] .c-reel__icon-pause { display: none; }
 .c-reel__toggle[aria-pressed="true"] .c-reel__icon-play { display: block; }
-.c-reel__more { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--s-ink-sub); font-size: clamp(14px, 1vw, 16px); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(74, 58, 92, .35); text-underline-offset: 4px; transition: color .2s ease, text-decoration-color .2s ease; }   /* 클릭 높이 ≥ 44px, 줄 높이는 그대로 */
+.c-reel__more { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--s-ink-sub); font-size: clamp(14px, calc(1 * var(--vw)), 16px); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(74, 58, 92, .35); text-underline-offset: 4px; transition: color .2s ease, text-decoration-color .2s ease; }   /* 클릭 높이 ≥ 44px, 줄 높이는 그대로 */
 .c-reel__more:hover { color: var(--s-ink); text-decoration-color: currentColor; }
 .c-reel__toggle:focus-visible, .c-reel__more:focus-visible { outline: 2px solid var(--s-eyebrow-c); outline-offset: 3px; }
 @media (max-width: 767px) {
   .c-reel { padding-top: 104px; } /* 고정 UI(한 줄 ≈ 72px) 아래로 */
-  .c-reel__track { --tile-w: 68vw; animation-duration: 40s; }
+  .c-reel__track { --tile-w: calc(68 * var(--vw)); animation-duration: 40s; }
   .c-reel__tile { border-radius: 22px; }   /* 각진 사각 → 벤토 모바일 카드와 같은 22px */
 }
 /* 데스크톱: 도킹 직후 블롭 영상 카드가 작아(1024 ≈ 276px) 아래가 비어 보였다 → 카드를 키우고 마퀴 속도(px/s)는 비슷하게 유지 */
 @media (min-width: 768px) {
-  .c-reel__track { --tile-w: clamp(300px, 38.9vw, 560px); animation-duration: 75s; }
+  .c-reel__track { --tile-w: clamp(300px, calc(38.9 * var(--vw)), 560px); animation-duration: 75s; }
 }
 @media (prefers-reduced-motion: reduce) { .c-reel__track { animation: none; } .c-reel__stage { overflow-x: auto; } .c-reel__toggle { display: none; } }   /* 멈출 마퀴가 없다 */
 /* =================== 2. 벤토 =================== */
@@ -102,7 +102,7 @@
 .c-get {
   overflow: hidden;
   isolation: isolate;
-  padding-block: clamp(110px, 13vw, 250px);
+  padding-block: clamp(110px, calc(13 * var(--vw)), 250px);
   text-align: center;
   background: #FFF9F6;
 }
@@ -113,7 +113,7 @@
 .c-get {
   background: linear-gradient(180deg, #FFF9F6 0%, #FFF5F0 58%, #FFF1EC 100%);
 }
-.c-get__inner { --t: min(clamp(44px, 7vw, 140px), (100vw - 2 * var(--s-pad-x)) / 7); /* 제목 폭 ≈ 6.7t → 320에서도 U가 줄바꿈되지 않게 */ position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+.c-get__inner { --t: min(clamp(44px, calc(7 * var(--vw)), 140px), (100vw - 2 * var(--s-pad-x)) / 7); /* 제목 폭 ≈ 6.7t → 320에서도 U가 줄바꿈되지 않게 */ position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
 .c-get__title {
   margin: 0;
   font-size: var(--t);
@@ -150,7 +150,7 @@
 .c-get__btn svg { width: 22px; height: 22px; flex: none; fill: currentColor; }
 
 @media (min-width: 1600px) {
-  .c-get__inner { max-width: max(960px, 52.8vw); } /* 제목 --t가 7vw로 계속 커지므로 칼럼도 1440 비율(760/1440)로 */
+  .c-get__inner { max-width: max(960px, calc(52.8 * var(--vw))); } /* 제목 --t가 calc(7 * var(--vw))로 계속 커지므로 칼럼도 1440 비율(760/1440)로 */
   .c-get__stores { gap: 14px; margin-top: 40px; }
   .c-get__btn { height: 60px; padding: 0 26px; font-size: 17px; }
   .c-get__btn svg { width: 24px; height: 24px; }
@@ -175,13 +175,13 @@
 /* 카드 하나를 응원 투표권처럼: 양옆 반원 홈(mask radial-gradient) + 점선 절취선. 그림·새 카피 없음.
    홈 높이 = 아래(버튼 줄)에서 잰다 → 제목 높이와 무관하게 절취선과 항상 맞는다. */
 .c-get__inner {
-  --tk-px: clamp(28px, 4.4vw, 64px);   /* 카드 좌우 안쪽 여백 */
-  --tk-py: clamp(36px, 4.2vw, 60px);
-  --tk-gap: clamp(36px, 3.6vw, 52px);  /* 제목 ↔ 버튼(절취선이 가운데) */
+  --tk-px: clamp(28px, calc(4.4 * var(--vw)), 64px);   /* 카드 좌우 안쪽 여백 */
+  --tk-py: clamp(36px, calc(4.2 * var(--vw)), 60px);
+  --tk-gap: clamp(36px, calc(3.6 * var(--vw)), 52px);  /* 제목 ↔ 버튼(절취선이 가운데) */
   --tk-btn: 52px;
   --tk-notch: 16px;
   --tk-cut: calc(var(--tk-py) + var(--tk-btn) + var(--tk-gap) / 2);  /* 카드 바닥 → 절취선 */
-  --t: min(clamp(44px, 7vw, 140px), (100vw - 2 * var(--s-pad-x) - 2 * var(--tk-px)) / 7);
+  --t: min(clamp(44px, calc(7 * var(--vw)), 140px), (100vw - 2 * var(--s-pad-x) - 2 * var(--tk-px)) / 7);
   width: fit-content;
   max-width: 100%;
   padding: var(--tk-py) var(--tk-px);

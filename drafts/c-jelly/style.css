@@ -1,6 +1,9 @@
 /* 시안 C — 페이지·히어로·flow 배치(정지 레이아웃). 폰은 css/phone.css, 모션은 css/motion.css */
 
 :root {
+  /* 큰 화면 완화 단위(독립 블록 전용): 1440 이하는 1vw 그대로, 넘는 폭은 증가분의 3/4만(1920 ≈ 1.25배), 상한 20px.
+     글자·섹션 여백·내비처럼 따로 노는 요소만 쓴다. 서로 맞물린 장면(히어로·원판·리본·폰·카드·리워드 장면·인트로)은 1440 비율 그대로 vw */
+  --vw: min(20px, calc(min(1vw, 14.4px) + max(0px, (1vw - 14.4px) * .75)));
   --ink: #1B1030;
   --ink-sub: #4A3A5C;
   --pink: #FF5FA2;
@@ -84,7 +87,7 @@ html { overflow-x: clip; }
   top: 20px;
   left: 50%;
   z-index: 50;
-  width: min(560px, 42vw, calc(100% - 760px)); /* 스토어와 여백을 유지하며 네비 비율 축소 */
+  width: min(560px, calc(42 * var(--vw)), calc(100% - 760px)); /* 스토어와 여백을 유지하며 네비 비율 축소 */
   height: 52px;
   border: 1px solid rgba(255, 255, 255, .7);
   border-radius: 999px;
@@ -451,9 +454,9 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward {
   position: relative;
   /* #reward는 섹션 앵커: 상단 패딩을 빼고 프레임을 고정 내비 아래 16px에 놓는다. */
-  scroll-margin-top: calc(104px - clamp(40px, 5vw, 80px));
+  scroll-margin-top: calc(104px - clamp(40px, calc(5 * var(--vw)), 80px));
   /* 하단은 캐러셀 상단 패딩(--s-sec-y)과 합쳐 1440 기준 프레임 끝 → 아이브로우 ≈ 200px */
-  padding: clamp(40px, 5vw, 80px) 0 clamp(40px, 4vw, 80px);
+  padding: clamp(40px, calc(5 * var(--vw)), 80px) 0 clamp(40px, calc(4 * var(--vw)), 80px);
 }
 .c-reward__scene {
   --rp-w: 22%;      /* 폰 폭 = 씬 폭 비율 */
@@ -596,7 +599,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 .c-reward__vector image { width: 100%; height: 100%; }
 .c-reward__screen { position: absolute; inset: 7% 4%; height: auto; overflow: visible; border-radius: 0; background: none; }
 .c-reward__screen::before { display: none; }
-.c-reward__copy { max-width: min(max(1040px, 72.2vw), 88vw); /* 1440 이하 기존, 1920 = 1386 */ margin: 0 auto 28px; padding: 0; color: #241830; }
+.c-reward__copy { max-width: min(max(1040px, calc(72.2 * var(--vw))), 88vw); /* 1440 이하 기존, 1920 = 1386 */ margin: 0 auto 28px; padding: 0; color: #241830; }
 .c-reward__eyebrow { color: #d35199; }
 .c-reward__leg, .c-reward__floor { display: none; }
 .c-reward .c-phone--reward { right: 4%; bottom: 42%; margin: 0; }
