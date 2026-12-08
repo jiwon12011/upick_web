@@ -3,6 +3,11 @@
    - 레퍼런스의 세로 줄무늬(.promo-panel::before)는 의도한 게 아니어서 뺐다(모바일 background-size 덮어쓰기 포함).
    - 카드 등장은 js/alert.js (.is-shown 토글). 값은 레퍼런스와 1:1, 순서도 그대로(뒤 블록이 앞 블록을 덮는다). */
 
+/* ---------- 메인 노출 토글 ---------- */
+/* 메인에서 제외(2026-12-08): html.alert-on(?alert=1, index.html head 스크립트)일 때만 보인다.
+   display:none이라 자리·포커스 순서·낭독에서 모두 빠지고, main.js는 mountAlert를 부르지 않는다(scroll.js pin·게이트 등록 없음) */
+html:not(.alert-on) #alerts { display: none; }
+
 /* ---------- 바깥 스타일 차단 ---------- */
 /* 레퍼런스는 body에 폰트·색·line-height(normal)를 두므로 섹션에 옮겨 둔다 */
 #alerts { font-family: 'Inter', 'Pretendard', Arial, 'Malgun Gothic', sans-serif; color: #211d20; line-height: normal; }
@@ -25,12 +30,17 @@
 #alerts .promo-copy { position: absolute; left: max(var(--s-pad-x), (100% - var(--s-max)) / 2); top: 50%; transform: translateY(-50%); width: 42%; z-index: 3; }
 /* 타이틀 묶음은 영상 캐러셀(.c-sec__eyebrow/title/lead, css/sections.css)과 같은 토큰·서체로 통일한다. 정렬만 2단 배치에 맞춰 왼쪽 */
 #alerts .promo-copy :is(.eyebrow, h2, .subtitle) { font-family: var(--font-body, 'Pretendard Variable', Pretendard, system-ui, sans-serif); }
-#alerts .eyebrow { margin: 0 0 12px; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
+#alerts .eyebrow { margin: 0 0 12px; font-size: clamp(13px, calc(.9 * var(--vw)), 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
 #alerts .promo-copy h2 { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); }
-#alerts .subtitle { max-width: 560px; margin: 16px 0 0; font-size: clamp(16px, calc(1.4 * var(--vw)), 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
-#alerts .follow { margin-top: clamp(24px, calc(3 * var(--vw)), 46px); display: inline-flex; align-items: center; gap: 17px; background: #211c20; color: white; border-radius: 999px; padding: 0 25px; height: clamp(44px, calc(4.4 * var(--vw)), 84px); font-size: clamp(13px, calc(1.4 * var(--vw)), 25px); font-weight: 700; transition: background .2s, transform .2s; white-space: nowrap; }
-#alerts .follow:hover { background: #383138; transform: translateY(-2px); }
+#alerts .subtitle { max-width: 560px; margin: 16px 0 0; font-size: clamp(16px, calc(1.25 * var(--vw)), 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+/* 버튼 크기·색은 다운로드 버튼(.c-get__btn, 1440 = 52px/15px, 잉크 #1B1030)과 맞춘다 */
+#alerts .follow { margin-top: clamp(24px, calc(3 * var(--vw)), 46px); display: inline-flex; align-items: center; gap: 17px; background: var(--s-ink); color: white; border-radius: 999px; padding: 0 25px; height: clamp(44px, calc(3.6 * var(--vw)), 60px); font-size: clamp(13px, calc(1.04 * var(--vw)), 17px); font-weight: 700; box-shadow: 0 8px 20px -10px rgba(27, 16, 48, .55); transition: background .2s, transform .2s; white-space: nowrap; }
+#alerts .follow:hover { background: #2E1F4A; transform: translateY(-2px); }
 #alerts .follow svg { width: 22px; height: 22px; }
+/* 터치 히트 ≥ 44px: 보이는 크기는 그대로, 투명 ::before로만 넓힌다(모바일 43px·낮은 화면 36px 버튼, 320의 x 배지 33px) */
+#alerts .follow { position: relative; }
+#alerts .follow::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); translate: 0 -50%; }
+#alerts .x-badge::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 48px); height: max(100%, 48px); translate: -50% -50%; }
 #alerts .follow .separator { width: 1px; height: 21px; background: #ffffff38; }
 #alerts .follow .arrow { font-size: 1.1em; margin-left: -11px; }
 
@@ -126,8 +136,7 @@
    상자를 넓히고 카피를 한 단계 키운 뒤, 무대를 안쪽으로 당겨 카피~카드 간격을 1440 화면과 비슷한 비율로 맞춘다 */
 @media (min-width: 1600px) {
   #alerts .promo-inner { max-width: 1680px; }
-  #alerts .eyebrow { font-size: 15px; }
-  #alerts .subtitle { max-width: 680px; font-size: 22px; }
+  #alerts .subtitle { max-width: 680px; font-size: 20px; }   /* eyebrow는 기본 clamp(.c-sec__eyebrow와 같은 식)가 비례 */
   #alerts .follow { padding: 0 28px; } /* 높이·글자는 기본 clamp가 비례 */
   #alerts .stage { right: 6%; }
 }

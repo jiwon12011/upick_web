@@ -1,6 +1,6 @@
 /* 히어로 테마 장면(아이스블루. 기본(classic)은 장면 없음) — 배치·idle·인트로 키프레임·테마 변수. 마크업은 js/hero-theme.js가 만든다.
    레이어 3단 계약:
-     .ht-layer  = 배치(position/size)만. transform은 비워 둔다 → motion(css/hero-theme-motion.css)이 --hx * --depth로 쓴다
+     .ht-layer  = 배치(position/size)만. transform은 비워 둔다 → 스크롤 퇴장은 js/jelly-hero.js themeFx가 인라인으로 쓴다(origin·will-change는 css/hero-theme-motion.css)
      .ht-idle   = idle 키프레임은 transform, 인트로 키프레임은 translate/scale 개별 속성 → 둘이 합성될 뿐 서로 덮지 않는다
      .ht-art    = 정적 배치(좌우 반전)만
    path 단위 애니메이션·filter 없음. 정지: 화면 밖(.c-hero.is-offscreen) · 탭 숨김([data-paused]) · reduced-motion */

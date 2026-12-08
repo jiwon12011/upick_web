@@ -336,8 +336,8 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   max-width: 30ch;
   min-height: calc(3 * 1.55em);   /* 타이핑 전후 높이 동일 */
   margin: 0;
-  color: #5A5368;
-  font: 500 clamp(22px, 1.53cqw, 32px)/1.55 var(--font-body);
+  color: var(--ink-sub);
+  font: 500 clamp(22px, 1.53cqw, 26px)/1.55 var(--font-body);
   word-break: keep-all;
 }
 /* 타이핑 등장(motion.js mountSteps): 글자는 span, 어절 wrapper가 줄바꿈 단위. JS가 시작 상태를 잡는다(JS 없으면 그냥 보임) */

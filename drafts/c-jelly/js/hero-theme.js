@@ -2,7 +2,7 @@
 // - 테마 결정: index.html head 인라인 스크립트가 html[data-hero-theme]을 첫 페인트 전에 정한다(?hero= > localStorage > ice). 여기선 그 값을 읽기만.
 // - 레이어 구조(motion 쪽 API):
 //     .ht[data-ht=테마]                         장면 루트. 인트로 = .is-intro, 정지 = [data-paused]
-//       .ht-layer[data-layer][data-depth]      바깥: 스크롤(--hx) 전용 transform. style="--depth:0~1"(0 먼 배경 ~ 1 가까운 랙)
+//       .ht-layer[data-layer][data-depth]      바깥: 스크롤 퇴장 전용 transform·opacity(js/jelly-hero.js themeFx가 인라인으로 씀). style="--depth:0~1"(0 먼 배경 ~ 1 가까운 랙)
 //         .ht-idle                             안쪽: idle 키프레임은 transform, 인트로 키프레임은 개별 속성(translate/scale)만 → 서로 덮지 않는다
 //           svg.ht-art                         정적 배치(좌우 반전 등)만
 //     스파크: .ht-spark(바깥, --dx/--dy/--rot 개별 흩어짐 값) > .ht-spark__idle > svg
@@ -14,7 +14,7 @@ const THEMES = ['ice', 'classic'];
 const STORE_KEY = 'upick:hero-theme-v2';   // v2: 기본을 아이스블루로 바꾸며 예전 저장값 무시
 const BASE = new URL('../assets/hero/', import.meta.url);
 
-// 반짝이: x,y = 화면 %, s = 크기 배율, c = 색, dx/dy/rot = 스크롤 흩어짐 방향(motion이 --hx와 곱해 쓴다), dur/delay = idle 주기
+// 반짝이: x,y = 화면 %, s = 크기 배율, c = 색, dx/dy/rot = 스크롤 흩어짐 방향(js/jelly-hero.js themeFx가 인라인 --dx/--dy/--rot를 읽어 쓴다), dur/delay = idle 주기
 //   idle에선 거품처럼 떠오른다(개체마다 주기 다름)
 const ICE_SPARKS = [
   { x: 14.2, y: 63.1, s: 1, c: '#f7e6a0', dx: -26, dy: -18, rot: -150 },

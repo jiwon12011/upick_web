@@ -84,18 +84,14 @@
 .c-decor__svg.is-lav { fill: url(#decorLav); color: #B99BF2; }
 .c-decor__svg.is-apricot { fill: url(#decorApricot); color: #FFB37E; }
 .c-decor__prop--p1 { --x: 68%; --y: 35.31%; --s: clamp(22px, 2.2cqw, 40px); }
-.c-decor__prop--p2 { --x: 91.4%; --y: 38.5%; --s: clamp(28px, 3cqw, 54px); }
 .c-decor__prop--p3 { --x: 7.8%;  --y: 40.87%; --s: clamp(24px, 2.4cqw, 44px); }
 .c-decor__prop--p4 { --x: 94%;   --y: 68%; --s: clamp(20px, 2cqw, 36px); }
 .c-decor__prop--p5 { --x: 10.4%; --y: 65.91%; --s: clamp(20px, 2cqw, 36px); }
-.c-decor__prop--p2 .c-decor__idle { animation-delay: 1.6s !important; }
 .c-decor__prop--p4 .c-decor__idle { animation-delay: 2.3s !important; }
 
-/* 새 별빛 소품: 01 근처(q1·q2) · 02→03(q3~q5). 좌표는 .c-flow__box % (비율 2.0 기준, 리본 DESKTOP_POINTS 밖) */
+/* 별빛 소품: 01 근처(q1) · 02→03(q3·q5). 정신없어서 p2·q2·q4·픽셀 x1·x2는 덜어냄. 좌표는 .c-flow__box % (비율 2.0 기준, 리본 DESKTOP_POINTS 밖) */
 .c-decor__prop--q1 { --x: 52%;   --y: 10.5%; --s: clamp(22px, 2.2cqw, 40px); }
-.c-decor__prop--q2 { --x: 95.5%; --y: 15%;   --s: clamp(20px, 2cqw, 36px); }
 .c-decor__prop--q3 { --x: 4.5%;  --y: 77%;   --s: clamp(22px, 2.2cqw, 40px); }
-.c-decor__prop--q4 { --x: 95%;   --y: 80%;   --s: clamp(24px, 2.4cqw, 44px); }
 .c-decor__prop--q5 { --x: 60%;   --y: 95%;   --s: clamp(20px, 2cqw, 36px); }
 .c-decor__prop--q3 .c-decor__idle { animation-delay: 1.4s !important; }
 
@@ -118,10 +114,7 @@
 /* 완성 후: 아주 느린 둥실 + 몇 타일만 반짝(시작은 등장이 끝난 뒤) */
 .is-in .c-px { animation: c-px-bob 8s 1.4s ease-in-out infinite; }
 .is-in .c-px__t.tw { animation: c-px-tw 3.4s calc(1.6s + var(--g) * .35s) ease-in-out infinite; }
-.c-decor__prop--h1 { --x: 79.5%; --y: 25.7%; --s: clamp(140px, 14.6cqw, 220px); }
-.c-decor__prop--x1 { --x: 72%;   --y: 8%;    --s: clamp(22px, 2.3cqw, 40px); }
-.c-decor__prop--x2 { --x: 22%;   --y: 46%;   --s: clamp(26px, 2.7cqw, 48px); }
-.c-decor__prop--x3 { --x: 51%;   --y: 94%;   --s: clamp(26px, 2.6cqw, 46px); }
+.c-decor__prop--h1 { --x: 79.5%; --y: 22.5%; --s: clamp(140px, 14.6cqw, 220px); }
 @keyframes c-px-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.5%); } }
 @keyframes c-px-tw { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.65); } }
 
@@ -141,7 +134,6 @@
 @media (max-width: 767px) {
   .c-decor__prop.is-desk { display: none; }
   .c-decor__prop--p1 { --x: 90%; --y: 40%; --s: 20px; }
-  .c-decor__prop--p2 { --x: 12%; --y: 37%; --s: 26px; }
   .c-decor__prop--h1 { --x: 83%; --y: 19.5%; --s: 21cqw; }   /* 투표폰 오른쪽 여백에 작게 */
 }
 

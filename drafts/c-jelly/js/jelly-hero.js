@@ -94,7 +94,7 @@ export function mountJellyHero({ stage, ribbon }) {
   const waves = stage.querySelector('[data-hero-waves]');
   const shade = stage.querySelector('[data-hero-shade]');
   const themeSlot = stage.querySelector('[data-hero-theme-slot]');
-  const themeSwitch = stage.querySelector('[data-hero-theme-switch]');   // 비교 토글: 같은 --hx로 퇴장 초반에 페이드(css/hero-theme-motion.css)   // 히어로 테마 장면 슬롯: --hx(퇴장 진행값)만 쓴다
+  const themeSwitch = stage.querySelector('[data-hero-theme-switch]');   // 비교 토글: 퇴장 초반(hx .01~.09)에 opacity 페이드(themeFx)
   const breath = document.querySelector('.c-breath');
   if (!root || !body || !shadow) return null;
 
@@ -273,6 +273,76 @@ export function mountJellyHero({ stage, ribbon }) {
     return P;
   }
 
+  // ---------- 히어로 테마 장면 퇴장(hx 0~1): 레이어·반짝이·토글에 transform/opacity를 직접 쓴다 ----------
+  // perf: 예전엔 .ht-slot에 상속 변수 --hx 하나를 쓰고 CSS calc가 레이어별 값을 만들었다 → 매 프레임 슬롯 아래 SVG 전체(아이스 120~250개)가
+  //   스타일 재계산됐다. 이제 바뀌는 건 바깥 래퍼 ~14개의 비상속 속성뿐이라 자식은 재계산되지 않는다.
+  //   식은 예전 css/hero-theme-motion.css 그대로(그 파일에 원본 식 주석). 배치·transform-origin·will-change·idle·인트로는 CSS 소유 그대로.
+  //   q = clamp((hx - h0) / hl), e = smoothstep(q). 장면은 hero-theme.js가 비동기로 넣고 바꾸므로 슬롯 자식이 바뀌면 다시 모은다(MutationObserver).
+  const HT_LAYERS = {   // ice: [h0, hl, (e,q,mob) → transform, 모바일 opacity]
+    'rack-left-near': [0, 0.55, (e, q) => `translate3d(${(-120 * e).toFixed(3)}vw, 0px, 0px) scale(${(1 + 0.15 * q).toFixed(4)})`],
+    'rack-right-near': [0, 0.55, (e, q) => `translate3d(${(120 * e).toFixed(3)}vw, 0px, 0px) scale(${(1 + 0.15 * q).toFixed(4)})`],
+    'rack-left-far': [0.03, 0.6, (e, q, mob) => `translate3d(${((mob ? -80 : -45) * e).toFixed(3)}vw, 0px, 0px)`, true],
+    'rack-right-far': [0.03, 0.6, (e, q, mob) => `translate3d(${((mob ? 80 : 45) * e).toFixed(3)}vw, 0px, 0px)`, true],
+    glow: [0, 0.6, (e) => `scale(${(1 + 0.35 * e).toFixed(4)})`],
+    sparks: [0, 0.55, null],
+  };
+  let htScene = null, htItems = [], htKey = '';
+  function collectTheme() {
+    htScene = themeSlot?.firstElementChild || null;
+    htItems = [];
+    htKey = '';
+    if (!htScene || htScene.dataset.ht !== 'ice') return;
+    htScene.querySelectorAll('.ht-layer[data-layer]').forEach((el) => {
+      const d = HT_LAYERS[el.dataset.layer];
+      if (d) htItems.push({ el, h0: d[0], hl: d[1], tf: d[2], mobOp: !!d[3], last: '' });
+    });
+    htScene.querySelectorAll('.ht-spark').forEach((el) => {
+      const v = (n) => parseFloat(el.style.getPropertyValue(n)) || 0;
+      htItems.push({ el, spark: true, i: v('--i'), dx: v('--dx'), dy: v('--dy'), rot: v('--rot'), last: '' });
+    });
+  }
+  if (themeSlot && typeof MutationObserver === 'function') {
+    new MutationObserver(() => { collectTheme(); curtainKey = ''; apply(); }).observe(themeSlot, { childList: true });
+  }
+  collectTheme();
+  const opStr = (v) => (v >= 1 ? '' : Math.max(0, v).toFixed(4));   // 1이면 인라인을 지워 CSS 기본값(1)으로
+  function themeFx(hx) {
+    const reduced = reducedMq.matches;
+    if (themeSwitch) {
+      const o = opStr(1 - clamp((hx - 0.01) / 0.08));   // :focus-within이면 CSS(!important)가 1로 되돌린다(키보드 접근)
+      if (themeSwitch.style.opacity !== o) themeSwitch.style.opacity = o;
+    }
+    if (themeSlot && themeSlot.firstElementChild !== htScene) collectTheme();
+    const key = `${hx.toFixed(4)}|${reduced}|${mobile}`;
+    if (key === htKey) return;
+    htKey = key;
+    for (const it of htItems) {
+      let tf = '', op = '';
+      if (it.spark) {
+        // reduced: 개별 반짝이는 정지(레이어 전체가 페이드한다)
+        if (!reduced) {
+          const q = clamp((hx - 0.02 - it.i * 0.025) / 0.42), t = q * (2 - q);
+          tf = `translate3d(${(it.dx * t).toFixed(3)}vw, ${(it.dy * t).toFixed(3)}svh, 0px) rotate(${(it.rot * t).toFixed(2)}deg) scale(${(1 + 0.5 * t).toFixed(4)})`;
+          op = opStr(1 - q * q);
+        }
+      } else {
+        // reduced: 이동 없이 opacity 페이드만(근거리 랙·반짝이 레이어는 hl .45, 먼 랙·빛은 .6 유지 — 예전 CSS 특이도 그대로)
+        const hl = reduced && it.hl === 0.55 ? 0.45 : it.hl;
+        const q = clamp((hx - it.h0) / hl), e = q * q * (3 - 2 * q);
+        if (reduced) op = opStr(1 - e);
+        else {
+          tf = it.tf ? it.tf(e, q, mobile) : '';
+          if (it.mobOp && mobile) op = opStr(1 - 0.7 * e);
+        }
+      }
+      const k = tf + '|' + op;
+      if (k === it.last) continue;
+      it.last = k;
+      it.el.style.transform = tf;
+      it.el.style.opacity = op;
+    }
+  }
+
   // ---------- 커튼(히어로 → 숨 고르기). CSS 변수만 쓰고, 값이 바뀔 때만 쓴다 ----------
   const setVar = (el, name, v) => el && el.style.setProperty(name, v);
   function curtain(yy) {
@@ -292,8 +362,7 @@ export function mountJellyHero({ stage, ribbon }) {
     const key = `${hx.toFixed(4)}|${p > 0}|${mobile}|${theme}`;
     if (key === curtainKey) return;
     curtainKey = key;
-    setVar(themeSlot, '--hx', hx.toFixed(4));
-    setVar(themeSwitch, '--hx', hx.toFixed(4));   // 변수 1개만: 레이어별 transform은 CSS calc가 만든다
+    themeFx(hx);   // 테마 장면·토글: 래퍼에 transform/opacity 직접(상속 변수 없음 → 자식 SVG 재계산 없음)
     setVar(stage, '--c-s', s.toFixed(4));
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
@@ -419,15 +488,26 @@ export function mountJellyHero({ stage, ribbon }) {
   const place = { x: 0, y: 0, kx: 1, ky: 1 };   // U 월드 원점(캔버스 중심)의 화면 좌표·배율(apply가 쓴다, 풀 모드 카메라용)
 
   // 캔버스 크기: 평소 = U 상자(jw, CSS transform으로 움직임) / 풀 모드 = 화면(와이프 동안만, 스크롤 1회 진입·이탈 때만 재할당)
+  // 버퍼 픽셀 예산(디바이스 px, 풀 모드·평소 공통): 노이즈 셰이더 채움·재할당 비용이 화면 넓이에 비례 → 큰 모니터(2560@2 = 8.3MP)도 ≤2.5MP.
+  //   1 하한은 두지 않는다(2560×1440@1 = 3.7MP로 예산 초과). U는 와이프 진입 몇 %만에 원에 덮이고 띠는 부드러운 노이즈라 해상도 차이가 안 보인다.
+  const FULL_PX_BUDGET = 2.5e6;
+  let bufKey = '';
   function sizeRenderer(draw = true) {
     if (!renderer || !jw) return;
     if (full) { fullW = W; fullH = innerHeight; }
     body.style.width = full ? `${fullW}px` : '';
     body.style.height = full ? `${fullH}px` : '';
-    // 풀 모드는 화면 전체 버퍼 → DPR 상한 데스크톱 1.5 / 터치·모바일 1.0(perf: 1440@DPR2 재할당 15ms·노이즈 셰이더 채움 비용 ~44%↓. U는 곧 띠에 덮인다)
-    renderer.setPixelRatio(full ? Math.min(dpr, lowGpu ? 1 : 1.5) : dpr);
-    renderer.setSize(Math.round(full ? fullW : jw), Math.round(full ? fullH : jw), false);
-    if (draw && glReady) renderOnce(performance.now());   // setSize가 캔버스를 비우므로 같은 프레임에 다시 그린다(빈 프레임 방지)
+    const w = Math.round(full ? fullW : jw), h = Math.round(full ? fullH : jw);
+    // 풀 모드 DPR 상한: 데스크톱 1.5 / 터치·모바일 1.0 / 픽셀 예산(√(예산/CSS 넓이))
+    // 평소(U 상자)도 같은 2.5MP 예산: 2560@2(jw ≈1070 → 2140² = 4.6MP)·4K에서만 걸린다. 1440@2는 1342² = 1.8MP라 그대로(같은 버퍼·같은 선명도)
+    const pr = Math.min(full ? Math.min(dpr, lowGpu ? 1 : 1.5) : dpr, Math.sqrt(FULL_PX_BUDGET / (w * h)));
+    // 실제 버퍼 크기가 같으면 건너뛴다: canvas.width 대입은 값이 같아도 버퍼를 비우고 재할당한다(adaptDpr가 풀 모드 상한 위에서 오르내릴 때 등)
+    const key = `${w}|${h}|${Math.floor(w * pr)}|${Math.floor(h * pr)}`;
+    if (key === bufKey) return;
+    bufKey = key;
+    // 1회 할당: setPixelRatio는 내부에서 setSize(재할당)를 한 번 더 부르므로 쓰지 않는다. 스타일 크기는 CSS(body)가 맡는다
+    renderer.setDrawingBufferSize(w, h, pr);
+    if (draw && glReady) renderOnce(performance.now());   // 재할당이 캔버스를 비우므로 같은 프레임에 다시 그린다(빈 프레임 방지)
   }
   // 카메라: 평소 = U 상자 대칭 프러스텀 / 풀 모드 = 화면 전체(U 원점이 place에 오게, 배율 kx·ky). 바뀔 때만 행렬 갱신
   function placeCamera() {

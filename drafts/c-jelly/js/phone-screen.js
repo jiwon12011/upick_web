@@ -107,34 +107,84 @@ function mountVoteDemo(root, api) {
     countFrames.set(row, requestAnimationFrame(tick));
   };
 
+  // 하트 1회 투표(실제 탭·자동 시연 공용). auto=true면 스크린리더 알림은 생략한다(시연을 소리 내 읽지 않게)
+  const vote = (button, { auto = false } = {}) => {
+    const row = button.closest('[data-row]');
+    const before = [...list.querySelectorAll('[data-row]')];
+    const oldRank = before.indexOf(row) + 1;
+    const previous = before[oldRank - 2];
+    const previousCount = previous ? targets.get(previous) ?? api.rowCount(previous) : 0;
+    const next = Math.max((targets.get(row) ?? api.rowCount(row)) + 250000, previousCount + 250000);
+    targets.set(row, next);
+    button.classList.add('is-voted');
+    burst(button);
+    const name = row.querySelector('.ps-row__name').textContent.trim();
+    button.setAttribute('aria-label', `${name}에게 데모 투표, ${next.toLocaleString('ko-KR')}표`);
+    if (!reduced.matches) button.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.58)' }, { transform: 'scale(1)' }], { duration: 540, easing: EASE.flow });
+    countTo(row, next);
+    const sorted = rankRows();
+    const newRank = sorted.indexOf(row) + 1;
+    if (newRank < oldRank && !reduced.matches) {
+      highlightRank(row, 'up');
+      before.slice(newRank - 1, oldRank - 1).forEach((shifted) => highlightRank(shifted, 'down'));
+    }
+    const message = newRank < oldRank
+      ? `${name} · ${oldRank}위 → ${newRank}위 상승!`
+      : `${name} · ${newRank}위 득표 반영`;
+    const live = root.querySelector('[data-vote-status]');
+    if (live && !auto) live.textContent = message;
+  };
+
+  const autoDemo = mountAutoDemo(root, vote, reduced);
   root.querySelectorAll('[data-vote]').forEach((button) => {
     button.addEventListener('click', () => {
-      const row = button.closest('[data-row]');
-      const before = [...list.querySelectorAll('[data-row]')];
-      const oldRank = before.indexOf(row) + 1;
-      const previous = before[oldRank - 2];
-      const previousCount = previous ? targets.get(previous) ?? api.rowCount(previous) : 0;
-      const next = Math.max((targets.get(row) ?? api.rowCount(row)) + 250000, previousCount + 250000);
-      targets.set(row, next);
-      button.classList.add('is-voted');
-      burst(button);
-      const name = row.querySelector('.ps-row__name').textContent.trim();
-      button.setAttribute('aria-label', `${name}에게 데모 투표, ${next.toLocaleString('ko-KR')}표`);
-      if (!reduced.matches) button.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.58)' }, { transform: 'scale(1)' }], { duration: 540, easing: EASE.flow });
-      countTo(row, next);
-      const sorted = rankRows();
-      const newRank = sorted.indexOf(row) + 1;
-      if (newRank < oldRank && !reduced.matches) {
-        highlightRank(row, 'up');
-        before.slice(newRank - 1, oldRank - 1).forEach((shifted) => highlightRank(shifted, 'down'));
-      }
-      const message = newRank < oldRank
-        ? `${name} · ${oldRank}위 → ${newRank}위 상승!`
-        : `${name} · ${newRank}위 득표 반영`;
-      const live = root.querySelector('[data-vote-status]');
-      if (live) live.textContent = message;
+      autoDemo.cancel();   // 사용자가 먼저 눌렀다 → 자동 시연은 영영 안 한다
+      vote(button);
     });
   });
+}
+
+// 자동 시연(페이지당 1회): 투표 폰이 충분히 보이고 사용자가 아직 안 눌렀으면, 하위권 하트에 '탭' 큐를 보여 준 뒤
+// 실제 탭과 똑같은 vote()를 한 번 실행한다 → 카운트업·순위 스왑이 그대로 재생돼 '눌러 볼 수 있다'는 걸 알려 준다.
+// · 관찰은 IO 하나(스크롤 리스너 없음). 큐 도중 화면을 벗어나면 큐만 걷고 다음 진입 때 다시 시도한다(아직 아무 상태도 안 바뀜).
+//   투표가 실행된 뒤엔 되돌리지 않고 진행 중인 애니메이션이 자연스럽게 끝나게 둔다(상태 일관).
+// · phone.js 프리웜(3프레임 동안 화면 안으로 옮김)에 속지 않게 진입 후 지연을 두고, 그 사이 이탈하면 취소된다.
+// · 동작 줄이기 사용자는 시연 자체를 건너뛴다(모션 없이 숫자만 바뀌면 오히려 혼란).
+const DEMO_DELAY = 700;    // 화면에 자리 잡은 뒤 큐 시작까지
+const DEMO_CUE = 1100;     // 탭 큐(링 두 번) 길이 → 끝에 투표 실행
+function mountAutoDemo(root, vote, reduced) {
+  let done = false, timer = 0, cue = null;
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(onSeen, { threshold: 0.7 }) : null;
+  const clear = () => {
+    clearTimeout(timer); timer = 0;
+    cue?.remove(); cue = null;
+  };
+  const finish = () => { done = true; clear(); io?.disconnect(); };
+  // 4위(하위권 중 화면 위쪽이라 잘 보이는 행) → 3위로 한 칸 오르는 스왑
+  const pickTarget = () => root.querySelectorAll('.ps__list [data-row]')[3]?.querySelector('[data-vote]:not(:disabled):not([inert])');
+  function play() {
+    const button = pickTarget();
+    if (!button) return finish();
+    cue = document.createElement('span');
+    cue.className = 'ps-tapcue';
+    cue.setAttribute('aria-hidden', 'true');
+    button.append(cue);
+    timer = setTimeout(() => {
+      if (done) return;
+      finish();
+      vote(button, { auto: true });
+    }, DEMO_CUE);
+  }
+  function onSeen(entries) {
+    const entry = entries[entries.length - 1];   // 한 번에 여러 건이 오면 최신 상태만
+    if (done) return;
+    if (entry.isIntersecting && !reduced.matches) {
+      if (!timer) timer = setTimeout(play, DEMO_DELAY);
+    } else clear();   // 큐 도중 이탈: 상태는 그대로라 걷기만 한다
+  }
+  if (io && !reduced.matches) io.observe(root);
+  else done = true;
+  return { cancel: finish };
 }
 
 // 결과 화면도 미리보기처럼 독립적으로 작동한다. 현재 1위와 순위 행을 재배치하지만,

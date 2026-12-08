@@ -97,7 +97,9 @@ export function mountDecor({ scroll, ribbon } = {}) {
     }
   }
 
+  let nudgePull = null;   // 왕관 끌림 재확인(아래 마우스 따라오기에서 채움). 별도 scroll 리스너 대신 update 경로에서 부른다
   function update(drawn, y, vh) {
+    if (y !== lastY) nudgePull?.();   // 스크롤로 왕관이 커서에서 멀어지면 놓기
     if (y + vh * 2 < top || y - vh > top + height) return;   // 플로 밖이면 쓰지 않는다
     if (y === lastY && drawn === lastDrawn) return;   // 선두(drawn)가 아직 정착 중이면 y가 같아도 계속 갱신
     lastY = y; lastDrawn = drawn;
@@ -168,7 +170,7 @@ export function mountDecor({ scroll, ribbon } = {}) {
       if (!raf) raf = requestAnimationFrame(follow);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', release);
-    addEventListener('scroll', () => { if (pulled && !raf) raf = requestAnimationFrame(follow); }, { passive: true });   // 스크롤로 왕관이 커서에서 멀어지면 놓기
+    nudgePull = () => { if (pulled && !raf) raf = requestAnimationFrame(follow); };
   }
 
   scroll.onMeasure(measure);

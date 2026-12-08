@@ -231,6 +231,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const heroOnScroll = hero?.onScroll || null, heroOnMeasure = hero?.onMeasure || null;
 
   ribbon && (ribbon.onVisible = () => requestTick());
+  ribbon && (ribbon.onContact = () => requestTick());   // 접점이 유휴 시간에 계산되면 리워드 리빌을 무장(renderDock)
 
   function scrollNow() {
     if (!dbg) return window.scrollY;
@@ -264,6 +265,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     }
     sections.forEach(measureSection);
     reaches.forEach(measureReach);
+    if (rewardFrame) rewardTop = rewardFrame.getBoundingClientRect().top + actualY;
     if (heroWrap && heroStage) {
       wrapTop = heroWrap.getBoundingClientRect().top + actualY;
       pinLen = Math.max(0, heroWrap.offsetHeight - heroStage.offsetHeight);
@@ -297,10 +299,14 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
-  let revealKey = '', armedFor = null;
+  let revealKey = '', armedFor = null, rewardTop = 0;
   function renderDock() {
-    const c = ribbon?.contact;
     if (!rewardFrame) return;
+    // perf: 접점은 리본이 유휴 시간에 계산한다(로드 때 블롭 둘레 샘플링 40ms@1x / 160ms@4x를 첫 프레임에서 뺐다).
+    // 아직 계산 전이고 리워드가 두 화면 넘게 아래면 리빌 상태를 건드리지 않는다(화면 밖) — 계산이 끝나면 onContact가 틱을 걸어 무장한다.
+    // 가까우면(앵커 점프 포함) ribbon.contact 읽기가 그 자리에서 동기 계산 -> 보이기 전에 항상 올바른 상태.
+    if (!reduced && !forceFull && ribbon?.contactPending && targetY + viewportHeight * 2 < rewardTop) return;
+    const c = reduced || forceFull ? null : ribbon?.contact;
     if (!c || reduced || forceFull) {
       if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; }
       return;
@@ -586,7 +592,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   currentY = targetY = prevScroll = scrollNow();
   if (gateEnabled && window.scrollY > gateY + 1) markDone();   // 복원된 스크롤이 이미 지점 아래
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
-  render(1 / 60);
+  render(1 / 60, dbg ? undefined : targetY);   // perf: 방금 읽은 scrollY를 넘긴다(리본 쓰기 뒤 window.scrollY 재읽기 = 강제 스타일 재계산)
 
   // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나,
   // 카드 게이트가 잠금점으로 되돌렸다(y≈3930, CHECK에서 멈춤). → 정착 중(deepHold)엔 카드·알림 게이트를 모두 통과시키고,

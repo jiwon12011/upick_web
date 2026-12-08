@@ -23,9 +23,9 @@ const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // θ(p) 매듭(도). 데스크톱: A 칸1 등장·머묾 / B 교체 / C 칸2 머묾 / D 칸3·색점 등장 / E 색점 7개 흡수 / F U 수렴·칸3 퇴장
 // 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 1980px 기준 ≈ 198/238/277px).
-// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 끝 θ 150 → 칸3이 opacity ~.4로 걸쳐 빈 화면이 없다
+// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 → 칸3이 opacity ~.4로 걸쳐 빈 화면이 없다
 const DESK = {
-  knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 110], [0.84, 114], [1, 150]],
+  knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 111], [0.84, 114], [1, 150]],
   cards: [0, 56, 112], vis: [28, 44], dot0: 88, dotStep: 4, release: [0.88, 0.96], sway: 400,
 };
 // 모바일(원판 없음): 문구 3장이 위쪽 한 자리에서 차례로 올라와 바뀐다(세로 자막 넘김).
@@ -63,22 +63,47 @@ export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
   if (!scene || !scroll?.onSection) return null;
   const stage = scene.querySelector('.c-breath__stage');
-  // 원판 스킨: LP판(기본, css/hero.css .c-breath.is-lp) / 크림 판(토글). ?disc= 쿼리 > localStorage > LP
+  // 원판 스킨: LP판(기본, css/hero.css .c-breath.is-lp) / 젤리 반투명 판(.is-jelly) / 크림 바탕 LP(.is-creamlp) / 크림 판(클래스 없음).
+  // ?disc= 쿼리 > localStorage > LP. 비교 시안용 — 토글 버튼은 HTML에 없는 스킨만 여기서 채운다(index.html 그대로)
   const DISC_KEY = 'upick-c-disc-v2';   // v2: 기본이 LP로 바뀌어 예전 저장값(크림 자동 저장분) 무시
+  const SKINS = { lp: 'LP판', jelly: '젤리 판', creamlp: '크림 LP', cream: '크림 판' };
   const discSwitch = scene.querySelector('[data-breath-switch]');
-  let armV = '';
+  if (discSwitch) {
+    let prevBtn = null;
+    for (const [k, label] of Object.entries(SKINS)) {
+      let b = discSwitch.querySelector(`[data-disc="${k}"]`);
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button'; b.dataset.disc = k; b.textContent = label; b.setAttribute('aria-pressed', 'false');
+      }
+      if (prevBtn) prevBtn.after(b); else discSwitch.prepend(b);   // 순서: LP → 젤리 → 크림 LP → 크림
+      prevBtn = b;
+    }
+  }
+  let disc = 'lp', armV = '', siV = '';
+  const hasArm = () => disc !== 'cream';
   const setDisc = (v) => {
-    const lp = v === 'lp';
-    scene.classList.toggle('is-lp', lp);
-    discSwitch?.querySelectorAll('[data-disc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.disc === (lp ? 'lp' : 'cream'))));
-    try { localStorage.setItem(DISC_KEY, lp ? 'lp' : 'cream'); } catch { /* 저장 불가 환경 무시 */ }
-    armV = ''; if (lp && mode && mode !== 'reduced') update(lastP, false);
+    disc = v in SKINS ? v : 'lp';
+    scene.classList.toggle('is-lp', disc === 'lp');
+    scene.classList.toggle('is-jelly', disc === 'jelly');
+    scene.classList.toggle('is-creamlp', disc === 'creamlp');
+    discSwitch?.querySelectorAll('[data-disc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.disc === disc)));
+    armV = ''; siV = ''; stage.style.removeProperty('--si');
+    if (mode && mode !== 'reduced') update(lastP, false);
   };
   let discInit = new URLSearchParams(location.search).get('disc');
   if (!discInit) { try { discInit = localStorage.getItem(DISC_KEY); } catch { /* 무시 */ } }
+  // 사용자가 고를 때만 저장(첫 로드는 쓰지 않는다). 쿼리가 우선이라 주소에 ?disc=가 있으면 같이 바꾼다(hero-theme.js choose()와 같은 방식)
+  const chooseDisc = (v) => {
+    const val = v in SKINS ? v : 'lp';
+    try { localStorage.setItem(DISC_KEY, val); } catch { /* 저장 불가 환경 무시 */ }
+    const url = new URL(location.href);
+    if (url.searchParams.has('disc')) { url.searchParams.set('disc', val); history.replaceState(history.state, '', url); }
+    setDisc(val);
+  };
   discSwitch?.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('[data-disc]') : null;
-    if (b) setDisc(b.dataset.disc);
+    if (b) chooseDisc(b.dataset.disc);
   });
   const cards = [...scene.querySelectorAll('[data-breath-card]')].map((el) => ({ el, r: '', o: '' }));
   const group = scene.querySelector('[data-breath-dots]');
@@ -87,6 +112,7 @@ export function mountBreath({ scroll, jelly }) {
     absorbed: false, anim: null, r: '', o: '', s: '', off: null, next: false,
   }));
   const hint = scene.querySelector('.c-breath__hint');
+  const arm = scene.querySelector('.c-breath__arm');
   const bigU = scene.querySelector('.c-breath__card--3 b');
 
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -105,6 +131,7 @@ export function mountBreath({ scroll, jelly }) {
   function reset() {
     th = NaN; groupO = ''; groupOff = null; bo = ''; hintOn = null; swayV = NaN; mPrev = NaN;
     scene.style.removeProperty('--bo');
+    siV = ''; stage.style.removeProperty('--si');
     hint?.classList.remove('is-on');
     cards.forEach((c) => { c.r = c.o = c.t = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; c.el.style.transform = ''; });
     dots.forEach((d) => {
@@ -150,6 +177,8 @@ export function mountBreath({ scroll, jelly }) {
       const top = U ? U.bottom - U.h : H;
       gy = Math.min(0.52 * H, top - 1.2 * dd - 0.02 * H);
       fly = U ? (U.bottom - 0.55 * U.h) - gy : 0.3 * H;   // 흡수 비행 거리(정점 → U 중심)
+      // 젤리·크림 LP 스킨의 라벨 원(U 뒤): 중심 = U 중심, 반지름 ≈ U 높이의 .62(css/hero.css --uy · --lab)
+      if (U) { scene.style.setProperty('--uy', `${(U.bottom - 0.55 * U.h).toFixed(1)}px`); scene.style.setProperty('--lab', `${(0.62 * U.h).toFixed(1)}px`); }
     }
     const Rd = reduced ? 90 * vw - 0.18 * H : cy - gy;   // 동심원(reduced는 정점 72svh 기준 같은 반지름 식)
     scene.style.setProperty('--gy', `${gy.toFixed(1)}px`);
@@ -237,10 +266,13 @@ export function mountBreath({ scroll, jelly }) {
     const animate = animateOk && live && Number.isFinite(prev) && Math.abs(th - prev) < JUMP;
     // 원근: scale .92 + .08·visible. scale은 먼 transform-origin(원 중심) 기준이라 transform으로 카드 중심 기준이 되게 보정
     const R = 90;
+    // LP판: pin 끝(p .9~)에 판(비닐·테, --lpo)이 빠질 때 문구도 같이 빠진다. 안 그러면 칸3(끝 θ 150에서 opacity ~.4)이
+    // 기운 채 왼쪽 가장자리에 회색 글자 조각으로 남는다. --lpo와 같은 식(css/hero.css: clamp(bo·2-1)) → 매듭·속도는 그대로
+    const lpo = scene.classList.contains('is-lp') ? clamp(2 * (1 - smooth((p - BG[0]) / (BG[1] - BG[0]))) - 1) : 1;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
-      write(c, c.el, 'o', 'opacity', v.toFixed(2));
+      write(c, c.el, 'o', 'opacity', (v * lpo).toFixed(2));
       write(c, c.el, 't', 'transform', k > 0.9995 ? '' : `scale(${k.toFixed(3)}) translateY(${(-R * (1 - k) / k).toFixed(3)}vw)`);
     });
     // U 고개: 문구 회전 속도(-1..1). 정지 구간 0 → 앞면
@@ -249,11 +281,16 @@ export function mountBreath({ scroll, jelly }) {
     setBg(p);
     // LP 톤암(피벗 회전, 도): pin 시작에 판 밖(-20)에서 판 위로 내려앉고(p 0–.06) → 재생하듯 안쪽으로 천천히(0 → +5)
     // + 문구 회전 속도만큼 살짝 흔들림(±1.5) → 끝(p .86–.94)에 다시 판 밖으로. 크림 전환(--lpo)보다 먼저 빠진다
-    if (scene.classList.contains('is-lp')) {
+    // 젤리·크림 LP: 판 층·톤암을 pin 첫 10%에 걸쳐 들인다(--si, stage에만 써서 장면 전체 재계산 없이)
+    if (disc === 'jelly' || disc === 'creamlp') {
+      const si = smooth(p / 0.1).toFixed(2);
+      if (si !== siV) { siV = si; if (si === '1.00') stage.style.removeProperty('--si'); else stage.style.setProperty('--si', si); }
+    }
+    if (hasArm()) {
       const on = smooth(p / 0.06) * (1 - smooth((p - 0.86) / 0.08));
       const a = -20 * (1 - on) + on * (5 * smooth((p - 0.06) / 0.8) + 1.5 * sw);
       const av = `${a.toFixed(2)}deg`;
-      if (av !== armV) { armV = av; scene.style.setProperty('--arm', av); }
+      if (av !== armV) { armV = av; (arm || scene).style.setProperty('--arm', av); }   // 톤암에만 씀(장면 전체 스타일 재계산 방지)
     }
     // 색점: 정점 도착 = 흡수, 정점 아래로 되감기 = 해제(θ의 순수 함수). 정점에 가까울수록 커진다(<i> scale, 흡수 비행 중엔 WAAPI가 덮음)
     let next = null, anyOn = false;
@@ -297,7 +334,7 @@ export function mountBreath({ scroll, jelly }) {
     requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' }); });
   });
 
-  setDisc(discInit === 'cream' ? 'cream' : 'lp');
+  setDisc(discInit in SKINS ? discInit : 'lp');
   const sec = { top: 0, span: 0 };
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {

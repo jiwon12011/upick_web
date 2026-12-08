@@ -1,6 +1,12 @@
-/* 히어로 테마 장면 모션 — 스크롤 퇴장(--hx) + 인트로 박자. 마크업·배치·idle은 css/hero-theme.css(developer), 이 파일은 motion 소유.
-   --hx(0~1): js/jelly-hero.js curtain()이 .ht-slot에 쓰는 '변수 1개'. 레이어별 값은 전부 여기 calc가 만든다(스크롤마다 JS가 레이어 style을 쓰지 않음).
-   계약: 바깥 .ht-layer / .ht-spark의 transform·opacity만 쓴다(안쪽 .ht-idle = idle·인트로 → 서로 덮지 않음). filter·path 애니메이션 없음.
+/* 히어로 테마 장면 모션 — 스크롤 퇴장 + 인트로 박자. 마크업·배치·idle은 css/hero-theme.css(developer), 이 파일은 motion 소유.
+   스크롤 퇴장(hx 0~1): js/jelly-hero.js themeFx()가 바깥 .ht-layer / .ht-spark / 히어로 .ht-switch에 transform·opacity를 인라인으로 직접 쓴다.
+   (perf: 예전엔 .ht-slot의 상속 변수 --hx + 여기 calc였는데, 변수가 바뀔 때마다 슬롯 아래 SVG 전체가 매 프레임 스타일 재계산됐다.)
+   식(JS에 그대로 옮김): q = clamp((hx - h0) / hl), e = smoothstep(q)
+     근거리 랙 translateX(∓120vw·e) scale(1 + .15q) / 먼 랙 h0 .03 hl .6 translateX(∓45vw·e), 모바일 ∓80vw·e + opacity 1 - .7e / 빛 hl .6 scale(1 + .35e)
+     반짝이 q = clamp((hx - .02 - i·.025) / .42), t = q(2 - q): translate(dx·t, dy·t) rotate(rot·t) scale(1 + .5t), opacity 1 - q²
+     토글 opacity 1 - clamp((hx - .01) / .08)
+     reduced: 이동 없음, 레이어(배경 제외) opacity 1 - e(근거리 랙·반짝이 레이어 hl .45), 개별 반짝이 정지
+   계약: 바깥 래퍼의 transform·opacity만(안쪽 .ht-idle = idle·인트로 → 서로 덮지 않음). filter·path 애니메이션 없음.
 
    타이밍 근거: 히어로는 핀이 없어 원판 아치(.c-breath)가 스크롤과 함께 바로 올라와 hx 0.5에 화면 절반, 1에 전부를 덮는다.
    → 장식 퇴장은 hx 0~0.6 안에서 끝낸다(아치 위로 '보이는' 동안 흩어짐). 배경(bg)은 그대로 → 아치 바깥 배경(--hero-bg)과 이어지고 U만 원판으로 넘어간다.
@@ -9,32 +15,12 @@
 /* ---------- 공통 ---------- */
 .ht-layer:not([data-layer="bg"]) { will-change: transform; }   /* SVG 레이어를 매 프레임 다시 래스터화하지 않게 합성 레이어로 */
 .c-hero.is-offscreen .ht-layer { will-change: auto; }   /* 화면 밖(js/inview.js)에선 합성 레이어·타일 메모리 반납 */
-.ht-layer {
-  --q: clamp(0, calc((var(--hx, 0) - var(--h0, 0)) / var(--hl, .55)), 1);
-  --e: calc(var(--q) * var(--q) * (3 - 2 * var(--q)));
-}
 
-/* ================= 아이스: 랙이 깊이별로 열리고 빛이 번지며 U만 남는다 ================= */
-.ht[data-ht="ice"] .ht-layer--rack-left-near { transform-origin: 0 50%; transform: translate3d(calc(-120vw * var(--e)), 0, 0) scale(calc(1 + .15 * var(--q))); }
-.ht[data-ht="ice"] .ht-layer--rack-right-near { transform-origin: 100% 50%; transform: translate3d(calc(120vw * var(--e)), 0, 0) scale(calc(1 + .15 * var(--q))); }
-.ht[data-ht="ice"] .ht-layer--rack-left-far { --h0: .03; --hl: .6; transform: translate3d(calc(-45vw * var(--e)), 0, 0); }
-.ht[data-ht="ice"] .ht-layer--rack-right-far { --h0: .03; --hl: .6; transform: translate3d(calc(45vw * var(--e)), 0, 0); }
-/* 좁은 화면: 먼 랙(62vw, 반투명 몸통)이 45vw만 비키면 안쪽 직선 가장자리가 가운데 빛 위에 사각형으로 드러난다 → 더 멀리 + 옅어지며 */
-@media (max-width: 767px) {
-  .ht[data-ht="ice"] .ht-layer--rack-left-far { transform: translate3d(calc(-80vw * var(--e)), 0, 0); opacity: calc(1 - .7 * var(--e)); }
-  .ht[data-ht="ice"] .ht-layer--rack-right-far { transform: translate3d(calc(80vw * var(--e)), 0, 0); opacity: calc(1 - .7 * var(--e)); }
-}
-/* 빛: 커지며 번진다(레이어 opacity는 이미 1이라 '상승'은 면적으로 표현) */
-.ht[data-ht="ice"] .ht-layer--glow { --hl: .6; transform: scale(calc(1 + .35 * var(--e))); }
-
-/* ================= 반짝이: 색종이처럼 개체별 --dx/--dy/--rot으로 흩어지며 사라짐 =================
-   ideator 안은 hx .7~1이었으나 그 구간엔 원판 아치가 이미 화면 70% 이상을 덮어 안 보인다 → .02 + i·.025부터 .42 구간(아치 위에서 끝남) */
-.ht-spark {
-  --q: clamp(0, calc((var(--hx, 0) - .02 - var(--i) * .025) / .42), 1);
-  --t: calc(var(--q) * (2 - var(--q)));   /* ease-out: 터지듯 출발 */
-  transform: translate3d(calc(var(--dx) * var(--t)), calc(var(--dy) * var(--t)), 0) rotate(calc(var(--rot) * var(--t))) scale(calc(1 + .5 * var(--t)));
-  opacity: calc(1 - var(--q) * var(--q));
-}
+/* ================= 아이스: 랙이 깊이별로 열리고 빛이 번지며 U만 남는다(값은 js/jelly-hero.js themeFx) =================
+   좁은 화면: 먼 랙(62vw, 반투명 몸통)이 45vw만 비키면 안쪽 직선 가장자리가 가운데 빛 위에 사각형으로 드러난다 → JS가 더 멀리(80vw) + 옅어지며.
+   반짝이: 색종이처럼 개체별 --dx/--dy/--rot(js/hero-theme.js가 인라인으로 둔 값을 JS가 읽는다), .02 + i·.025부터 .42 구간(아치 위에서 끝남) */
+.ht[data-ht="ice"] .ht-layer--rack-left-near { transform-origin: 0 50%; }
+.ht[data-ht="ice"] .ht-layer--rack-right-near { transform-origin: 100% 50%; }
 
 /* ================= 인트로 박자(--ht-land = U 착지 출렁임 시각, intro.js T.kick과 같은 값) =================
    시작점: 인트로 오버레이 '덮기(cover)' 순간(js/hero-theme.js가 is-covered를 보고 is-intro). U 등장 쪽은 건드리지 않고 장면을 U에 맞춘다. */
@@ -53,16 +39,14 @@
 
 /* ---------- reduced-motion: idle·인트로는 hero-theme.css가 끈다. 퇴장은 opacity 페이드만(이동 없음) ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .ht-layer, .ht-spark { transform: none !important; will-change: auto; }
-  .ht-layer:not([data-layer="bg"]) { --hl: .45; opacity: calc(1 - var(--e)) !important; }
-  .ht-spark { opacity: 1; }
+  .ht-layer, .ht-spark { transform: none !important; will-change: auto; }   /* opacity 페이드는 JS(themeFx)가 쓴다 */
 }
 
 /* ---------- 퇴장 이음매·비교 토글(QA 390 y253~506) ----------
-   ① 비교 토글: 히어로 stage가 아래로 내려가며 원판 윗변에 잘린 알약이 U 뒤에 남았다 → 같은 --hx(js/jelly-hero.js가 토글에도 씀)로
-      퇴장 초반(hx .01~.09)에 페이드. 포커스가 들어오면 그대로 보인다(키보드 접근 유지)
+   ① 비교 토글: 히어로 stage가 아래로 내려가며 원판 윗변에 잘린 알약이 U 뒤에 남았다 → js/jelly-hero.js themeFx가
+      퇴장 초반(hx .01~.09)에 인라인 opacity로 페이드. 포커스가 들어오면 그대로 보인다(키보드 접근 유지: 인라인보다 !important가 이긴다)
    ② 이음매 띠(css/hero.css .c-hero__stage::after): --seam-a가 inherits:false 등록이라 ::after가 값을 못 받아 항상 0이었다 →
       명시적으로 상속(js가 원판 뒤 배경도 --bd-y로 하단 톤에 맞춘다). 히어로 하단이 아치 바깥 배경(--paper-lo)으로 녹아 수평 이음매가 사라진다 */
-.ht-switch { opacity: calc(1 - clamp(0, (var(--hx, 0) - .01) / .08, 1)); }
 .ht-switch:focus-within { opacity: 1; }
+[data-hero-theme-switch]:focus-within { opacity: 1 !important; }
 .c-hero__stage::after { --seam-a: inherit; }

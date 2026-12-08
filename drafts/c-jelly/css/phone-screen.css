@@ -181,6 +181,29 @@
 .ps--vote .ps-row:has(.ps-heart:focus-visible) { background: rgba(255,255,255,.035); }
 .ps-heart { transition: filter .2s ease, background-color .2s ease; }
 .ps-heart.is-voted { filter: drop-shadow(0 0 calc(13 * var(--s)) #ff5cb1); }
+/* 자동 시연 탭 큐(js/phone-screen.js mountAutoDemo): 하트 위로 손끝 링이 두 번 눌렸다 퍼진다. transform/opacity만 */
+.ps-tapcue {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: calc(62 * var(--s));
+  height: calc(62 * var(--s));
+  margin: calc(-31 * var(--s)) 0 0 calc(-31 * var(--s));
+  border: calc(6 * var(--s)) solid #fff;
+  border-radius: 50%;
+  background: rgba(255,255,255,.22);
+  box-shadow: 0 0 calc(22 * var(--s)) calc(4 * var(--s)) #ff5cb1;
+  pointer-events: none;
+  opacity: 0;
+  animation: ps-tapcue .55s var(--ease-flow) 2 both;
+}
+@keyframes ps-tapcue {
+  0% { opacity: 0; transform: scale(2); }
+  40% { opacity: 1; transform: scale(.9); }
+  70% { opacity: .8; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
 .ps-spark {
   position: absolute;
   z-index: 4;
@@ -409,7 +432,7 @@
 .ps-heart:disabled { background: #232323; color: #181818; cursor: default; }
 .ps-heart:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* 터치 히트 영역 ≥ 44px: 시각 크기는 그대로, 투명 ::after로 확장(행 높이 안에서 겹침 없음) */
-.ps-heart::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 52px); height: max(100%, 44px); border-radius: 22px; translate: -50% -50%; }   /* 가로는 화면 오른쪽 끝에 잘리는 몫(약 8px)만큼 더 */
+.ps-heart::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 64px); height: max(100%, 48px); border-radius: 24px; translate: calc(-50% - 10px) -50%; }   /* 오른쪽은 폰 화면 끝에 잘리므로 왼쪽(숫자 쪽, 비대화형)으로 더 넓힌다: 실측 히트 43px → ≥44px(320·390) */
 /* phone.js가 화면에서 먼 폰을 visibility:hidden으로 컬링해도 하트는 Tab 순서에 남는다(숨은 요소는 포커스 불가).
    하트 버튼만 visible이라 컬링 비용 영향은 미미하고, 포커스되면 스크롤로 폰이 들어와 컬링이 풀린다. */
 .ps-heart:not(:disabled) { visibility: visible; }

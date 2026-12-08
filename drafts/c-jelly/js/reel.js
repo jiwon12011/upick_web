@@ -26,28 +26,12 @@ export function mountReel(root) {
   track.innerHTML = MEDIA.map((item) => card(item, false)).join('') + MEDIA.map((item) => card(item, true)).join('');
 
   // 일시정지 사유 3가지: 호버·포커스(일시) · 영상 재생 중 · 사용자 토글(지속, WCAG 2.2.2). 토글로 멈추면 다른 사유가 풀려도 다시 돌지 않는다.
-  let userPaused = false;
+
   const pause = () => root.classList.add('is-paused');
-  const resume = () => { if (!userPaused && !root.querySelector('video')) root.classList.remove('is-paused'); };
+  const resume = () => { if (!root.querySelector('video')) root.classList.remove('is-paused'); };
   root.addEventListener('mouseenter', pause);
   root.addEventListener('mouseleave', resume);
 
-  // 정지/재생 토글(마퀴 밖 .c-reel__controls). reduced-motion이면 마퀴가 없어 숨긴다(CSS도 숨김).
-  const toggle = root.parentElement?.querySelector('[data-reel-toggle]');
-  if (toggle) {
-    const sync = () => {
-      toggle.setAttribute('aria-pressed', String(userPaused));
-      toggle.title = userPaused ? '영상 흐름 재생' : '영상 흐름 일시정지';
-    };
-    toggle.addEventListener('click', () => {
-      userPaused = !userPaused;
-      if (userPaused) pause();
-      else if (!root.matches(':hover') && !root.contains(document.activeElement)) resume();
-      sync();
-    });
-    sync();
-    toggle.hidden = false;
-  }
   // 키보드 포커스: 마퀴를 멈추고, 포커스된 카드가 화면 밖이면 루프 위치(CSS 애니메이션 currentTime)를 옮겨 보이게 한다.
   // 트랙은 translateX(0 → -(반 폭 + gap/2))를 도는 루프라, 카드를 원하는 x에 놓는 진행률은 하나로 정해진다.
   const stage = root.querySelector('[data-reel-stage]') || track.parentElement;
