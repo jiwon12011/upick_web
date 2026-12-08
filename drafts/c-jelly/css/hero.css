@@ -280,7 +280,13 @@
      히어로 shade와 같은 --c-d(jelly-hero curtain()이 여기에도 쓴다)로 함께 어두워진다. stage가 sticky라 pin 내내 모서리를 덮는다 */
   /* pin 끝(p .9–1)에 ::before가 --bo로 투명해지면 이 크림(--paper)이 드러나 다음 섹션(.c-flow 크림)과 끊김 없이 이어진다 */
   background-color: var(--paper);
-  --dd: clamp(20px, 1.9vw, 3.2svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
+  --dd: clamp(22px, 2.2vw, 3.6svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
+  /* 원판 윗변 = 문구 원과 같은 중심의 진짜 원호(타원 border-radius는 위가 납작해 보였다).
+     --rt 문구 원 반지름 · --ct 문구 정점 · --lip 화면 위 ~ 원판 꼭대기 여백(그 위로 히어로 배경이 이어진다) */
+  --rt: 90vw;
+  --ct: 34svh;
+  --lip: 12svh;
+  --disc-r: calc(var(--rt) + var(--ct) - var(--lip));
 }
 /* 원판 뒤 = 히어로와 같은 그라데이션을 화면 크기로 고정해 깐다(sticky).
    히어로 shade와 같은 값(--bd, curtain()이 씀)으로 함께 어두워진다. 커튼 구간에서만 값이 바뀜.
@@ -309,10 +315,92 @@
   margin-top: -100svh;   /* ::before(100svh) 위에 겹친다 */
   overflow: clip;
   isolation: isolate;
-  /* 단일 큰 타원 곡선: 중앙이 먼저 올라오고 양옆이 부드럽게 따라온다. */
-  border-radius: 50% 50% 0 0 / 30svh 30svh 0 0;
-  background: var(--paper);
-  box-shadow: 0 -8px 64px -34px rgb(45 27 58 / .075), inset 0 1px 0 rgb(255 255 255 / .6);
+  /* 원판 면 = 원(중심 50%, 정점+R_t). 바깥은 투명 → 뒤 ::before(히어로 배경)가 보인다.
+     가장자리: 1px 밝은 테 + 위로 옅게 번지는 그림자(기존 box-shadow 느낌). pin 끝 배경이 크림이 될 때(--bo 1→0) 함께 사라진다 */
+  background: radial-gradient(circle at 50% calc(var(--ct) + var(--rt)),
+    var(--paper) calc(var(--disc-r) - 1.5px),
+    rgb(255 255 255 / calc(.75 * var(--bo, 1))) calc(var(--disc-r) - .5px),
+    rgb(45 27 58 / calc(.07 * var(--bo, 1))) calc(var(--disc-r) + .5px),
+    rgb(45 27 58 / 0) calc(var(--disc-r) + 28px));
+}
+/* 판 면 명암(원 안으로만 clip): 정점 쪽은 살짝 밝게, 가장자리로 갈수록 아주 옅게 어둡게 → 둥근 물체로 읽히게 */
+.c-breath__stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: circle(var(--disc-r) at 50% calc(var(--ct) + var(--rt)));
+  opacity: var(--bo, 1);   /* pin 끝 크림 전환 때 명암도 같이 빠져 .c-flow와 이어진다 */
+  background:
+    radial-gradient(ellipse 55% 38% at 50% calc(var(--lip) + 14svh), rgb(255 253 248 / .7), transparent 72%),
+    radial-gradient(circle at 50% calc(var(--ct) + var(--rt)),
+      transparent calc(var(--disc-r) - 22svh),
+      rgb(45 27 58 / .045) calc(var(--disc-r) - 1px));
+}
+/* ---------- LP판 스킨(비교 시안, ?disc=lp → js/breath.js가 .is-lp) ----------
+   크림 원판(stage 배경)은 그대로 두고 그 위에 비닐 층(::before)·무지개 테(::after)를 얹는다.
+   pin 끝 크림 전환(--bo 1→0)에 비닐·테·톤암·흰 글자가 함께 빠져 크림 원판 → .c-flow로 이어진다 */
+.c-breath__arm { display: none; }
+/* LP 층 불투명도: --bo(1→0) 앞 절반에서 다 빠진다 → 비닐이 크림과 섞인 탁한 중간 프레임을 짧게 */
+.c-breath.is-lp { --lpo: clamp(0, calc(var(--bo, 1) * 2 - 1), 1); }
+.c-breath.is-lp .c-breath__stage::before { opacity: var(--lpo); }
+.c-breath.is-lp .c-breath__stage::before {
+  background:
+    /* 빛 반사: 판 중심에서 뻗는 옅은 쐐기 두 줄(왼쪽 강, 오른쪽 약) */
+    conic-gradient(from -24deg at 50% calc(var(--ct) + var(--rt)),
+      transparent 0deg, rgb(255 255 255 / .06) 9deg, transparent 18deg,
+      transparent 30deg, rgb(255 255 255 / .03) 37deg, transparent 44deg, transparent 360deg),
+    /* 홈: 판과 같은 중심의 동심원 줄(은은하게) */
+    repeating-radial-gradient(circle at 50% calc(var(--ct) + var(--rt)),
+      rgb(255 255 255 / 0) 0 calc(1.4vw - 1px), rgb(255 255 255 / .04) calc(1.4vw - 1px) 1.4vw),
+    /* 홈 없는 가장자리 띠 + 비닐 바탕(순검정 대신 보라 기운 차콜) */
+    radial-gradient(circle at 50% calc(var(--ct) + var(--rt)),
+      #2E2936 calc(var(--disc-r) - 3vw), #27232E calc(var(--disc-r) - 2.9vw));
+}
+.c-breath.is-lp .c-breath__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(.85 * var(--lpo));
+  /* 펄 테: 판 가장자리 얇은 고리만(clip = 원, mask = 고리). 흰빛 위주에 무지개 기운만 살짝 */
+  clip-path: circle(var(--disc-r) at 50% calc(var(--ct) + var(--rt)));
+  -webkit-mask: radial-gradient(circle at 50% calc(var(--ct) + var(--rt)), transparent calc(var(--disc-r) - max(3px, .32vw)), #000 calc(var(--disc-r) - max(3px, .32vw) + 1px));
+          mask: radial-gradient(circle at 50% calc(var(--ct) + var(--rt)), transparent calc(var(--disc-r) - max(3px, .32vw)), #000 calc(var(--disc-r) - max(3px, .32vw) + 1px));
+  background: conic-gradient(from -40deg at 50% calc(var(--ct) + var(--rt)),
+    #FFFFFF, #E4F7F3 12deg, #ECE6FF 24deg, #FFEDE4 36deg, #FFFFFF 48deg, #FFFFFF);
+}
+.c-breath.is-lp .c-breath__card { color: color-mix(in srgb, #FFFFFF calc(var(--lpo) * 100%), var(--ink)); }
+.c-breath.is-lp .c-breath__card--2 span { color: color-mix(in srgb, #C9C2D6 calc(var(--lpo) * 100%), #756B7E); }
+.c-breath.is-lp .c-breath__hint { color: #C9C2D6; }
+.c-breath.is-lp .c-breath__arm {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  right: 2.5vw;
+  top: calc(var(--lip) + 1svh);   /* 받침이 상단 nav 버튼과 떨어지고, 판 테보다는 위(판 바깥)에 오게 */
+  width: min(12vw, 20svh);        /* 낮은 화면에서 암이 문구(svh 배치) 쪽으로 길게 내려오지 않게 높이에도 묶는다 */
+  height: auto;
+  opacity: var(--lpo);
+  filter: drop-shadow(0 .35vw .5vw rgb(10 6 20 / .28));
+  pointer-events: none;
+  /* 피벗(받침 중심 = viewBox 140,70) 기준 회전. 각도는 js/breath.js가 스크롤로(--arm), 짧은 transition으로 흔들림을 부드럽게 */
+  transform-origin: 70% 17.5%;
+  rotate: var(--arm, 0deg);
+  transition: rotate .25s cubic-bezier(.22, .8, .36, 1);
+}
+@media (prefers-reduced-motion: reduce) { .c-breath.is-lp .c-breath__arm { rotate: 0deg; transition: none; } }
+/* 원판 스킨 비교 토글: 히어로 토글(.ht-switch)과 같은 모양, 원판 stage 왼쪽 아래. 히어로 퇴장용 opacity(--hx)는 덮어쓴다 */
+.ht-switch.c-breath__switch { opacity: var(--bo, 1); transition: opacity .2s; }
+.c-breath.is-wiped .c-breath__switch { visibility: hidden; }
+.c-breath.is-lp .c-breath__switch { border-color: rgb(255 255 255 / .35); background: rgb(255 255 255 / .82); }
+.c-breath.is-lp.is-wiped .c-breath__arm { visibility: hidden; }
+@media (max-width: 767px) {
+  /* 모바일 LP: 판을 조금 더 내려(--lip 16svh) 상단 nav 버튼과 판 사이에 톤암 받침 자리를 만든다 */
+  .c-breath.is-lp { --lip: 16svh; }
+  .c-breath.is-lp .c-breath__arm { right: 1vw; top: calc(var(--lip) - 8svh); width: 18vw; }
 }
 .c-breath__cards { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* 원판 끝 와이프(js/jelly-hero.js): 띠가 덮고 있는 동안 문구·색점을 숨긴다 → 띠 뒤로 드러나는 원판 잔여 영역은 빈 크림(.c-flow와 같은 바탕) */
@@ -399,10 +487,17 @@
   width: var(--dd);
   aspect-ratio: 1;
   box-sizing: border-box;
-  border: max(1px, calc(var(--dd) * .1)) solid var(--e);
+  /* 젤리 질감: 좌상단 하이라이트 + 아래로 깊어지는 몸통 + 안쪽 명암. 밝은 색(실버·옐로·라임)이 크림에 묻히지 않게 1px 윤곽(--e)은 그림자로 유지 */
+  border: 0;
   border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 .3vw .9vw rgb(27 16 48 / .14);
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / .75) 0 14%, transparent 15%),
+    radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--c) 70%, #fff) 0, var(--c) 55%, var(--e) 130%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--e) 55%, transparent),
+    inset 0 calc(var(--dd) * -.08) calc(var(--dd) * .14) rgb(0 0 0 / .14),
+    inset 0 calc(var(--dd) * .05) calc(var(--dd) * .1) rgb(255 255 255 / .55),
+    0 calc(var(--dd) * .18) calc(var(--dd) * .4) calc(var(--dd) * -.04) color-mix(in srgb, var(--e) 40%, transparent);
 }
 .c-breath__dot:focus-visible { outline: max(2px, .14vw) solid var(--ink); outline-offset: .3vw; }
 /* 발견성: 정점에 가까울수록 커지는 건 <i>의 scale(js), 호버·다음 차례 펄스는 transform(따로 합성되어 서로 덮지 않음) */
@@ -422,26 +517,43 @@
   .c-hero__title { font-size: clamp(24px, 6.4vw, 30px); }
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
   .c-hero__waves { width: 150%; left: -25%; }
-  /* 모바일: 240svh(pin 140svh), 칸1·칸2만(R_t 160vw, 정점 30svh, 간격 40°). 색점 대신 58svh 칩 한 줄(탭 미리보기만, p .62–.92) */
-  .c-breath { height: 240svh; padding: 0; }
-  .c-breath__stage { border-radius: 50% 50% 0 0 / 24svh 24svh 0 0; }
-  .c-breath__card { top: 30svh; width: 86vw; transform-origin: 50% calc(50% + 160vw); rotate: 54deg; font-size: clamp(20px, 6.2vw, 28px); }   /* 긴 줄(만들어지는 새로운 세상!)이 기울어진 채 화면 끝에 닿지 않게 ≈84vw 이하 */
-  .c-breath__card--1 { rotate: 14deg; opacity: 1; }
-  .c-breath__card--3, .c-breath__arc, .c-breath__ring { display: none; }
+  /* 모바일: 원판 없음(js/breath.js updateMobile). 300svh(pin 200svh).
+     문구 3장이 위쪽 한 자리(26svh)에서 차례로 올라와 바뀌고(세로 자막 넘김), 가운데 반투명 칩 판에서 칩 7개가 하나씩 아래 U로 흡수된다 */
+  .c-breath { height: 300svh; padding: 0; --lpo: 0; }   /* --lpo 0: LP 스킨(흰 글자 등)은 데스크톱 전용 */
+  /* 판 대신 위 모서리만 둥근 크림 시트 */
+  .c-breath__stage { background: var(--paper); border-radius: 28px 28px 0 0; box-shadow: 0 -10px 40px -24px rgb(45 27 58 / .18); }
+  .c-breath .c-breath__stage::before,
+  .c-breath .c-breath__stage::after,
+  .c-breath .c-breath__arm,
+  .c-breath .c-breath__switch { display: none !important; }   /* LP 층·비교 토글은 데스크톱 전용(.is-lp 규칙보다 우선) */
+  .c-breath__card { top: 26svh; width: 86vw; transform-origin: 50% 50%; rotate: none; font-size: clamp(24px, 7.2vw, 34px); }
+  .c-breath__card--1 { rotate: none; opacity: 0; }   /* pin 시작 뒤(p .06–.12) 올라온다: 시트 진입 중 내려오는 U에 가리지 않게 */
+  .c-breath__arc, .c-breath__ring { display: none; }
+  /* 칩 판: 흐림(backdrop-filter) 없이 반투명 흰 판 + 1px 흰 테(nav 알약과 같은 결) → pin 중 모바일 합성 비용 없음 */
   .c-breath__dots {
-    inset: 58svh 0 auto;
+    inset: 50svh 4vw auto;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0 max(0px, min(1.5vw, (100vw - 7 * 44px) / 6 - 1px));   /* 칩 7개(최소 44px)가 320에서도 한 줄: 남는 폭만큼만 간격 */
+    padding: 12px 10px 14px;
+    border: 1px solid rgb(255 255 255 / .85);
+    border-radius: 28px;
+    background: rgb(255 255 255 / .55);
+    box-shadow: 0 12px 32px -14px rgb(54 40 110 / .2), inset 0 1px 0 rgb(255 255 255 / .9);
+    gap: 0 max(0px, min(1.5vw, (92vw - 20px - 7 * max(44px, 11.3vw)) / 6 - 1px));   /* 칩 7개 한 줄: 남는 폭만큼만 간격 */
     opacity: 0;
   }
   .c-breath__dots.is-off .c-breath__dot { pointer-events: none; }
   .c-breath__hint { display: block; flex: 0 0 100%; margin: 0 0 1vw; text-align: center; font: 600 3.6vw/1.3 var(--font-body); color: #756B7E; }
   .c-breath.is-live .c-breath__dot { will-change: auto; }
   .c-breath__dot { position: relative; left: auto; top: auto; width: max(44px, 11.3vw); translate: none; rotate: none; opacity: 1; }
-  .c-breath__dot i { width: 5.6vw; border-width: max(1px, .56vw); }
+  .c-breath__dot i { --dd: 6.4vw; width: var(--dd); }
   .c-breath__dot.is-next i { animation: none; }
+}
+/* 좁은 폰(≤359): 판 안에 칩 7개(44px)가 한 줄로 안 들어가 4 + 3 두 줄 */
+@media (max-width: 359px) {
+  .c-breath__dots { padding-inline: 6%; }
+  .c-breath__dot { width: 25%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .c-hero__orb i { animation: none !important; }

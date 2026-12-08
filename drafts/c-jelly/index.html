@@ -209,6 +209,41 @@
          젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만), 호·링은 장식 -->
     <section class="c-breath" aria-labelledby="breath-title" data-breath-scene>
       <div class="c-breath__stage">
+        <!-- LP 시안(?disc=lp)에서만 보이는 톤암 장식 -->
+        <svg class="c-breath__arm" viewBox="0 0 200 400" aria-hidden="true" focusable="false">
+          <defs>
+            <!-- 펄 금속: 왼쪽 빛 → 오른쪽 그늘 -->
+            <linearGradient id="breathMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F1EEF8"/><stop offset="1" stop-color="#C7BFDA"/></linearGradient>
+            <radialGradient id="breathPlinth" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#EEEAF6"/><stop offset="1" stop-color="#CFC8E0"/></radialGradient>
+            <linearGradient id="breathBrand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2692E"/><stop offset=".45" stop-color="#EE4C78"/><stop offset="1" stop-color="#8C6BE0"/></linearGradient>
+          </defs>
+          <!-- 받침(판 바깥) + 베어링 -->
+          <circle cx="140" cy="70" r="34" fill="url(#breathPlinth)" stroke="rgb(45 27 58 / .14)"/>
+          <circle cx="140" cy="70" r="21" fill="#F7F5FB" stroke="rgb(45 27 58 / .12)"/>
+          <!-- 무게추(피벗 뒤쪽) -->
+          <rect x="128" y="8" width="24" height="30" rx="6" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .14)"/>
+          <path d="M128 18 h24 M128 28 h24" stroke="rgb(45 27 58 / .1)"/>
+          <!-- 암: 곧게 내려와 끝에서 판 쪽으로 꺾인다 -->
+          <path d="M140 40 V262 C140 286 132 300 116 314" fill="none" stroke="rgb(45 27 58 / .16)" stroke-width="8.5" stroke-linecap="round"/>
+          <path d="M140 40 V262 C140 286 132 300 116 314" fill="none" stroke="url(#breathMetal)" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M138.2 96 V258" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".95"/>
+          <!-- 피벗 캡 -->
+          <circle cx="140" cy="70" r="8.5" fill="url(#breathBrand)"/>
+          <circle cx="137.5" cy="67.5" r="2.4" fill="#fff" opacity=".7"/>
+          <!-- 헤드셸 · 손잡이 · 카트리지 · 바늘 (암 끝 방향으로 회전) -->
+          <g transform="translate(116 314) rotate(41)">
+            <path d="M12 9 Q27 11 31 2" fill="none" stroke="url(#breathMetal)" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M-8 0 H8 L11.5 32 H-11.5 Z" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .16)" stroke-linejoin="round"/>
+            <rect x="-9.5" y="30" width="19" height="15" rx="3" fill="url(#breathBrand)"/>
+            <rect x="-6" y="33" width="5" height="2" rx="1" fill="#fff" opacity=".6"/>
+            <path d="M-2 45 H2 L0.4 51 H-0.4 Z" fill="#2D1B3A"/>
+          </g>
+        </svg>
+        <!-- 원판 스킨 비교 토글(시안 검토용). 선택은 localStorage, ?disc= 쿼리가 우선 -->
+        <div class="ht-switch c-breath__switch" role="group" aria-label="원판 디자인 비교" data-breath-switch>
+          <button type="button" data-disc="cream" aria-pressed="false">크림 판</button>
+          <button type="button" data-disc="lp" aria-pressed="false">LP판</button>
+        </div>
         <div class="c-breath__cards">
           <h2 class="c-breath__card c-breath__card--1" id="breath-title" data-breath-card>U의 선택으로<br>만들어지는 새로운 세상!</h2>
           <p class="c-breath__card c-breath__card--2" data-breath-card><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
