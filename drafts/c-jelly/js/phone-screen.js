@@ -33,6 +33,23 @@ function burst(anchor, gold = false) {
   });
 }
 
+// 순위 뱃지는 '사람'이 아니라 '자리'에 붙는다: 1~4위 행에만 이름 앞 뱃지. 순위가 바뀔 때마다 data-rank 기준으로 다시 단다
+const BADGE_MAX_RANK = 4;
+function applyBadges(root) {
+  root.querySelectorAll('[data-row]').forEach((row) => {
+    const name = row.querySelector('.ps-row__name');
+    if (!name) return;
+    const rank = Number(row.querySelector('[data-rank]')?.dataset.rank) || Infinity;
+    const badge = name.querySelector('.ps-row__badge');
+    if (rank <= BADGE_MAX_RANK && !badge) {
+      const i = document.createElement('i');
+      i.className = 'ps-row__badge';
+      i.setAttribute('aria-hidden', 'true');
+      name.prepend(i);
+    } else if (rank > BADGE_MAX_RANK && badge) badge.remove();
+  });
+}
+
 function mountScreen(root) {
   const rows = Array.from(root.querySelectorAll('[data-row]'));
   const countOf = (el) => Number(el?.dataset.count) || 0;
@@ -54,6 +71,7 @@ function mountScreen(root) {
   }
 
   sync();
+  applyBadges(root);
   if (root.matches('.ps--vote')) mountVoteDemo(root, { rows, sync, setCount, rowCount });
   if (root.matches('.ps--win')) mountWinnerDemo(root, { sync, rowCount });
   return { root, rows, sync, setCount };
@@ -83,6 +101,7 @@ function mountVoteDemo(root, api) {
       list.append(row);
       if (index === 0) row.classList.add('is-rank-up');
     });
+    applyBadges(root);
     if (!reduced.matches) sorted.forEach((row) => {
       const delta = before.get(row) - row.getBoundingClientRect().top;
       if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE.flow });
@@ -259,6 +278,7 @@ function mountWinnerDemo(root, api) {
     fmtCount(heroCount, current.count);
     list.replaceChildren(...items.slice(1).map((item, index) => updateRow(item, index + 2)));
     list.setAttribute('aria-label', '2위부터 순위');
+    applyBadges(root);
     api.sync();
   };
   const setItemCount = (item, value) => {
