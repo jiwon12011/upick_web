@@ -40,7 +40,7 @@ html.intro-on body { color-scheme: light; }
   position: absolute;
   left: 50%;
   top: 50svh;
-  width: min(60vw, 112svh);
+  width: min(44vw, 82svh);
   aspect-ratio: 626 / 308;
   translate: -50% -50%;
 }
@@ -85,10 +85,10 @@ html.intro-on body { color-scheme: light; }
 .c-intro.is-covered > :not(.c-intro__logo),
 .c-intro.is-covered .c-intro__ch:not(.c-intro__ch--u) { visibility: hidden; }
 
-/* ---------- 모바일(≤767): 1.4s, 로고 85vw, 아이콘 생략, 왼쪽 라벨만 가운데 ---------- */
+/* ---------- 모바일(≤767): 1.4s, 로고 62vw, 아이콘 생략, 왼쪽 라벨만 가운데 ---------- */
 @media (max-width: 767px) {
   .intro-on .c-intro { --t0: .3s; --st: .05s; --pop: .7s; --cyc0: .15s; --cyc: .48s; --gr0: .6s; --gr: .2s; }
-  .c-intro__logo { top: 50svh; width: 74vw; }
+  .c-intro__logo { top: 50svh; width: 62vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {
