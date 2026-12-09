@@ -6,8 +6,12 @@
   --s-ink: #1B1030;
   --s-ink-sub: #4A3A5C;
   --s-eyebrow-c: #C92E6B;
-  --s-soft: #F8F8FA;                 /* 영상 마퀴 배경 */
+  --s-soft: #FAF7F4;                 /* 영상 마퀴·벤토 바탕(웜 뉴트럴 — 크림·피치 섹션과 한 온도) */
   --s-cream: #FFFBE3;                /* 리본 섹션 크림 배경(경계 잇기용) */
+  --s-sky: #FFE6D8;                  /* 피날레 끝색 = 푸터 하늘 첫 색(이음매 없음) */
+
+  /* 카드 반경 — 영상 타일·다운로드 티켓·푸터 카드 한 벌(모바일 22px는 아래 ≤767) */
+  --s-r-card: 24px;
 
   /* 간격·형태 */
   --s-max: 1140px;
@@ -21,7 +25,7 @@
   --s-ease: var(--ease-flow);   /* 흐름 토큰(style.css) 별칭 */
 }
 @media (max-width: 767px) {
-  :root { --s-pad-x: 20px; --s-gap-content: 30px; --s-sec-y: 68px; --s-h2: clamp(28px, calc(8.2 * var(--vw)), 32px); }
+  :root { --s-pad-x: 20px; --s-gap-content: 30px; --s-sec-y: 68px; --s-h2: clamp(28px, calc(8.2 * var(--vw)), 32px); --s-r-card: 22px; }
 }
 /* 넓은 화면(≥1600): 1140 칼럼이 휑해 보이지 않게 칼럼만 한 단계 키운다(제목은 --s-h2 vw로 비례) */
 @media (min-width: 1600px) {
@@ -55,7 +59,7 @@
 .c-reel__carousel:is(.is-paused, .is-offscreen) .c-reel__track { animation-play-state: paused; } /* 호버·재생 중 / 화면 밖(js/inview.js) */
 @keyframes c-reel-loop { to { transform: translateX(calc(-50% - var(--tile-gap) / 2)); } }
 .c-reel__slide { flex: 0 0 var(--tile-w); min-width: 0; }
-.c-reel__tile { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 16 / 9; overflow: hidden; border: 0; border-radius: 14px; background: #201b2b; color: #fff; text-align: left; cursor: pointer; }
+.c-reel__tile { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 16 / 9; overflow: hidden; border: 0; border-radius: var(--s-r-card); background: #201b2b; color: #fff; text-align: left; cursor: pointer; }
 .c-reel__tile img, .c-reel__tile video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .c-reel__tile img { transition: transform .5s var(--s-ease); }
 .c-reel__tile:hover img { transform: scale(1.035); }
@@ -63,7 +67,7 @@
 .c-reel__tile:hover .c-reel__tile-play { opacity: 1; }
 .c-reel__tile.is-playing .c-reel__tile-play, .c-reel__tile.is-playing .c-reel__tile-caption { display: none; }
 .c-reel__tile-caption { position: absolute; inset: auto 0 0; padding: 26px 12px 9px; background: linear-gradient(transparent, rgba(0,0,0,.68)); font-size: 12px; font-weight: 800; line-height: 1.3; }
-.c-reel__tile-caption small { display: block; margin-top: 3px; font-size: 10px; font-weight: 500; }
+.c-reel__tile-caption small { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; }
 /* 재생 중 플레이어(js/reel.js: 썸네일 버튼 → div.c-reel__player = video + 닫기 버튼) */
 .c-reel__player { cursor: auto; }
 .c-reel__close { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgb(20 14 28 / .62); color: #fff; font: 700 20px/1 var(--font-body, sans-serif); cursor: pointer; }
@@ -75,7 +79,6 @@
 @media (max-width: 767px) {
   .c-reel { padding-top: 104px; } /* 고정 UI(한 줄 ≈ 72px) 아래로 */
   .c-reel__track { --tile-w: calc(68 * var(--vw)); animation-duration: 40s; }
-  .c-reel__tile { border-radius: 22px; }   /* 각진 사각 → 벤토 모바일 카드와 같은 22px */
 }
 /* 데스크톱: 도킹 직후 블롭 영상 카드가 작아(1024 ≈ 276px) 아래가 비어 보였다 → 카드를 키우고 마퀴 속도(px/s)는 비슷하게 유지 */
 @media (min-width: 768px) {
@@ -83,7 +86,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .c-reel__track { animation: none; } .c-reel__stage { overflow-x: auto; } }   /* 멈출 마퀴가 없다 */
 /* =================== 2. 벤토 =================== */
-.c-bento-frame { background: #f8f8fa; }
+.c-bento-frame { background: var(--s-soft); }   /* iframe 안 --bg-page(라이트)와 같은 값 — 바꿀 땐 둘 다 */
 .c-bento-frame iframe { display: block; width: 100%; height: calc(320px + 236vw); border: 0; }
 /* 로드 전 높이 예약(CLS 방지): bento-frame.js가 실측으로 덮어쓰기 전, 내부 벤토 레이아웃의 실측 높이에 맞춘 근사.
    내부 그리드는 칼럼 폭 920px(≈ 뷰포트 984px)부터 4열, 칼럼은 1140px(≥1600은 1320px)에서 멈춘다.
@@ -180,7 +183,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 28px;
+  border-radius: var(--s-r-card);
   -webkit-mask:
     radial-gradient(circle var(--tk-notch) at 0 calc(100% - var(--tk-cut)), #0000 98%, #000) ,
     radial-gradient(circle var(--tk-notch) at 100% calc(100% - var(--tk-cut)), #0000 98%, #000);
@@ -194,7 +197,7 @@
 .c-get__inner::before { background: rgba(233, 106, 180, .13); transform: translateY(10px); }
 .c-get__inner::after {
   background: linear-gradient(180deg, #fff 0%, #FFFCFA 100%);
-  box-shadow: inset 0 0 0 1px rgba(27, 16, 48, .06);
+  box-shadow: inset 0 0 0 1.5px rgba(101, 81, 125, .28);   /* 푸터 카드 외곽선(1.5px #65517D)과 같은 굵기·색 계열 */
 }
 .c-get__stores { position: relative; margin-top: var(--tk-gap); }
 /* 절취선: 홈과 홈 사이, 버튼 줄 위 gap 가운데 */
@@ -212,7 +215,6 @@
 @media (max-width: 767px) {
   .c-get { padding-inline: 14px; }
   .c-get__inner { --s-pad-x: 14px; --tk-px: 18px; --tk-py: 32px; --tk-gap: 34px; --tk-btn: 48px; --tk-notch: 12px; }
-  .c-get__inner::before, .c-get__inner::after { border-radius: 22px; }
   .c-get__inner::before { transform: translateY(7px); }
   .c-get__stores { max-width: 360px; }
 }
@@ -229,18 +231,18 @@
 }
 
 /* =================== 4-2. 피날레 배경 · 티켓 머리띠 =================== */
-/* 꾸밈 없이 티켓 하나. 배경 = 앞 섹션 끝색(#F8F8FA)에서 크림으로, 티켓 뒤 은은한 핑크 빛(정적 radial — filter·blur 없음),
-   맨 아래는 푸터 하늘 첫 색(#FFF1EC)으로 끝나 이음매가 없다 */
+/* 꾸밈 없이 티켓 하나. 배경 = 앞 섹션 끝색(--s-soft)에서 크림으로, 티켓 뒤 은은한 핑크 빛(정적 radial — filter·blur 없음),
+   맨 아래는 푸터 하늘 첫 색(--s-sky)으로 끝나 이음매가 없다 */
 .c-get {
   background:
     radial-gradient(46% 52% at 50% 52%, rgba(255, 140, 150, .10), rgba(255, 140, 150, 0) 72%),
-    linear-gradient(180deg, #F8F8FA 0, #FFF8F5 26%, #FFF4F0 70%, #FFF1EC 100%);
+    linear-gradient(180deg, var(--s-soft) 0, #FFF8F5 26%, #FFF4F0 70%, var(--s-sky) 100%);
 }
 @media (max-width: 767px) {
   .c-get {
     background:
       radial-gradient(80% 40% at 50% 50%, rgba(255, 140, 150, .10), rgba(255, 140, 150, 0) 72%),
-      linear-gradient(180deg, #F8F8FA 0, #FFF8F5 26%, #FFF4F0 70%, #FFF1EC 100%);
+      linear-gradient(180deg, var(--s-soft) 0, #FFF8F5 26%, #FFF4F0 70%, var(--s-sky) 100%);
   }
 }
 /* 티켓 머리띠: 위 가장자리 브랜드 그라데이션 6px(모서리 둥글림을 따라 잘린다) — 푸터 카드·말풍선 머리띠와 한 벌 */
@@ -249,3 +251,57 @@
     linear-gradient(90deg, #FF9B63, #FF6F8E 50%, #B99BF2) top / 100% 6px no-repeat,
     linear-gradient(180deg, #fff 0%, #FFFCFA 100%);
 }
+
+/* =================== 4-3. 다운로드 티켓 모션 (js/get-motion.js가 data-get-fx를 달 때만. reduced/JS 없음 = 최종 정지 상태) =================== */
+.c-get__inner { --tk-off: 10px; }
+@media (max-width: 767px) { .c-get__inner { --tk-off: 7px; } }
+.c-get[data-get-fx="1"] .c-get__btn { position: relative; overflow: hidden; }
+
+/* ---- 1안: 발권 (진입 1회) + 호버 기울기 ---- */
+.c-get[data-get-fx="1"] .c-get__inner {
+  transform-origin: 50% 100%;
+  transform: none;   /* 정지 상태는 3D 레이어 없음(텍스트 선명) */
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .5s ease;
+}
+.c-get[data-get-fx="1"] .c-get__inner.is-tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  will-change: transform;
+}
+.c-get[data-get-fx="1"] .c-get__inner.is-pre {
+  opacity: 0;
+  transform: perspective(900px) translate3d(0, 12svh, 0) rotate(-4deg);
+  will-change: transform, opacity;
+}
+.c-get[data-get-fx="1"] .c-get__inner.is-play { transition-duration: 1.15s, .6s; will-change: transform; }
+/* 뒤 장(핑크): 앞 장이 자리잡은 뒤 한 박자 늦게 밑에서 따라붙는다 */
+.c-get[data-get-fx="1"] .c-get__inner::before {
+  transform: translateY(var(--tk-off)) rotate(0deg);
+  transition: transform .9s cubic-bezier(.22, 1, .36, 1) .45s, opacity .5s ease .45s;
+}
+.c-get[data-get-fx="1"] .c-get__inner.is-pre::before { opacity: 0; transform: translateY(0) rotate(-2.5deg); }
+/* 제목(finale.js 흐림→선명)은 티켓 뒤로 살짝 미루고, 버튼은 차례로 */
+.c-get[data-get-fx="1"] .c-get__title { transition-delay: .3s; }
+.c-get[data-get-fx="1"] .c-get__stores li { transition: opacity .6s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
+.c-get[data-get-fx="1"] .c-get__stores li:nth-child(1) { transition-delay: .7s; }
+.c-get[data-get-fx="1"] .c-get__stores li:nth-child(2) { transition-delay: .82s; }
+.c-get[data-get-fx="1"] .is-pre .c-get__stores li { opacity: 0; transform: translateY(12px); }
+/* 광택: 버튼 안을 한 번 훑는다(transform만) */
+.c-get[data-get-fx="1"] .c-get__btn::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+  background: linear-gradient(100deg, #fff0 0, rgba(255, 255, 255, .32) 50%, #fff0 100%);
+  transform: translateX(-130%) skewX(-18deg); pointer-events: none;
+}
+.c-get[data-get-fx="1"] .is-play .c-get__btn::after { animation: get-sheen .9s cubic-bezier(.4, 0, .2, 1) 1.15s 1 both; }
+.c-get[data-get-fx="1"] .is-play li:nth-child(2) .c-get__btn::after { animation-delay: 1.3s; }
+@keyframes get-sheen { to { transform: translateX(380%) skewX(-18deg); } }
+
+/* ---- 2안: 스크롤 연동 — js/get-motion.js가 p(섹션 진행)로 계산해 직접 쓴다(티켓·버튼 li = 인라인 transform, 뒤 장 = --bt, 절취선 = --q) ---- */
+.c-get[data-get-fx="2"] .c-get__inner.is-live { will-change: transform; }
+.c-get[data-get-fx="2"] .c-get__inner::before { transform: var(--bt, translateY(var(--tk-off))); }
+.c-get[data-get-fx="2"] .c-get__stores::before { transform-origin: 0 50%; transform: scaleX(var(--q, 1)); }
+.c-get[data-get-fx="2"] .c-get__stores li { transition: none; }
+
+/* ---- 혼합(기본): 1안 발권 + 절제된 스크롤 연동. 티켓 transform은 진입·호버가 소유, 스크롤은 pseudo(뒤 장 --bt · 절취선 --q)만 ---- */
+.c-get[data-get-fx="1"] .c-get__inner.is-mix:not(.is-pre)::before { transform: var(--bt, translateY(var(--tk-off))); }
+.c-get[data-get-fx="1"] .c-get__inner.is-mix.is-done::before { transition: none; }   /* 진입 끝나면 스크롤 값이 즉시 이어받는다 */
+.c-get[data-get-fx="1"] .is-mix .c-get__stores::before { transform-origin: 0 50%; transform: scaleX(var(--q, 1)); }

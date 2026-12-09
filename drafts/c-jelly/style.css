@@ -243,10 +243,12 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   z-index: 4; /* 원판(.c-breath, z 3) 위: 화면 밖 진입점에서 오는 리본이 플로 윗변 위(원판 끝자리)로 넘쳐도 잘리지 않는다(와이프가 원판 문구를 숨긴 뒤에만 보이는 구간) */
   overflow-x: clip; /* 카드 스트립·리본이 만드는 가로 넘침을 섹션에서 자른다 */
   background-color: var(--paper);
+  /* 맨 위 층: 윗변에서 50svh 동안 평평한 크림 → 원판 끝(평평한 크림)과 이어지게 아래 색 번짐을 덮는다(윗변 수평 이음매 방지) */
   background-image:
+    linear-gradient(180deg, var(--paper) 0, color-mix(in srgb, var(--paper) 0%, transparent) 50svh),
     radial-gradient(48% 30% at 70% 12%, rgba(255, 155, 99, .16), transparent 70%),
     radial-gradient(46% 32% at 82% 55%, rgba(185, 155, 242, .18), transparent 70%);
-  background-size: 100% 100%, 100% 100%;
+  background-size: 100% 100%, 100% 100%, 100% 100%;
   background-position: center top;
 }
 /* reduced-motion: 와이프·문구 숨김이 없어 정적 원판 칸3과 겹치지 않게 기존 쌓임(원판 아래)으로 */

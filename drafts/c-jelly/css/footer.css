@@ -2,7 +2,7 @@
 
 
 .upf,.upf *{box-sizing:border-box}
-.upf{position:relative;isolation:isolate;container-type:inline-size;color:#2f2046;background:#FFF1EC;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.upf{position:relative;isolation:isolate;container-type:inline-size;color:#2f2046;background:var(--s-sky,#FFE6D8);font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 .upf-stage{position:relative;isolation:isolate;aspect-ratio:2/1;overflow:hidden;translate:0 72px;transition:translate 1.15s var(--ease-flow);--cloud-speed:78s;--city-speed:70s;--tree-speed:41s;--lane-speed:1.4s;--wheel-speed:2.4s}
 .upf-stage.is-in-view{translate:0 0}
 .upf-art,.upf-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
@@ -17,7 +17,7 @@
 .upf-wheel.back{left:23.3%}.upf-wheel.front{left:78.5%}
 .upf-bubble{position:absolute;left:11.0%;top:10.83%;width:38.19%;aspect-ratio:550/392;z-index:2}
 .upf-skin{position:absolute;inset:0;pointer-events:none}
-.upf-content{position:relative;padding:1.65cqw 2.42cqw 3.05cqw;font-size:1.00cqw;line-height:1.43}
+.upf-content{position:relative;padding:1.65cqw 2.42cqw 3.05cqw;font-size:max(12px,1.00cqw);line-height:1.43}
 .upf-brand{font-size:3cqw;line-height:1;font-weight:850;margin:0 0 .95cqw;letter-spacing:-.035em}
 .upf-wordmark{display:block;width:clamp(88px,7.3cqw,132px);height:auto}
 .upf-company{font-size:1.15cqw;line-height:1.25;margin:.78cqw 0 .47cqw;font-weight:760}
@@ -32,10 +32,10 @@
 .upf-social a:hover{background:#f2e8ff;border-color:#a78cc6}
 .upf-social svg{width:51%;height:51%;fill:currentColor}
 .upf-social .is-stroke svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.upf-social .is-text a{font-size:.59cqw;white-space:nowrap}
+.upf-social .is-text a{font-size:max(12px,.59cqw);white-space:nowrap}
 .upf-policy p{margin:0 0 .2cqw;font-weight:750}
-.upf-policy ul{color:#4e3a62;font-size:.93cqw}
-.upf-copy{margin:.55cqw 0 0;font-size:.82cqw;color:#5f4d73}
+.upf-policy ul{color:#4e3a62;font-size:max(12px,.93cqw)}
+.upf-copy{margin:.55cqw 0 0;font-size:max(12px,.82cqw);color:#5f4d73}
 .upf a:focus-visible{outline:2px solid #7547ae;outline-offset:2px}
 /* 움직이는 배경만 반복합니다. 차체, 전광판, 푸터 정보는 고정 좌표입니다. */
 .upf-layer-clouds,.upf-layer-city,.upf-layer-trees,.upf-lane-move,.upf-wheel>svg{animation-timing-function:linear;animation-iteration-count:infinite;animation-play-state:paused}
@@ -57,11 +57,11 @@
 .upf-toggle .upf-icon-play,.upf-toggle[aria-pressed="true"] .upf-icon-pause{display:none}
 .upf-toggle[aria-pressed="true"] .upf-icon-play{display:block}
 @container (max-width:1020px){
- .upf-stage{aspect-ratio:auto;padding:22px 16px max(43cqw,174px);background:linear-gradient(#FFF1EC,#FBE6EE)}
+ .upf-stage{aspect-ratio:auto;padding:22px 16px max(43cqw,174px);background:linear-gradient(var(--s-sky,#FFE6D8),#FBD9E6)}
  .upf-art{inset:auto 0 0;height:auto;aspect-ratio:2/1}
  .upf-bubble{position:relative;inset:auto;width:min(100%,520px);margin:auto;aspect-ratio:auto;z-index:2}
  .upf-skin{display:none}
- .upf-content{padding:20px;background:#fff8fd;border:1.5px solid #65517d;border-radius:18px;font-size:13px;line-height:1.45;box-shadow:3px 4px 0 #85669b23}
+ .upf-content{padding:20px;background:#fff8fd;border:1.5px solid #65517d;border-radius:var(--s-r-card,22px);font-size:13px;line-height:1.45;box-shadow:3px 4px 0 #85669b23}
  .upf-content::after{content:"";position:absolute;left:17%;bottom:-9px;width:15px;height:15px;background:#fff8fd;border-right:1.5px solid #65517d;border-bottom:1.5px solid #65517d;transform:rotate(45deg)}
  .upf-brand{font-size:32px;margin:0 0 12px}.upf-company{font-size:15px;margin:12px 0 8px}
  .upf-biz{grid-template-columns:max-content minmax(0,1fr);gap:5px 9px;margin:0 0 12px}
@@ -88,7 +88,7 @@
 .upf-social li{display:flex;flex:none;min-width:0}
 .upf-social a{display:grid;place-items:center;grid-template:1fr/1fr;padding:0;line-height:1;aspect-ratio:1;transition:transform .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
 .upf-social a .upf-sns-glyph{width:68%;height:68%;display:block;flex:none;overflow:visible}
-.upf-social .upf-sns-letters{font-size:.61cqw;font-weight:750;line-height:1;letter-spacing:-.05em;white-space:nowrap;position:relative;top:-.025em}
+.upf-social .upf-sns-letters{font-size:max(10px,.61cqw);font-weight:750;line-height:1;letter-spacing:-.05em;white-space:nowrap;position:relative;top:-.025em}
 @media (hover:hover) and (pointer:fine){.upf-social a:hover{transform:translateY(-3px);border-color:#E372AA;background:#FFF1FA;color:#803B76}}
 .upf-social a:focus-visible{transform:translateY(-3px);border-color:#E372AA;background:#FFF1FA;color:#803B76}
 .upf-social a:active{transform:translateY(0)}
@@ -172,7 +172,7 @@
  .upf-stage{
   aspect-ratio:auto;min-height:clamp(400px,54cqw,680px);
   padding:clamp(23px,4.5cqw,58px) clamp(24px,4.8cqw,58px) max(150px,24cqw);
-  background:#FFF1EC;
+  background:var(--s-sky,#FFE6D8);
  }
  .upf-art{inset:auto 0 0;height:auto;aspect-ratio:2/1}
  .upf-board{left:63.5%;top:27.5%;width:31%}
@@ -186,12 +186,12 @@
   padding:clamp(16px,2.65cqw,28px);
   gap:6px clamp(11px,1.9cqw,24px);
   align-items:start;align-content:start;
-  background:#FFF8FD;border:1.6px solid #65517D;border-radius:20px;box-shadow:4px 5px 0 #85669B25;
+  background:#FFF8FD;border:1.5px solid #65517D;border-radius:var(--s-r-card,22px);box-shadow:4px 5px 0 #85669B25;
   font-size:clamp(13px,1.65cqw,15px);line-height:1.42;
  }
  .upf-content::after{
   content:"";position:absolute;left:clamp(125px,23cqw,225px);bottom:-10px;width:16px;height:16px;
-  background:#FFF8FD;border-right:1.6px solid #65517D;border-bottom:1.6px solid #65517D;
+  background:#FFF8FD;border-right:1.5px solid #65517D;border-bottom:1.5px solid #65517D;
   transform:rotate(45deg);pointer-events:none;
  }
  .upf-content>.upf-rule{display:none}
@@ -235,7 +235,7 @@
  .upf-stage{
   aspect-ratio:auto;min-height:clamp(400px,54cqw,680px);
   padding:clamp(23px,4.5cqw,58px) clamp(24px,4.8cqw,58px) max(150px,24cqw);
-  background:#FFF1EC;
+  background:var(--s-sky,#FFE6D8);
  }
  .upf-art{inset:auto 0 0;height:auto;aspect-ratio:2/1}
  .upf-board{left:63.5%;top:27.5%;width:31%}
@@ -249,12 +249,12 @@
   padding:clamp(16px,2.65cqw,28px);
   gap:6px clamp(11px,1.9cqw,24px);
   align-items:start;align-content:start;
-  background:#FFF8FD;border:1.6px solid #65517D;border-radius:20px;box-shadow:4px 5px 0 #85669B25;
+  background:#FFF8FD;border:1.5px solid #65517D;border-radius:var(--s-r-card,22px);box-shadow:4px 5px 0 #85669B25;
   font-size:clamp(13px,1.65cqw,15px);line-height:1.42;
  }
  .upf-content::after{
   content:"";position:absolute;left:clamp(125px,23cqw,225px);bottom:-10px;width:16px;height:16px;
-  background:#FFF8FD;border-right:1.6px solid #65517D;border-bottom:1.6px solid #65517D;
+  background:#FFF8FD;border-right:1.5px solid #65517D;border-bottom:1.5px solid #65517D;
   transform:rotate(45deg);pointer-events:none;
  }
  .upf-content>.upf-rule{display:none}
@@ -314,22 +314,22 @@
  .upf-bubble{top:2%}
 }}
 
-/* 태블릿·모바일 카드: 외곽선 + 딱딱한 오프셋 그림자 → 다운로드 티켓과 같은 결(흰 면, 1px 잉크 6%, 위 브랜드 띠 6px, 아래 핑크 틴트 한 장).
+/* 태블릿·모바일 카드: 외곽선 + 딱딱한 오프셋 그림자 → 다운로드 티켓과 같은 결(흰 면, 1.5px 잉크 22%, 위 브랜드 띠 6px, 아래 핑크 틴트 32% 한 장).
    위 폭별 블록(≤600 · 601–1200 · 터치 1201–1366)의 배치 규칙은 그대로 두고 면·선만 덮는다 */
 @container (max-width:1200px){
- .upf .upf-stage{background:linear-gradient(#FFF1EC,#FCE8EE)}
+ .upf .upf-stage{background:linear-gradient(var(--s-sky,#FFE6D8),#FBD9E6)}
  .upf .upf-content{
-  border:0;border-radius:22px;
+  border:0;border-radius:var(--s-r-card,22px);
   background:linear-gradient(90deg,#FF9B63,#FF6F8E 50%,#B99BF2) top / 100% 6px no-repeat,#fff;
-  box-shadow:inset 0 0 0 1px rgba(27,16,48,.06),0 8px 0 rgba(233,106,180,.13);
+  box-shadow:inset 0 0 0 1.5px rgba(27,16,48,.22),0 10px 0 rgba(233,106,180,.32);
  }
  .upf .upf-content::after{background:#fff;border:0;box-shadow:none}
 }
 @media (hover:none) and (pointer:coarse){ @container (min-width:1201px) and (max-width:1366px){
  .upf .upf-content{
-  border:0;border-radius:22px;
+  border:0;border-radius:var(--s-r-card,22px);
   background:linear-gradient(90deg,#FF9B63,#FF6F8E 50%,#B99BF2) top / 100% 6px no-repeat,#fff;
-  box-shadow:inset 0 0 0 1px rgba(27,16,48,.06),0 8px 0 rgba(233,106,180,.13);
+  box-shadow:inset 0 0 0 1.5px rgba(27,16,48,.22),0 10px 0 rgba(233,106,180,.32);
  }
  .upf .upf-content::after{background:#fff;border:0}
 }}
