@@ -342,7 +342,7 @@
       transparent calc(var(--disc-r) - 22svh),
       rgb(45 27 58 / .045) calc(var(--disc-r) - 1px));
 }
-/* ---------- LP판 스킨(기본. 크림 판은 토글/?disc=cream → js/breath.js가 .is-lp 제거) ----------
+/* ---------- LP판 스킨(?disc=lp · 토글. 기본은 크림 LP .is-creamlp, js/breath.js) ----------
    크림 원판(stage 배경)은 그대로 두고 그 위에 비닐 층(::before)·무지개 테(::after)를 얹는다.
    pin 끝 크림 전환(--bo 1→0)에 비닐·테·톤암·흰 글자가 함께 빠져 크림 원판 → .c-flow로 이어진다 */
 .c-breath__arm { display: none; }
@@ -408,7 +408,7 @@
 .c-breath.is-creamlp.is-wiped .c-breath__arm { visibility: hidden; }
 /* ---------- 비교 스킨 2종(?disc=jelly · ?disc=creamlp, 토글). LP판이 무겁다는 피드백 → 밝은 판 두 방향 ----------
    공통: 판 층(stage::before)·톤암은 --si(js/breath.js: pin p 0–.1에 0→1, 진입 때 튀지 않게) × --bo(끝 크림 전환 전체 구간)로 페이드.
-   문구는 잉크 그대로(크림 판과 같은 색) → LP처럼 끝에 글자를 같이 뺄 필요가 없다. 라벨 원은 U 중심(--uy, --lab: js measure) 뒤 */
+   문구는 잉크 그대로(크림 판과 같은 색) → LP처럼 끝에 글자를 같이 뺄 필요가 없다. U 뒤 라벨 원은 두 스킨 모두 뺐다(U 뒤를 깔끔하게) */
 .c-breath.is-jelly .c-breath__stage::before,
 .c-breath.is-creamlp .c-breath__stage::before { opacity: calc(var(--bo, 1) * var(--si, 1)); }
 .c-breath.is-jelly .c-breath__arm,
@@ -421,10 +421,6 @@
     /* 윗면 광택(젤리 U의 하이라이트 결) */
     radial-gradient(ellipse 30% 13% at 34% calc(var(--lip) + 8svh), rgb(255 255 255 / .6), rgb(255 255 255 / 0) 70%),
     radial-gradient(ellipse 16% 7% at 68% calc(var(--lip) + 6svh), rgb(255 255 255 / .38), rgb(255 255 255 / 0) 70%),
-    /* 라벨: U 뒤 부드러운 크림 원 + 흰 테 */
-    radial-gradient(circle at 50% var(--uy, 78svh),
-      rgb(255 250 247 / .74) calc(var(--lab, 9vw) - 2px), rgb(255 255 255 / .95) calc(var(--lab, 9vw) - 1px),
-      rgb(255 255 255 / .95) calc(var(--lab, 9vw) + 1px), rgb(255 255 255 / .25) calc(var(--lab, 9vw) + 2px), rgb(255 255 255 / 0) calc(var(--lab, 9vw) + 2.4vw)),
     /* 하이라이트 고리 3줄(바깥일수록 진하게) + 판 테 */
     radial-gradient(circle at var(--o),
       transparent calc(var(--disc-r) - 30vw - 1.5px), rgb(255 255 255 / .32) calc(var(--disc-r) - 30vw), transparent calc(var(--disc-r) - 30vw + 1.5px),
@@ -447,7 +443,7 @@
 .c-breath.is-jelly #breathMetal stop:nth-child(3) { stop-color: #EE93B6; }
 .c-breath.is-jelly #breathPlinth stop:nth-child(2) { stop-color: #FFF0E8; }
 .c-breath.is-jelly #breathPlinth stop:nth-child(3) { stop-color: #F2C9DD; }
-/* 2) 크림 바탕 LP: 판은 크림 그대로, LP 정체성(홈·광택·테·라벨)만 잉크 톤으로 옅게 → 끝 크림 전환이 이음매 없이 */
+/* 2) 크림 바탕 LP(기본): 판은 크림 그대로, LP 정체성(홈·광택·테)만 잉크 톤으로 옅게 → 끝 크림 전환이 이음매 없이. U 뒤 라벨 원은 뺐다(U 뒤를 깔끔하게) */
 .c-breath.is-creamlp .c-breath__stage::before {
   --o: 50% calc(var(--ct) + var(--rt));
   background:
@@ -457,9 +453,6 @@
       transparent 30deg, rgb(255 255 255 / .3) 37deg, transparent 44deg, transparent 360deg),
     /* 윗면 밝음 */
     radial-gradient(ellipse 55% 38% at 50% calc(var(--lip) + 14svh), rgb(255 253 248 / .6), transparent 72%),
-    /* 라벨: U 뒤 연한 라일락 원 + 잉크 실선 */
-    radial-gradient(circle at 50% var(--uy, 78svh),
-      #F3EDF6 calc(var(--lab, 9vw) - 1.5px), rgb(45 27 58 / .12) calc(var(--lab, 9vw) - .5px), rgb(45 27 58 / .12) calc(var(--lab, 9vw) + .5px), rgb(45 27 58 / 0) calc(var(--lab, 9vw) + 1.5px)),
     /* 홈 없는 가장자리 띠 + 테 실선 */
     radial-gradient(circle at var(--o),
       transparent calc(var(--disc-r) - 3vw), #EFE8F3 calc(var(--disc-r) - 3vw + 1px),

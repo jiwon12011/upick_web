@@ -135,7 +135,8 @@ function mountVoteDemo(root, api) {
     if (live && !auto) live.textContent = message;
   };
 
-  const autoDemo = mountAutoDemo(root, vote, reduced);
+  // 4위(하위권 중 화면 위쪽이라 잘 보이는 행) → 3위로 한 칸 오르는 스왑
+  const autoDemo = mountAutoDemo(root, vote, reduced, 3);
   root.querySelectorAll('[data-vote]').forEach((button) => {
     button.addEventListener('click', () => {
       autoDemo.cancel();   // 사용자가 먼저 눌렀다 → 자동 시연은 영영 안 한다
@@ -152,7 +153,8 @@ function mountVoteDemo(root, api) {
 // · 동작 줄이기 사용자는 시연 자체를 건너뛴다(모션 없이 숫자만 바뀌면 오히려 혼란).
 const DEMO_DELAY = 700;    // 화면에 자리 잡은 뒤 큐 시작까지
 const DEMO_CUE = 1100;     // 탭 큐(링 두 번) 길이 → 끝에 투표 실행
-function mountAutoDemo(root, vote, reduced) {
+// rowIndex = 시연할 행(.ps__list 안 순서). 투표 폰은 4위 행, 결과 폰은 2위 행(→ 1위 등극·아바타 이동·축하까지 보인다)
+function mountAutoDemo(root, vote, reduced, rowIndex) {
   let done = false, timer = 0, cue = null;
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(onSeen, { threshold: 0.7 }) : null;
   const clear = () => {
@@ -160,8 +162,7 @@ function mountAutoDemo(root, vote, reduced) {
     cue?.remove(); cue = null;
   };
   const finish = () => { done = true; clear(); io?.disconnect(); };
-  // 4위(하위권 중 화면 위쪽이라 잘 보이는 행) → 3위로 한 칸 오르는 스왑
-  const pickTarget = () => root.querySelectorAll('.ps__list [data-row]')[3]?.querySelector('[data-vote]:not(:disabled):not([inert])');
+  const pickTarget = () => root.querySelectorAll('.ps__list [data-row]')[rowIndex]?.querySelector('[data-vote]:not(:disabled):not([inert])');
   function play() {
     const button = pickTarget();
     if (!button) return finish();
@@ -279,9 +280,8 @@ function mountWinnerDemo(root, api) {
     countFrames.set(item, requestAnimationFrame(tick));
   };
 
-  list.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-vote]');
-    if (!button || !list.contains(button)) return;
+  // 하트 1회 투표(실제 탭·자동 시연 공용). auto=true면 스크린리더 알림은 생략한다(투표 폰 vote()와 같은 규칙)
+  const vote = (button, { auto = false } = {}) => {
     const row = button.closest('[data-row]');
     const item = items.find((entry) => entry.node === row);
     const oldRank = items.indexOf(item) + 1;
@@ -338,7 +338,16 @@ function mountWinnerDemo(root, api) {
       }
     }
     const status = root.querySelector('[data-vote-status]');
-    if (status) status.textContent = `${item.name} · ${oldRank}위 → ${newRank}위${newRank < oldRank ? ' 상승' : ''}`;
+    if (status && !auto) status.textContent = `${item.name} · ${oldRank}위 → ${newRank}위${newRank < oldRank ? ' 상승' : ''}`;
+  };
+
+  // 자동 시연 1회: 2위 행 하트 → 1위 등극(투표 폰과 같은 탭 큐·타이밍). 사용자가 먼저 누르면 취소
+  const autoDemo = mountAutoDemo(root, vote, reduced, 0);
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-vote]');
+    if (!button || !list.contains(button)) return;
+    autoDemo.cancel();
+    vote(button);
   });
 }
 

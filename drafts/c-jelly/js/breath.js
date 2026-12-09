@@ -63,10 +63,11 @@ export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
   if (!scene || !scroll?.onSection) return null;
   const stage = scene.querySelector('.c-breath__stage');
-  // 원판 스킨: LP판(기본, css/hero.css .c-breath.is-lp) / 젤리 반투명 판(.is-jelly) / 크림 바탕 LP(.is-creamlp) / 크림 판(클래스 없음).
-  // ?disc= 쿼리 > localStorage > LP. 비교 시안용 — 토글 버튼은 HTML에 없는 스킨만 여기서 채운다(index.html 그대로)
-  const DISC_KEY = 'upick-c-disc-v2';   // v2: 기본이 LP로 바뀌어 예전 저장값(크림 자동 저장분) 무시
-  const SKINS = { lp: 'LP판', jelly: '젤리 판', creamlp: '크림 LP', cream: '크림 판' };
+  // 원판 스킨: 크림 바탕 LP(기본, .is-creamlp) / LP판(.is-lp) / 젤리 반투명 판(.is-jelly) / 크림 판(클래스 없음).
+  // ?disc= 쿼리 > localStorage > 크림 LP. 비교 시안용 — 토글 버튼은 HTML에 없는 스킨만 여기서 채운다(index.html 그대로)
+  const DISC_KEY = 'upick-c-disc-v3';   // v3: 기본이 크림 LP로 바뀌어 예전 저장값(LP 비교 때 저장분) 무시
+  // 토글은 크림 LP · 젤리 판 2개만(최종 후보). LP판(.is-lp)·크림 판 CSS는 남아 있지만 선택지에서 뺐다 → 예전 저장값 lp/cream은 크림 LP로 떨어진다
+  const SKINS = { creamlp: '크림 LP', jelly: '젤리 판' };
   const discSwitch = scene.querySelector('[data-breath-switch]');
   if (discSwitch) {
     let prevBtn = null;
@@ -76,14 +77,14 @@ export function mountBreath({ scroll, jelly }) {
         b = document.createElement('button');
         b.type = 'button'; b.dataset.disc = k; b.textContent = label; b.setAttribute('aria-pressed', 'false');
       }
-      if (prevBtn) prevBtn.after(b); else discSwitch.prepend(b);   // 순서: LP → 젤리 → 크림 LP → 크림
+      if (prevBtn) prevBtn.after(b); else discSwitch.prepend(b);   // 순서: 크림 LP → 젤리 판
       prevBtn = b;
     }
   }
-  let disc = 'lp', armV = '', siV = '';
+  let disc = 'creamlp', armV = '', siV = '';
   const hasArm = () => disc !== 'cream';
   const setDisc = (v) => {
-    disc = v in SKINS ? v : 'lp';
+    disc = v in SKINS ? v : 'creamlp';
     scene.classList.toggle('is-lp', disc === 'lp');
     scene.classList.toggle('is-jelly', disc === 'jelly');
     scene.classList.toggle('is-creamlp', disc === 'creamlp');
@@ -95,7 +96,7 @@ export function mountBreath({ scroll, jelly }) {
   if (!discInit) { try { discInit = localStorage.getItem(DISC_KEY); } catch { /* 무시 */ } }
   // 사용자가 고를 때만 저장(첫 로드는 쓰지 않는다). 쿼리가 우선이라 주소에 ?disc=가 있으면 같이 바꾼다(hero-theme.js choose()와 같은 방식)
   const chooseDisc = (v) => {
-    const val = v in SKINS ? v : 'lp';
+    const val = v in SKINS ? v : 'creamlp';
     try { localStorage.setItem(DISC_KEY, val); } catch { /* 저장 불가 환경 무시 */ }
     const url = new URL(location.href);
     if (url.searchParams.has('disc')) { url.searchParams.set('disc', val); history.replaceState(history.state, '', url); }
@@ -177,8 +178,6 @@ export function mountBreath({ scroll, jelly }) {
       const top = U ? U.bottom - U.h : H;
       gy = Math.min(0.52 * H, top - 1.2 * dd - 0.02 * H);
       fly = U ? (U.bottom - 0.55 * U.h) - gy : 0.3 * H;   // 흡수 비행 거리(정점 → U 중심)
-      // 젤리·크림 LP 스킨의 라벨 원(U 뒤): 중심 = U 중심, 반지름 ≈ U 높이의 .62(css/hero.css --uy · --lab)
-      if (U) { scene.style.setProperty('--uy', `${(U.bottom - 0.55 * U.h).toFixed(1)}px`); scene.style.setProperty('--lab', `${(0.62 * U.h).toFixed(1)}px`); }
     }
     const Rd = reduced ? 90 * vw - 0.18 * H : cy - gy;   // 동심원(reduced는 정점 72svh 기준 같은 반지름 식)
     scene.style.setProperty('--gy', `${gy.toFixed(1)}px`);
@@ -334,7 +333,7 @@ export function mountBreath({ scroll, jelly }) {
     requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' }); });
   });
 
-  setDisc(discInit in SKINS ? discInit : 'lp');
+  setDisc(discInit in SKINS ? discInit : 'creamlp');
   const sec = { top: 0, span: 0 };
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {
