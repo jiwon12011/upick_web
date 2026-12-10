@@ -604,7 +604,7 @@ html.no-upattern .c-flow {
        스트립 아래 ~ 03 설명 카드 위 간격이 남는 만큼만 줄였다(390에서 약 55px, 360에서 약 34px 남김) */
     --flow-ratio: 5.34;
     --a-vote-x: 36%;  --a-vote-y: 21.35%;
-    --a-cards-x: 4%;  --a-cards-y: 53.37%;  /* 각 목업 위에 단계 카드가 들어갈 세로 공간 확보 */
+    --a-cards-x: 4%;  --a-cards-y: 49.03%;  /* 12-10 사용자: VOTE→CHECK(215px)와 CHECK→YOUR PICK(41px) 간격을 중간(약 128px, 390 기준)으로 같게 → 카드 묶음을 0.23W 올림 */
     --a-win-x: 58%;   --a-win-y: 86.12%;   /* 회전·측면 포함 오른쪽 잘림 방지 */
     --card-w: 27.5cqw;
   }
