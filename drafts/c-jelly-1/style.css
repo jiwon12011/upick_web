@@ -255,7 +255,6 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     box-shadow: 0 6px 14px -8px rgba(27, 16, 48, .6);
     transition: transform .5s var(--ease-jelly);
   }
-  .c-nav__menu:active .c-nav__burger { transform: scale(.92); transition-duration: .12s; }
   .c-nav__burger i {
     position: absolute;
     top: 17px;
@@ -347,6 +346,12 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     transition: opacity .25s ease, visibility 0s linear .25s;
   }
   html.is-nav-open .c-nav__scrim { opacity: 1; visibility: visible; transition: opacity .25s ease, visibility 0s; }
+}
+/* 12-10 모바일 2차: 누름 감(press) 통일 — 메뉴 버튼·시트 링크·스토어 버튼(여기), 하단 CTA(css/mcta.css)·폰 하트(css/phone-screen.css).
+   scale(개별 속성)만 → 기존 transform과 섞이지 않는다. 짧게 눌리고(.1s) 젤리로 돌아온다. reduced-motion은 scale 없이 색만 */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .c-nav__menu, .c-nav__links a, .c-nav__store { transition: scale .32s var(--ease-jelly), background-color .15s ease; }
+  .c-nav__menu:active, .c-nav__links a:active, .c-nav__store:active { scale: .97; transition-duration: .1s, .15s; }
 }
 
 /* =================== flow =================== */
@@ -711,7 +716,7 @@ html.no-upattern .c-flow {
     --phone-w: clamp(200px, 62vw, 280px);
     --phone-h: calc(var(--phone-w) * 2.0992);   /* 폰 높이 = 폭 × 713.74/340 */
     --phone-crop: .2;                            /* 아래 20%는 레이아웃에서 빼고 마스크로 녹인다 */
-    --box-pb: 8px;
+    --box-pb: 0px;   /* 12-10 모바일 2차: 1위 폰 잘림선 = 박스 바닥(리워드가 바로 이어 올라온다) */
     --a-win-x: 56%;
     --a-win-y: calc(100% - var(--box-pb) - var(--phone-h) * (.5 - var(--phone-crop)));
     --card-w: min(340px, calc(100cqw / 1.18 - 12px));   /* 약 1.18장 보임(카드+간격 12 = 화면/1.18): 다음 카드가 살짝 */
@@ -734,10 +739,10 @@ html.no-upattern .c-flow {
     row-gap: 8px;
     width: auto;
     max-width: none;
-    margin: 0 4%;
+    margin: 0 20px;   /* 12-10 모바일 2차: 화면 좌우 20px 고정(기존 4%) */
     padding: 14px 18px 16px;
     border: 1px solid rgba(255, 255, 255, .7);
-    border-radius: 20px;
+    border-radius: 22px;
     background: rgba(255, 251, 227, .62);   /* 12-10 사용자: 불투명하면 리본이 잘린 것처럼 보임 → 반투명으로 리본 선이 살짝 비치게(배지는 크림 테로 분리) */
     box-shadow: 0 8px 24px -14px rgb(45 27 58 / .25);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다 */
@@ -833,6 +838,9 @@ html.no-upattern .c-flow {
   /* 아래 여백: 리워드 아래 패딩 + 캐러셀 상단 패딩이 겹쳐 블롭 밑이 크게 비었다 → 리워드 쪽 하단 패딩 0
      (모바일은 영상 섹션 헤더도 숨기지 않는다 — js/dock.js) */
   .c-reward { padding-bottom: 0; }
+  /* 12-10 모바일 2차: 1위 폰(아래 20% 크림으로 녹음)과 블롭 사이 빈 띠(~250px) → 블롭을 폰 페이드 구간까지 끌어올린다.
+     리본 접점은 js/ribbon.js가 씬 박스를 실측하므로 그대로 따라온다(.c-reward는 z-index 없음 → 프레임 z3이 리본 위) */
+  .c-reward { margin-top: -48px; }   /* -64는 블롭 윗선이 WIN 폰 3번째 줄 하트를 잘랐다 */
 }
 
 /* 리본 끝 hand-off: 쐐기(깔때기)·블롭 둘레 테두리 선은 쓰지 않는다(마크업·규칙 제거).

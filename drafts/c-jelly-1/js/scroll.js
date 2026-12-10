@@ -586,6 +586,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     phoneItems.forEach(item => item.clearPose?.());
     cards.forEach(card => { card.node.style.transform = ''; card.node.style.opacity = ''; });
     gateListeners.forEach(([t, ty, fn, o]) => t.removeEventListener(ty, fn, o));
+    nudge?.cancel();
     ribbon?.setDrawn(ribbon.total);
     ribbon?.destroy();
   }
@@ -638,6 +639,36 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     cardsKey = ''; layoutKey = '';
     measure(); render(1 / 60);
   }
+
+  // 모바일 02 CHECK 스와이프 힌트(12-10 모바일 2차): 카드 줄이 처음 화면에 들어와 카드가 다 들어온 뒤 한 번만 왼쪽 24px → 제자리.
+  //   transform만(WAAPI — 카드 인라인 transform·opacity와 안 섞인다). 사용자가 먼저 만졌거나 이미 옆으로 밀었으면 취소. reduced는 생략
+  const nudge = (() => {
+    if (!strip || !mobileQuery.matches || preference.matches || !('IntersectionObserver' in window) || !strip.animate) return null;
+    let done = false, timer = 0, anim = null;
+    // 사용자 입력(터치·포인터·휠)만 취소 사유. scroll 이벤트·scrollLeft는 진입 중 카드 transform(스크롤 넘침)·스냅이 바꿔서 믿지 않는다
+    const inputs = ['pointerdown', 'touchstart', 'wheel'];
+    const cancel = () => { done = true; clearTimeout(timer); anim?.cancel(); io.disconnect(); inputs.forEach(t => strip.removeEventListener(t, cancel)); };
+    inputs.forEach(t => strip.addEventListener(t, cancel, { passive: true }));
+    // 진입 완료 = 줄·카드가 불투명하고 가로 이동 없음(GSAP fx든 인라인 폴백이든 계산값으로 본다)
+    const settledEl = (node) => { const c = getComputedStyle(node); return +c.opacity > 0.99 && Math.abs(new DOMMatrixReadOnly(c.transform === 'none' ? undefined : c.transform).m41) < 0.5; };
+    const entered = () => settledEl(strip) && cards.every(card => settledEl(card.node));
+    const tryRun = (tries = 0) => {
+      if (done) return;
+      if (!mobileQuery.matches || preference.matches) return cancel();
+      if (!entered()) { if (tries < 40) timer = setTimeout(() => tryRun(tries + 1), 150); return; }   // 진입 중(스크롤 연동)이면 잠깐 기다린다(최대 6초)
+      if (strip.scrollLeft > 2) return cancel();   // 진입이 끝났는데 이미 옆으로 밀려 있다(복원·키보드 등)
+      done = true; io.disconnect();
+      anim = strip.animate([
+        { transform: 'translate3d(0,0,0)' },
+        { transform: 'translate3d(-24px,0,0)', offset: 0.45, easing: 'cubic-bezier(.3,0,.2,1)' },
+        { transform: 'translate3d(0,0,0)' },
+      ], { duration: 900, delay: 250, easing: 'cubic-bezier(.4,0,.2,1)' });
+      anim.onfinish = () => { anim = null; };
+    };
+    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) tryRun(); }, { threshold: 0.6 });
+    io.observe(strip);
+    return { cancel };
+  })();
 
   function setDecor(fn) { decorHook = typeof fn === 'function' ? fn : null; requestTick(); }
   return { refresh, destroy, setFx, setDecor, onSection, onReach, onMeasure, registerAlertGate, get viewportHeight() { return viewportHeight; } };

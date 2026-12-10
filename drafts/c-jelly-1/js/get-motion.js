@@ -4,6 +4,23 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
+// 방문자 OS: 'android' | 'ios'(iPadOS 데스크톱 UA 포함) | ''. 벤토 iframe(assets/bento-reference.html head)과 같은 판정 — 고칠 때 둘 다
+export function detectOS() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  return '';
+}
+
+// 티켓 스토어 버튼 순서 = OS 스토어 먼저(iOS → App Store가 위/왼쪽). 모르면·Android는 마크업 순서(Google 먼저) 그대로.
+// CSS order 대신 DOM을 옮긴다 → 탭 순서·낭독 순서도 같이 맞는다. 모듈 평가 시 1회(모션 마운트·reduced와 무관, li 참조 전)
+(() => {
+  if (detectOS() !== 'ios') return;
+  const list = document.querySelector('[data-get] .c-get__stores');
+  const apple = list?.querySelector('a[href*="apps.apple.com"]')?.closest('li');
+  if (apple && apple !== list.firstElementChild) list.prepend(apple);
+})();
+
 // 진입: 섹션이 보이면 is-pre → is-play(get-print·get-pop 키프레임) → 끝나면 is-done.
 function mountIssue(sec, inner) {
   let doneTimer = 0, io = null;

@@ -26,7 +26,7 @@ const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
 // hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
 // 모바일(≤767, pin 없는 소개 한 장): mg = U가 섹션의 U 자리에 닿는 순간의 화면 위치(바닥, H 배수), mhMax = 높이 상한(높이 = min(50vw, 23svh))
-const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.64, mhMax: 0.23, hMax: 0.40 };
+const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.58, mhMax: 0.23, hMax: 0.40 };   // mg(모바일 착지 화면 높이): 홈(.65H)보다 .07H 위 — 12-10 모바일 2차에 홈과 함께 6% 올림(.64 → .58)
 // 원판 구간 U 회전: 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
 const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
 // 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져
@@ -219,7 +219,7 @@ export function mountJellyHero({ stage, ribbon }) {
     measureCopy();
     // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
     const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
-    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.71 : 0.73), copyTop - 18) };
+    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.65 : 0.73), copyTop - 18) };   // 모바일 .65(12-10 2차: nav↔U 빈칸 축소, 이전 .71)
     const navBottom = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
     UhH = Math.max(1, Math.min(UhH, home.g - navBottom - 20));
     Ubase = Math.max(UhH, UhF);

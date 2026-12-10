@@ -38,6 +38,9 @@
 .c-sec__eyebrow { margin: 0 0 max(12px, calc(.83 * var(--vw))); font-size: clamp(13px, calc(.9 * var(--vw)), 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
 .c-sec__title { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); text-wrap: balance; }
 .c-sec__lead { max-width: max(560px, calc(38.9 * var(--vw))); margin: max(16px, calc(1.1 * var(--vw))) auto 0; font-size: clamp(16px, calc(1.25 * var(--vw)), 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; text-wrap: pretty; }
+@media (max-width: 767px) {
+  .c-sec__eyebrow { margin-bottom: 12px; font-size: 13px; letter-spacing: .08em; color: var(--s-eyebrow-c); }   /* 아이브로 단일 정의의 모바일 값(벤토 iframe .sec-head__eyebrow도 같은 값) */
+}
 
 /* =================== 1. 영상 캐러셀 =================== */
 .c-reel { background: var(--s-soft); overflow-x: clip; }
@@ -227,8 +230,8 @@
 }
 @media (min-width: 1600px) { .c-get__stores { margin-top: var(--tk-gap); } }
 @media (max-width: 767px) {
-  .c-get { padding-inline: 14px; }
-  .c-get__inner { --s-pad-x: 14px; --tk-px: 18px; --tk-py: 28px; --tk-gap: 34px; --tk-btn: 52px; --tk-notch: 12px; --tk-cut: calc(var(--tk-py) + 2 * var(--tk-btn) + 10px + var(--tk-gap) / 2); }   /* 버튼 두 줄(52 + 10 + 52) 위 절취선 */
+  .c-get { padding-inline: 20px; }   /* 좌우 20 = 다른 섹션(--s-pad-x 모바일)과 같은 선 */
+  .c-get__inner { --s-pad-x: 20px; --tk-px: 18px; --tk-py: 28px; --tk-gap: 34px; --tk-btn: 52px; --tk-notch: 12px; --tk-cut: calc(var(--tk-py) + 2 * var(--tk-btn) + 10px + var(--tk-gap) / 2); }   /* 버튼 두 줄(52 + 10 + 52) 위 절취선 */
   .c-get__inner::before { transform: translateY(7px); }
   .c-get__stores { max-width: 360px; }
 }
@@ -311,4 +314,16 @@
 @media (prefers-reduced-motion: reduce) {
   .c-store__btn:hover, .c-get__btn:hover { transform: none; }
   .c-store__btn, .c-get__btn { transition: background-color .2s ease; }   /* 눌림 scale도 전환 없이 즉시 */
+}
+
+/* 모바일(≤767) 누름 = scale .97 한 벌: 다운로드 버튼(데스크톱 .94는 그대로) · 영상 타일. 벤토 스토어 버튼·링크 알약은 iframe 안에서 같은 값.
+   놓으면 젤리 복귀. reduced-motion은 크기 변화 없음 */
+@media (max-width: 767px) {
+  .c-get__btn:active { transform: scale(.97); }
+  .c-reel__tile { transition: scale .5s var(--ease-jelly); }
+  .c-reel__tile:active { scale: .97; transition-duration: .12s; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .c-get__btn:active, .c-reel__tile:active { transform: none; scale: none; }
+  .c-reel__tile { transition: none; }
 }

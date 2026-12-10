@@ -16,6 +16,14 @@
       try { dev ||= window.parent !== window && new URLSearchParams(window.parent.location.search).has('dev'); } catch { /* 다른 출처 */ }
       document.documentElement.classList.toggle('is-dev', dev);
     })();
+    // 방문자 OS → html.os-android / os-ios(iPadOS 데스크톱 UA 포함). 모바일 Download 카드는 이 OS 스토어 버튼만 보인다(CSS ≤767).
+    // 모르면 클래스 없음 = 두 버튼 그대로. 상위 페이지 js/get-motion.js의 detectOS와 같은 판정 — 고칠 때 둘 다
+    (() => {
+      const ua = navigator.userAgent;
+      const os = /Android/i.test(ua) ? 'android'
+        : /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : '';
+      if (os) document.documentElement.classList.add(`os-${os}`);
+    })();
   </script>
   <style>
     :root {
@@ -51,7 +59,7 @@
     /* 하단 상태 줄(구분선 + 토스트)도 개발용 → 숨기고, 섹션 끝 여백을 다음 섹션(X 알림) 리듬에 맞춘다 */
     html:not(.is-dev) body > div:first-of-type > footer { display: none; }
     @media (max-width: 767px) { html:not(.is-dev) body > div:first-of-type { padding-bottom: 32px; } }
-    @media (max-width: 767px) { .sec-head__title { font-size: clamp(28px, 8.2vw, 32px); } .sec-head__eyebrow { font-size: 12px; } .sec-head-wrap { gap: 12px; margin-bottom: 22px; } }
+    @media (max-width: 767px) { .sec-head__title { font-size: clamp(28px, 8.2vw, 32px); } .sec-head-wrap { gap: 12px; margin-bottom: 22px; } }
     @media (min-width: 1600px) {
       .sec-head__eyebrow { font-size: 15px; }
       .sec-head__lead { max-width: 680px; font-size: 22px; }
@@ -361,7 +369,7 @@
     /* 모바일(≤767) 읽힘·터치: 글자 최소 13px, 링크 알약 히트 44px(보이는 크기는 그대로, 투명 ::after로만 넓힘), 위 여백은 상위 섹션 리듬(사이 64px)에 맞춰 축소 */
     @media (max-width: 767px) {
       html:not(.is-dev) body > div:first-of-type { padding-top: 16px; }
-      .sec-head__eyebrow { font-size: 13px; }
+      .sec-head__eyebrow { margin-bottom: 12px; font-size: 13px; }   /* 상위 .c-sec__eyebrow(css/sections.css) 모바일 값과 같게: 13px · .08em · #C92E6B · 아래 12 */
       .hero-content .hero-main p { font-size: 13px; max-width: 13.5em; }   /* 13px로 키워 줄이 길어지면 폰 일러스트(하트)에 닿는다 → 줄 폭 고정 */
       .card-copy .handle, .social-content .card-copy .handle { font-size: 13px; }
       .bento-item .corner-pill { position: relative; overflow: visible; }
@@ -383,6 +391,25 @@
         .hero-content .hero-stores .store-name { font-size: 13px; letter-spacing: -.01em; }
         .wide-content .card-copy .description { display: none; }
       }
+    }
+    /* 모바일 라운드 2(≤767) ------------------------------------------------------------
+       Download 카드: 폰·하트 일러스트를 카드 오른쪽 절반으로 밀고(right 0 · 폭 50%), 문구 폭·제목 크기를 줄여 글자와 겹치지 않게(320~430).
+       스토어 버튼은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
+       드래그 점(재배치 손잡이)은 터치에서 쓸 일이 없어 숨긴다. SNS 카드 일러스트·탭 모션(is-tapped)은 그대로.
+       누름 = scale .97(스토어 버튼·링크 알약), reduced-motion은 크기 변화 없음 */
+    @media (max-width: 767px) {
+      .drag-dots { display: none; }
+      .hero-content .hero-main h2 { font-size: clamp(26px, 8.4cqw, 50px); }
+      .hero-content .hero-main p { max-width: 12em; }
+      .hero-content .motion-art { right: 0; width: 50%; }
+      html.os-android .hero-stores [data-store="apple"], html.os-ios .hero-stores [data-store="google"] { display: none; }
+      html:is(.os-android, .os-ios) .hero-content .hero-stores { grid-template-columns: minmax(0, 1fr); }
+      .hero-content .hero-stores a:active { --tw-scale-x: .97; --tw-scale-y: .97; }
+      .bento-item .corner-pill:active { scale: .97; }
+    }
+    @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+      .hero-content .hero-stores a:active { --tw-scale-x: 1; --tw-scale-y: 1; }
+      .bento-item .corner-pill:active { scale: none; }
     }
 
   </style>
@@ -621,7 +648,7 @@
     function generateSculpturalBlobPaths(W, H, variant = 0) {
       const m = Math.min(W, H);
       const k = 0.5522847498;
-      const r = Math.min(28, m * 0.18);
+      const r = Math.min(matchMedia('(max-width: 767px)').matches ? 22 : 28, m * 0.18);   // 쉬는 모서리: 모바일 22px = 상위 페이지 카드 반경(--s-r-card)과 한 벌
       const c = Math.min(42, m * 0.15);
       const e = 1.5;
       const shapes = [
@@ -913,7 +940,7 @@
 
             <!-- Official Store Download Badges -->
             <div class="hero-stores">
-              <a href="${card.googlePlayUrl}" target="_blank" rel="noopener noreferrer"
+              <a href="${card.googlePlayUrl}" target="_blank" rel="noopener noreferrer" data-store="google"
                 class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl hover:bg-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
                 <svg class="w-4 h-4" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/>
@@ -927,7 +954,7 @@
                 </div>
               </a>
 
-              <a href="${card.appStoreUrl}" target="_blank" rel="noopener noreferrer"
+              <a href="${card.appStoreUrl}" target="_blank" rel="noopener noreferrer" data-store="apple"
                 class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl hover:bg-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
                 <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/>

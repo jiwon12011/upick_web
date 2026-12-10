@@ -40,9 +40,9 @@
     /* 바닥 그림자 + 윗변 하이라이트: 밝은 크림 섹션 위에서도 떠 보이게 */
     box-shadow: 0 16px 32px -12px rgba(27, 16, 48, .55), 0 2px 6px rgba(27, 16, 48, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
     -webkit-tap-highlight-color: transparent;
-    transition: transform .5s var(--ease-jelly), background-color .2s ease;
+    transition: scale .32s var(--ease-jelly), background-color .2s ease;
   }
-  .m-cta__btn:active { transform: scale(.97); transition-duration: .12s, .2s; }
+  .m-cta__btn:active { scale: .97; background-color: #2E1F4A; transition-duration: .1s, .15s; }   /* 누름 감: style.css 공통 press 규칙과 같은 값 */
   .m-cta__btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
   .m-cta__icon { flex: none; width: 32px; height: 32px; border-radius: 9px; }
   .m-cta__label { flex: 1; min-width: 0; font: 700 16px/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -62,4 +62,5 @@
 @media (max-width: 380px) { .m-cta__btn { height: 48px; } .m-cta__icon { width: 28px; height: 28px; } }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .m-cta, html.is-mcta-on:not(.is-nav-open) .m-cta { transform: none; }
+  .m-cta__btn:active { scale: none; }   /* 누름은 색만 */
 }

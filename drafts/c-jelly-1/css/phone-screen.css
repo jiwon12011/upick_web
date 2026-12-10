@@ -444,6 +444,11 @@
 /* phone.js가 화면에서 먼 폰을 visibility:hidden으로 컬링해도 하트는 Tab 순서에 남는다(숨은 요소는 포커스 불가).
    하트 버튼만 visible이라 컬링 비용 영향은 미미하고, 포커스되면 스크롤로 폰이 들어와 컬링이 풀린다. */
 .ps-heart:not(:disabled) { visibility: visible; }
+/* 12-10 모바일 2차 누름 감: 모바일 하트 scale .97(style.css press 규칙과 같은 값). reduced-motion은 없음 */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .ps-heart { transition: filter .2s ease, background-color .2s ease, scale .32s var(--ease-jelly); }
+  .ps-heart:not(:disabled):active { scale: .97; transition-duration: .2s, .2s, .1s; }
+}
 
 /* 하단 내비 영역(원본의 검은 띠) */
 .ps__dock {

@@ -69,7 +69,7 @@
   .ht {
     --rk-w: 72vw; --rk-tuck: 30vw;     /* 1.84 → 1.58배 */
   }
-  :root[data-hero-theme="ice"] .c-hero__copy { top: min(76%, var(--copy-max, 100%)); }
+  :root[data-hero-theme="ice"] .c-hero__copy { top: min(70%, var(--copy-max, 100%)); }   /* 12-10 모바일 2차: 기본 테마와 같이 6% 위로(css/hero.css) */
   .ht-layer--glow { inset: -10% -30% auto; height: 120%; }
 }
 /* 낮은 가로 화면(844×390 등): U가 작아진다 */
