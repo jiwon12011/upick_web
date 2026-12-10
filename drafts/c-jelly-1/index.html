@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 새 문서 로드마다 재생(재방문·새로고침·데이터 절약 포함).
+       생략 = 해시 딥링크(#download 등)·reduced-motion, 그리고 bfcache 복원(뒤로/앞으로 가기: 이 스크립트가 다시 돌지 않고 떠날 때 화면 그대로 돌아온다.
+       인트로 도중 떠났다면 intro.js의 visibilitychange 처리로 멈춘 장면부터 이어진다). bfcache를 못 타는 뒤로가기는 새 로드라 재생된다. 개발용 ?intro=0 / ?intro=1. 재생하면 스크롤 복원을 끄고 맨 위에서 시작(인트로는 히어로로 착지한다). 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
+  <script>
+  (function () {
+    try {
+      var d = document.documentElement, q = new URLSearchParams(location.search).get('intro'), play;
+      if (q === '0') play = false;
+      else if (q === '1') play = true;
+      else play = !location.hash;
+      if (play && matchMedia('(prefers-reduced-motion: reduce)').matches) play = false;
+      if (!play) return;
+      d.classList.add('intro-on');
+      try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+      [['https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js', 1], ['js/jelly-u.js', 0]].forEach(function (a) {
+        var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = a[0];
+        if (a[1]) { l.crossOrigin = 'anonymous'; l.setAttribute('fetchpriority', 'low'); }
+        document.head.appendChild(l);
+      });
+    } catch (e) {}
+  })();
+  </script>
+  <!-- 히어로 테마(아이스블루 기본/기본) 첫 페인트 전 결정: ?hero= > localStorage > ice. 저장 키 v2 = 예전 저장값 무시하고 아이스블루부터(없어진 테마 값은 정규식에서 걸러져 ice). 이후 소유자는 js/hero-theme.js -->
+  <script>
+  (function (d) {
+    var ok = /^(ice|classic)$/, q = null, s = null;
+    try { q = new URLSearchParams(location.search).get('hero'); s = localStorage.getItem('upick:hero-theme-v2'); } catch (e) {}
+    d.dataset.heroTheme = ok.test(q) ? q : ok.test(s) ? s : 'ice';
+  })(document.documentElement);
+  </script>
+  <!-- X 알림 섹션(#alerts) 노출 판정: 메인에서는 기본 끔, ?alert=1이면 html.alert-on(첫 페인트 전). 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
+  <script>try { if (new URLSearchParams(location.search).get('alert') === '1') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
+  <title>upick 시안 C</title>
+  <link rel="icon" href="data:,">
+  <!-- jsdelivr 연결 2벌: crossorigin(폰트 파일·GSAP·three 모듈) / 익명 아님(Pretendard CSS = no-cors 요청은 다른 연결 풀을 쓴다) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <!-- 렌더 차단 폰트 CSS를 GSAP 미리받기보다 먼저 요청 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- GSAP(main.js가 동적 import)를 HTML 파싱과 동시에 받기 시작 -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm" crossorigin>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/hero.css">
+  <link rel="stylesheet" href="css/hero-theme.css">
+  <link rel="stylesheet" href="css/hero-theme-motion.css">
+  <link rel="stylesheet" href="css/phone.css">
+  <link rel="stylesheet" href="css/phone-screen.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/dock.css">
+  <link rel="stylesheet" href="css/alert.css">
+  <link rel="stylesheet" href="css/intro.css">
+  <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="css/decor.css">
+  <link rel="stylesheet" href="css/ribbon-fx.css">
+  <link rel="stylesheet" href="css/cursor.css">
+  <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
+  <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
+  <!-- 브랜드 색 단일 출처: ribbon.js(정적)·jelly-u.js·jelly-hero.js가 공통으로 import → 2단 import 대기 없이 미리 받는다 -->
+  <link rel="modulepreload" href="js/brand.js">
+  <script type="module" src="js/main.js"></script>
+<script type="module" src="js/bento-frame.js"></script>
+</head>
+<body>
+  <a class="c-skip" href="#main">본문으로 건너뛰기</a>
+
+  <!-- ===== 인트로 오버레이(B안): html.intro-on일 때만 보인다(css/intro.css). 연출 = js/intro.js. 장식 전용 → 통째로 aria-hidden.
+       글자는 히어로의 #lg-* 정의를 <use>로 재사용(글자마다 별도 svg = 글자별 합성 레이어). 중앙 로고만 노출 ===== -->
+  <div class="c-intro" aria-hidden="true" data-intro>
+    <div class="c-intro__bg"></div>
+    <div class="c-intro__frame"><i class="c-intro__fl c-intro__fl--t"></i><i class="c-intro__fl c-intro__fl--b"></i><i class="c-intro__fl c-intro__fl--l"></i><i class="c-intro__fl c-intro__fl--r"></i></div>
+    <div class="c-intro__blobs"><i class="c-intro__blob"></i><i class="c-intro__blob"></i><i class="c-intro__blob"></i><i class="c-intro__blob"></i></div>
+    <div class="c-intro__logo" data-intro-logo>
+      <span class="c-intro__ch c-intro__ch--u">
+        <svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="currentColor"/></svg>
+        <svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="url(#brandFace)"/></svg>
+        <svg class="c-intro__ugrad" viewBox="11 5 626 308" focusable="false"><defs><linearGradient id="c-intro-ufill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".30" stop-color="#FF6F8E"/><stop offset=".65" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><use href="#lg-u" fill="url(#c-intro-ufill)"/></svg>
+      </span>
+      <span class="c-intro__ch c-intro__ch--p"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="url(#brandFace)"/></svg></span>
+      <span class="c-intro__ch c-intro__ch--i"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="url(#brandFace)"/></svg></span>
+      <span class="c-intro__ch c-intro__ch--c"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="url(#brandFace)"/></svg></span>
+      <span class="c-intro__ch c-intro__ch--k"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="url(#brandFace)"/></svg></span>
+    </div>
+  </div>
+
+  <!-- ===== 고정 UI: 글래스 네비 · 스토어 ===== -->
+  <nav class="c-nav" aria-label="주요">
+    <ul class="c-nav__list">
+      <!-- 홈 링크: 히어로 개편 전까지 쓰는 임시 워드마크 -->
+      <li class="c-nav__home"><a href="#top" aria-label="upick 맨 위로">UPICK</a></li>
+      <li><a href="#vote" lang="en">Vote</a></li>
+      <li><a href="#win" lang="en">Win</a></li>
+      <li><a href="#reward" lang="en">Reward</a></li>
+      <li><a href="#download" lang="en">Download</a></li>
+    </ul>
+  </nav>
+
+  <ul class="c-store" aria-label="앱 다운로드">
+    <li>
+      <a class="c-store__btn" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick"
+         target="_blank" rel="noopener" aria-label="Google Play에서 받기 (새 창)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 1.4 13.8 11.6 3.6 21.8a1.6 1.6 0 0 1-.6-1.3V2.7c0-.5.2-1 .6-1.3Zm11.5 11.5 2.6 2.6-11.9 6.8a1.7 1.7 0 0 1-1 .2l10.3-9.6Zm4.1-4.1 2.9 1.7c1.2.7 1.2 2.4 0 3.1l-2.9 1.7-2.8-2.8 2.8-3.7ZM5.8 1.1l11.9 6.8-2.6 2.6L4.8.9c.3 0 .7 0 1 .2Z"/></svg>
+        <span class="c-store__label">Google Play</span>
+      </a>
+    </li>
+    <li>
+      <a class="c-store__btn" href="https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271"
+         target="_blank" rel="noopener" aria-label="App Store에서 받기 (새 창)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.4 12.7c0-2.7 2.2-4 2.3-4.1-1.3-1.8-3.2-2.1-3.9-2.1-1.7-.2-3.2 1-4.1 1-.8 0-2.1-1-3.5-.9-1.8 0-3.5 1.1-4.4 2.7-1.9 3.3-.5 8.1 1.3 10.7.9 1.3 2 2.7 3.4 2.7 1.3-.1 1.9-.9 3.5-.9s2.1.9 3.5.8c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.4-2.9 1.5-3-.1 0-2.9-1.1-2.9-4.3ZM13.8 4.8c.7-.9 1.2-2.1 1.1-3.3-1.1 0-2.3.7-3.1 1.6-.7.8-1.3 2-1.1 3.2 1.2.1 2.4-.6 3.1-1.5Z"/></svg>
+        <span class="c-store__label">App Store</span>
+      </a>
+    </li>
+  </ul>
+
+  <!-- ===== 히어로: 래퍼(핀 길이) > sticky stage(100svh). 스크롤 전환은 motion.js =====
+       핀은 [data-hero].is-pin 일 때만(motion이 붙임). 없으면 정지 히어로 -->
+  <header class="c-hero" data-hero id="top">   <!-- 배너 랜드마크: 히어로 h1이 랜드마크 안에 들도록(div → header, 클래스·구조 동일) -->
+    <div class="c-hero__stage" data-hero-stage>
+      <!-- 공용 정의: 로고 글자 도형·브랜드 그라데이션(인트로 로고가 <use>로 재사용) (0×0, display:none이면 참조가 깨지는 브라우저가 있다) -->
+      <svg class="c-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <g id="lg-u"><circle cx="118" cy="78.78" r="24.38"/><path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/></g>
+          <path id="lg-p" d="M225.45,88.53c-36.33,0-65.79,29.42-65.88,65.73h0v136.76c0,12.13,9.83,21.96,21.96,21.96h.06c12.13,0,21.96-9.83,21.96-21.96v-74.53c6.86,2.42,14.21,3.81,21.9,3.81,36.39,0,65.88-29.5,65.88-65.88s-29.5-65.88-65.88-65.88ZM225.45,181.25c-14.82,0-26.84-12.02-26.84-26.84s12.02-26.84,26.84-26.84,26.84,12.02,26.84,26.84-12.02,26.84-26.84,26.84Z"/>
+          <g id="lg-i"><circle cx="332.81" cy="55.04" r="21.96"/><rect x="310.85" y="88.53" width="43.92" height="131.76" rx="21.96" ry="21.96"/></g>
+          <path id="lg-c" d="M457.33,169.74c-5.13,7.37-13.86,12.04-23.65,11.46-13.77-.8-25.03-12.61-25.23-26.41-.21-15,11.89-27.23,26.84-27.23,7.98,0,15.15,3.49,20.06,9.02,4.81,5.41,11.83,8.31,18.94,6.91h0c14.58-2.86,20.78-20.38,11.17-31.72-13.49-15.9-34.37-25.31-57.36-22.87-30.28,3.21-54.9,27.68-58.26,57.95-4.42,39.76,26.59,73.43,65.46,73.43,21.85,0,41.21-10.65,53.18-27.03,8.51-11.65,2-28.2-12.2-30.79l-1.77-.32c-6.74-1.23-13.25,1.97-17.17,7.59Z"/>
+          <path id="lg-k" d="M601.78,155.63l28.73-28.73c8.58-8.58,8.58-22.48,0-31.06-8.58-8.58-22.48-8.58-31.06,0l-49.47,49.47V27.52c0-12.13-9.83-21.96-21.96-21.96h0c-12.13,0-21.96,9.83-21.96,21.96v170.81c0,12.13,9.83,21.96,21.96,21.96h0c6.88,0,12.94-3.23,16.97-8.18.55-.46,1.15-.84,1.66-1.36l24.07-24.07,27.5,27.5c8.58,8.58,22.48,8.58,31.06,0,8.58-8.58,8.58-22.48,0-31.06l-27.51-27.51Z"/>
+
+          <!-- 브랜드 그라데이션 1개: 5글자가 같은 viewBox·userSpace라 로고 전체가 한 장으로 이어진다 -->
+          <linearGradient id="brandFace" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="630" y2="290"><stop offset="0" stop-color="#FF9B63"/><stop offset=".38" stop-color="#FF6F8E"/><stop offset=".72" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
+        </defs>
+      </svg>
+
+      <!-- 히어로: 가운데 큰 젤리 U(아래 fixed 레이어 .c-jelly)가 주인공. 뒤에는 두 색의 느린 오브, 아래에 헤드라인.
+           U는 여기서 점프하지 않는다(숨쉬기·커서 틸트·등장만). 스크롤하면 U가 따라 내려와 리본 시작점에 내려앉는다(js/jelly-hero.js) -->
+      <!-- 테마 장면 슬롯(js/hero-theme.js가 선택 테마의 SVG만 인라인 삽입). 레이어: .ht-layer(스크롤 --hx 전용) > .ht-idle(idle·인트로 전용) > .ht-art -->
+      <div class="ht-slot" data-hero-theme-slot aria-hidden="true"></div>
+      <svg class="c-hero__waves" data-hero-waves viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="hero-peach-wave" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#F9D8CA"/><stop offset=".62" stop-color="#FFE9DD" stop-opacity=".86"/><stop offset="1" stop-color="#FFF5E9" stop-opacity=".34"/></linearGradient>
+          <linearGradient id="hero-lilac-wave" x1="1" y1="0" x2="0" y2=".9"><stop stop-color="#E6D9F5"/><stop offset=".58" stop-color="#F1EAF8" stop-opacity=".88"/><stop offset="1" stop-color="#FFF8F2" stop-opacity=".30"/></linearGradient>
+        </defs>
+        <path d="M0 0 C176 72 238 194 282 376 C351 662 478 883 793 1080 L0 1080 Z" fill="url(#hero-peach-wave)"/>
+        <path d="M1920 92 C1757 150 1691 288 1635 472 C1551 745 1435 938 1148 1080 L1920 1080 Z" fill="url(#hero-lilac-wave)"/>
+        <!-- 윤곽선은 열린 곡선만 그려 스크롤 때 SVG 도형의 닫힌 밑변이 가로 경계처럼 드러나지 않게 -->
+        <path class="c-hero__wave-contour" d="M0 0 C176 72 238 194 282 376 C351 662 478 883 793 1080"/>
+        <path class="c-hero__wave-contour" d="M1920 92 C1757 150 1691 288 1635 472 C1551 745 1435 938 1148 1080"/>
+      </svg>
+      <div class="c-hero__orb" aria-hidden="true"><i></i><i></i></div>
+      <div class="c-hero__copy" data-hero-copy>
+        <!-- 제목: 인트로 글자 팝용으로 정적 분해(단어 span > 글자 span, 단어 사이 공백은 span 밖). 낭독은 .sr-only 원문 -->
+        <h1 class="c-hero__title" lang="en"><span class="sr-only">New world created by the choice U make</span><span aria-hidden="true"><span class="c-hero__w"><span class="c-hero__ch">N</span><span class="c-hero__ch">e</span><span class="c-hero__ch">w</span></span> <span class="c-hero__w"><span class="c-hero__ch">w</span><span class="c-hero__ch">o</span><span class="c-hero__ch">r</span><span class="c-hero__ch">l</span><span class="c-hero__ch">d</span></span> <span class="c-hero__w"><span class="c-hero__ch">c</span><span class="c-hero__ch">r</span><span class="c-hero__ch">e</span><span class="c-hero__ch">a</span><span class="c-hero__ch">t</span><span class="c-hero__ch">e</span><span class="c-hero__ch">d</span></span> <span class="c-hero__w"><span class="c-hero__ch">b</span><span class="c-hero__ch">y</span></span> <span class="c-hero__w"><span class="c-hero__ch">t</span><span class="c-hero__ch">h</span><span class="c-hero__ch">e</span></span> <span class="c-hero__w"><span class="c-hero__ch">c</span><span class="c-hero__ch">h</span><span class="c-hero__ch">o</span><span class="c-hero__ch">i</span><span class="c-hero__ch">c</span><span class="c-hero__ch">e</span></span> <span class="c-hero__w"><span class="c-hero__ch">U</span></span> <span class="c-hero__w"><span class="c-hero__ch">m</span><span class="c-hero__ch">a</span><span class="c-hero__ch">k</span><span class="c-hero__ch">e</span></span></span></h1>
+
+      </div>
+      <!-- 커튼 전환 때 stage를 살짝 어둡게(opacity만). js/jelly-hero.js가 --c-d로 제어 -->
+      <div class="c-hero__shade" data-hero-shade aria-hidden="true"></div>
+      <!-- 히어로 배경 비교 토글(시안 검토용). 선택은 localStorage, ?hero= 쿼리가 우선 -->
+      <div class="ht-switch" role="group" aria-label="히어로 배경 비교" data-hero-theme-switch>
+        <button type="button" data-theme="ice" aria-pressed="false">아이스블루</button>
+        <button type="button" data-theme="classic" aria-pressed="false">기본</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 젤리 U: 화면에 고정된 작은 캔버스(전체 화면 캔버스 아님). 위치·눌림은 transform만. 히어로 → 숨 고르기 → 리본 시작점까지 스크롤을 따라간다 -->
+  <div class="c-jelly" data-jelly aria-hidden="true">
+    <span class="c-jelly__shadow" data-jelly-shadow></span>
+    <div class="c-jelly__body" data-jelly-body>
+      <canvas class="c-jelly__canvas" data-jelly-canvas></canvas>
+      <!-- 폴백 U: three/WebGL 실패 시 그라데이션 U 실루엣. 캔버스가 준비되면 숨는다 -->
+      <svg class="c-jelly__fallback" data-jelly-fallback viewBox="8 52 138 172" focusable="false"><defs><linearGradient id="jellyFb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".4" stop-color="#FF6F8E"/><stop offset=".7" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><use href="#lg-u" fill="url(#jellyFb)"/></svg>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- 원판 회전 구간(js/breath.js · css/hero.css): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
+         젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만).
+         원판 면·무늬는 .c-breath__stage 배경과 ::before 스킨(css/hero.css), 톤암은 aria-hidden 장식. 색점은 실제 버튼(응원색 미리보기)이라 낭독·키보드 대상 -->
+    <section class="c-breath is-creamlp" aria-labelledby="breath-title" data-breath-scene>
+      <div class="c-breath__stage">
+        <!-- 톤암 장식(크림 LP·젤리 판 공통, 모바일에선 숨김). 각도는 js/breath.js --arm -->
+        <svg class="c-breath__arm" viewBox="0 0 200 400" aria-hidden="true" focusable="false">
+          <defs>
+            <!-- 펄 금속: 왼쪽 빛 → 오른쪽 그늘(크림 LP·젤리 판 공통) -->
+            <linearGradient id="breathMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F2F8"/><stop offset=".3" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9E97AE"/></linearGradient>
+            <radialGradient id="breathPlinth" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#E9E6EF"/><stop offset="1" stop-color="#B7B0C4"/></radialGradient>
+          </defs>
+          <!-- 받침(판 바깥) + 베어링. 중심 140,70 = 회전 피벗(css/hero.css transform-origin 70% 17.5%) -->
+          <circle cx="140" cy="70" r="26" fill="url(#breathPlinth)" stroke="rgb(45 27 58 / .14)"/>
+          <circle cx="140" cy="70" r="15" fill="#F7F5FB" stroke="rgb(45 27 58 / .12)"/>
+          <!-- 무게추(피벗 뒤쪽, 가로 중심 x140 · 아래 끝 y38 유지) -->
+          <rect x="131" y="12" width="18" height="26" rx="2" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .14)"/>
+          <path d="M131 25 h18" stroke="rgb(45 27 58 / .1)"/>
+          <!-- 암: 가는 금속 막대가 곧게 내려와 끝에서 판 쪽으로 꺾인다 -->
+          <path d="M140 40 V250 C140 276 130 292 112 304" fill="none" stroke="rgb(45 27 58 / .22)" stroke-width="4.2" stroke-linecap="butt"/>
+          <path d="M140 40 V250 C140 276 130 292 112 304" fill="none" stroke="url(#breathMetal)" stroke-width="3" stroke-linecap="butt"/>
+          <path d="M139.2 96 V246" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".9"/>
+          <!-- 피벗 캡 -->
+          <circle cx="140" cy="70" r="5.5" fill="#2D1B3A"/>
+          <circle cx="138.4" cy="68.4" r="1.4" fill="#fff" opacity=".5"/>
+          <!-- 헤드셸 · 손잡이 · 카트리지 · 바늘 (암 끝 방향으로 회전) -->
+          <g transform="translate(112 304) rotate(41)">
+            <path d="M9 9 Q24 11 28 2" fill="none" stroke="url(#breathMetal)" stroke-width="1.8" stroke-linecap="butt"/>
+            <path d="M-6 0 H6 L8 30 H-8 Z" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .16)" stroke-linejoin="round"/>
+            <rect x="-7" y="28" width="14" height="11" rx="1.5" fill="#2D1B3A"/>
+            <rect x="4" y="37.2" width="2" height=".8" fill="#F2692E"/>   <!-- 카트리지 앞 모서리 브랜드 포인트 -->
+            <path d="M-1.2 39 H1.2 L0.3 45 H-0.3 Z" fill="#2D1B3A"/>
+          </g>
+        </svg>
+        <!-- 원판 스킨 비교 토글(시안 검토용). 선택은 localStorage, ?disc= 쿼리가 우선 -->
+        <div class="ht-switch c-breath__switch" role="group" aria-label="원판 디자인 비교" data-breath-switch>
+          <button type="button" data-disc="creamlp" aria-pressed="true">크림 LP</button>
+          <button type="button" data-disc="jelly" aria-pressed="false">젤리 판</button>
+        </div>
+        <div class="c-breath__cards">
+          <h2 class="c-breath__card c-breath__card--1" id="breath-title" data-breath-card>U의 선택으로<br>만들어지는 새로운 세상!</h2>
+          <p class="c-breath__card c-breath__card--2" data-breath-card><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
+          <p class="c-breath__card c-breath__card--3" data-breath-card>서로 다른 응원,<br>하나의 <b>U</b>!</p>
+        </div>
+        <div class="c-breath__dots" role="group" aria-label="응원색 미리보기" data-breath-dots>
+          <p class="c-breath__hint">응원색을 눌러 보세요</p>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#2ED3A0" style="--i:0;--c:#2ED3A0;--e:#0E9F7A" aria-label="민트 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#3D6BFF" style="--i:1;--c:#3D6BFF;--e:#2F5BEA" aria-label="코발트 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#FFC83D" style="--i:2;--c:#FFC83D;--e:#B87F00" aria-label="옐로 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#F03E3E" style="--i:3;--c:#F03E3E;--e:#C92A2A" aria-label="레드 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#38BDF8" style="--i:4;--c:#38BDF8;--e:#0B7FB8" aria-label="스카이 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#9BE15D" style="--i:5;--c:#9BE15D;--e:#4E9A12" aria-label="라임 응원색으로 U 미리보기"><i></i></button>
+          <button class="c-breath__dot" type="button" data-breath-dot data-color="#B4BDCC" style="--i:6;--c:#B4BDCC;--e:#5C6B85" aria-label="실버 응원색으로 U 미리보기"><i></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- flow: 앵커(--a-*)는 style.css가 박스 %로 소유. 리본·폰·카드·점이 같은 박스 좌표를 쓴다 -->
+    <section class="c-flow" aria-label="UPICK 이용 방법">
+      <div class="c-ribbon" data-ribbon aria-hidden="true"></div>
+      <div class="c-flow__box">
+        <!-- 꾸밈 레이어(js/decor.js·css/decor.css): 왕관 착지, 정거장 사이 소품. 장식이라 스크린리더 제외 -->
+        <div class="c-decor" data-decor aria-hidden="true">
+          <svg width="0" height="0" class="c-decor__defs" focusable="false">
+            <defs>
+              <linearGradient id="decorLav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9C8FF"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
+              <linearGradient id="decorApricot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD3A8"/><stop offset="1" stop-color="#FF9B63"/></linearGradient>
+              <symbol id="decorSpark" viewBox="0 0 32 32"><path d="M16 1c1.2 8.2 6.8 13.8 15 15-8.2 1.2-13.8 6.8-15 15-1.2-8.2-6.8-13.8-15-15C9.2 14.8 14.8 9.2 16 1Z"/></symbol>
+            </defs>
+          </svg>
+          <!-- 반짝이 2개(데스크톱): q1 = 01 설명 위 빈 상단(살구), p3 = 01→02 사이 왼쪽 여백(라벤더). 등장 때 1회 반짝 후 정지 -->
+          <span class="c-decor__prop c-decor__prop--q1 is-desk" data-prop="0.06"><i class="c-decor__idle"><svg class="c-decor__svg is-apricot"><use href="#decorSpark"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p3 is-desk" data-prop="0.09"><i class="c-decor__idle"><svg class="c-decor__svg is-lav"><use href="#decorSpark"/></svg></i></span>
+          <span class="c-crown" data-crown><i class="c-crown__land"><i class="c-crown__float"><i class="c-crown__img"></i></i></i></span>
+        </div>
+
+        <!-- 단계 설명(.c-step): 박스 % 좌표로 리본이 지나지 않는 빈 자리에 둔다(style.css --a-s*-*). 등장 연출은 data-step 기준으로 추후 -->
+        <!-- 1 VOTE -->
+        <section class="c-part" aria-labelledby="vote">
+          <div class="c-step c-step--vote" data-step="1">
+            <span class="c-step__badge" aria-hidden="true">01</span>
+            <h2 class="c-step__title" id="vote" lang="en">VOTE</h2>
+            <p class="c-step__desc">UPICK 앱에서 좋아하는 아이돌에게 투표하고</p>
+          </div>
+          <!-- 폰 구조: 접지 그림자(3D 밖) + wrap(원근) > phone(회전·preserve-3d) > [슬래브는 JS] + 버튼 + 앞판 -->
+          <figure class="c-phone c-phone--vote" data-prewarm>
+            <span class="phone__shadow" aria-hidden="true"></span>
+            <div class="phone-wrap">
+              <div class="phone" data-phone>
+                <span class="phone__btn phone__btn--power" aria-hidden="true"></span>
+                <span class="phone__btn phone__btn--vol-up" aria-hidden="true"></span>
+                <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
+                <div class="phone__front">
+                  <div class="phone__screen">
+                    <!-- 화면(HTML 목업): 반복 투표 입력으로 득표수와 순위가 바뀌는 데모. -->
+                    <!-- 링 --p는 js/phone-screen.js가 득표수로 계산한다. -->
+                    <div class="ps ps--vote" role="group" aria-label="UPICK 앱 투표 인터랙션 데모" data-ps>
+                      <div class="ps__top">
+                        <div class="ps__status" aria-hidden="true">
+                          <span class="ps__time">4:16</span><i class="ps__ico ps__mute"></i>
+                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
+                        </div>
+                        <div class="ps__head">
+                          <p class="ps__title">투표 페이지</p>
+                          <span class="ps__store" aria-hidden="true"><i class="ps__ico"></i>STORE</span>
+                          <i class="ps__ico ps__share" aria-hidden="true"></i>
+                          <i class="ps__ico ps__close" aria-hidden="true"></i>
+                        </div>
+                        <div class="ps__search" aria-hidden="true">검색어를 입력해주세요.<i class="ps__ico"></i></div>
+                      </div>
+                      <ol class="ps__list" aria-label="실시간 투표 순위">
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="1"><i class="ps-row__crown" aria-hidden="true"></i>1<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#FF9B63"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>니키 <span class="ps-row__group">엔하이픈</span></span>
+                            <span class="ps-row__count"><span data-count="15807426">15,807,426</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="니키에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="2">2<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#B99BF2"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>에반</span>
+                            <span class="ps-row__count"><span data-count="15612591">15,612,591</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="에반에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="3">3<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#E96AB4"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>상원 <span class="ps-row__group">알파드라이브원</span></span>
+                            <span class="ps-row__count"><span data-count="15200770">15,200,770</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="상원에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="4">4<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#FF6F8E"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>김지웅 <span class="ps-row__group">제로베이스원</span></span>
+                            <span class="ps-row__count"><span data-count="14697852">14,697,852</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="김지웅에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="5">5<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#C9C3BC"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">지민 <span class="ps-row__group">방탄소년단</span></span>
+                            <span class="ps-row__count"><span data-count="3905844">3,905,844</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="지민에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="6">6<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#6E7A99"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">제트 <span class="ps-row__group">에이투오 소울</span></span>
+                            <span class="ps-row__count"><span data-count="531947">531,947</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="제트에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="7">7<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#F2D4C8"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">아이찡 <span class="ps-row__group">에이투오 라이트</span></span>
+                            <span class="ps-row__count"><span data-count="300002">300,002</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="아이찡에게 데모 투표"></button>
+                        </li>
+                      </ol>
+                      <span class="ps__dock" aria-hidden="true"></span>
+                      <span class="sr-only" data-vote-status aria-live="polite"></span>
+                    </div>
+                    <span class="phone__island" aria-hidden="true"></span>
+                    <span class="phone__home" aria-hidden="true"></span>
+                    <span class="phone__glare" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </figure>
+        </section>
+
+        <!-- 2 CHECK -->
+        <section class="c-part" aria-labelledby="check">
+          <div class="c-step c-step--check" data-step="2">
+            <span class="c-step__badge" aria-hidden="true">02</span>
+            <h2 class="c-step__title" id="check" lang="en">CHECK</h2>
+            <p class="c-step__desc">UPICK 공식 X에서 실시간 순위와 각종 이벤트 정보를 확인하고</p>
+            <!-- 5칸 미터(장식): 02 구간에 들어오면 칸이 1칸씩 차오른다(js/meter.js). JS 없음·reduced = 4칸 채운 최종 상태 -->
+            <div class="c-meter" data-meter role="img" aria-label="실시간 순위 진행도 5칸 중 4칸">
+              <span class="c-meter__label" lang="en" aria-hidden="true">LIVE RANK</span>
+              <span class="c-meter__segs" aria-hidden="true"><i class="is-on" style="--i:0"></i><i class="is-on" style="--i:1"></i><i class="is-on" style="--i:2"></i><i class="is-on" style="--i:3"></i><i style="--i:4"></i></span>
+            </div>
+          </div>
+
+          <!-- X 카드 스트립: 투표 공지 3단계. 정지 상태는 제자리, 슬라이드는 scroll.js -->
+          <ul class="c-cards" data-cards aria-label="UPICK 공식 X 투표 공지">
+            <li class="c-card" data-card>
+              <article class="c-card__post">
+                <header class="c-card__head">
+                  <span class="c-card__icon" aria-hidden="true">U</span>
+                  <span class="c-card__who">@UPICK_twt</span>
+                  <svg class="c-card__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7 4.2H5Z"/></svg>
+                </header>
+                <img class="c-card__img" src="assets/img/screen-vote-360.webp"
+                     srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
+                     sizes="(max-width: 767px) 46vw, 20vw"
+                     width="360" height="780" loading="lazy" decoding="async"
+                     alt="투표 오픈 공지 이미지(임시)">
+              </article>
+              <p class="c-card__meta"><span class="c-card__pill" lang="en">OPEN</span> <span class="c-card__cap">투표 오픈</span></p>
+            </li>
+            <li class="c-card" data-card>
+              <article class="c-card__post">
+                <header class="c-card__head">
+                  <span class="c-card__icon" aria-hidden="true">U</span>
+                  <span class="c-card__who">@UPICK_twt</span>
+                  <svg class="c-card__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7 4.2H5Z"/></svg>
+                </header>
+                <img class="c-card__img c-card__img--mid" src="assets/img/screen-win-360.webp"
+                     srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
+                     sizes="(max-width: 767px) 46vw, 20vw"
+                     width="360" height="780" loading="lazy" decoding="async"
+                     alt="투표 중간현황 공지 이미지(임시)">
+              </article>
+              <p class="c-card__meta"><span class="c-card__pill" lang="en">MID</span> <span class="c-card__cap">중간현황</span></p>
+            </li>
+            <li class="c-card" data-card>
+              <article class="c-card__post">
+                <header class="c-card__head">
+                  <span class="c-card__icon" aria-hidden="true">U</span>
+                  <span class="c-card__who">@UPICK_twt</span>
+                  <svg class="c-card__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7 4.2H5Z"/></svg>
+                </header>
+                <img class="c-card__img c-card__img--final" src="assets/img/billboard-900.webp"
+                     width="900" height="433" loading="lazy" decoding="async"
+                     alt="투표 마감 공지 이미지(임시)">
+              </article>
+              <p class="c-card__meta"><span class="c-card__pill" lang="en">FINAL</span> <span class="c-card__cap">마감</span></p>
+            </li>
+          </ul>
+
+        </section>
+
+        <!-- 3 YOUR PICK (id="win"은 네비 Win 앵커라 유지) -->
+        <section class="c-part" aria-labelledby="win">
+          <div class="c-step c-step--win" data-step="3">
+            <span class="c-step__badge" aria-hidden="true">03</span>
+            <h2 class="c-step__title" id="win" lang="en">YOUR PICK</h2>
+            <p class="c-step__desc">나의 스타에게 선물을 보내주세요!</p>
+          </div>
+          <figure class="c-phone c-phone--win">
+            <span class="phone__shadow" aria-hidden="true"></span>
+            <div class="phone-wrap">
+              <div class="phone" data-phone>
+                <span class="phone__btn phone__btn--power" aria-hidden="true"></span>
+                <span class="phone__btn phone__btn--vol-up" aria-hidden="true"></span>
+                <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
+                <div class="phone__front">
+                  <div class="phone__screen">
+                    <!-- 화면(HTML 목업): 1위 정보는 .ps-best, 2~4위는 행. 링 --p 기준(최댓값)은 화면 안 data-count 중 최댓값(=1위) -->
+                    <div class="ps ps--win" role="group" aria-label="UPICK 앱 1위 결과 화면" data-ps>
+                      <div class="ps__top">
+                        <div class="ps__status" aria-hidden="true">
+                          <span class="ps__time">4:21</span><i class="ps__ico ps__mute"></i>
+                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
+                        </div>
+                        <div class="ps__head">
+                          <p class="ps__title">투표 페이지</p>
+                          <span class="ps__store" aria-hidden="true"><i class="ps__ico"></i>STORE</span>
+                          <i class="ps__ico ps__share" aria-hidden="true"></i>
+                          <i class="ps__ico ps__close" aria-hidden="true"></i>
+                        </div>
+                      </div>
+                      <div class="ps-best">
+                        <svg class="ps-best__fx" viewBox="0 0 600 606" aria-hidden="true" focusable="false">
+                          <defs>
+                            <radialGradient id="psGlowL" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5a17b8" stop-opacity=".85"/><stop offset=".55" stop-color="#3a1680" stop-opacity=".5"/><stop offset="1" stop-color="#1b1a3a" stop-opacity="0"/></radialGradient>
+                            <radialGradient id="psGlowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#1d3fa8" stop-opacity=".75"/><stop offset=".55" stop-color="#16307a" stop-opacity=".4"/><stop offset="1" stop-color="#16203f" stop-opacity="0"/></radialGradient>
+                            <linearGradient id="psRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a24cff"/><stop offset="1" stop-color="#3f7cff"/></linearGradient>
+                            <linearGradient id="psDiag" gradientUnits="userSpaceOnUse" x1="159" y1="156" x2="441" y2="438"><stop offset=".02" stop-color="#c010d2" stop-opacity=".25"/><stop offset=".2" stop-color="#b20bcc"/><stop offset=".5" stop-color="#5a2cc8" stop-opacity=".3"/><stop offset=".8" stop-color="#07c6e2"/><stop offset=".98" stop-color="#07c6e2" stop-opacity=".25"/></linearGradient>
+                            <clipPath id="psClip"><circle cx="300" cy="297" r="192"/></clipPath>
+                            <linearGradient id="psBar" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8cff"/><stop offset="1" stop-color="#8c3cff"/></linearGradient>
+                          </defs>
+                          <ellipse cx="255" cy="270" rx="250" ry="250" fill="url(#psGlowL)"/>
+                          <ellipse cx="345" cy="350" rx="270" ry="280" fill="url(#psGlowR)"/>
+                          <!-- 사진 뒤를 지나는 굵은 대각 띠(좌상 마젠타 → 우하 시안), 원 r192 안쪽만 -->
+                          <line x1="159" y1="156" x2="441" y2="438" stroke="url(#psDiag)" stroke-width="52" clip-path="url(#psClip)"/>
+                          <!-- 막대 장식은 링 아래에 그려 링과 교차하는 끝부분이 링 뒤로 들어가게 한다. -->
+                          <g stroke="url(#psBar)" stroke-width="10" stroke-linecap="round">
+                            <path d="M395 182 L468 109"/><path d="M372 158 L413 121"/><path d="M418 214 L442 172"/><path d="M432 214 L480 172"/>
+                          </g>
+                          <g class="ps-best__orbit-glow" fill="none" stroke="url(#psRing)">
+                            <circle cx="300" cy="297" r="174" stroke-width="2" opacity=".9"/>
+                            <circle cx="300" cy="297" r="186" stroke-width="1.5" opacity=".7"/>
+                            <circle cx="300" cy="297" r="198" stroke-width="1" opacity=".4"/>
+                          </g>
+                          <g class="ps-best__sweep" fill="none" stroke-linecap="round">
+                            <circle cx="300" cy="297" r="180" stroke="#d12cff" stroke-width="7" stroke-opacity=".8" stroke-dasharray="112 1019"/>
+                            <circle cx="300" cy="297" r="190" stroke="#20eaff" stroke-width="5" stroke-opacity=".9" stroke-dasharray="78 1116" stroke-dashoffset="-372"/>
+                          </g>
+                          <path d="M0 290 C18 282 30 266 46 276 S70 306 86 288 S108 252 122 266 S138 330 150 300 M450 262 C462 224 478 214 494 250 S512 330 528 300 S556 260 572 272 S592 290 600 286" fill="none" stroke="#e6e3f5" stroke-width="1.6" stroke-opacity=".75"/>
+                        </svg>
+                        <p class="ps-best__eyebrow">이달의 베스트 픽</p>
+                        <p class="ps-best__title" lang="en">CONGRATULATIONS</p>
+                        <span class="ps-best__photo" style="--tone:#E96AB4" aria-hidden="true"></span>
+                        <span class="ps-best__rank" aria-hidden="true">1</span>
+                        <p class="ps-best__name"><span class="sr-only">1위 </span>상원 알파드라이브원</p>
+                        <p class="ps-best__count"><span data-count="58705287">58,705,287</span><span class="sr-only">표</span></p>
+                      </div>
+                      <ol class="ps__list" aria-label="2위부터 순위" start="2">
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="2">2<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#B99BF2"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>에반</span>
+                            <span class="ps-row__count"><span data-count="54705678">54,705,678</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="에반에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="3">3<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#FF9B63"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name"><i class="ps-row__badge" aria-hidden="true"></i>니키 <span class="ps-row__group">엔하이픈</span></span>
+                            <span class="ps-row__count"><span data-count="51002734">51,002,734</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="니키에게 데모 투표"></button>
+                        </li>
+                        <li class="ps-row" data-row>
+                          <span class="ps-row__rank" data-rank="4">4<span class="sr-only">위</span></span>
+                          <span class="ps-av" aria-hidden="true"><span class="ps-av__ring"></span><span class="ps-av__photo" style="--tone:#C9C3BC"></span></span>
+                          <span class="ps-row__info">
+                            <span class="ps-row__name">지민 <span class="ps-row__group">방탄소년단</span></span>
+                            <span class="ps-row__count"><span data-count="31172855">31,172,855</span><span class="sr-only">표</span></span>
+                          </span>
+                          <button class="ps-heart" type="button" data-vote aria-label="지민에게 데모 투표"></button>
+                        </li>
+                      </ol>
+                      <span class="ps__dock" aria-hidden="true"></span>
+                      <span class="sr-only" data-vote-status aria-live="polite"></span>
+                    </div>
+                    <span class="phone__island" aria-hidden="true"></span>
+                    <span class="phone__home" aria-hidden="true"></span>
+                    <span class="phone__glare" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </figure>
+        </section>
+      </div>
+
+      <!-- 리본은 이전 장면에서 끝나고, 전광판 이미지 벡터만 보인다. -->
+      <section class="c-reward" id="reward" aria-label="팬 투표 광고 전광판">
+        <!-- 리본 끝 -> 빌보드 연출(js/dock.js가 스크럽, css/dock.css). 전광판 벡터는 role="img" + aria-label로 한 번 낭독(이미지 정보) -->
+        <div class="c-reward__scene" data-reward>
+          <div class="c-reward__frame" data-reward-frame>
+            <svg class="c-reward__vector" viewBox="0 0 1709 967" preserveAspectRatio="none" role="img" aria-label="팬 투표 광고가 걸린 도심 전광판">
+              <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z"/></clipPath></defs>
+              <image data-billboard-img x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice" clip-path="url(#reward-shape)"/>
+            </svg>
+            <!-- SVG <image>엔 srcset이 없어 href를 여기서 1회 고른다(마크업엔 href 없음 → 이중 다운로드 없음): 모바일 900w(54KB) / 그 외 원본(127KB) -->
+            <!-- 리워드 근처(화면 2장 앞)에 오면 받는다 — 인트로 중 127KB 선다운로드 방지 -->
+            <script>(() => { const img = document.querySelector('[data-billboard-img]'); const load = () => img.setAttribute('href', matchMedia('(max-width: 767px)').matches ? 'assets/img/billboard-900.webp' : 'assets/img/billboard.webp'); if (!('IntersectionObserver' in window)) return load(); const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '200% 0px' }); io.observe(img.closest('[data-reward]') || img); })();</script>
+          </div>
+
+        </div>
+      </section>
+    </section>
+    <!-- ===================== developer-S 영역: 리워드 다음 ~ 푸터 (css/sections.css · js/sections.js) ===================== -->
+    <!-- 4 영상 마퀴: 카드는 js/reel.js MEDIA 배열에서 그린다(썸네일 webp + 누르면 mp4 플레이어로 교체).
+         아래 정지/재생 토글(WCAG 2.2.2)은 reel.js가 켤 때만 보인다(JS 없음·reduced-motion = 마퀴 자체가 없음) -->
+    <section class="c-sec c-reel" id="fans" aria-labelledby="reel-title">
+      <div class="c-sec__head">
+        <p class="c-sec__eyebrow" lang="en">Real World Impact</p>
+        <h2 class="c-sec__title" id="reel-title" lang="en">Made possible by fans.</h2>
+        <p class="c-sec__lead">투표가 모여, 전 세계 거리의 스크린이 됩니다.</p>
+      </div>
+      <div class="c-reel__carousel" role="region" aria-label="팬 광고 현장" data-reel>
+        <div class="c-reel__stage" data-reel-stage>
+          <ul class="c-reel__track" id="reel-track" data-reel-track></ul>
+        </div>
+      </div>
+      <div class="c-reel__controls">
+        <a class="c-reel__more" href="https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA" target="_blank" rel="noopener">
+          <span lang="en">See more on YouTube <span aria-hidden="true">↗</span></span><span class="sr-only">(새 창)</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 5 벤토: iframe(assets/bento-reference.html)이 전부 그린다. 높이 맞춤은 js/bento-frame.js -->
+    <section class="c-bento-frame" aria-label="UPICK 벤토 그리드">
+      <!-- src는 js/bento-frame.js가 첫 화면이 끝난 뒤 유휴 시간에 넣는다(스크롤 도중 iframe 첫 Layout이 long task가 되지 않게) -->
+      <iframe data-src="assets/bento-reference.html" title="UPICK 벤토 그리드" data-bento-frame></iframe>
+      <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
+    </section>
+    <!-- 메인에서 제외(2026-12-08), 서브페이지 재사용 예정 — ?alert=1로 확인 -->
+    <!-- 6 X 알림: 레퍼런스(트위터 알림 스크롤.html) 그대로. 런웨이 > sticky 패널, 카드 등장은 js/alert.js, 스타일은 css/alert.css(#alerts 범위) -->
+    <section class="x-alert" id="alerts" aria-labelledby="alert-title" data-alert><div class="promo-panel">
+      <svg class="promo-wave" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="alert-wave" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e4d4f4" stop-opacity=".72"/><stop offset="1" stop-color="#f5ebf8" stop-opacity=".05"/></linearGradient></defs><path d="M430 800C570 585 730 553 939 543S1275 515 1440 366V800Z" fill="url(#alert-wave)"/><path d="M755 800C1007 741 1192 562 1440 548V800Z" fill="#d8c9ef" opacity=".19"/></svg>
+      <div class="promo-inner">
+        <div class="promo-copy"><p class="eyebrow" lang="en">ALWAYS CONNECTED</p><h2 id="alert-title" lang="en">Be the first<br>to know.</h2><p class="subtitle">누구보다 빠르게 만나는 투표 소식과 결과.</p><a class="follow" href="https://x.com/UPICK_twt" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg><span class="separator"></span><span lang="en">Follow us on X</span><span class="arrow" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a></div>
+        <div class="stage" role="group" aria-label="휴대폰 알림 미리보기">
+          <div class="phone" aria-hidden="true"><div class="phone__front"><div class="phone__screen"><div class="status"><span>12:00</span><span class="phone__island"></span><span class="status-icons"><svg viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx=".7"/><rect x="4" y="5" width="2.5" height="6" rx=".7"/><rect x="8" y="2.5" width="2.5" height="8.5" rx=".7"/><rect x="12" y="0" width="2.5" height="11" rx=".7"/></svg><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1 3Q8 -2 15 3M4 6Q8 2 12 6M7 9Q8 8 9 9"/></svg><span class="battery"></span></span></div><div class="clock">12:00</div><span class="phone__home"></span><span class="phone__glare"></span></div></div></div>
+          <a class="x-badge" href="https://x.com/UPICK_twt" target="_blank" rel="noopener noreferrer" aria-label="UPICK 공식 X (새 창)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></a>
+          <div class="notification-stack">
+          <article class="notif-card" style="--offset:0px"><div class="notif-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></div><div class="notif-copy"><div class="notif-meta"><span>UPICK</span><time>now</time></div><h3 lang="en">New vote is open!</h3><p>투표 오픈 안내</p></div></article>
+          <article class="notif-card" style="--offset:-12px"><div class="notif-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></div><div class="notif-copy"><div class="notif-meta"><span>UPICK</span><time>10m ago</time></div><h3 lang="en">Current ranking</h3><p>실시간 투표 중간현황</p></div></article>
+          <article class="notif-card" style="--offset:-24px"><div class="notif-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></div><div class="notif-copy"><div class="notif-meta"><span>UPICK</span><time>1h ago</time></div><h3 lang="en">We have a winner!</h3><p>최종 우승자 발표</p></div></article>
+          </div>
+        </div>
+      </div>
+    </div></section>
+
+    <!-- 7 다운로드: 보이는 동안 html.is-download-visible (고정 .c-store 숨김은 style.css) -->
+    <section class="c-sec c-get" id="download" aria-labelledby="get-title" data-get>
+      <div class="c-get__inner">
+        <h2 class="c-get__title" id="get-title" lang="en">
+          <span aria-hidden="true">It starts with <svg class="c-get__u" viewBox="8 52 138 172" focusable="false"><path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle cx="118" cy="78.78" r="24.38"/><defs><linearGradient id="c-get-ufill" gradientUnits="userSpaceOnUse" x1="8" y1="52" x2="146" y2="224"><stop offset="0" stop-color="#FF9B63"/><stop offset=".4" stop-color="#FF6F8E"/><stop offset=".7" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><g class="c-get__u-grad"><path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle cx="118" cy="78.78" r="24.38"/></g></svg></span>
+          <span class="sr-only">It starts with U.</span>
+        </h2>
+        <ul class="c-get__stores" aria-label="앱 다운로드">
+          <li>
+            <a class="c-get__btn" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 1.4 13.8 11.6 3.6 21.8a1.6 1.6 0 0 1-.6-1.3V2.7c0-.5.2-1 .6-1.3Zm11.5 11.5 2.6 2.6-11.9 6.8a1.7 1.7 0 0 1-1 .2l10.3-9.6Zm4.1-4.1 2.9 1.7c1.2.7 1.2 2.4 0 3.1l-2.9 1.7-2.8-2.8 2.8-3.7ZM5.8 1.1l11.9 6.8-2.6 2.6L4.8.9c.3 0 .7 0 1 .2Z"/></svg>
+              <span>Google Play</span><span class="sr-only">(새 창)</span>
+            </a>
+          </li>
+          <li>
+            <a class="c-get__btn" href="https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.4 12.7c0-2.7 2.2-4 2.3-4.1-1.3-1.8-3.2-2.1-3.9-2.1-1.7-.2-3.2 1-4.1 1-.8 0-2.1-1-3.5-.9-1.8 0-3.5 1.1-4.4 2.7-1.9 3.3-.5 8.1 1.3 10.7.9 1.3 2 2.7 3.4 2.7 1.3-.1 1.9-.9 3.5-.9s2.1.9 3.5.8c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.4-2.9 1.5-3-.1 0-2.9-1.1-2.9-4.3ZM13.8 4.8c.7-.9 1.2-2.1 1.1-3.3-1.1 0-2.3.7-3.1 1.6-.7.8-1.3 2-1.1 3.2 1.2.1 2.4-.6 3.1-1.5Z"/></svg>
+              <span>App Store</span><span class="sr-only">(새 창)</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+<footer class="upf" data-upf aria-label="UPICK 푸터">
+<div class="upf-stage">
+ <div class="upf-art">
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" width="1440" height="720" viewBox="0 0 1440 720">
+  <defs>
+    <linearGradient id="upf-sky-gradient" x2="0" y2="1">
+      <stop stop-color="#FFEEE3"/>
+      <stop offset=".62" stop-color="#FBE3E6"/>
+      <stop offset="1" stop-color="#EFE0EE"/>
+    </linearGradient>
+    <linearGradient id="upf-road-gradient" x2="0" y2="1">
+      <stop stop-color="#D6C7EA"/>
+      <stop offset="1" stop-color="#C6B2E0"/>
+    </linearGradient>
+    <g id="upf-cloud-shape">
+      <path d="M0 29C0 20 11 15 20 19 23 9 34 9 42 13 52-4 70-3 79 14 93 8 105 17 105 27 124 26 127 47 107 49H14Q0 49 0 29Z"/>
+    </g>
+<g id="upf-clouds-tile">
+    <g fill="#FFFFFF" opacity="1">
+      <use href="#upf-cloud-shape" transform="translate(100 98)"/>
+      <use href="#upf-cloud-shape" transform="translate(688 179) scale(.83)"/>
+      <use href="#upf-cloud-shape" transform="translate(1316 106) scale(.94)"/>
+    </g>
+  </g>
+<g id="upf-city-tile">
+      <g id="upf-building-01">
+        <rect x="54" y="432" width="53" height="116" rx="10" fill="#F4DCE6"/>
+        <path d="M65 447h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M65 464h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M65 481h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M65 498h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M65 515h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M65 532h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-02">
+        <rect x="130" y="386" width="58" height="162" rx="10" fill="#E6D8EE"/>
+        <path d="M141 401h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M141 418h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M141 435h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M141 452h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M141 469h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M141 486h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-03">
+        <rect x="206" y="425" width="63" height="123" rx="10" fill="#DACBE8"/>
+        <path d="M217 440h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M217 457h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M217 474h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M217 491h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M217 508h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M217 525h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-04">
+        <rect x="282" y="444" width="48" height="104" rx="10" fill="#F4DCE6"/>
+        <path d="M293 459h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M293 476h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M293 493h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M293 510h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M293 527h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M293 544h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-05">
+        <rect x="358" y="459" width="53" height="89" rx="10" fill="#E6D8EE"/>
+        <path d="M369 474h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M369 491h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M369 508h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M369 525h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M369 542h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-06">
+        <rect x="434" y="427" width="58" height="121" rx="10" fill="#DACBE8"/>
+        <path d="M445 442h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M445 459h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M445 476h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M445 493h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M445 510h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M445 527h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-07">
+        <rect x="510" y="454" width="63" height="94" rx="10" fill="#F4DCE6"/>
+        <path d="M521 469h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M521 486h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M521 503h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M521 520h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M521 537h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-08">
+        <rect x="586" y="402" width="48" height="146" rx="10" fill="#E6D8EE"/>
+        <path d="M597 417h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M597 434h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M597 451h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M597 468h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M597 485h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M597 502h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-09">
+        <rect x="662" y="438" width="53" height="110" rx="10" fill="#DACBE8"/>
+        <path d="M673 453h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M673 470h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M673 487h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M673 504h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M673 521h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M673 538h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-10">
+        <rect x="738" y="395" width="58" height="153" rx="10" fill="#F4DCE6"/>
+        <path d="M749 410h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M749 427h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M749 444h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M749 461h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M749 478h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M749 495h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-11">
+        <rect x="814" y="427" width="63" height="121" rx="10" fill="#E6D8EE"/>
+        <path d="M825 442h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M825 459h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M825 476h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M825 493h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M825 510h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M825 527h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-12">
+        <rect x="890" y="443" width="48" height="105" rx="10" fill="#DACBE8"/>
+        <path d="M901 458h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M901 475h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M901 492h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M901 509h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M901 526h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M901 543h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-13">
+        <rect x="966" y="416" width="53" height="132" rx="10" fill="#F4DCE6"/>
+        <path d="M977 431h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M977 448h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M977 465h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M977 482h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M977 499h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M977 516h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-14">
+        <rect x="1042" y="452" width="58" height="96" rx="10" fill="#E6D8EE"/>
+        <path d="M1053 467h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1053 484h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1053 501h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1053 518h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1053 535h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-15">
+        <rect x="1118" y="419" width="63" height="129" rx="10" fill="#DACBE8"/>
+        <path d="M1129 434h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1129 451h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1129 468h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1129 485h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1129 502h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1129 519h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-16">
+        <rect x="1194" y="429" width="48" height="119" rx="10" fill="#F4DCE6"/>
+        <path d="M1205 444h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1205 461h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1205 478h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1205 495h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1205 512h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1205 529h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-17">
+        <rect x="1270" y="390" width="53" height="158" rx="10" fill="#E6D8EE"/>
+        <path d="M1281 405h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1281 422h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1281 439h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1281 456h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1281 473h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1281 490h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-18">
+        <rect x="1346" y="424" width="58" height="124" rx="10" fill="#DACBE8"/>
+        <path d="M1357 439h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1357 456h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1357 473h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1357 490h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1357 507h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1357 524h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+      <g id="upf-building-19">
+        <rect x="1422" y="407" width="63" height="141" rx="10" fill="#F4DCE6"/>
+        <path d="M1433 422h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1433 439h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1433 456h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1433 473h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1433 490h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+        <path d="M1433 507h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
+      </g>
+    </g>
+    <g id="upf-trees-tile">
+      <g fill="#D8C6EC">
+        <ellipse cx="-10" cy="532" rx="39" ry="21"/>
+        <ellipse cx="57" cy="532" rx="44" ry="28"/>
+        <ellipse cx="124" cy="532" rx="49" ry="22"/>
+        <ellipse cx="191" cy="532" rx="39" ry="29"/>
+        <ellipse cx="258" cy="532" rx="44" ry="23"/>
+        <ellipse cx="325" cy="532" rx="49" ry="30"/>
+        <ellipse cx="392" cy="532" rx="39" ry="24"/>
+        <ellipse cx="459" cy="532" rx="44" ry="31"/>
+        <ellipse cx="526" cy="532" rx="49" ry="25"/>
+        <ellipse cx="593" cy="532" rx="39" ry="32"/>
+        <ellipse cx="660" cy="532" rx="44" ry="26"/>
+        <ellipse cx="727" cy="532" rx="49" ry="33"/>
+        <ellipse cx="794" cy="532" rx="39" ry="27"/>
+        <ellipse cx="861" cy="532" rx="44" ry="21"/>
+        <ellipse cx="928" cy="532" rx="49" ry="28"/>
+        <ellipse cx="995" cy="532" rx="39" ry="22"/>
+        <ellipse cx="1062" cy="532" rx="44" ry="29"/>
+        <ellipse cx="1129" cy="532" rx="49" ry="23"/>
+        <ellipse cx="1196" cy="532" rx="39" ry="30"/>
+        <ellipse cx="1263" cy="532" rx="44" ry="24"/>
+        <ellipse cx="1330" cy="532" rx="49" ry="31"/>
+        <ellipse cx="1397" cy="532" rx="39" ry="25"/>
+        <ellipse cx="1464" cy="532" rx="44" ry="32"/>
+      </g>
+      <g fill="#C9B2E2" stroke-linecap="round">
+        <path d="M48 543v-83m0 51-19-18m20 8 18-15" stroke="#B79CD4" stroke-width="7"/>
+        <path d="M28 484C2 488-8 458 9 443 6 422 21 406 37 413 53 398 77 409 81 427 102 437 102 465 86 472 78 492 60 490 50 485 42 491 32 490 28 484Z"/>
+        <path d="M1397 546v-76m-1 42 20-18" stroke="#B79CD4" stroke-width="7"/>
+        <path d="M1380 488c-25-2-34-27-16-42-2-20 18-33 34-27 16-11 37 2 41 18 22 13 12 43-3 44-13 14-27 8-39 2-5 7-12 7-17 5Z"/>
+      </g>
+    </g>
+  <radialGradient id="upf-sun-glow"><stop offset="0" stop-color="#FFD2B8" stop-opacity=".8"/><stop offset=".6" stop-color="#FFB8A8" stop-opacity=".4"/><stop offset="1" stop-color="#FFA8A8" stop-opacity="0"/></radialGradient></defs>
+  <g id="upf-sky-base">
+    <rect width="1440" height="720" fill="url(#upf-sky-gradient)"/>
+    <circle cx="1205" cy="239" r="110" fill="url(#upf-sun-glow)" opacity="1"/>
+  </g>
+  <g class="upf-layer-clouds">
+    <use href="#upf-clouds-tile" x="-1440"/>
+    <use href="#upf-clouds-tile" x="0"/>
+    <use href="#upf-clouds-tile" x="1440"/>
+    <use href="#upf-clouds-tile" x="2880"/>
+  </g>
+  <g class="upf-layer-city">
+    <use href="#upf-city-tile" x="-1440"/>
+    <use href="#upf-city-tile" x="0"/>
+    <use href="#upf-city-tile" x="1440"/>
+    <use href="#upf-city-tile" x="2880"/>
+  </g>
+  <g class="upf-layer-trees">
+    <use href="#upf-trees-tile" x="-1440"/>
+    <use href="#upf-trees-tile" x="0"/>
+    <use href="#upf-trees-tile" x="1440"/>
+    <use href="#upf-trees-tile" x="2880"/>
+  </g>
+  <g id="upf-road-base">
+    <rect y="539" width="1440" height="27" fill="#F7EEF6"/>
+    <path d="M0 546H1440M119 547l-5 19m180-19-5 19m180-19-5 19m180-19-5 19m180-19-5 19m180-19-5 19m180-19-5 19m180-19-5 19" stroke="#EBDDF2" stroke-width="2"/>
+    <rect y="566" width="1440" height="154" fill="url(#upf-road-gradient)"/>
+    <path d="M0 567H1440" stroke="none" stroke-width="3"/>
+  </g>
+  <path d="M-188 650H1628" stroke="#FFF3E8" stroke-width="6" stroke-dasharray="56 38" stroke-linecap="round" id="upf-lane-markings" class="upf-lane-move" opacity="1"/>
+</svg>
+
+
+  <button class="upf-piece upf-board" type="button" aria-label="전광판 조명 켜기">
+<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="445" height="369" viewBox="0 0 445 369">
+  <title>U 전광판</title>
+  <defs>
+    <linearGradient id="upf-board-s" x2="1" y2="1">
+      <stop stop-color="#FFF8F4"/>
+      <stop offset="1" stop-color="#FFE4E8"/>
+    </linearGradient>
+    <pattern id="upf-board-led" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r=".6" fill="#E89BBE" opacity=".21"/>
+    </pattern>
+  <linearGradient id="upf-board-u" gradientUnits="userSpaceOnUse" x1="8" y1="52" x2="146" y2="224"><stop offset="0" stop-color="#FF9B63"/><stop offset=".42" stop-color="#FF6F8E"/><stop offset=".72" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient><radialGradient id="upf-board-gloss" cx=".25" cy=".15" r=".8"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/><stop offset=".55" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
+  <g stroke="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M68 254h56v98H68zM319 254h56v98h-56z" fill="#E2D4F8"/>
+    <path d="M73 260l45 44-45 43m45-87-45 44 45 43m206-87 45 44-45 43m45-87-45 44 45 43" fill="none" stroke-width="3" stroke="#CDB8F0"/>
+    <path d="M52 350h89v10H52zM307 350h84v10h-84z" fill="#D4C3F2"/>
+    <path d="M94 54V27" stroke="#CDB8F0" fill="none"/>
+    <path d="M71 29l7-17q1-3 6-3h20q5 0 7 4l7 16Z" fill="#CDB6F2"/>
+    <path d="M79 29h30" stroke="#FFD3BE" stroke-width="3"/>
+    <path d="M221 54V27" stroke="#CDB8F0" fill="none"/>
+    <path d="M198 29l7-17q1-3 6-3h20q5 0 7 4l7 16Z" fill="#CDB6F2"/>
+    <path d="M206 29h30" stroke="#FFD3BE" stroke-width="3"/>
+    <path d="M349 54V27" stroke="#CDB8F0" fill="none"/>
+    <path d="M326 29l7-17q1-3 6-3h20q5 0 7 4l7 16Z" fill="#CDB6F2"/>
+    <path d="M334 29h30" stroke="#FFD3BE" stroke-width="3"/>
+    <rect x="28" y="47" width="398" height="198" rx="20" fill="#CDB6F2"/>
+    <rect x="18" y="47" width="397" height="190" rx="20" fill="#E9DEFB"/><rect x="18" y="47" width="397" height="190" rx="20" fill="url(#upf-board-gloss)" stroke="none" pointer-events="none"/>
+    <rect x="34" y="63" width="365" height="157" rx="12" fill="url(#upf-board-s)"/>
+    <rect x="36" y="65" width="361" height="153" rx="11" fill="url(#upf-board-led)" stroke="none"/>
+
+    <rect x="8" y="232" width="429" height="25" rx="7" fill="#D9C9F6"/>
+
+    <g transform="translate(164 45) scale(.69)" fill="url(#upf-board-u)" stroke="none">
+      <circle cx="118" cy="78.78" r="24.38"/>
+      <path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/>
+    </g>
+  </g>
+<defs><radialGradient id="upf-lamp-warm"><stop stop-color="#FFD6C2" stop-opacity=".95"/><stop offset=".63" stop-color="#FFB2A0" stop-opacity=".52"/><stop offset="1" stop-color="#FF9B8E" stop-opacity="0"/></radialGradient></defs><g class="upf-glow upf-glow-1"><ellipse cx="94" cy="28" rx="29" ry="22" fill="url(#upf-lamp-warm)"/><path d="M79 29h30" stroke="#FFF0E8" stroke-width="3" stroke-linecap="round"/></g>
+<g class="upf-glow upf-glow-2"><ellipse cx="221" cy="28" rx="29" ry="22" fill="url(#upf-lamp-warm)"/><path d="M206 29h30" stroke="#FFF0E8" stroke-width="3" stroke-linecap="round"/></g>
+<g class="upf-glow upf-glow-3"><ellipse cx="349" cy="28" rx="29" ry="22" fill="url(#upf-lamp-warm)"/><path d="M334 29h30" stroke="#FFF0E8" stroke-width="3" stroke-linecap="round"/></g></svg>
+</button>
+  <button class="upf-piece upf-car" type="button" aria-label="자동차를 통통 튀게 하기">
+   <span class="upf-piece upf-body" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="312" height="165" viewBox="0 0 312 165">
+  <title>차체</title>
+  <defs>
+    <linearGradient id="upf-car-p" x2=".3" y2="1">
+      <stop stop-color="#FFB08C"/>
+      <stop offset="1" stop-color="#FF6F8E"/>
+    </linearGradient>
+    <linearGradient id="upf-car-w" x2=".1" y2="1">
+      <stop stop-color="#FFF6F4"/>
+      <stop offset="1" stop-color="#E6DAFB"/>
+    </linearGradient>
+  <radialGradient id="upf-car-gloss" cx=".3" cy=".12" r=".75"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
+  <g stroke="none" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M18 109c3-23 20-46 36-71 12-21 31-24 52-25 34-2 68-2 93 4 26 6 35 24 51 47l14 22q28 7 35 30l4 17q0 17-23 18H29Q8 151 9 136Z" fill="url(#upf-car-p)"/><path d="M18 109c3-23 20-46 36-71 12-21 31-24 52-25 34-2 68-2 93 4 26 6 35 24 51 47l14 22q28 7 35 30l4 17q0 17-23 18H29Q8 151 9 136Z" fill="url(#upf-car-gloss)" stroke="none" pointer-events="none"/>
+
+    <path d="M49 69l19-31q8-11 21-12h37q14 0 14 13v37H57q-13 0-8-7Zm110-42q33 0 50 6 13 5 24 22l14 21h-88Z" fill="url(#upf-car-w)"/>
+
+    <path d="M149 87v44m21-31h14" stroke="#FFC0CB" stroke-width="3"/>
+    <path d="M279 106q14 3 19 17-2 9-13 8h-10q-8-1-7-10t11-15Z" fill="#FFF4EC" stroke-width="3.4"/>
+    <path d="M21 105q-8 3-10 16h9q10 0 9-10-2-6-8-6Z" fill="#FF9B63" stroke-width="3"/>
+
+  </g>
+</svg>
+</span>
+   <span class="upf-wheel back" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>바퀴</title>
+  <circle cx="32" cy="32" r="28" fill="#5A4C7C" stroke="none" stroke-width="3"/>
+  <circle cx="32" cy="32" r="17" fill="#F3ECFC" stroke="#F3ECFC" stroke-width="2.4"/>
+  <path d="M32 20v24m-12-12h24" stroke="#C4B0E6" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="4.8" fill="#FFFFFF"/>
+</svg>
+</span><span class="upf-wheel front" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>바퀴</title>
+  <circle cx="32" cy="32" r="28" fill="#5A4C7C" stroke="none" stroke-width="3"/>
+  <circle cx="32" cy="32" r="17" fill="#F3ECFC" stroke="#F3ECFC" stroke-width="2.4"/>
+  <path d="M32 20v24m-12-12h24" stroke="#C4B0E6" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="4.8" fill="#FFFFFF"/>
+</svg>
+</span>
+ </button>
+ </div>
+ <div class="upf-bubble"><div class="upf-reveal">
+  <div class="upf-skin" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="550" height="392" viewBox="0 0 550 392"><defs><clipPath id="upf-bubble-clip"><path d="M29 3h480q26 0 26 27v286q0 25-25 25H258l-44 34 8-34H29q-25 0-25-25V30Q4 3 29 3Z"/></clipPath><linearGradient id="upf-bubble-band" x2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".5" stop-color="#FF6F8E"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs>
+  <title>말풍선 외곽</title><path id="upf-bubble-shadow" d="M29 7h480q26 0 26 27v286q0 25-25 25H258l-44 34 8-34H29q-25 0-25-25V34Q4 7 29 7Z" fill="#E96AB4" opacity=".32" transform="translate(0 10)"/>
+  <path id="upf-bubble-bubble" d="M29 3h480q26 0 26 27v286q0 25-25 25H258l-44 34 8-34H29q-25 0-25-25V30Q4 3 29 3Z" fill="#FFFFFF" stroke="#1B1030" stroke-width="1.4" stroke-linejoin="round" stroke-opacity=".22"/><rect x="0" y="0" width="550" height="9" fill="url(#upf-bubble-band)" clip-path="url(#upf-bubble-clip)"/>
+</svg>
+</div>
+  <div class="upf-content">
+   <div class="upf-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 625.61 307.41" width="625.61" height="307.41" fill="#2F2046" role="img" aria-label="UPICK" class="upf-wordmark"><circle cx="106.68" cy="73.22" r="24.38"/><circle cx="321.49" cy="49.48" r="21.96"/><path d="M104.7,105.83c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87C11.03,82.97,0,93.21,0,105.85v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><rect x="299.53" y="82.96" width="43.92" height="131.76" rx="21.96" ry="21.96"/><path d="M590.46,150.06l28.73-28.73c8.58-8.58,8.58-22.48,0-31.06-8.58-8.58-22.48-8.58-31.06,0l-49.47,49.47V21.96c0-12.13-9.83-21.96-21.96-21.96h0c-12.13,0-21.96,9.83-21.96,21.96v170.81c0,12.13,9.83,21.96,21.96,21.96h0c6.88,0,12.94-3.23,16.97-8.18.55-.46,1.15-.84,1.66-1.36l24.07-24.07,27.5,27.5c8.58,8.58,22.48,8.58,31.06,0,8.58-8.58,8.58-22.48,0-31.06l-27.51-27.51Z"/><path d="M214.13,82.96c-36.33,0-65.79,29.42-65.88,65.73h0v136.76c0,12.13,9.83,21.96,21.96,21.96h.06c12.13,0,21.96-9.83,21.96-21.96v-74.53c6.86,2.42,14.21,3.81,21.9,3.81,36.39,0,65.88-29.5,65.88-65.88s-29.5-65.88-65.88-65.88ZM214.13,175.69c-14.82,0-26.84-12.02-26.84-26.84s12.02-26.84,26.84-26.84,26.84,12.02,26.84,26.84-12.02,26.84-26.84,26.84Z"/><path d="M446.01,164.17c-5.13,7.37-13.86,12.04-23.65,11.46-13.77-.8-25.03-12.61-25.23-26.41-.21-15,11.89-27.23,26.84-27.23,7.98,0,15.15,3.49,20.06,9.02,4.81,5.41,11.83,8.31,18.94,6.91h0c14.58-2.86,20.78-20.38,11.17-31.72-13.49-15.9-34.37-25.31-57.36-22.87-30.28,3.21-54.9,27.68-58.26,57.95-4.42,39.76,26.59,73.43,65.46,73.43,21.85,0,41.21-10.65,53.18-27.03,8.51-11.65,2-28.2-12.2-30.79l-1.77-.32c-6.74-1.23-13.25,1.97-17.17,7.59Z"/></svg></div><hr class="upf-rule">
+   <h2 class="upf-company">(주) 어헤드 코리아</h2>
+   <button class="upf-details-button" type="button" aria-expanded="false" aria-controls="upf-company-details"><span>사업자 정보</span><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   <dl class="upf-biz" id="upf-company-details">
+            <dt>주소</dt><dd>서울특별시 강남구 테헤란로20길 16 금정빌딩 9층</dd>
+            <dt>사업자등록번호</dt><dd>784-88-02180</dd>
+            <dt>통신판매업신고</dt><dd>제 2022-서울강남-05684 호</dd>
+            <dt>이메일</dt><dd><a href="mailto:help.upick@gmail.com">help.upick@gmail.com</a></dd>
+          </dl>
+   <hr class="upf-rule">
+   <div class="upf-bottom"><ul class="upf-social" aria-label="UPICK 채널">
+
+          <li><a href="https://x.com/UPICK_twt" target="_blank" rel="noopener" aria-label="X (새 창)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="upf-sns-glyph"><g transform="translate(1.563 1.598) scale(0.86682)"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></g></svg></a></li>
+          <li class="is-stroke"><a href="https://www.instagram.com/upick_official_/" target="_blank" rel="noopener" aria-label="Instagram (새 창)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="upf-sns-glyph"><g transform="translate(1.541 1.541) scale(0.87156)"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></g></svg></a></li>
+          <li><a href="https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA" target="_blank" rel="noopener" aria-label="YouTube (새 창)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="upf-sns-glyph"><g transform="translate(1.850 1.850) scale(0.84583)"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></g></svg></a></li>
+          <li><a href="https://www.tiktok.com/@upick_tv" target="_blank" rel="noopener" aria-label="TikTok (새 창)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="upf-sns-glyph"><g transform="translate(1.214 1.319) scale(0.90526)"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></g></svg></a></li>
+          <li><a href="https://blog.naver.com/upickapp" target="_blank" rel="noopener" aria-label="Naver Blog (새 창)"><svg class="upf-sns-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.1 3.2h4.3l5 7.5V3.2h4.5v17.6h-4.3l-5-7.5v7.5H5.1Z"/></svg></a></li>
+          <li><a href="https://weibo.com/u/2634268565" target="_blank" rel="noopener" aria-label="Weibo (새 창)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="upf-sns-glyph"><g transform="translate(2.050 -0.451) scale(0.94879)"><path d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.739 5.443zm7.961-8.927c-.346-.105-.57-.18-.405-.615.375-.977.42-1.804 0-2.404-.781-1.112-2.915-1.053-5.364-.03 0 0-.766.331-.571-.271.376-1.217.315-2.224-.27-2.809-1.338-1.337-4.869.045-7.888 3.08C1.309 10.87 0 13.273 0 15.348c0 3.981 5.099 6.395 10.086 6.395 6.536 0 10.888-3.801 10.888-6.82 0-1.822-1.547-2.854-2.915-3.284z"/></g></svg></a></li>
+          <li class="is-text"><a href="https://www.rednote.com/user/profile/64a6a4290000000010037d63" target="_blank" rel="noopener" aria-label="Xiaohongshu (새 창)"><span class="upf-sns-letters" aria-hidden="true" lang="zh-Hans">小红书</span></a></li>
+        </ul>
+    <div class="upf-policy"><p>정책</p>
+     <!-- href="#"는 임시 링크입니다. 실제 주소를 받으면 아래 a의 href를 바꿉니다. -->
+     <ul><li><a href="#">이용약관</a></li><li><a href="#">개인정보처리방침</a></li></ul>
+    </div>
+   </div>
+   <p class="upf-copy" lang="en"><span class="upf-copy-long">Copyright (c) 2022 AHEAD Korea Corp. All rights reserved.</span><span class="upf-copy-short">© 2022 AHEAD Korea Corp.</span></p>
+  </div>
+ </div></div>
+ <button type="button" class="upf-toggle" aria-label="푸터 모션 일시정지" aria-pressed="false" title="푸터 모션 일시정지" hidden>
+  <svg class="upf-icon-pause" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3" height="12" rx="1"/><rect x="12" y="4" width="3" height="12" rx="1"/></svg>
+  <svg class="upf-icon-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4v12l10-6z"/></svg>
+ </button>
+</div>
+</footer>
+</body>
+</html>
