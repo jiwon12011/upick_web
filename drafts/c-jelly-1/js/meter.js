@@ -1,8 +1,8 @@
 // 02 CHECK 5칸 미터 — 02 구간 스크롤 진행률(scroll.js onSection)로 칸이 1칸씩 차오른다. 새 scroll 리스너 없음.
 // 되감으면 같은 자리에서 다시 비워진다(진행률의 순수 함수). 전환은 CSS(--ease-jelly), 여기선 .is-on만 토글.
-// reduced-motion·JS 없음: 마크업 그대로 = 4칸 채운 최종 상태(마운트하지 않는다).
+// reduced-motion·JS 없음: 마크업 그대로 = 5칸 채운 최종 상태(마운트하지 않는다).
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FULL = 4;               // 최종 채움 칸 수(5번째는 '진행 중' 빈칸)
+const FULL = 5;               // 최종 채움 칸 수: 5칸 꽉(12-10 사용자: 하나 비워두지 말 것)
 const START = 0.40, STEP = 0.04;   // 구간 진행률 p(.c-step--check 기준 0~1): .40부터 .04마다 1칸
 
 export function mountMeter({ scroll } = {}) {

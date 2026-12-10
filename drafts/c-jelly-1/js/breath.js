@@ -15,7 +15,7 @@
 //   되감기: 정점에서 다시 튀어나오고(0.2s) U는 새로 물들지 않는다(바탕색만 직전 흡수색으로).
 //   흡수 여부 = θ ≥ 색점 각(스크롤의 순수 함수, 히스테리시스 없음) → 같은 위치면 정·역방향 같은 상태·같은 물들임.
 //   한 번에 크게 건너뛰면(빠른 스크롤·앵커 점프·화면 밖) 애니메이션 없이 상태만 맞춘다.
-// - 모바일(≤767): 칸1·칸2만, 색점 대신 칩 한 줄(p .8부터) → 탭 미리보기만.
+// - 모바일(≤767): 원판 없음. 문구 3장이 유리 카드로 아래에서 올라와 위쪽에 쌓이고(앞 카드는 작아지고 흐려진다), 응원색 칩 한 줄은 다 쌓인 뒤 활성 → 탭 미리보기(흡수 없음).
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
 import { EASE } from './ease.js';
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -28,10 +28,11 @@ const DESK = {
   knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 111], [0.84, 114], [1, 150]],
   cards: [0, 56, 112], vis: [28, 44], dot0: 88, dotStep: 4, release: [0.88, 0.96], sway: 400,
 };
-// 모바일(원판 없음): 문구 3장이 위쪽 한 자리에서 차례로 올라와 바뀐다(세로 자막 넘김).
-// cards[i] = [들어옴 p, 나감 p](나감 > 1 = 끝까지). 칸1은 p .06부터: 히어로 U가 시트 가운데로 내려오는 동안(settle .13) 문구를 가리지 않게.
-// 칩 판 p .32–.64(마지막 칩 흡수 직후 같이 빠진다), 칩 7개 흡수 p .40–.58 — 가운데부터 바깥으로(남은 칩이 한쪽으로 쏠리지 않게)
-const MOB = { cards: [[0.06, 0.28], [0.32, 0.62], [0.66, 2]], fade: 0.06, chips: [0.32, 0.64], absorb: [0.40, 0.58], order: [3, 2, 4, 1, 5, 0, 6], focus: 0.36 };
+// 모바일(원판 없음): 문구 3장이 유리 카드로 아래에서 올라와 위쪽 자리(css --sy·--sx·--sr)에 하나씩 쌓인다.
+// cards[i] = [올라오기 시작 p, 자리 잡는 p]. 새 카드가 오면 앞 카드는 scale·opacity가 줄어 뒤로 밀린다(back = 그 뒤 카드들의 진행 합).
+// 칸1은 p .06부터: 히어로 U가 가운데로 내려오는 동안(settle .13) 가리지 않게. 칩(응원색)은 다 쌓인 뒤 p .76–.86에 떠올라 활성.
+// pin 250svh(진행 구간 1.5화면)라 빈 화면 없이 바로 다음 섹션으로
+const MOB = { cards: [[0.06, 0.24], [0.30, 0.48], [0.54, 0.72]], rise: 40, tilt: 5, backScale: 0.06, backFade: 0.2, chips: [0.76, 0.86], focus: 0.9 };
 const BG = [0.9, 1];     // 아치 바깥 테마 배경 → 크림 페이드(pin p)
 const JUMP = 6;          // 한 번에 이만큼(도) 넘게 움직이면 비행 애니메이션 없이 상태만
 const FLY_MS = 180, POP_MS = 200;
@@ -150,19 +151,7 @@ export function mountBreath({ scroll, jelly }) {
     if (next !== mode) { mode = next; reset(); }
     // 정적(reduced) 색점은 장식: 버튼 기능·접근성 트리에서 뺀다
     if (group) { group.inert = reduced; if (reduced) group.setAttribute('aria-hidden', 'true'); else group.removeAttribute('aria-hidden'); }
-    if (mobile) {
-      // 칩 → U 중심 비행 벡터(stage 좌표). pin 중 stage 윗변 = 화면 윗변이라 U 화면 좌표를 그대로 쓴다.
-      // <i>는 흡수 후 WAAPI translate가 남아 있을 수 있어 버튼(움직이지 않음) 중심으로 잰다
-      const sr = stage.getBoundingClientRect(), U = jelly?.breathU?.();
-      const ux = U ? U.x : sr.width / 2, uy = U ? U.bottom - 0.55 * U.h : sr.height * 0.8;
-      dots.forEach((d) => {
-        const r = d.el.getBoundingClientRect();
-        d.fx = ux - (r.left + r.width / 2 - sr.left);
-        d.fy = uy - (r.top + r.height / 2 - sr.top);
-      });
-      if (!reduced) update(lastP, false);
-      return;
-    }
+    if (mobile) { if (!reduced) update(lastP, false); return; }   // 모바일은 순수 CSS 단위라 잴 레이아웃이 없다
     // H = 100svh(px). pin일 때 stage = 100svh, reduced(데스크톱)는 stage = 130svh
     const W = stage.clientWidth, H = stage.clientHeight / (reduced ? 1.3 : 1), vw = innerWidth / 100;
     if (!W || !H) return;
@@ -184,12 +173,12 @@ export function mountBreath({ scroll, jelly }) {
   }
 
   // ---------- 흡수 / 해제 ----------
-  // 비행 벡터: 데스크톱 = 정점에서 곧장 아래(U 중심), 모바일 = 칩 자리에서 U 중심(measure가 잰 값)
-  const flyVec = (d) => (mode === 'mobile' ? [d.fx || 0, d.fy || 0] : [0, fly]);
+  // 비행 벡터(데스크톱): 정점에서 곧장 아래(U 중심)
+  const flyVec = () => [0, fly];
   function absorb(d, animate) {
     d.absorbed = true;
     d.anim?.cancel();
-    const [fx, fy] = flyVec(d), dur = mode === 'mobile' ? FLY_MS * 1.6 : FLY_MS;   // 모바일 칩은 옆에서 비스듬히 날아가 거리가 길다
+    const [fx, fy] = flyVec(), dur = FLY_MS;
     d.anim = d.dot.animate([
       { translate: '0 0', scale: 1, opacity: 1 },
       { translate: `${(fx * 0.7).toFixed(1)}px ${(fy * 0.7).toFixed(1)}px`, scale: 0.51, opacity: 1, offset: 0.7 },
@@ -205,10 +194,10 @@ export function mountBreath({ scroll, jelly }) {
   function release(d, animate) {
     d.absorbed = false;
     d.anim?.cancel();
-    const [fx, fy] = flyVec(d);
+    const [fx, fy] = flyVec();
     d.anim = animate ? d.dot.animate([
       { translate: `${(fx * 0.25).toFixed(1)}px ${(fy * 0.25).toFixed(1)}px`, scale: 0.3, opacity: 0 },
-      { translate: '0 0', scale: mode === 'mobile' ? 1 : 1.3, opacity: 1 },   // 데스크톱: 정점 바로 아래 = 근접 scale(~1.3)과 이어지게
+      { translate: '0 0', scale: 1.3, opacity: 1 },   // 정점 바로 아래 = 근접 scale(~1.3)과 이어지게
     ], { duration: POP_MS, easing: EASE.jelly }) : null;
     jelly?.tint?.base(lastAbsorbed());   // 되감기: U는 새로 물들지 않는다(바탕만 직전 흡수색)
   }
@@ -219,35 +208,26 @@ export function mountBreath({ scroll, jelly }) {
     if (b !== bo) { bo = b; if (b === '1.00') scene.style.removeProperty('--bo'); else scene.style.setProperty('--bo', b); }
   }
 
-  // ---------- 모바일 장면: 세로 자막 넘김 + 칩 판 → U 흡수(원판·회전 없음) ----------
-  function updateMobile(p, animateOk) {
-    const animate = animateOk && live && Number.isFinite(mPrev) && Math.abs(p - mPrev) < 0.03;   // 크게 건너뛰면 상태만
-    mPrev = p;
-    // 문구: 아래 6svh에서 올라와 자리 잡고, 나갈 때 위로 6svh 밀리며 사라진다
+  // ---------- 모바일 장면: 유리 카드 3장이 올라와 쌓인다(원판·회전·흡수 없음) ----------
+  function updateMobile(p) {
+    // 카드: 아래(rise svh)에서 살짝 기울어진 채 올라와 자리에 붙는다. 뒤 카드가 올라온 만큼(back) 작아지고 흐려진다
+    const es = MOB.cards.map(([a, b]) => smooth((p - a) / (b - a)));
     cards.forEach((c, i) => {
-      const [a, b] = MOB.cards[i];
-      const e = smooth((p - a) / MOB.fade), x = smooth((p - b) / MOB.fade);
-      const ty = (1 - e) * 6 - x * 6;
+      let back = 0;
+      for (let j = i + 1; j < es.length; j++) back += es[j];
+      const e = es[i], tilt = (1 - e) * MOB.tilt * (i % 2 ? 1 : -1), k = 1 - MOB.backScale * back;
       write(c, c.el, 'r', 'rotate', '');
-      write(c, c.el, 'o', 'opacity', (e * (1 - x)).toFixed(2));
-      write(c, c.el, 't', 'transform', Math.abs(ty) < 0.01 ? '' : `translateY(${ty.toFixed(2)}svh)`);
+      write(c, c.el, 'o', 'opacity', (e * (1 - MOB.backFade * back)).toFixed(2));
+      write(c, c.el, 't', 'transform', `translateY(${((1 - e) * MOB.rise).toFixed(2)}svh) rotate(${tilt.toFixed(2)}deg) scale(${k.toFixed(3)})`);
     });
     if (swayV !== 0) { swayV = 0; jelly?.breathSway?.(0); }
     setBg(p);
-    // 칩 판
-    const [c0, c1] = MOB.chips;
-    const o = smooth((p - c0) / 0.05) * (1 - smooth((p - (c1 - 0.05)) / 0.05));
+    // 응원색 칩 줄: 카드가 다 쌓인 뒤 떠올라 활성(탭 미리보기). 흡수 없음
+    const o = smooth((p - MOB.chips[0]) / (MOB.chips[1] - MOB.chips[0]));
     if (group && groupO !== (groupO = o.toFixed(2))) group.style.opacity = groupO;
     const off = o < 0.5;
     if (group && groupOff !== off) { groupOff = off; group.classList.toggle('is-off', off); }
-    // 칩 흡수: 스크롤에 따라 하나씩(p의 순수 함수 → 되감으면 같은 자리로 돌아온다)
-    const [s0, s1] = MOB.absorb, step = (s1 - s0) / (dots.length - 1);
-    for (const d of dots) {
-      const pa = s0 + MOB.order.indexOf(d.i) * step;
-      if (!d.absorbed && p >= pa) absorb(d, animate);
-      else if (d.absorbed && p < pa) release(d, animate);
-      setOff(d, d.absorbed || off);
-    }
+    for (const d of dots) setOff(d, off);
     // 끝(p .90–.98): 물들임을 브랜드색으로 수렴(데스크톱 F 구간과 같은 역할)
     jelly?.tint?.release(+(1 - smooth((p - 0.90) / 0.08)).toFixed(3));
   }
@@ -255,7 +235,7 @@ export function mountBreath({ scroll, jelly }) {
   // ---------- 장면(p → θ → 각 요소 φ) ----------
   function update(p, animateOk = true) {
     if (mode === 'reduced' || !mode) return;
-    if (mode === 'mobile') { updateMobile(p, animateOk); return; }
+    if (mode === 'mobile') { updateMobile(p); return; }
     const C = DESK;
     const prev = th;
     const f = thetaD;

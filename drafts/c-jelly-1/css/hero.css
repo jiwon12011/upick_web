@@ -299,6 +299,7 @@
   top: 0;
   display: block;
   height: 100svh;
+  height: 100lvh;   /* 모바일 주소창이 숨어 뷰포트가 svh보다 커져도 하단까지 덮는다(데스크톱은 svh = lvh) */
   background-color: var(--paper-lo);
   background-image: var(--hero-bg);
   /* 히어로 → 원판 경계: 붙기 전(::before 윗변이 화면 중간)에는 그라데이션을 위로 밀어(--bd-y, jelly-hero curtain()이 씀) 히어로 하단 톤에서 이어지게.
@@ -313,7 +314,8 @@
   position: sticky;
   top: 0;
   height: 100svh;
-  margin-top: -100svh;   /* ::before(100svh) 위에 겹친다 */
+  margin-top: -100svh;   /* ::before(100lvh) 위에 겹친다 */
+  margin-top: -100lvh;
   overflow: clip;
   isolation: isolate;
   /* 원판 면 = 원(중심 50%, 정점+R_t). 바깥은 투명 → 뒤 ::before(히어로 배경)가 보인다.
@@ -537,19 +539,45 @@
   .c-hero__title { font-size: clamp(24px, 6.4vw, 30px); }
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
   .c-hero__waves { width: 150%; left: -25%; }
-  /* 모바일: 원판 없음(js/breath.js updateMobile). 300svh(pin 200svh).
-     문구 3장이 위쪽 한 자리(26svh)에서 차례로 올라와 바뀌고(세로 자막 넘김), 가운데 반투명 칩 판에서 칩 7개가 하나씩 아래 U로 흡수된다 */
-  .c-breath { height: 300svh; padding: 0; }
-  /* 판 대신 위 모서리만 둥근 크림 시트 */
-  .c-breath__stage { background: var(--paper); border-radius: 28px 28px 0 0; box-shadow: 0 -10px 40px -24px rgb(45 27 58 / .18); }
+  /* 모바일: 원판 없음(js/breath.js updateMobile). 250svh(pin 150svh = 1.5화면).
+     문구 3장이 반투명 유리 카드로 아래에서 올라와 위쪽에 하나씩 스티커처럼 쌓이고(자리·기울기는 --sy·--sx·--sr),
+     U는 화면 가운데(js/jelly-hero.js: 바닥 76svh, 높이 ≤ 56vw·27svh)에 크게, 응원색 칩 한 줄은 U 아래에서 다 쌓인 뒤 활성 */
+  .c-breath { height: 250svh; padding: 0; }
+  /* 판 대신 위 모서리만 둥근 크림 시트 + U 뒤 은은한 원(정적 그라데이션, 합성 비용 없음) */
+  .c-breath__stage {
+    background:
+      radial-gradient(circle at 50% 64svh, rgb(255 168 146 / .30), rgb(205 170 245 / .20) 34vw, rgb(205 170 245 / 0) 62vw),
+      var(--paper);
+    border-radius: 28px 28px 0 0;
+    box-shadow: 0 -10px 40px -24px rgb(45 27 58 / .18);
+  }
   .c-breath .c-breath__stage::before,
   .c-breath .c-breath__arm,
   .c-breath .c-breath__switch { display: none !important; }   /* 판 층·톤암·비교 토글은 데스크톱 전용(스킨 규칙보다 우선) */
-  .c-breath__card { top: 26svh; width: 86vw; transform-origin: 50% 50%; rotate: none; font-size: clamp(24px, 7.2vw, 34px); }
-  .c-breath__card--1 { rotate: none; opacity: 0; }   /* pin 시작 뒤(p .06–.12) 올라온다: 시트 진입 중 내려오는 U에 가리지 않게 */
-  /* 칩 판: 흐림(backdrop-filter) 없이 반투명 흰 판 + 1px 흰 테(nav 알약과 같은 결) → pin 중 모바일 합성 비용 없음 */
+  /* 유리 카드: backdrop-filter 없이 반투명 흰 + 1px 흰 테 + 부드러운 그림자(pin 중 합성 비용 없음). 위치는 자리(--sy)에 고정, JS는 transform·opacity만 */
+  .c-breath__card {
+    --sy: 15svh; --sx: 0vw; --sr: 0deg;
+    top: var(--sy);
+    width: 78vw;
+    box-sizing: border-box;
+    padding: 4vw 5vw;
+    translate: calc(-50% + var(--sx)) -50%;
+    transform-origin: 50% 50%;
+    rotate: var(--sr);
+    opacity: 0;
+    font-size: clamp(22px, 6.6vw, 32px);
+    border: 1px solid rgb(255 255 255 / .9);
+    border-radius: 6vw;
+    background: linear-gradient(150deg, rgb(255 255 255 / .78), rgb(255 255 255 / .5));
+    box-shadow: 0 3vw 8vw -3vw rgb(54 40 110 / .3), inset 0 1px 0 rgb(255 255 255 / .95);
+  }
+  .c-breath__card--1 { --sy: 15svh; --sx: -2.5vw; --sr: -3deg; rotate: var(--sr); opacity: 0; }
+  .c-breath__card--2 { --sy: 25svh; --sx: 3vw; --sr: 2.5deg; }
+  .c-breath__card--3 { --sy: 35svh; --sx: -1vw; --sr: -1.5deg; }
+  .c-breath.is-live .c-breath__card { will-change: transform, opacity; }
+  /* 응원색 칩 줄: U 아래, 화면 바닥에서 띄워 고정. 흐림(backdrop-filter) 없이 반투명 흰 판 + 1px 흰 테(nav 알약과 같은 결) */
   .c-breath__dots {
-    inset: 50svh 4vw auto;
+    inset: auto 4vw calc(max(14px, 4svh) + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -558,7 +586,7 @@
     border-radius: 28px;
     background: rgb(255 255 255 / .55);
     box-shadow: 0 12px 32px -14px rgb(54 40 110 / .2), inset 0 1px 0 rgb(255 255 255 / .9);
-    gap: 0 max(0px, min(1.5vw, (92vw - 20px - 7 * max(44px, 11.3vw)) / 6 - 1px));   /* 칩 7개 한 줄: 남는 폭만큼만 간격 */
+    gap: 0 max(0px, min(1.5vw, (100% - 7 * max(44px, 11.3vw)) / 6 - .5px));   /* 칩 7개 한 줄: 판 안쪽 폭(%, 스크롤바·테 제외) 기준 남는 만큼만 간격 */
     opacity: 0;
   }
   .c-breath__dots.is-off .c-breath__dot { pointer-events: none; }
@@ -602,10 +630,9 @@
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   /* 모바일 정적: 세로 스택. 섹션 높이 = stage 높이(남는 min-height 여백이 띠로 보이지 않게) */
   .c-breath { min-height: 0; }
-  .c-breath__stage { -webkit-mask: none; mask: none; height: auto; min-height: 100svh; display: flex; flex-direction: column; align-items: center; gap: 8svh; padding: 22svh 0 14svh; box-sizing: border-box; }
+  .c-breath__stage { -webkit-mask: none; mask: none; height: auto; min-height: 100svh; display: flex; flex-direction: column; align-items: center; gap: 3svh; padding: 14svh 0 14svh; box-sizing: border-box; }
   .c-breath__cards { position: static; display: contents; }
-  .c-breath__card { position: static; translate: none; rotate: none; opacity: 1; }
-  .c-breath__card--3 { order: 1; }   /* 칸3(맺음 문구)도 보여 색점 아래 빈 크림을 채운다. DOM은 색점 앞이라 order로 색점 뒤에 */
+  .c-breath__card { position: static; translate: var(--sx) 0; rotate: var(--sr); opacity: 1; }   /* 카드 3장이 처음부터 쌓인(기울기·어긋남 그대로) 상태 */
   .c-breath__dots { position: static; opacity: 1; }
   .c-breath__dot { --gy: auto; rotate: none; }
   .c-breath__hint { display: none; }   /* 정적 칩은 장식(inert) */

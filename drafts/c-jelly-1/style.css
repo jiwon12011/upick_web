@@ -632,7 +632,8 @@ html.no-upattern .c-flow {
     padding: 16px 18px;
     border: 1px solid rgba(255, 255, 255, .7);
     border-radius: 20px;
-    background: rgba(255, 251, 227, .95);
+    background: rgba(255, 251, 227, .62);   /* 12-10 사용자: 불투명하면 리본이 잘린 것처럼 보임 → 반투명으로 리본 선이 살짝 비치게(배지는 크림 테로 분리) */
+    box-shadow: 0 8px 24px -14px rgb(45 27 58 / .25);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다.
        .82는 분홍 리본이 비쳐 배지(분홍)와 섞였다(QA 03) → .95로 거의 불투명하게 가린다 */
   }
