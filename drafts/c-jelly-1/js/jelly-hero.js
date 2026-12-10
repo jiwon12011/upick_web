@@ -23,7 +23,7 @@ const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
 // mg·mh = 모바일(하단 툴바에 잘리지 않게 조금 위, 크게). hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
-const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.80, mhMax: 0.25, hMax: 0.40 };
+const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.80, mhMax: 0.23, hMax: 0.40 };
 // 원판 구간 U 회전: 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
 const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
 // 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져
@@ -223,7 +223,11 @@ export function mountJellyHero({ stage, ribbon }) {
     // ---- U 경로 키프레임(화면 좌표 x, g=U 바닥) ----
     const K0 = { y: 0, x: home.x, g: home.g, h: UhH, v: [0, 0] };
     // 원판 구간: 가운데 하단. 홈에서 곧장 내려와(커튼과 같은 박자) A 구간 안에 정지 → pin 끝까지 그 자리에서 회전만
-    const KB = { x: W * 0.5, g: mobile ? Math.min(H * BREATH.mg, H - Math.max(14, H * 0.04) - 100 - H * 0.08)   /* U 바닥 ~ 색점 판 위 여백 3%→8%(12-10 사용자: 너무 붙음) */ : H * BREATH.g, h: mobile ? Math.min(Ubase, W * 0.5, H * BREATH.mhMax) : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
+    // 모바일: U를 '카드 덱 아래 ~ 색점 판 위' 빈 칸의 정가운데에 둔다(위아래 여백 같게, 12-10 사용자).
+    //   덱 바닥 ≈ 0.2H(슬롯 윗변 20svh) + 카드 높이 약 137px, 색점 판 윗변 = H − 바닥 여백 − 판 높이(약 94px) — 390×664/750/844 실측
+    const hM = Math.min(Ubase, W * 0.5, H * BREATH.mhMax);
+    const gM = ((H * 0.2 + 137) + (H - Math.max(14, H * 0.04) - 94)) / 2 + hM / 2;
+    const KB = { x: W * 0.5, g: mobile ? gM : H * BREATH.g, h: mobile ? hM : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
     breathU = { x: KB.x, bottom: KB.g, h: KB.h };
     const yE = breathTop + breathSpan;
     const yA = Math.min(breathTop + BREATH.settle * breathSpan, yE - 1);
