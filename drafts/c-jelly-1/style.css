@@ -770,16 +770,17 @@ html.no-upattern .c-flow {
     left: auto; top: auto;
     flex: none;
     margin: 12px auto calc(var(--phone-h) * var(--phone-crop) * -1);
-    /* 회전한 폰 모서리가 상자 밖으로 나가므로 마스크는 상자에서 자르지 않는다(no-clip) + 가로 반복, 세로는 상자 3배 타일의 가운데 1/3이 상자.
-       → 위·옆은 불투명, 상자 높이 (1 - crop - 12%)부터 (1 - crop)까지 투명으로 */
-    --fade: linear-gradient(#000 calc((200% - var(--phone-crop) * 100% - 12%) / 3), transparent calc((200% - var(--phone-crop) * 100%) / 3));
-    -webkit-mask: var(--fade) 0 50% / 100% 300% repeat-x no-clip;
-    mask: var(--fade) 0 50% / 100% 300% repeat-x no-clip;
-    /* no-clip 마스크는 상자 밖(회전으로 삐져나온 모서리)을 가리지 못한다 → clip-path: 위쪽은 옆으로 넉넉히 열고,
-       페이드 구간(--fy ~ 잘림선)부터는 상자 폭으로 좁혀 마스크가 닿는 곳만 남긴다 */
-    --fy: calc(100% - var(--phone-crop) * 100% - 12%);
-    clip-path: polygon(-25% -20%, 125% -20%, 125% var(--fy), 100% var(--fy), 100% calc(100% - var(--phone-crop) * 100%), 0 calc(100% - var(--phone-crop) * 100%), 0 var(--fy), -25% var(--fy));
   }
+  /* 아래 20% 페이드: 기울어진 폰 테두리가 상자 밖으로 나가므로, 원근 상자(.phone-wrap)를 위 6%·양옆 15% 넓히고 거기에 마스크를 건다
+     (상자 폭에 마스크/클립을 걸면 양옆 테두리가 잘렸다). .phone은 원래 자리로 되돌려 크기·원근은 그대로 */
+  .c-flow .c-phone .phone-wrap {
+    top: -6%; left: -15%; right: -15%; bottom: 0;
+    perspective-origin: calc(11.5385% + var(--po, 50%) * .76923) 52.83%;
+    --fade: linear-gradient(#000 calc((106% - var(--phone-crop) * 100% - 12%) / 1.06), transparent calc((106% - var(--phone-crop) * 100%) / 1.06));
+    -webkit-mask: var(--fade);
+            mask: var(--fade);
+  }
+  .c-flow .c-phone .phone { top: 5.6604%; left: 11.5385%; right: 11.5385%; bottom: 0; }
   .c-flow .c-phone--win { left: 6%; }
   .c-flow .c-phone .phone__shadow { display: none; }   /* 잘린 아래쪽이라 보이지 않는다 */
 

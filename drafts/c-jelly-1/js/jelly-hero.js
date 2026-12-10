@@ -21,6 +21,8 @@ const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const r1 = (v) => Math.round(v * 10) / 10;
+// 위치는 기기 픽셀 격자에 맞춘다(0.1px 반올림은 3x 화면에서 격자와 어긋나 늘려 그린 캔버스가 미세하게 출렁였다)
+const rpx = (v) => { const d = devicePixelRatio || 1; return Math.round(v * d) / d; };
 const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
@@ -476,11 +478,11 @@ export function mountJellyHero({ stage, ribbon }) {
       lastKey = key;
       // 풀 모드: 몸체 = 화면(0,0, 배율 1). 원점은 U 바닥(50% 86.2%, CSS transform-origin)
       body.style.transform = full ? 'translate3d(0px, 0px, 0)'
-        : `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy + oy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
+        : `translate3d(${rpx(gx - jw * 0.5)}px, ${rpx(gy + oy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
       body.style.opacity = alpha.toFixed(3);
       root.style.visibility = alpha < 0.004 ? 'hidden' : '';
       uAlpha = alpha;
-      shadow.style.transform = `translate3d(${r1(gx)}px, ${r1(P.gy + oy + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
+      shadow.style.transform = `translate3d(${rpx(gx)}px, ${rpx(P.gy + oy + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
       shadow.style.opacity = (P.shadow * I.a).toFixed(3);
     }
     if (switched) renderOnce(now);   // 크기 전환으로 비워진 캔버스를 같은 프레임에 다시 그린다(빈 프레임 방지)
@@ -520,7 +522,7 @@ export function mountJellyHero({ stage, ribbon }) {
 
   // ---------- three / 렌더 ----------
   let THREE = null, renderer = null, scene = null, camera = null, ju = null, glReady = false;
-  let dprBase = 1, dpr = 1, ema = 16, wipeMesh = null, camKey = '';
+  let dprBase = 1, dpr = 1, dprFloor = 0.8, ema = 16, wipeMesh = null, camKey = '';
   const place = { x: 0, y: 0, kx: 1, ky: 1 };   // U 월드 원점(캔버스 중심)의 화면 좌표·배율(apply가 쓴다, 풀 모드 카메라용)
 
   // 캔버스 크기: 평소 = U 상자(jw, CSS transform으로 움직임) / 풀 모드 = 화면(와이프 동안만, 스크롤 1회 진입·이탈 때만 재할당)
@@ -584,13 +586,15 @@ export function mountJellyHero({ stage, ribbon }) {
       const { createJellyU } = await import('./jelly-u.js');
       await gate(true);
       // 터치·모바일: MSAA 끔(타일 GPU에서 대역폭·메모리 비용이 크다. 젤리 U는 부드러운 셰이딩이라 계단이 거의 안 보인다)
-      const glOpts = { alpha: true, antialias: !lowGpu, premultipliedAlpha: true, powerPreference: 'low-power' };
+      // 12-10: 모바일도 MSAA 켬 — 끄면 U 윤곽이 계단처럼 지글거렸다(사용자 보고). 버퍼는 U 상자뿐이고 2.5MP 예산이 상한이라 비용이 작다
+      const glOpts = { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' };
       const gl = canvas.getContext('webgl2', glOpts) || canvas.getContext('webgl', glOpts);
       if (!gl) throw new Error('no webgl');
       renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
       renderer.setClearColor(0x000000, 0);
-      dprBase = Math.min(devicePixelRatio || 1, lowGpu ? 1.25 : 2);   // 터치·모바일 1.25 상한(적응형 DPR은 이 아래에서만 오르내린다)
+      dprBase = Math.min(devicePixelRatio || 1, 2);   // 12-10: 모바일 1.25 상한이 3x 화면에서 U를 흐리고 계단지게 했다 → 2(버퍼는 U 상자 ≈ 200²px)   // 터치·모바일 1.25 상한(적응형 DPR은 이 아래에서만 오르내린다)
       dpr = dprBase;
+      dprFloor = lowGpu ? Math.min(dprBase, 1.5) : 0.8;   // 적응형 하한: 모바일은 1.5 아래로 내리면 U가 지글거린다
       await gate(true);
       scene = new THREE.Scene();
       const half = (U_SIZE.h * 1.38) / 2;
@@ -724,7 +728,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (!(full && (now - lastRender < 8 || (uHidden && !moving)))) { renderOnce(now); lastRender = now; }
     if (moving && glReady && now >= dprHoldUntil) {   // adaptDpr(인트로 중·종료 +500ms까지 정지: setSize가 캔버스를 비우고 재할당한다)
       ema = ema * 0.92 + (now - (prevTick || now)) * 0.08;
-      if (ema > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.85); sizeRenderer(); ema = 16; }
+      if (ema > 24 && dpr > dprFloor) { dpr = Math.max(dprFloor, dpr * 0.85); sizeRenderer(); ema = 16; }
       else if (ema < 14 && dpr < dprBase) { dpr = Math.min(dprBase, dpr * 1.08); sizeRenderer(); }
     }
     prevTick = now;
