@@ -223,7 +223,7 @@ export function mountJellyHero({ stage, ribbon }) {
     // ---- U 경로 키프레임(화면 좌표 x, g=U 바닥) ----
     const K0 = { y: 0, x: home.x, g: home.g, h: UhH, v: [0, 0] };
     // 원판 구간: 가운데 하단. 홈에서 곧장 내려와(커튼과 같은 박자) A 구간 안에 정지 → pin 끝까지 그 자리에서 회전만
-    const KB = { x: W * 0.5, g: mobile ? Math.min(H * BREATH.mg, H - Math.max(14, H * 0.04) - 100 - H * 0.03) : H * BREATH.g, h: mobile ? Math.min(Ubase, W * 0.5, H * BREATH.mhMax) : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
+    const KB = { x: W * 0.5, g: mobile ? Math.min(H * BREATH.mg, H - Math.max(14, H * 0.04) - 100 - H * 0.08)   /* U 바닥 ~ 색점 판 위 여백 3%→8%(12-10 사용자: 너무 붙음) */ : H * BREATH.g, h: mobile ? Math.min(Ubase, W * 0.5, H * BREATH.mhMax) : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
     breathU = { x: KB.x, bottom: KB.g, h: KB.h };
     const yE = breathTop + breathSpan;
     const yA = Math.min(breathTop + BREATH.settle * breathSpan, yE - 1);
