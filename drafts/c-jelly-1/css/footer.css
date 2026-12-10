@@ -21,7 +21,7 @@
 .upf-brand{font-size:3cqw;line-height:1;font-weight:850;margin:0 0 .95cqw;letter-spacing:-.035em}
 .upf-wordmark{display:block;width:clamp(88px,7.3cqw,132px);height:auto}
 .upf-company{font-size:1.15cqw;line-height:1.25;margin:.78cqw 0 .47cqw;font-weight:760}
-.upf-rule{border:0;border-top:1px solid #e6d5ee;margin:0}
+.upf-rule{display:none}   /* 12-10 사용자: 말풍선 위쪽 구분선 제거(로고 아래 선) */
 .upf-biz{margin:0 0 .7cqw;display:grid;grid-template-columns:7.75cqw minmax(0,1fr);column-gap:.52cqw;row-gap:.21cqw}
 .upf-biz dt{color:#5d4b71}.upf-biz dd{margin:0;overflow-wrap:anywhere}
 .upf a{color:inherit}.upf-biz a{text-decoration-thickness:1px;text-underline-offset:.16em}
@@ -320,7 +320,7 @@
  .upf .upf-stage{background:linear-gradient(var(--s-sky,#FFEEE3),#FBE3E6)}
  .upf .upf-content{
   border:0;border-radius:var(--s-r-card,22px);
-  background:linear-gradient(90deg,#FF9B63,#FF6F8E 50%,#B99BF2) top / 100% 6px no-repeat,#fff;
+  background:#fff;   /* 브랜드 띠 제거(12-10): 진한 다운로드 티켓과 구분 */
   box-shadow:inset 0 0 0 1.5px rgba(27,16,48,.16),0 10px 0 rgba(233,106,180,.18);
  }
  .upf .upf-content::after{background:#fff;border:0;box-shadow:none}
@@ -328,7 +328,7 @@
 @media (hover:none) and (pointer:coarse){ @container (min-width:1201px) and (max-width:1366px){
  .upf .upf-content{
   border:0;border-radius:var(--s-r-card,22px);
-  background:linear-gradient(90deg,#FF9B63,#FF6F8E 50%,#B99BF2) top / 100% 6px no-repeat,#fff;
+  background:#fff;   /* 브랜드 띠 제거(12-10): 진한 다운로드 티켓과 구분 */
   box-shadow:inset 0 0 0 1.5px rgba(27,16,48,.16),0 10px 0 rgba(233,106,180,.18);
  }
  .upf .upf-content::after{background:#fff;border:0}
