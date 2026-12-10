@@ -10,6 +10,8 @@
 // 와이프(WIPE): pin 끝(축하 한 바퀴 직후)부터 WIPE.len·H 스크롤 동안 띠가 왼쪽 위 → 오른쪽 아래로 화면을 쓸고 지나간다.
 //   그동안 캔버스는 '풀 모드'(화면 크기, 카메라 프러스텀으로 U를 같은 화면 위치에 그림) — WebGL 컨텍스트는 하나 그대로.
 //   띠가 U를 다 덮으면 U를 렌더 대상에서 빼고(되감으면 복원), 띠가 지나간 자리엔 이미 .c-flow(리본은 화면 밖에서 흘러 들어오는 중)가 있다.
+// 모바일(≤767, reduced 아님): 원판·회전·와이프 없음. U는 히어로에서 따라와 .c-breath__u-slot(소개 한 장의 U 자리)에 내려앉고 문서와 함께 올라간다(layout의 dock).
+//   화면 위로 다 나가면 alpha 0 → 렌더 루프 정지.
 // 원판 구간(js/breath.js)과의 계약: breathU() = 가운데 하단 U의 화면 좌표(색점 흡수 목표), tint.* = 셰이더 물들임 상태(보간은 여기 tick).
 import { U_SIZE, readBrandColors } from './jelly-u.js';
 import { dev } from './dev.js';
@@ -22,8 +24,9 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
-// mg·mh = 모바일(하단 툴바에 잘리지 않게 조금 위, 크게). hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
-const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.80, mhMax: 0.23, hMax: 0.40 };
+// hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
+// 모바일(≤767, pin 없는 소개 한 장): mg = U가 섹션의 U 자리에 닿는 순간의 화면 위치(바닥, H 배수), mhMax = 높이 상한(높이 = min(50vw, 23svh))
+const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.64, mhMax: 0.23, hMax: 0.40 };
 // 원판 구간 U 회전: 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
 const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
 // 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져
@@ -98,6 +101,7 @@ export function mountJellyHero({ stage, ribbon }) {
   const themeSlot = stage.querySelector('[data-hero-theme-slot]');
   const themeSwitch = stage.querySelector('[data-hero-theme-switch]');   // 비교 토글: 퇴장 초반(hx .01~.09)에 opacity 페이드(themeFx)
   const breath = document.querySelector('.c-breath');
+  const uSlot = breath?.querySelector('[data-breath-u-slot]');   // 모바일 소개 한 장의 U 자리(데스크톱 display:none)
   if (!root || !body || !shadow) return null;
 
   // 투명한 버튼은 U 위에만 놓고, 포즈·스크롤 연출은 기존 렌더 루프가 계속 소유한다.
@@ -135,6 +139,7 @@ export function mountJellyHero({ stage, ribbon }) {
   // ---- 레이아웃(화면 크기 비율에서만 계산) ----
   let W = 0, H = 0, UhH = 0, UhF = 0, Ubase = 0, jw = 0, stroke = 0, mobile = false, kf = [];
   let breathTop = 0, breathSpan = 1, breathU = null;
+  let dock = null;   // 모바일: { y: U가 자리에 닿는 scrollY, b: 자리의 U 바닥(문서 좌표) }. 데스크톱·reduced는 null
   let wipeY0 = 0, wipeLen = 1, wipeHideP = 1;   // 와이프 시작 스크롤(= pin 끝)·길이(px), U가 원에 다 덮이는 p
   const wg = { cx: 0.5, cy: 0.2, r1: 0.3, pos0: 1 };   // 와이프 기하: 원 중심(uv, 아래 = 0)·최종 반지름(화면 높이 단위)·띠 시작 pos
 
@@ -199,12 +204,11 @@ export function mountJellyHero({ stage, ribbon }) {
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight;
     if (!W || !H) return;
+    mobile = mobileMq.matches;
     if (breath) {
       breathTop = breath.getBoundingClientRect().top + window.scrollY;
-      const bst = mobileMq.matches && !reducedMq.matches ? breath.querySelector('.c-breath__stage') : null;   // 모바일 stage = 100lvh라 pin 길이 = 섹션 - stage
-      breathSpan = Math.max(H * 0.72, breath.offsetHeight - (bst ? bst.offsetHeight : H));   // = pin 길이(sticky stage 100svh)
+      breathSpan = Math.max(H * 0.72, breath.offsetHeight - H);   // = pin 길이(sticky stage 100svh, 데스크톱)
     }
-    mobile = mobileMq.matches;
     const aspect = U_SIZE.w / U_SIZE.h;
     stroke = ribbon?.stroke || (mobile ? W * 0.26 : clamp(W * 0.24, 240, 560));
     UhH = mobile ? Math.min(W * 0.70, H * 0.40) : Math.min(W * 0.34, H * 0.54);   // 히어로의 젤리 U를 키우되 카피·네비와의 안전 간격으로 최종 제한
@@ -223,15 +227,20 @@ export function mountJellyHero({ stage, ribbon }) {
     // ---- U 경로 키프레임(화면 좌표 x, g=U 바닥) ----
     const K0 = { y: 0, x: home.x, g: home.g, h: UhH, v: [0, 0] };
     // 원판 구간: 가운데 하단. 홈에서 곧장 내려와(커튼과 같은 박자) A 구간 안에 정지 → pin 끝까지 그 자리에서 회전만
-    // 모바일: U를 '카드 덱 아래 ~ 색점 판 위' 빈 칸의 정가운데에 둔다(위아래 여백 같게, 12-10 사용자).
-    //   덱 바닥 ≈ 0.2H(슬롯 윗변 20svh) + 카드 높이 약 137px, 색점 판 윗변 = H − 바닥 여백 − 판 높이(약 94px) — 390×664/750/844 실측
+    // 모바일(소개 한 장, 12-10 사용자): U 자리(.c-breath__u-slot) 바닥 − 4px에 내려앉는다. 자리 바닥은 문서 좌표로 여기서만 잰다(측정·리사이즈 때만).
+    //   yA = U가 화면 mg·H에서 자리에 닿는 scrollY. 그때까지는 히어로에서 따라오고(키프레임), 그 뒤로는 gy = 자리 − scrollY라 문서와 1:1로 올라간다.
+    //   자리가 공간을 미리 차지해 레이아웃 점프 없음, 문서 좌표라 iOS 주소창(innerHeight 변화)과 무관(svh 기반 크기)
     const hM = Math.min(Ubase, W * 0.5, H * BREATH.mhMax);
-    const gM = ((H * 0.2 + 137) + (H - Math.max(14, H * 0.04) - 94)) / 2 + hM / 2;
-    const KB = { x: W * 0.5, g: mobile ? gM : H * BREATH.g, h: mobile ? hM : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
+    const restB = mobile && uSlot && !reducedMq.matches ? uSlot.getBoundingClientRect().bottom + window.scrollY - 4 : NaN;
+    // 낮은 화면(320×568 등): 닿는 순간 서브 문구 바닥이 화면 바닥 28px 위 안쪽에 들어오게(그보다 늦게 = 더 위에서 닿는다)
+    const subEl = Number.isFinite(restB) ? breath.querySelector('.c-breath__card--3') : null;
+    const subB = subEl ? subEl.getBoundingClientRect().bottom + window.scrollY : Infinity;
+    dock = Number.isFinite(restB) && restB > 0 ? { y: Math.max(1, restB - H * BREATH.mg, subB - H + 28), b: restB } : null;
+    const KB = { x: W * 0.5, g: dock ? dock.b - dock.y : H * BREATH.g, h: mobile ? hM : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
     breathU = { x: KB.x, bottom: KB.g, h: KB.h };
     const yE = breathTop + breathSpan;
     const yA = Math.min(breathTop + BREATH.settle * breathSpan, yE - 1);
-    kf = [K0, { ...KB, y: yA }, { ...KB, y: yE }];
+    kf = dock ? [K0, { ...KB, y: dock.y }] : [K0, { ...KB, y: yA }, { ...KB, y: yE }];
     // 와이프: 원 중심 = U 중심(화면). 최종 반지름 = U 외접 반지름 + 0.1H(노이즈 경계까지 U를 다 덮는다) → 원이 U를 다 덮으면 U는 렌더에서 빠진다.
     //   띠 시작 pos0 = 원 중심의 d + |∇d|·반지름(원 가장자리에서 선두가 이어지게)
     wipeLen = WIPE.len * H; wipeY0 = yE;
@@ -256,7 +265,7 @@ export function mountJellyHero({ stage, ribbon }) {
   }
   const preLean = (vx) => 6 * clamp(vx / 2, -1, 1);   // 하강 중: 수평 이동 방향으로 최대 6°
   // 와이프 진행(스크롤의 순수 함수, 시안 D updateWipe와 같은 꼴). reduced면 0
-  const wipeAt = (yy) => (reducedMq.matches ? 0 : clamp((yy - wipeY0) / wipeLen));
+  const wipeAt = (yy) => (reducedMq.matches || dock ? 0 : clamp((yy - wipeY0) / wipeLen));   // 모바일: 와이프 없음
   // p → 원 반지름(터짐: easeOutCubic)·띠 선두 pos·띠가 원에서 퍼진 반지름(화면 높이 단위)
   function wipeShape(p) {
     const b = WIPE.burst, r = p < b ? lerp(WIPE.r0, wg.r1, easeOutCubic(p / b)) : wg.r1;
@@ -266,14 +275,16 @@ export function mountJellyHero({ stage, ribbon }) {
 
   function pose(yy) {
     const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, turn: 0 };
-    if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; return P; }   // 정지: 히어로에 그대로
+    if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; if (mobile && P.gy < -2) P.alpha = 0; return P; }   // 모바일: 화면 위로 나가면 숨김   // 정지: 히어로에 그대로
     // 원판 구간(.c-breath pin): 정점·교체 구간에서 옆면(막대)으로 보이지 않게 앞면 유지 + 문구 속도만큼 고개(±15°, breath.js → breathSway).
     // 색점 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴(끝 = 2π = 앞면). 위치는 키프레임(KA~KH)이 가운데 하단에 둔다
     const bp = clamp((yy - breathTop) / breathSpan), spin = smooth((bp - SPIN.from) / (1 - SPIN.from));
-    P.turn = spin * Math.PI * 2 + (bp > 0 && bp < 1 ? swayT * SPIN.sway * (1 - spin) : 0);
+    P.turn = dock ? 0 : spin * Math.PI * 2 + (bp > 0 && bp < 1 ? swayT * SPIN.sway * (1 - spin) : 0);   // 모바일: 회전·고개 없음
     const D = descend(yy);
     P.gx = D.x; P.gy = D.g; P.h = D.h; P.lean = preLean(D.vx);
     P.shadow = 0.9 * (1 - smooth((yy - H * 0.12) / (H * 0.2)));
+    // 모바일: 자리에 닿은 뒤로는 문서와 함께 올라가고, 화면 위로 다 나가면 숨긴다(alpha 0 → running() false → 렌더 정지)
+    if (dock) { if (yy > dock.y) P.gy = dock.b - yy; P.alpha = P.gy < -2 ? 0 : 1; return P; }
     // 퇴장: GL이면 띠가 U를 다 덮는 순간 렌더에서 뺀다(apply). 폴백 SVG U(띠 없음)는 같은 구간에서 옅어진다
     const w = wipeAt(yy);
     P.alpha = w >= 0.999 ? 0 : glReady ? 1 : 1 - smooth((w - 0.08) / Math.max(0.01, wipeHideP - 0.08));

@@ -179,7 +179,7 @@
   </div>
 
   <main id="main">
-    <!-- 원판 회전 구간(js/breath.js · css/hero.css): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
+    <!-- 원판 회전 구간(js/breath.js · css/hero.css, 데스크톱 전용. 모바일 ≤767은 pin 없는 소개 한 장 + U 자리): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
          젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만).
          원판 면·무늬는 .c-breath__stage 배경과 ::before 스킨(css/hero.css), 톤암은 aria-hidden 장식. 색점은 실제 버튼(응원색 미리보기)이라 낭독·키보드 대상 -->
     <section class="c-breath is-creamlp" aria-labelledby="breath-title" data-breath-scene>
@@ -218,8 +218,10 @@
           <button type="button" data-disc="creamlp" aria-pressed="true">크림 LP</button>
           <button type="button" data-disc="jelly" aria-pressed="false">젤리 판</button>
         </div>
+        <!-- 모바일(≤767) 소개 한 장: 젤리 U가 내려앉는 빈 자리(css/hero.css, js/jelly-hero.js가 바닥 문서 좌표를 잰다). 데스크톱은 display:none -->
+        <div class="c-breath__u-slot" data-breath-u-slot aria-hidden="true"></div>
         <div class="c-breath__cards">
-          <h2 class="c-breath__card c-breath__card--1" id="breath-title" data-breath-card>U의 선택으로<br>만들어지는 새로운 세상!</h2>
+          <h2 class="c-breath__card c-breath__card--1" id="breath-title" data-breath-card>U의 선택으로<br>만들어지는 <span class="c-breath__nw">새로운 세상!</span></h2>
           <p class="c-breath__card c-breath__card--2" data-breath-card><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
           <p class="c-breath__card c-breath__card--3" data-breath-card>서로 다른 응원,<br>하나의 <b>U</b>!</p>
         </div>
