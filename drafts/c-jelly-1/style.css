@@ -663,15 +663,14 @@ html.no-upattern .c-flow {
 @media (max-width: 767px) {
   :root { --ribbon-w: 26vw; }
   .c-reward { scroll-margin-top: 32px; } /* 내비 하단 56 + 여유 16 - 섹션 패딩 40 */
-  .c-reward__scene { width: calc(100vw - 64px); aspect-ratio: 3 / 4; }
-  .c-reward__frame { padding: 10px; border-radius: 22px; }
-  .c-reward__scene { aspect-ratio: 3 / 4; }
   .c-reward__frame { padding: 0; border-radius: 0; }
-}
-
-/* 마지막 장면은 원본 벡터 비율을 유지하고, 별도 폰이나 설명을 두지 않는다. */
-@media (max-width: 767px) {
-  .c-reward__scene { aspect-ratio: 1709 / 967; }
+  /* 12-10 사용자: 모바일 전광판은 세로 블롭. 가로 블롭(1709:967)은 390에서 326×184(화면 높이 22%)로 답답했다.
+     viewBox 900×1200(3:4)과 같은 비율 — 블롭 윤곽·사진 크롭은 index.html 스크립트가 바꾼다(데스크톱 그대로).
+     폭은 화면 거의 전부(좌우 8px, 블롭 볼록부만 닿고 나머진 안쪽으로 들어가 여백처럼 보인다), 낮은 화면은 높이 68svh에서 멈춘다.
+     390×844 → 374×499(59%) · 360×740 → 344×459(62%) · 320×568 → 290×386(68%) · 430×932 → 414×552(59%) */
+  .c-reward__scene { aspect-ratio: 3 / 4; width: min(100vw - 16px, 68svh * 3 / 4); }
+  /* 아래 여백: 리워드 아래 패딩 + 캐러셀 상단 패딩이 겹쳐 블롭 밑이 크게 비었다 → 리워드 쪽 하단 패딩을 줄인다 */
+  .c-reward { padding-bottom: 8px; }
 }
 
 /* 리본 끝 hand-off: 쐐기(깔때기)·블롭 둘레 테두리 선은 쓰지 않는다(마크업·규칙 제거).

@@ -179,7 +179,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         op = u > 0 ? (1 - u).toFixed(3) : '';
         tile = f.toFixed(3);
         tileTf = `0 ${((1 - f) * 16).toFixed(1)}px`;
-        wait = t < .45;
+        wait = t < .3;   // 헤더는 타일과 함께(세로 블롭이 길어져 .45까지 기다리면 블롭 아래가 오래 비었다)
       } else {
         let s, u = 0;
         if (t < T_INFLATE) s = lerp(1, m.sFull, easeOut(t / T_INFLATE));

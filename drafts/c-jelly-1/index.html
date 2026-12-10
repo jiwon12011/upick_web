@@ -545,13 +545,33 @@
         <!-- 리본 끝 -> 빌보드 연출(js/dock.js가 스크럽, css/dock.css). 전광판 벡터는 role="img" + aria-label로 한 번 낭독(이미지 정보) -->
         <div class="c-reward__scene" data-reward>
           <div class="c-reward__frame" data-reward-frame>
-            <svg class="c-reward__vector" viewBox="0 0 1709 967" preserveAspectRatio="none" role="img" aria-label="팬 투표 광고가 걸린 도심 전광판">
-              <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z"/></clipPath></defs>
+            <svg class="c-reward__vector" viewBox="0 0 1709 967" data-viewbox-m="0 0 900 1200" preserveAspectRatio="none" role="img" aria-label="팬 투표 광고가 걸린 도심 전광판">
+              <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z" data-d-m="M394.3 1186.9C530.1 1157.2 548 1068.2 683.9 1017C887.6 938.8 934.1 798.6 873.3 666.4C819.7 539.6 773.2 466.8 837.6 337.4C923.4 197.1 873.3 91.9 730.3 43.4C555.2 -21.3 347.8 -5.1 211.9 54.2C51 121.6 -41.9 248.4 22.4 391.3C86.8 523.5 140.4 615.2 76.1 768.9C4.6 933.4 47.5 1114.1 133.3 1170.7C186.9 1203.1 308.9 1205.6 394.3 1186.9Z"/></clipPath></defs>
               <image data-billboard-img x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice" clip-path="url(#reward-shape)"/>
             </svg>
-            <!-- SVG <image>엔 srcset이 없어 href를 여기서 1회 고른다(마크업엔 href 없음 → 이중 다운로드 없음): 모바일 900w(54KB) / 그 외 원본(127KB) -->
-            <!-- 리워드 근처(화면 2장 앞)에 오면 받는다 — 인트로 중 127KB 선다운로드 방지 -->
-            <script>(() => { const img = document.querySelector('[data-billboard-img]'); const load = () => img.setAttribute('href', matchMedia('(max-width: 767px)').matches ? 'assets/img/billboard-900.webp' : 'assets/img/billboard.webp'); if (!('IntersectionObserver' in window)) return load(); const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '200% 0px' }); io.observe(img.closest('[data-reward]') || img); })();</script>
+            <!-- 모바일(≤767px)은 세로 블롭: 데스크톱 블롭을 90° 돌리고 좌우 반전한 같은 윤곽(viewBox 900×1200, data-viewbox-m · data-d-m)으로 바꾼다.
+                 SVG viewBox/d는 CSS로 못 바꿔 여기서 1회 + 브레이크포인트 넘을 때 교체(데스크톱 마크업 값 그대로 = 데스크톱 무변화). 리본 접점(js/ribbon.js)은 활성 viewBox·d를 읽는다.
+                 SVG <image>엔 srcset이 없어 href도 여기서 고른다(마크업엔 href 없음 → 이중 다운로드 없음): 모바일 = 전광판 중심 3:4 세로 크롭(578×770, 36KB, 원본 해상도 그대로) / 그 외 원본(1600w, 127KB).
+                 리워드 근처(화면 2장 앞)에 오면 받는다 — 인트로 중 선다운로드 방지 -->
+            <script>(() => {
+              const img = document.querySelector('[data-billboard-img]'), svg = img && img.ownerSVGElement, path = svg && svg.querySelector('#reward-shape path');
+              if (!path) return;
+              const mq = matchMedia('(max-width: 767px)');
+              const desk = { vb: svg.getAttribute('viewBox'), d: path.getAttribute('d'), src: 'assets/img/billboard.webp' };
+              const mob = { vb: svg.dataset.viewboxM, d: path.dataset.dM, src: 'assets/img/billboard-portrait.webp' };
+              let loaded = false;
+              const apply = () => {
+                const v = mq.matches ? mob : desk;
+                if (svg.getAttribute('viewBox') !== v.vb) { svg.setAttribute('viewBox', v.vb); path.setAttribute('d', v.d); }
+                if (loaded && img.getAttribute('href') !== v.src) img.setAttribute('href', v.src);
+              };
+              const load = () => { loaded = true; apply(); };
+              apply();
+              mq.addEventListener('change', apply);
+              if (!('IntersectionObserver' in window)) return load();
+              const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '200% 0px' });
+              io.observe(img.closest('[data-reward]') || img);
+            })();</script>
           </div>
 
         </div>

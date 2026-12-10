@@ -402,7 +402,10 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
   if (!box) return null;
   const { sx, sy, sw, sh } = box;
   if (!sw || !sh) return null;
-  const svg = el('svg', { viewBox: '0 0 1709 967', width: 1, height: 1, 'aria-hidden': 'true' });
+  // 활성 viewBox(데스크톱 1709×967 / 모바일 세로 900×1200 — index.html이 브레이크포인트에서 viewBox·d를 함께 바꾼다)
+  const vb = shape.ownerSVGElement?.viewBox?.baseVal;
+  const VW = vb && vb.width || 1709, VH = vb && vb.height || 967;
+  const svg = el('svg', { viewBox: `0 0 ${VW} ${VH}`, width: 1, height: 1, 'aria-hidden': 'true' });
   svg.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
   const blobD = shape.getAttribute('d');
   const blob = el('path', { d: blobD });
@@ -410,7 +413,7 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
   document.body.append(svg);
   let found = null;
   try {
-    const inside = (l) => { const p = pointAt(l); return blob.isPointInFill(new DOMPoint((p.x - sx) / sw * 1709, (p.y - sy) / sh * 967)); };
+    const inside = (l) => { const p = pointAt(l); return blob.isPointInFill(new DOMPoint((p.x - sx) / sw * VW, (p.y - sy) / sh * VH)); };
     // 16px로 성기게 찾고, 직전 칸을 4px로 다시 훑는다(기존 4px 전수 탐색과 같은 결과 — 블롭은 16px보다 훨씬 크다)
     let hit = -1;
     for (let l = 0; l <= total; l += 16) if (inside(l)) { hit = l; break; }
@@ -421,30 +424,30 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
         // edge: 접점에서 블롭 둘레 위 가장 가까운 점의 길이 비율(0~1) — 테두리 드로잉 시작점
         let edge = 0, ring = null;
         try {
-          const px = (p.x - sx) / sw * 1709, py = (p.y - sy) / sh * 967;
+          const px = (p.x - sx) / sw * VW, py = (p.y - sy) / sh * VH;
           let best = Infinity, distance = 0;
           const points = blobPoints(blobD).map((q) => ({ ...q })), distances = [];
-          for (let i = 0; i <= 240; i++) {
+          for (let i = 0; i < points.length; i++) {
             const q = points[i];
-            if (i) distance += Math.hypot((q.x - points[i - 1].x) * sw / 1709, (q.y - points[i - 1].y) * sh / 967);
+            if (i) distance += Math.hypot((q.x - points[i - 1].x) * sw / VW, (q.y - points[i - 1].y) * sh / VH);
             distances.push(distance);
-            const dd = ((q.x - px) * sw / 1709) ** 2 + ((q.y - py) * sh / 967) ** 2;
+            const dd = ((q.x - px) * sw / VW) ** 2 + ((q.y - py) * sh / VH) ** 2;
             if (dd < best) { best = dd; edge = i; }
           }
           let entry = distances[edge], ex = points[edge].x, ey = points[edge].y;
           best = Infinity;
           for (let i = 1; i < points.length; i++) {
-            const a = points[i - 1], b = points[i], dx = (b.x - a.x) * sw / 1709, dy = (b.y - a.y) * sh / 967;
-            const t = clamp((((px - a.x) * sw / 1709) * dx + ((py - a.y) * sh / 967) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+            const a = points[i - 1], b = points[i], dx = (b.x - a.x) * sw / VW, dy = (b.y - a.y) * sh / VH;
+            const t = clamp((((px - a.x) * sw / VW) * dx + ((py - a.y) * sh / VH) * dy) / (dx * dx + dy * dy || 1), 0, 1);
             const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-            const dd = ((x - px) * sw / 1709) ** 2 + ((y - py) * sh / 967) ** 2;
+            const dd = ((x - px) * sw / VW) ** 2 + ((y - py) * sh / VH) ** 2;
             if (dd < best) { best = dd; ex = x; ey = y; entry = distances[i - 1] + (distances[i] - distances[i - 1]) * t; }
           }
-          ring = { points, distances, total: distance, entry, scaleX: sw / 1709, scaleY: sh / 967 };
+          ring = { points, distances, total: distance, entry, scaleX: sw / VW, scaleY: sh / VH };
           edge = entry / distance;
-          p.x = sx + ex / 1709 * sw; p.y = sy + ey / 967 * sh;
+          p.x = sx + ex / VW * sw; p.y = sy + ey / VH * sh;
         } catch { /* 둘레 계산 실패 -> 0 */ }
-        const radiusPx = ring ? Math.max(...ring.points.map(q => Math.hypot(sx + q.x / 1709 * sw - p.x, sy + q.y / 967 * sh - p.y))) + 2 : Math.hypot(sw, sh);
+        const radiusPx = ring ? Math.max(...ring.points.map(q => Math.hypot(sx + q.x / VW * sw - p.x, sy + q.y / VH * sh - p.y))) + 2 : Math.hypot(sw, sh);
         found = { len: Math.max(0, l - geo.stroke * .5), edge, ring,
           radiusPx, radius: radiusPx / (Math.hypot(sw, sh) / Math.SQRT2) * 100,
           ox: clamp((p.x - sx) / sw, 0, 1), oy: clamp((p.y - sy) / sh, 0, 1) };
