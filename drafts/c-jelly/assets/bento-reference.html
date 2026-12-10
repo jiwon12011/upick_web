@@ -24,10 +24,7 @@
       --text-secondary: #64748B;
       --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
       --smooth-morph: cubic-bezier(0.22, 1, 0.36, 1);
-      /* 상위 페이지 --ease-jelly(style.css)와 같은 감쇠 스프링 — 카드 hover·눌림 복귀용 */
-      --ease-jelly: linear(0, .058, .2, .383, .572, .745, .889, .997, 1.07, 1.111, 1.126, 1.122, 1.106, 1.084, 1.06, 1.038, 1.018, 1.003, .993, .987, .984, .984, .986, .989, .992, .995, .997, .999, 1.001, 1.001, 1);
     }
-    @supports not (animation-timing-function: linear(0, 1)) { :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); } }
 
     html.dark {
       --bg-page: #0B0D12;
@@ -103,12 +100,8 @@
       position: relative;
       width: 100%;
       height: 100%;
-      transition: transform 0.6s var(--ease-jelly);
+      transition: transform 0.45s var(--smooth-morph);
       transform-style: preserve-3d;
-    }
-    /* 카드 hover = scale 1.02, 놓으면 젤리 복귀. 위치는 .bento-item의 translate3d(드래그 재배치)가 소유 → 여기선 안쪽 래퍼만 건드려 충돌 없음 */
-    @media (hover: hover) and (pointer: fine) {
-      .bento-item:hover:not(.is-dragging) .bento-card-inner { transform: scale(1.02); }
     }
 
     .bento-item.is-dragging .bento-card-inner {
@@ -276,10 +269,8 @@
     .hero-content .hero-stores { position:relative; z-index:4; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; max-width:344px; padding-top:16px; }
     /* 기본 둥근 사각(16px) → 호버·키보드 포커스에서 알약(999px)으로. Tailwind transition-all(150ms)을 속성별로 덮어 모서리만 .25s */
     .hero-content .hero-stores a { display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; min-height:52px; padding:10px 14px; border-radius:16px; white-space:nowrap;
-      transition:border-radius .25s cubic-bezier(.2,.8,.2,1), transform .55s var(--ease-jelly), box-shadow .15s ease, background-color .15s ease; }
+      transition:border-radius .25s cubic-bezier(.2,.8,.2,1), transform .15s cubic-bezier(.4,0,.2,1), box-shadow .15s ease, background-color .15s ease; }
     .hero-content .hero-stores a:hover, .hero-content .hero-stores a:focus-visible { border-radius:999px; }
-    /* 눌림은 빠르게(.12s), 놓으면 위 transform 전환(.55s 젤리)으로 복귀 — 순서: radius · transform · shadow · bg */
-    .hero-content .hero-stores a:active { transition-duration:.25s,.12s,.15s,.15s; }
     .hero-content .hero-stores a svg { width:23px; height:23px; flex-shrink:0; }
     .hero-content .hero-stores .store-kicker { font-size:10px; line-height:1.15; }
     .hero-content .hero-stores .store-name { font-size:16px; line-height:1.1; }
@@ -321,25 +312,9 @@
       .wide-content .motion-art { right:10px; }
     }
     @media (prefers-reduced-motion:reduce) { .motion-art .piece { transition:none!important; } }
-    /* 12-10 사용자: 1920에서 SNS 카드가 작아 보임 → 1440 비율(칼럼 1140 = 79.2vw)을 넓은 화면에서도 기준으로 키운다(1920 ≈ 1480px, 1.3배).
-       카드 칸은 폭 기준 자동 계산(computeLayout)이라 같이 커지고, 카드 안 글자·여백도 같은 비율(1440 값 = px 하한)로 따라간다 */
-    @media (min-width: 1441px) {
-      /* 1440 넘는 폭의 비율 단위: 증가분의 90%만 따른다 → 1920에서 1440 대비 1.3배(사용자 확정 12-10). 1vw였으면 1.33배 */
-      :root { --u: calc(.9vw + 1.44px); }
-      body > div:first-of-type { max-width: calc(79.2 * var(--u)); }
-      .social-content, .wide-content, .hero-content { padding: calc(1.67 * var(--u)); }
-      .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
-      .hero-content { padding: calc(2.36 * var(--u)); }
-      .card-copy h3 { font-size: calc(1.39 * var(--u)); }
-      .card-copy .handle { font-size: calc(.9 * var(--u)); }
-      .card-copy .description { font-size: calc(.97 * var(--u)); }
-      .wide-content .card-copy h3 { font-size: calc(1.67 * var(--u)); }
-      .hero-content .hero-main p { font-size: calc(.97 * var(--u)); }
-      .hero-content .hero-stores { max-width: calc(23.9 * var(--u)); gap: calc(.69 * var(--u)); }
-      .hero-content .hero-stores a { min-height: calc(3.61 * var(--u)); gap: calc(.69 * var(--u)); padding: calc(.69 * var(--u)) calc(.97 * var(--u)); }
-      .hero-content .hero-stores a svg { width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); }
-      .hero-content .hero-stores .store-kicker { font-size: calc(.69 * var(--u)); }
-      .hero-content .hero-stores .store-name { font-size: calc(1.11 * var(--u)); }
+    /* 시안 C 삽입용: 넓은 화면(≥1600)에서 1140px 칼럼이 휑해 보이지 않게 칼럼·제목만 키운다(그리드는 폭 기준 자동 계산) */
+    @media (min-width: 1600px) {
+      body > div:first-of-type { max-width: 1320px; }
     }
 
   </style>

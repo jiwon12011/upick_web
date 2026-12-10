@@ -59,7 +59,6 @@
   <link rel="stylesheet" href="css/footer.css">
   <link rel="stylesheet" href="css/decor.css">
   <link rel="stylesheet" href="css/ribbon-fx.css">
-  <link rel="stylesheet" href="css/cursor.css">
   <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
   <!-- 브랜드 색 단일 출처: ribbon.js(정적)·jelly-u.js·jelly-hero.js가 공통으로 import → 2단 import 대기 없이 미리 받는다 -->
@@ -122,7 +121,7 @@
        핀은 [data-hero].is-pin 일 때만(motion이 붙임). 없으면 정지 히어로 -->
   <header class="c-hero" data-hero id="top">   <!-- 배너 랜드마크: 히어로 h1이 랜드마크 안에 들도록(div → header, 클래스·구조 동일) -->
     <div class="c-hero__stage" data-hero-stage>
-      <!-- 공용 정의: 로고 글자 도형·브랜드 그라데이션(인트로 로고가 <use>로 재사용) (0×0, display:none이면 참조가 깨지는 브라우저가 있다) -->
+      <!-- 공용 정의: 로고 글자 도형·브랜드 그라데이션, 3D 아이콘 (0×0, display:none이면 참조가 깨지는 브라우저가 있다) -->
       <svg class="c-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
           <g id="lg-u"><circle cx="118" cy="78.78" r="24.38"/><path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/></g>
@@ -133,6 +132,41 @@
 
           <!-- 브랜드 그라데이션 1개: 5글자가 같은 viewBox·userSpace라 로고 전체가 한 장으로 이어진다 -->
           <linearGradient id="brandFace" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="630" y2="290"><stop offset="0" stop-color="#FF9B63"/><stop offset=".38" stop-color="#FF6F8E"/><stop offset=".72" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
+          <linearGradient id="brandSide" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="630" y2="290"><stop offset="0" stop-color="#E0703A"/><stop offset=".38" stop-color="#D4466E"/><stop offset=".72" stop-color="#B8408C"/><stop offset="1" stop-color="#8F72D0"/></linearGradient>
+          <!-- 광택: 각 도형 윗부분 40%에만 .35 → 0 -->
+          <linearGradient id="brandGloss" x1="0" y1="0" x2="0" y2=".4"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+
+          <!-- 아이콘 색 -->
+          <linearGradient id="ic-crown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC24B"/><stop offset="1" stop-color="#FF9A3D"/></linearGradient>
+          <linearGradient id="ic-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A3D"/><stop offset="1" stop-color="#E0703A"/></linearGradient>
+          <linearGradient id="ic-bubble" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FF8FB3"/><stop offset="1" stop-color="#F0589E"/></linearGradient>
+          <radialGradient id="ic-bulb" cx=".38" cy=".32" r=".72"><stop offset="0" stop-color="#FFD0DC"/><stop offset=".3" stop-color="#FF6F8E"/><stop offset="1" stop-color="#E13B7A"/></radialGradient>
+          <linearGradient id="ic-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4EEFF"/><stop offset="1" stop-color="#B9ACD9"/></linearGradient>
+          <linearGradient id="ic-handle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9B4F7"/><stop offset="1" stop-color="#7F6CCE"/></linearGradient>
+
+          <!-- 3D 아이콘 심볼. 그림자 = 실루엣 복제 +y(≈0.6u), filter 없음 -->
+          <symbol id="ic-crown-sym" viewBox="0 0 64 64">
+            <path d="M8 49V23l14 12 10-18 10 18 14-12v26q0 6-6 6H14q-6 0-6-6z" fill="rgba(150,50,110,.25)"/>
+            <path d="M8 46V20l14 12 10-18 10 18 14-12v26q0 6-6 6H14q-6 0-6-6z" fill="url(#ic-crown)"/>
+            <circle cx="8" cy="19" r="4" fill="#FFC24B"/><circle cx="32" cy="13" r="4" fill="#FFC24B"/><circle cx="56" cy="19" r="4" fill="#FFC24B"/>
+            <rect x="8" y="43" width="48" height="9" fill="url(#ic-band)"/>
+            <circle cx="20" cy="47.5" r="3.6" fill="#FF6F8E"/><circle cx="32" cy="47.5" r="3.6" fill="#fff"/><circle cx="44" cy="47.5" r="3.6" fill="#B99BF2"/>
+            <path d="M14 31l6 5 5-9" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </symbol>
+          <symbol id="ic-heart-sym" viewBox="0 0 64 64">
+            <path d="M32 9c14.9 0 27 10.3 27 23S46.9 55 32 55c-3 0-5.9-.4-8.6-1.2L12 59l2.5-10.6C8.6 44.2 5 38.4 5 32 5 19.3 17.1 9 32 9z" fill="rgba(150,50,110,.25)"/>
+            <path d="M32 6c14.9 0 27 10.3 27 23S46.9 52 32 52c-3 0-5.9-.4-8.6-1.2L12 56l2.5-10.6C8.6 41.2 5 35.4 5 29 5 16.3 17.1 6 32 6z" fill="url(#ic-bubble)"/>
+            <path d="M32 41s-12-7.4-12-15.2c0-3.9 3-6.8 6.6-6.8 2.4 0 4.3 1.2 5.4 3 1.1-1.8 3-3 5.4-3 3.6 0 6.6 2.9 6.6 6.8C44 33.6 32 41 32 41z" fill="#fff"/>
+            <ellipse cx="20" cy="15" rx="7" ry="3.5" transform="rotate(-20 20 15)" fill="#fff" fill-opacity=".5"/>
+          </symbol>
+          <symbol id="ic-stick-sym" viewBox="0 0 48 100">
+            <g fill="rgba(150,50,110,.25)" transform="translate(0 3)"><circle cx="24" cy="24" r="20"/><rect x="10" y="42" width="28" height="8" rx="4"/><rect x="18" y="50" width="12" height="44" rx="6"/></g>
+            <rect x="18" y="50" width="12" height="44" rx="6" fill="url(#ic-handle)"/>
+            <rect x="10" y="42" width="28" height="8" rx="4" fill="url(#ic-ring)"/>
+            <circle cx="24" cy="24" r="20" fill="url(#ic-bulb)"/>
+            <ellipse cx="17" cy="15" rx="6" ry="3.5" transform="rotate(-30 17 15)" fill="#fff" fill-opacity=".6"/>
+            <rect x="20.5" y="54" width="3" height="32" rx="1.5" fill="#fff" fill-opacity=".35"/>
+          </symbol>
         </defs>
       </svg>
 
@@ -180,36 +214,37 @@
   <main id="main">
     <!-- 원판 회전 구간(js/breath.js · css/hero.css): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
          젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만).
-         원판 면·무늬는 .c-breath__stage 배경과 ::before 스킨(css/hero.css), 톤암은 aria-hidden 장식. 색점은 실제 버튼(응원색 미리보기)이라 낭독·키보드 대상 -->
+         원판 면·명암은 .c-breath__stage 배경과 의사 요소(css/hero.css), 톤암(LP 시안)은 aria-hidden 장식. 색점은 실제 버튼(응원색 미리보기)이라 낭독·키보드 대상 -->
     <section class="c-breath is-creamlp" aria-labelledby="breath-title" data-breath-scene>
       <div class="c-breath__stage">
-        <!-- 톤암 장식(크림 LP·젤리 판 공통, 모바일에선 숨김). 각도는 js/breath.js --arm -->
+        <!-- LP판(기본, .c-breath.is-lp)에서 보이는 톤암 장식. 크림 판(?disc=cream·토글)에선 숨김 -->
         <svg class="c-breath__arm" viewBox="0 0 200 400" aria-hidden="true" focusable="false">
           <defs>
-            <!-- 펄 금속: 왼쪽 빛 → 오른쪽 그늘(크림 LP·젤리 판 공통) -->
-            <linearGradient id="breathMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F2F8"/><stop offset=".3" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9E97AE"/></linearGradient>
-            <radialGradient id="breathPlinth" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#E9E6EF"/><stop offset="1" stop-color="#B7B0C4"/></radialGradient>
+            <!-- 펄 금속: 왼쪽 빛 → 오른쪽 그늘 -->
+            <linearGradient id="breathMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F1EEF8"/><stop offset="1" stop-color="#C7BFDA"/></linearGradient>
+            <radialGradient id="breathPlinth" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#EEEAF6"/><stop offset="1" stop-color="#CFC8E0"/></radialGradient>
+            <linearGradient id="breathBrand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2692E"/><stop offset=".45" stop-color="#EE4C78"/><stop offset="1" stop-color="#8C6BE0"/></linearGradient>
           </defs>
-          <!-- 받침(판 바깥) + 베어링. 중심 140,70 = 회전 피벗(css/hero.css transform-origin 70% 17.5%) -->
-          <circle cx="140" cy="70" r="26" fill="url(#breathPlinth)" stroke="rgb(45 27 58 / .14)"/>
-          <circle cx="140" cy="70" r="15" fill="#F7F5FB" stroke="rgb(45 27 58 / .12)"/>
-          <!-- 무게추(피벗 뒤쪽, 가로 중심 x140 · 아래 끝 y38 유지) -->
-          <rect x="131" y="12" width="18" height="26" rx="2" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .14)"/>
-          <path d="M131 25 h18" stroke="rgb(45 27 58 / .1)"/>
-          <!-- 암: 가는 금속 막대가 곧게 내려와 끝에서 판 쪽으로 꺾인다 -->
-          <path d="M140 40 V250 C140 276 130 292 112 304" fill="none" stroke="rgb(45 27 58 / .22)" stroke-width="4.2" stroke-linecap="butt"/>
-          <path d="M140 40 V250 C140 276 130 292 112 304" fill="none" stroke="url(#breathMetal)" stroke-width="3" stroke-linecap="butt"/>
-          <path d="M139.2 96 V246" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".9"/>
+          <!-- 받침(판 바깥) + 베어링 -->
+          <circle cx="140" cy="70" r="34" fill="url(#breathPlinth)" stroke="rgb(45 27 58 / .14)"/>
+          <circle cx="140" cy="70" r="21" fill="#F7F5FB" stroke="rgb(45 27 58 / .12)"/>
+          <!-- 무게추(피벗 뒤쪽) -->
+          <rect x="128" y="8" width="24" height="30" rx="6" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .14)"/>
+          <path d="M128 18 h24 M128 28 h24" stroke="rgb(45 27 58 / .1)"/>
+          <!-- 암: 곧게 내려와 끝에서 판 쪽으로 꺾인다 -->
+          <path d="M140 40 V262 C140 286 132 300 116 314" fill="none" stroke="rgb(45 27 58 / .16)" stroke-width="8.5" stroke-linecap="round"/>
+          <path d="M140 40 V262 C140 286 132 300 116 314" fill="none" stroke="url(#breathMetal)" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M138.2 96 V258" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".95"/>
           <!-- 피벗 캡 -->
-          <circle cx="140" cy="70" r="5.5" fill="#2D1B3A"/>
-          <circle cx="138.4" cy="68.4" r="1.4" fill="#fff" opacity=".5"/>
+          <circle cx="140" cy="70" r="8.5" fill="url(#breathBrand)"/>
+          <circle cx="137.5" cy="67.5" r="2.4" fill="#fff" opacity=".7"/>
           <!-- 헤드셸 · 손잡이 · 카트리지 · 바늘 (암 끝 방향으로 회전) -->
-          <g transform="translate(112 304) rotate(41)">
-            <path d="M9 9 Q24 11 28 2" fill="none" stroke="url(#breathMetal)" stroke-width="1.8" stroke-linecap="butt"/>
-            <path d="M-6 0 H6 L8 30 H-8 Z" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .16)" stroke-linejoin="round"/>
-            <rect x="-7" y="28" width="14" height="11" rx="1.5" fill="#2D1B3A"/>
-            <rect x="4" y="37.2" width="2" height=".8" fill="#F2692E"/>   <!-- 카트리지 앞 모서리 브랜드 포인트 -->
-            <path d="M-1.2 39 H1.2 L0.3 45 H-0.3 Z" fill="#2D1B3A"/>
+          <g transform="translate(116 314) rotate(41)">
+            <path d="M12 9 Q27 11 31 2" fill="none" stroke="url(#breathMetal)" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M-8 0 H8 L11.5 32 H-11.5 Z" fill="url(#breathMetal)" stroke="rgb(45 27 58 / .16)" stroke-linejoin="round"/>
+            <rect x="-9.5" y="30" width="19" height="15" rx="3" fill="url(#breathBrand)"/>
+            <rect x="-6" y="33" width="5" height="2" rx="1" fill="#fff" opacity=".6"/>
+            <path d="M-2 45 H2 L0.4 51 H-0.4 Z" fill="#2D1B3A"/>
           </g>
         </svg>
         <!-- 원판 스킨 비교 토글(시안 검토용). 선택은 localStorage, ?disc= 쿼리가 우선 -->
@@ -243,14 +278,24 @@
         <div class="c-decor" data-decor aria-hidden="true">
           <svg width="0" height="0" class="c-decor__defs" focusable="false">
             <defs>
+              <linearGradient id="decorPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9BB8"/><stop offset="1" stop-color="#E96AB4"/></linearGradient>
               <linearGradient id="decorLav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9C8FF"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
               <linearGradient id="decorApricot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD3A8"/><stop offset="1" stop-color="#FF9B63"/></linearGradient>
+              <symbol id="decorHeart" viewBox="0 0 32 30"><path d="M16 29C7 22.6 1 17.3 1 10.2 1 5.1 4.9 1 9.6 1c2.7 0 5 1.3 6.4 3.4C17.4 2.3 19.7 1 22.4 1 27.1 1 31 5.1 31 10.2 31 17.3 25 22.6 16 29Z"/></symbol>
+              <symbol id="decorStar" viewBox="0 0 32 32"><path d="M16 2.5l3.9 8.2 8.9 1.1-6.6 6.1 1.7 8.8L16 22.3l-7.9 4.4 1.7-8.8-6.6-6.1 8.9-1.1Z" stroke-linejoin="round" stroke-width="2.4" stroke="currentColor"/></symbol>
               <symbol id="decorSpark" viewBox="0 0 32 32"><path d="M16 1c1.2 8.2 6.8 13.8 15 15-8.2 1.2-13.8 6.8-15 15-1.2-8.2-6.8-13.8-15-15C9.2 14.8 14.8 9.2 16 1Z"/></symbol>
             </defs>
           </svg>
-          <!-- 반짝이 2개(데스크톱): q1 = 01 설명 위 빈 상단(살구), p3 = 01→02 사이 왼쪽 여백(라벤더). 등장 때 1회 반짝 후 정지 -->
-          <span class="c-decor__prop c-decor__prop--q1 is-desk" data-prop="0.06"><i class="c-decor__idle"><svg class="c-decor__svg is-apricot"><use href="#decorSpark"/></svg></i></span>
-          <span class="c-decor__prop c-decor__prop--p3 is-desk" data-prop="0.09"><i class="c-decor__idle"><svg class="c-decor__svg is-lav"><use href="#decorSpark"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p1" data-prop="0.06"><i class="c-decor__idle"><svg class="c-decor__svg is-apricot"><use href="#decorStar"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p3 is-desk" data-prop="0.09"><i class="c-decor__idle is-twinkle"><svg class="c-decor__svg is-lav"><use href="#decorSpark"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p4 is-desk" data-prop="0.05"><i class="c-decor__idle"><svg class="c-decor__svg is-lav"><use href="#decorHeart"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--p5 is-desk" data-prop="-0.03"><i class="c-decor__idle is-twinkle"><svg class="c-decor__svg is-apricot"><use href="#decorSpark"/></svg></i></span>
+          <!-- 01 VOTE 옆 픽셀 하트(옛 핑크잼 자리). 타일은 js/decor.js buildPixel이 채운다 -->
+          <span class="c-decor__prop c-decor__prop--px c-decor__prop--h1" data-prop="0.05" data-px="heart"><i class="c-px"><svg class="c-px__svg" aria-hidden="true" focusable="false"></svg></i></span>
+          <!-- 별빛 소품: 01 근처(q1) · 02→03 구간(q3·q5) -->
+          <span class="c-decor__prop c-decor__prop--q1 is-desk" data-prop="0.06"><i class="c-decor__idle is-twinkle"><svg class="c-decor__svg is-apricot"><use href="#decorSpark"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--q3 is-desk" data-prop="0.05"><i class="c-decor__idle"><svg class="c-decor__svg is-pink"><use href="#decorHeart"/></svg></i></span>
+          <span class="c-decor__prop c-decor__prop--q5 is-desk" data-prop="0.03"><i class="c-decor__idle"><svg class="c-decor__svg is-apricot"><use href="#decorStar"/></svg></i></span>
           <span class="c-crown" data-crown><i class="c-crown__land"><i class="c-crown__float"><i class="c-crown__img"></i></i></i></span>
         </div>
 
@@ -278,7 +323,7 @@
                       <div class="ps__top">
                         <div class="ps__status" aria-hidden="true">
                           <span class="ps__time">4:16</span><i class="ps__ico ps__mute"></i>
-                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
+                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt">100</span></span>
                         </div>
                         <div class="ps__head">
                           <p class="ps__title">투표 페이지</p>
@@ -372,11 +417,6 @@
             <span class="c-step__badge" aria-hidden="true">02</span>
             <h2 class="c-step__title" id="check" lang="en">CHECK</h2>
             <p class="c-step__desc">UPICK 공식 X에서 실시간 순위와 각종 이벤트 정보를 확인하고</p>
-            <!-- 5칸 미터(장식): 02 구간에 들어오면 칸이 1칸씩 차오른다(js/meter.js). JS 없음·reduced = 4칸 채운 최종 상태 -->
-            <div class="c-meter" data-meter role="img" aria-label="실시간 순위 진행도 5칸 중 4칸">
-              <span class="c-meter__label" lang="en" aria-hidden="true">LIVE RANK</span>
-              <span class="c-meter__segs" aria-hidden="true"><i class="is-on" style="--i:0"></i><i class="is-on" style="--i:1"></i><i class="is-on" style="--i:2"></i><i class="is-on" style="--i:3"></i><i style="--i:4"></i></span>
-            </div>
           </div>
 
           <!-- X 카드 스트립: 투표 공지 3단계. 정지 상태는 제자리, 슬라이드는 scroll.js -->
@@ -449,7 +489,7 @@
                       <div class="ps__top">
                         <div class="ps__status" aria-hidden="true">
                           <span class="ps__time">4:21</span><i class="ps__ico ps__mute"></i>
-                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
+                          <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt">100</span></span>
                         </div>
                         <div class="ps__head">
                           <p class="ps__title">투표 페이지</p>
@@ -487,7 +527,7 @@
                           </g>
                           <path d="M0 290 C18 282 30 266 46 276 S70 306 86 288 S108 252 122 266 S138 330 150 300 M450 262 C462 224 478 214 494 250 S512 330 528 300 S556 260 572 272 S592 290 600 286" fill="none" stroke="#e6e3f5" stroke-width="1.6" stroke-opacity=".75"/>
                         </svg>
-                        <p class="ps-best__eyebrow">이달의 베스트 픽</p>
+                        <p class="ps-best__eyebrow">이달의 베스트 픽 <span aria-hidden="true">👑</span></p>
                         <p class="ps-best__title" lang="en">CONGRATULATIONS</p>
                         <span class="ps-best__photo" style="--tone:#E96AB4" aria-hidden="true"></span>
                         <span class="ps-best__rank" aria-hidden="true">1</span>
@@ -630,13 +670,13 @@
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" width="1440" height="720" viewBox="0 0 1440 720">
   <defs>
     <linearGradient id="upf-sky-gradient" x2="0" y2="1">
-      <stop stop-color="#FFEEE3"/>
-      <stop offset=".62" stop-color="#FBE3E6"/>
-      <stop offset="1" stop-color="#EFE0EE"/>
+      <stop stop-color="#FFE6D8"/>
+      <stop offset=".62" stop-color="#FBD9E6"/>
+      <stop offset="1" stop-color="#EAD7F7"/>
     </linearGradient>
     <linearGradient id="upf-road-gradient" x2="0" y2="1">
-      <stop stop-color="#D6C7EA"/>
-      <stop offset="1" stop-color="#C6B2E0"/>
+      <stop stop-color="#CDB8F0"/>
+      <stop offset="1" stop-color="#BBA3E6"/>
     </linearGradient>
     <g id="upf-cloud-shape">
       <path d="M0 29C0 20 11 15 20 19 23 9 34 9 42 13 52-4 70-3 79 14 93 8 105 17 105 27 124 26 127 47 107 49H14Q0 49 0 29Z"/>
@@ -650,7 +690,7 @@
   </g>
 <g id="upf-city-tile">
       <g id="upf-building-01">
-        <rect x="54" y="432" width="53" height="116" rx="10" fill="#F4DCE6"/>
+        <rect x="54" y="432" width="53" height="116" rx="10" fill="#F2CFE2"/>
         <path d="M65 447h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M65 464h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M65 481h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -659,7 +699,7 @@
         <path d="M65 532h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-02">
-        <rect x="130" y="386" width="58" height="162" rx="10" fill="#E6D8EE"/>
+        <rect x="130" y="386" width="58" height="162" rx="10" fill="#DFCBF2"/>
         <path d="M141 401h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M141 418h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M141 435h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -668,7 +708,7 @@
         <path d="M141 486h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-03">
-        <rect x="206" y="425" width="63" height="123" rx="10" fill="#DACBE8"/>
+        <rect x="206" y="425" width="63" height="123" rx="10" fill="#D2BEEE"/>
         <path d="M217 440h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M217 457h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M217 474h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -677,7 +717,7 @@
         <path d="M217 525h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-04">
-        <rect x="282" y="444" width="48" height="104" rx="10" fill="#F4DCE6"/>
+        <rect x="282" y="444" width="48" height="104" rx="10" fill="#F2CFE2"/>
         <path d="M293 459h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M293 476h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M293 493h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -686,7 +726,7 @@
         <path d="M293 544h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-05">
-        <rect x="358" y="459" width="53" height="89" rx="10" fill="#E6D8EE"/>
+        <rect x="358" y="459" width="53" height="89" rx="10" fill="#DFCBF2"/>
         <path d="M369 474h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M369 491h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M369 508h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -694,7 +734,7 @@
         <path d="M369 542h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-06">
-        <rect x="434" y="427" width="58" height="121" rx="10" fill="#DACBE8"/>
+        <rect x="434" y="427" width="58" height="121" rx="10" fill="#D2BEEE"/>
         <path d="M445 442h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M445 459h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M445 476h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -703,7 +743,7 @@
         <path d="M445 527h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-07">
-        <rect x="510" y="454" width="63" height="94" rx="10" fill="#F4DCE6"/>
+        <rect x="510" y="454" width="63" height="94" rx="10" fill="#F2CFE2"/>
         <path d="M521 469h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M521 486h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M521 503h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -711,7 +751,7 @@
         <path d="M521 537h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-08">
-        <rect x="586" y="402" width="48" height="146" rx="10" fill="#E6D8EE"/>
+        <rect x="586" y="402" width="48" height="146" rx="10" fill="#DFCBF2"/>
         <path d="M597 417h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M597 434h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M597 451h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -720,7 +760,7 @@
         <path d="M597 502h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-09">
-        <rect x="662" y="438" width="53" height="110" rx="10" fill="#DACBE8"/>
+        <rect x="662" y="438" width="53" height="110" rx="10" fill="#D2BEEE"/>
         <path d="M673 453h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M673 470h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M673 487h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -729,7 +769,7 @@
         <path d="M673 538h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-10">
-        <rect x="738" y="395" width="58" height="153" rx="10" fill="#F4DCE6"/>
+        <rect x="738" y="395" width="58" height="153" rx="10" fill="#F2CFE2"/>
         <path d="M749 410h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M749 427h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M749 444h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -738,7 +778,7 @@
         <path d="M749 495h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-11">
-        <rect x="814" y="427" width="63" height="121" rx="10" fill="#E6D8EE"/>
+        <rect x="814" y="427" width="63" height="121" rx="10" fill="#DFCBF2"/>
         <path d="M825 442h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M825 459h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M825 476h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -747,7 +787,7 @@
         <path d="M825 527h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-12">
-        <rect x="890" y="443" width="48" height="105" rx="10" fill="#DACBE8"/>
+        <rect x="890" y="443" width="48" height="105" rx="10" fill="#D2BEEE"/>
         <path d="M901 458h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M901 475h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M901 492h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -756,7 +796,7 @@
         <path d="M901 543h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-13">
-        <rect x="966" y="416" width="53" height="132" rx="10" fill="#F4DCE6"/>
+        <rect x="966" y="416" width="53" height="132" rx="10" fill="#F2CFE2"/>
         <path d="M977 431h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M977 448h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M977 465h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -765,7 +805,7 @@
         <path d="M977 516h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-14">
-        <rect x="1042" y="452" width="58" height="96" rx="10" fill="#E6D8EE"/>
+        <rect x="1042" y="452" width="58" height="96" rx="10" fill="#DFCBF2"/>
         <path d="M1053 467h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1053 484h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1053 501h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -773,7 +813,7 @@
         <path d="M1053 535h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-15">
-        <rect x="1118" y="419" width="63" height="129" rx="10" fill="#DACBE8"/>
+        <rect x="1118" y="419" width="63" height="129" rx="10" fill="#D2BEEE"/>
         <path d="M1129 434h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1129 451h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1129 468h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -782,7 +822,7 @@
         <path d="M1129 519h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-16">
-        <rect x="1194" y="429" width="48" height="119" rx="10" fill="#F4DCE6"/>
+        <rect x="1194" y="429" width="48" height="119" rx="10" fill="#F2CFE2"/>
         <path d="M1205 444h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1205 461h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1205 478h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -791,7 +831,7 @@
         <path d="M1205 529h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-17">
-        <rect x="1270" y="390" width="53" height="158" rx="10" fill="#E6D8EE"/>
+        <rect x="1270" y="390" width="53" height="158" rx="10" fill="#DFCBF2"/>
         <path d="M1281 405h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1281 422h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1281 439h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -800,7 +840,7 @@
         <path d="M1281 490h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-18">
-        <rect x="1346" y="424" width="58" height="124" rx="10" fill="#DACBE8"/>
+        <rect x="1346" y="424" width="58" height="124" rx="10" fill="#D2BEEE"/>
         <path d="M1357 439h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1357 456h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1357 473h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -809,7 +849,7 @@
         <path d="M1357 524h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
       </g>
       <g id="upf-building-19">
-        <rect x="1422" y="407" width="63" height="141" rx="10" fill="#F4DCE6"/>
+        <rect x="1422" y="407" width="63" height="141" rx="10" fill="#F2CFE2"/>
         <path d="M1433 422h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1433 439h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
         <path d="M1433 456h34" stroke="#F8F7FF" stroke-width="6" stroke-dasharray="7 6" opacity=".85"/>
@@ -819,7 +859,7 @@
       </g>
     </g>
     <g id="upf-trees-tile">
-      <g fill="#D8C6EC">
+      <g fill="#CDB5EE">
         <ellipse cx="-10" cy="532" rx="39" ry="21"/>
         <ellipse cx="57" cy="532" rx="44" ry="28"/>
         <ellipse cx="124" cy="532" rx="49" ry="22"/>
@@ -844,14 +884,14 @@
         <ellipse cx="1397" cy="532" rx="39" ry="25"/>
         <ellipse cx="1464" cy="532" rx="44" ry="32"/>
       </g>
-      <g fill="#C9B2E2" stroke-linecap="round">
-        <path d="M48 543v-83m0 51-19-18m20 8 18-15" stroke="#B79CD4" stroke-width="7"/>
+      <g fill="#BFA3E8" stroke-linecap="round">
+        <path d="M48 543v-83m0 51-19-18m20 8 18-15" stroke="#AE90DE" stroke-width="7"/>
         <path d="M28 484C2 488-8 458 9 443 6 422 21 406 37 413 53 398 77 409 81 427 102 437 102 465 86 472 78 492 60 490 50 485 42 491 32 490 28 484Z"/>
-        <path d="M1397 546v-76m-1 42 20-18" stroke="#B79CD4" stroke-width="7"/>
+        <path d="M1397 546v-76m-1 42 20-18" stroke="#AE90DE" stroke-width="7"/>
         <path d="M1380 488c-25-2-34-27-16-42-2-20 18-33 34-27 16-11 37 2 41 18 22 13 12 43-3 44-13 14-27 8-39 2-5 7-12 7-17 5Z"/>
       </g>
     </g>
-  <radialGradient id="upf-sun-glow"><stop offset="0" stop-color="#FFD2B8" stop-opacity=".8"/><stop offset=".6" stop-color="#FFB8A8" stop-opacity=".4"/><stop offset="1" stop-color="#FFA8A8" stop-opacity="0"/></radialGradient></defs>
+  <radialGradient id="upf-sun-glow"><stop offset="0" stop-color="#FFC8A8" stop-opacity=".95"/><stop offset=".6" stop-color="#FFA79B" stop-opacity=".55"/><stop offset="1" stop-color="#FF8FA0" stop-opacity="0"/></radialGradient></defs>
   <g id="upf-sky-base">
     <rect width="1440" height="720" fill="url(#upf-sky-gradient)"/>
     <circle cx="1205" cy="239" r="110" fill="url(#upf-sun-glow)" opacity="1"/>
@@ -952,14 +992,14 @@
 </span>
    <span class="upf-wheel back" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <title>바퀴</title>
-  <circle cx="32" cy="32" r="28" fill="#5A4C7C" stroke="none" stroke-width="3"/>
+  <circle cx="32" cy="32" r="28" fill="#4A3A78" stroke="none" stroke-width="3"/>
   <circle cx="32" cy="32" r="17" fill="#F3ECFC" stroke="#F3ECFC" stroke-width="2.4"/>
   <path d="M32 20v24m-12-12h24" stroke="#C4B0E6" stroke-width="2.6" stroke-linecap="round"/>
   <circle cx="32" cy="32" r="4.8" fill="#FFFFFF"/>
 </svg>
 </span><span class="upf-wheel front" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <title>바퀴</title>
-  <circle cx="32" cy="32" r="28" fill="#5A4C7C" stroke="none" stroke-width="3"/>
+  <circle cx="32" cy="32" r="28" fill="#4A3A78" stroke="none" stroke-width="3"/>
   <circle cx="32" cy="32" r="17" fill="#F3ECFC" stroke="#F3ECFC" stroke-width="2.4"/>
   <path d="M32 20v24m-12-12h24" stroke="#C4B0E6" stroke-width="2.6" stroke-linecap="round"/>
   <circle cx="32" cy="32" r="4.8" fill="#FFFFFF"/>

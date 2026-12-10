@@ -63,10 +63,10 @@ export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
   if (!scene || !scroll?.onSection) return null;
   const stage = scene.querySelector('.c-breath__stage');
-  // 원판 스킨: 크림 바탕 LP(기본, .is-creamlp) / 젤리 반투명 판(.is-jelly). 둘 다 톤암 있음.
+  // 원판 스킨: 크림 바탕 LP(기본, .is-creamlp) / LP판(.is-lp) / 젤리 반투명 판(.is-jelly) / 크림 판(클래스 없음).
   // ?disc= 쿼리 > localStorage > 크림 LP. 비교 시안용 — 토글 버튼은 HTML에 없는 스킨만 여기서 채운다(index.html 그대로)
   const DISC_KEY = 'upick-c-disc-v3';   // v3: 기본이 크림 LP로 바뀌어 예전 저장값(LP 비교 때 저장분) 무시
-  // 토글은 크림 LP · 젤리 판 2개만(최종 후보). 예전 차콜 LP판(lp)·크림 판(cream)은 CSS까지 제거 → 예전 저장값은 크림 LP로 떨어진다
+  // 토글은 크림 LP · 젤리 판 2개만(최종 후보). LP판(.is-lp)·크림 판 CSS는 남아 있지만 선택지에서 뺐다 → 예전 저장값 lp/cream은 크림 LP로 떨어진다
   const SKINS = { creamlp: '크림 LP', jelly: '젤리 판' };
   const discSwitch = scene.querySelector('[data-breath-switch]');
   if (discSwitch) {
@@ -82,8 +82,10 @@ export function mountBreath({ scroll, jelly }) {
     }
   }
   let disc = 'creamlp', armV = '', siV = '';
+  const hasArm = () => disc !== 'cream';
   const setDisc = (v) => {
     disc = v in SKINS ? v : 'creamlp';
+    scene.classList.toggle('is-lp', disc === 'lp');
     scene.classList.toggle('is-jelly', disc === 'jelly');
     scene.classList.toggle('is-creamlp', disc === 'creamlp');
     discSwitch?.querySelectorAll('[data-disc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.disc === disc)));
@@ -263,25 +265,32 @@ export function mountBreath({ scroll, jelly }) {
     const animate = animateOk && live && Number.isFinite(prev) && Math.abs(th - prev) < JUMP;
     // 원근: scale .92 + .08·visible. scale은 먼 transform-origin(원 중심) 기준이라 transform으로 카드 중심 기준이 되게 보정
     const R = 90;
+    // LP판: pin 끝(p .9~)에 판(비닐·테, --lpo)이 빠질 때 문구도 같이 빠진다. 안 그러면 칸3(끝 θ 150에서 opacity ~.4)이
+    // 기운 채 왼쪽 가장자리에 회색 글자 조각으로 남는다. --lpo와 같은 식(css/hero.css: clamp(bo·2-1)) → 매듭·속도는 그대로
+    const lpo = scene.classList.contains('is-lp') ? clamp(2 * (1 - smooth((p - BG[0]) / (BG[1] - BG[0]))) - 1) : 1;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
-      write(c, c.el, 'o', 'opacity', v.toFixed(2));
+      write(c, c.el, 'o', 'opacity', (v * lpo).toFixed(2));
       write(c, c.el, 't', 'transform', k > 0.9995 ? '' : `scale(${k.toFixed(3)}) translateY(${(-R * (1 - k) / k).toFixed(3)}vw)`);
     });
     // U 고개: 문구 회전 속도(-1..1). 정지 구간 0 → 앞면
     const sw = +Math.tanh(thetaSlope(f, p) / C.sway).toFixed(3);
     if (sw !== swayV) { swayV = sw; jelly?.breathSway?.(sw); }
     setBg(p);
-    // 판 층·톤암을 pin 첫 10%에 걸쳐 들인다(--si, stage에만 써서 장면 전체 재계산 없이). 두 스킨 공통
-    const si = smooth(p / 0.1).toFixed(2);
-    if (si !== siV) { siV = si; if (si === '1.00') stage.style.removeProperty('--si'); else stage.style.setProperty('--si', si); }
-    // 톤암(피벗 회전, 도): pin 시작에 판 밖(-20)에서 판 위로 내려앉고(p 0–.06) → 재생하듯 안쪽으로 천천히(0 → +5)
-    // + 문구 회전 속도만큼 살짝 흔들림(±1.5) → 끝(p .86–.94)에 다시 판 밖으로. 끝 크림 전환(--bo)보다 먼저 빠진다
-    const on = smooth(p / 0.06) * (1 - smooth((p - 0.86) / 0.08));
-    const a = -20 * (1 - on) + on * (5 * smooth((p - 0.06) / 0.8) + 1.5 * sw);
-    const av = `${a.toFixed(2)}deg`;
-    if (av !== armV) { armV = av; (arm || scene).style.setProperty('--arm', av); }   // 톤암에만 씀(장면 전체 스타일 재계산 방지)
+    // LP 톤암(피벗 회전, 도): pin 시작에 판 밖(-20)에서 판 위로 내려앉고(p 0–.06) → 재생하듯 안쪽으로 천천히(0 → +5)
+    // + 문구 회전 속도만큼 살짝 흔들림(±1.5) → 끝(p .86–.94)에 다시 판 밖으로. 크림 전환(--lpo)보다 먼저 빠진다
+    // 젤리·크림 LP: 판 층·톤암을 pin 첫 10%에 걸쳐 들인다(--si, stage에만 써서 장면 전체 재계산 없이)
+    if (disc === 'jelly' || disc === 'creamlp') {
+      const si = smooth(p / 0.1).toFixed(2);
+      if (si !== siV) { siV = si; if (si === '1.00') stage.style.removeProperty('--si'); else stage.style.setProperty('--si', si); }
+    }
+    if (hasArm()) {
+      const on = smooth(p / 0.06) * (1 - smooth((p - 0.86) / 0.08));
+      const a = -20 * (1 - on) + on * (5 * smooth((p - 0.06) / 0.8) + 1.5 * sw);
+      const av = `${a.toFixed(2)}deg`;
+      if (av !== armV) { armV = av; (arm || scene).style.setProperty('--arm', av); }   // 톤암에만 씀(장면 전체 스타일 재계산 방지)
+    }
     // 색점: 정점 도착 = 흡수, 정점 아래로 되감기 = 해제(θ의 순수 함수). 정점에 가까울수록 커진다(<i> scale, 흡수 비행 중엔 WAAPI가 덮음)
     let next = null, anyOn = false;
     for (const d of dots) {
