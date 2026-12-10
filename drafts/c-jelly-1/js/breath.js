@@ -31,9 +31,9 @@ const DESK = {
 // 모바일(원판 없음): 문구 3장이 흰 카드로 아래에서 올라와 내비 아래 같은 자리(css --dk)에 덱처럼 쌓인다.
 // cards[i] = [올라오기 시작 p, 자리 잡는 p]. 덱 쌓기: 새 카드가 오면 앞 카드는 위로(--pk씩) 밀리며 작아져 윗변만 살짝 보인다(back = 뒤 카드들의 진행 합).
 // 끝(out)에서 카드·칩을 투명하게 빼서 와이프 그라데이션 위에 반투명 잔상이 남지 않게 한다
-// 칸1은 p .06부터: 히어로 U가 가운데로 내려오는 동안(settle .13) 가리지 않게. 칩(응원색)은 다 쌓인 뒤 p .76–.86에 떠올라 활성.
+// 칸1은 p .06부터: 히어로 U가 가운데로 내려오는 동안(settle .13) 가리지 않게. 칩(응원색)은 카드1이 자리 잡을 즈음 p .20–.30에 떠올라 활성.
 // pin 250svh(진행 구간 1.5화면)라 빈 화면 없이 바로 다음 섹션으로
-const MOB = { cards: [[0.06, 0.24], [0.30, 0.48], [0.54, 0.72]], rise: 40, tilt: 4, backScale: 0.08, out: [0.92, 0.98], chips: [0.76, 0.86], focus: 0.9 };
+const MOB = { cards: [[0.06, 0.24], [0.30, 0.48], [0.54, 0.72]], rise: 40, tilt: 4, backScale: 0.08, out: [0.92, 0.98], chips: [0.20, 0.30], focus: 0.5 };
 const BG = [0.9, 1];     // 아치 바깥 테마 배경 → 크림 페이드(pin p)
 const JUMP = 6;          // 한 번에 이만큼(도) 넘게 움직이면 비행 애니메이션 없이 상태만
 const FLY_MS = 180, POP_MS = 200;
@@ -224,7 +224,7 @@ export function mountBreath({ scroll, jelly }) {
     });
     if (swayV !== 0) { swayV = 0; jelly?.breathSway?.(0); }
     setBg(p);
-    // 응원색 칩 줄: 카드가 다 쌓인 뒤 떠올라 활성(탭 미리보기). 흡수 없음. 끝에서는 카드와 같이 빠진다
+    // 응원색 칩 줄: 카드1이 자리 잡을 즈음 떠올라 활성(탭 미리보기). 흡수 없음. 끝에서는 카드와 같이 빠진다
     const o = smooth((p - MOB.chips[0]) / (MOB.chips[1] - MOB.chips[0])) * (1 - out);
     if (group && groupO !== (groupO = o.toFixed(2))) group.style.opacity = groupO;
     const off = o < 0.5;

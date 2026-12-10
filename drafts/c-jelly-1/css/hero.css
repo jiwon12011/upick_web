@@ -541,7 +541,7 @@
   .c-hero__waves { width: 150%; left: -25%; }
   /* 모바일: 원판 없음(js/breath.js updateMobile). 250svh(pin 150svh = 1.5화면).
      문구 3장이 흰 카드로 아래에서 올라와 같은 자리에 덱처럼 쌓이고(앞 카드는 위로 밀리며 작아져 윗변만 보인다),
-     U는 화면 가운데(js/jelly-hero.js: 바닥 76svh, 높이 ≤ 56vw·27svh)에 크게, 응원색 칩 한 줄은 U 아래에서 다 쌓인 뒤 활성 */
+     U는 화면 가운데(js/jelly-hero.js: 바닥 ≈80svh(칩 줄 위 여백 확보), 높이 ≤ 50vw·25svh)에 크게, 응원색 칩 한 줄은 U 아래에서 다 쌓인 뒤 활성 */
   .c-breath { height: 250svh; height: calc(250svh + 100lvh - 100svh); padding: 0; }   /* stage가 100lvh라 그만큼 늘려 pin 길이(= 150svh)를 지킨다 */
   /* 판 대신 위 모서리만 둥근 크림 시트 + U 뒤 은은한 원(정적 그라데이션, 합성 비용 없음) */
   .c-breath__stage { height: 100svh; height: 100lvh; margin-top: -100lvh; }   /* iPhone 주소창이 접혀 뷰포트가 svh보다 커져도 시트가 바닥까지 */
@@ -560,22 +560,22 @@
   .c-breath__stage { --pk: max(11px, 3.2vw); --dk: calc(env(safe-area-inset-top, 0px) + var(--nav-top) + var(--nav-h) + 4vw); }
   .c-breath__card {
     --sx: 0vw; --sr: 0deg;
-    top: calc(var(--dk) + 2 * var(--pk));
-    width: 78vw;
+    top: max(calc(var(--dk) + 2 * var(--pk)), 20svh);   /* 내비 밑 한도 또는 화면 20% 중 더 아래 */
+    width: 88vw;
     box-sizing: border-box;
-    padding: 4.4vw 5vw 5vw;
+    padding: 5.6vw 6vw 6.4vw;
     translate: calc(-50% + var(--sx)) 0;
     transform-origin: 50% 0;
     rotate: var(--sr);
     opacity: 0;
-    font-size: clamp(22px, 6.6vw, 32px);
+    font-size: clamp(26px, 7.8vw, 38px);
     border: 1px solid #fff;
     border-radius: max(18px, 5.6vw);
     background: #fff;
     box-shadow: 0 14px 30px -18px rgb(54 40 110 / .35);
   }
   /* 단계 칩(01/02/03): 장식이라 읽기 대체 텍스트를 비운다 */
-  .c-breath__card::before { content: "01" / ""; display: block; margin-bottom: .45em; font: 700 max(10px, 2.9vw)/1 var(--font-body); letter-spacing: .14em; color: #8C6BE0; }
+  .c-breath__card::before { content: "01" / ""; display: block; margin-bottom: .45em; font: 700 max(11px, 3.1vw)/1 var(--font-body); letter-spacing: .14em; color: #8C6BE0; }
   .c-breath__card--2::before { content: "02" / ""; }
   .c-breath__card--3::before { content: "03" / ""; }
   .c-breath__card--1 { --sx: -1.5vw; --sr: -1.6deg; rotate: var(--sr); opacity: 0; }
