@@ -1,10 +1,10 @@
-// 시안 C 인트로(B안) — 플럼 화면의 UPICK 로고 → PICK 낙하·U 가운데로 → U 뒤 paper 원이 화면을 덮음
-//   → 덮인 프레임에 같은 자리·크기의 3D 젤리 U로 교체(실측 보정, 2D는 80ms 안에 빠짐) → y 2π 회전·홈 착지(elastic) → 오브·제목 글자 팝·내비 낙하·서브카피.
+// 시안 C 인트로(B안) — 차콜 화면(테두리 프레임)의 UPICK 로고 → PICK 낙하·U 가운데로 → U 뒤 paper 원이 화면을 덮음
+//   → 덮인 프레임에 같은 자리·크기의 3D 젤리 U로 교체(실측 보정, 2D는 2프레임 뒤 컷) → y 2π 회전·홈 위 호버 한 박자 → 착지(elastic) → 오브·제목 글자 팝·내비 낙하·서브카피.
 // 히어로 → 다음(커튼·U 하강·착지·리본·모바일 바톤)은 건드리지 않는다: 인트로가 끝나면 젤리 U는 홈 포즈에서 일반 pose(y)로 이어진다.
 //
 // 구조
 // - 재생 여부: index.html head 인라인 스크립트가 첫 페인트 전에 html.intro-on을 붙인다(매 방문 재생. 생략 = 해시 딥링크·reduced-motion, 개발용 ?intro=0/1).
-// - 1단계(로고 팝·색 순환·그라데이션 고정·라벨·아이콘)는 css/intro.css 애니메이션 → JS 도착 전, 첫 페인트부터 돈다.
+// - 1단계(테두리 프레임·로고 팝·색 순환·그라데이션 고정)는 css/intro.css 애니메이션 → JS 도착 전, 첫 페인트부터 돈다.
 //   t0 = 그 CSS 애니메이션의 startTime. 이후 시각은 모두 t0 기준.
 // - 2단계부터 DOM은 WAAPI(transform/opacity/개별 scale·translate, 글자 색 계단)만. 젤리 U 포즈는 jelly-hero의 rAF가 poseAt(now)로 읽는다.
 //   이산 이벤트(낙하 시작·블롭 시작·덮기·출렁임·끝)는 rAF 한 루프가 시각만 본다. GSAP 불필요.
@@ -51,12 +51,12 @@ const U_FIT = { k: 0.93, x: -0.009 };
 const DESK = {
   fall: 2.00, fallDur: 0.40, fallGap: 0.04, move: [2.05, 2.50], ufill: [2.05, 0.30],
   blob: 2.25, blobDur: 0.55, blobs: [[0, 0, 1, 2.25], [-0.30, 0.35, 0.6, 2.32], [0.25, -0.35, 0.55, 2.39], [0.35, 0.30, 0.5, 2.46]],
-  cover: 2.80, spin: 1.0, kick: 0.90, orb: 0.20, orbDur: 0.9, h1: 0.45, h1Gap: 0.02,  nav: 0.80, store: 0.90, cap: 3.0,
+  cover: 2.80, land: 0.88, hover: 0.11, spin: 1.18, kick: 0.88, orb: 0.98, orbDur: 0.8, h1: 0.91, h1Gap: 0.02, nav: 0.95, store: 0.95, cap: 3.0,
 };
 const MOB = {
   fall: 1.40, fallDur: 0.30, fallGap: 0.04, move: [1.42, 1.80], ufill: [1.42, 0.20],
   blob: 1.55, blobDur: 0.40, blobs: [[0, 0, 1, 1.55], [-0.30, 0.35, 0.6, 1.62]],
-  cover: 1.95, spin: 0.8, kick: 0.70, orb: 0.15, orbDur: 0.8, h1: 0.35, h1Gap: 0.04, nav: 0.60, store: 0.70, cap: 2.4,
+  cover: 1.95, land: 0.70, hover: 0.09, spin: 0.95, kick: 0.70, orb: 0.78, orbDur: 0.7, h1: 0.73, h1Gap: 0.04, nav: 0.75, store: 0.75, cap: 2.4,
 };
 
 export function mountIntro({ jelly } = {}) {
@@ -127,17 +127,23 @@ export function mountIntro({ jelly } = {}) {
   // ---------- 젤리 U 포즈(교체 후): jelly-hero의 rAF가 매 프레임 읽는다 ----------
   function poseAt(now) {
     const home = jelly.intro.home();
-    // 교체 구간(XFADE) 동안은 2D U와 같은 정지 포즈(U_FIT 보정), 그 뒤 회전·홈 이동(끝 시각 = 실제 cover + spin)
-    // 정지 구간의 기준은 명목 시각(t0 + cover)이 아니라 cover()가 실제로 불린 시각(tc). loop의 이벤트는 rAF 단위로 늦게 불려
-    // 명목 기준이면 3D가 뜨자마자(2D가 아직 덮고 있는 XFADE 안) 이미 회전·확대가 시작돼 높이가 +4% 새었다
-    const u = clamp((now - tc - XFADE * 1000) / ((T.spin - XFADE) * 1000));
-    // ov = elastic 출렁임 몫(스쿼시·스트레치). 출발 직후 elastic이 가장 가팔라 교체 직후 세로로 '툭' 늘어났다
-    //   → 처음 30% 구간(데스크톱 ~270ms)은 3차 ease-in으로 0에서 들어온다(100ms ≈ 5%, 150ms ≈ 17% 가중). 착지 쪽 출렁임은 그대로
-    const e = p2out(u), el = el7(u), w = clamp(u / 0.3), ov = (el - e) * w * w * w;
+    // 한 박자 착지: 교체(XFADE) 정지 → ease-in-out 회전·이동(끝 속도 0) → 호버(T.hover, 스트레치 최대·거의 정지) → T_land 착지(elastic)
+    // 기준은 명목 시각이 아니라 cover()가 실제로 불린 시각(tc): 명목 기준이면 3D가 뜨자마자 회전·확대가 시작돼 높이가 샜다
+    const ts = (now - tc) / 1000, Th = T.land - T.hover, EP = 0.94, EH = 0.97;
+    const u1 = clamp((ts - XFADE) / (Th - XFADE));
+    const eio = u1 < 0.5 ? 4 * u1 ** 3 : 1 - (-2 * u1 + 2) ** 3 / 2;   // 시작 완만·끝 감속: 교체 직후 속도 점프 없음
+    const ul = clamp((ts - T.land) / (T.spin - T.land));
+    const landed = ts >= T.land;
+    const e = landed ? lerp(EH, 1, p2out(ul)) : ts >= Th ? lerp(EP, EH, clamp((ts - Th) / T.hover)) : EP * eio;
+    const el = el7(ul);
+    // 스트레치 A: 0에서 ease-in으로 올라 호버에서 최대(.46) 유지 → 착지 시 elastic으로 스쿼시까지 뒤집힘
+    const A = landed ? 0.46 * (1 - el) : 0.46 * u1 * u1;
+    const gyE = lerp(G.gy, home.gy, EH);
+    // 바닥 그림자 1회 눌림: 착지 순간 .9 → 1.0 → .9
+    const press = landed ? 0.1 * Math.sin(Math.PI * clamp(ul / 0.6)) : 0;
     return {
-      gx: lerp(G.gx, home.gx, e), gy: lerp(G.gy, home.gy, el), k: lerp(G.k, home.k, e),
-      // 회전 중 sy/sx 최대(ov ≈ .46, u ≈ .3): 1.101 / .959 ≈ 1.15 (이전 .3/.15 + smoothstep은 계산 1.24, 실측 1.29)
-      sx: 1 - ov * 0.09, sy: 1 + ov * 0.22, rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e,
+      gx: lerp(G.gx, home.gx, e), gy: landed ? lerp(gyE, home.gy, el) : lerp(G.gy, home.gy, e), k: lerp(G.k, home.k, e),
+      sx: 1 - A * 0.09, sy: 1 + A * 0.22, rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e, shadow: 0.9 * e + press,
     };
   }
 
@@ -219,7 +225,7 @@ export function mountIntro({ jelly } = {}) {
     add(uCh, [{ opacity: 1 }, { opacity: 0 }], { duration: U_OUT.ms, easing: U_OUT.easing, fill: 'forwards' });
   }
 
-  const endAt = T.cover + Math.max(T.spin, T.nav + 0.8, T.h1 + (units.length - 1) * T.h1Gap + 0.55);
+  const endAt = T.cover + Math.max(T.spin, T.nav + 0.8, T.orb + T.orbDur, T.h1 + (units.length - 1) * T.h1Gap + 0.55);
   const events = [
     { t: T.fall, fn: fall },
     { t: T.blob, fn: blobStart },

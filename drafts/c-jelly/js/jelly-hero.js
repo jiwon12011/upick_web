@@ -7,7 +7,7 @@
 //
 // 경로: 키프레임 사이를 Hermite로 잇고 각 키프레임에 '속도'를 준다.
 //   K0 히어로 홈(0) → KA 원판 가운데 하단(.c-breath pin p = BREATH.settle, A 구간 안) → KH pin 끝까지 그 자리(앞면 유지 + 고개 ±15°, 흡수 뒤 p .84–1 축하 한 바퀴)
-// 와이프(WIPE): pin 끝(축하 한 바퀴 직후)부터 WIPE.len·H 스크롤 동안 띠가 오른쪽 아래 → 왼쪽 위로 화면을 쓸고 지나간다.
+// 와이프(WIPE): pin 끝(축하 한 바퀴 직후)부터 WIPE.len·H 스크롤 동안 띠가 왼쪽 위 → 오른쪽 아래로 화면을 쓸고 지나간다.
 //   그동안 캔버스는 '풀 모드'(화면 크기, 카메라 프러스텀으로 U를 같은 화면 위치에 그림) — WebGL 컨텍스트는 하나 그대로.
 //   띠가 U를 다 덮으면 U를 렌더 대상에서 빼고(되감으면 복원), 띠가 지나간 자리엔 이미 .c-flow(리본은 화면 밖에서 흘러 들어오는 중)가 있다.
 // 원판 구간(js/breath.js)과의 계약: breathU() = 가운데 하단 U의 화면 좌표(색점 흡수 목표), tint.* = 셰이더 물들임 상태(보간은 여기 tick).
@@ -30,7 +30,7 @@ const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
 //   U를 덮고, 이어서 시안 D의 대각 노이즈 띠가 그 원 가장자리에서 피어나 왼쪽 위 → 오른쪽 아래로 쓸고 지나간다.
 //   pos1 = 끝(p 1)의 띠 선두 d(띠 뒤가 오른쪽 아래 모서리를 다 지난 값), r0 = 원 시작 반지름, bloom = 띠가 원에서 퍼지는 속도(반지름/p, 화면 높이 단위).
 //   cards: 이 p부터 원판 문구·색점을 숨긴다(띠 아래에 있을 때 — 띠 뒤로 드러나는 원판 잔여 영역은 .c-flow와 같은 빈 크림).
-const WIPE = { len: 1.2, burst: 0.15, r0: 0.03, pos1: 2.55, bloom: 11, cards: 0.35 };
+const WIPE = { len: 1.2, burst: 0.20, r0: 0.03, pos1: 2.65, bloom: 11, cards: 0.45 };
 // 커튼(히어로 → .c-breath): 데스크톱 / 모바일(≤767)
 const CURTAIN = {
   d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, waveY: 1.08 },
@@ -71,17 +71,19 @@ const WIPE_FRAG = `
     float n = vn(q * 3.2) * 0.6 + vn(q * 7.5 + 4.0) * 0.4;
     float e = d + (n - 0.5) * 0.34;
     float rd = length(q - vec2(uC.x * uAspect, uC.y)) + (n - 0.5) * 0.12;   // 원 경계도 같은 노이즈(진폭만 작게)
-    float pos = uPos, width = 1.0;
+    float pos = uPos, width = 0.85;
     float circ = smoothstep(uR, uR - 0.03, rd);
     float bloom = smoothstep(uR2, uR2 - 0.1, rd);
     float lead = smoothstep(pos, pos - 0.05, e) * bloom;
-    float trail = smoothstep(pos - width - 0.25, pos - width, e);
+    float trail = smoothstep(pos - width - 0.30, pos - width, e);   // p=1: pos1 - width - 0.30 = 1.50 >= 노이즈 포함 최대 e 1.47 -> 잔상 0
     float g = clamp((e - (pos - width)) / width, 0.0, 1.0);
     vec3 c0 = uCol0, c1 = uCol1, c2 = uCol2;                         // 브랜드 b1 · b2 · b4(js/brand.js, mountJellyHero가 넣는다)
-    vec3 col = mix(mix(c0, c1, smoothstep(0.0, 0.5, g)), c2, smoothstep(0.5, 1.0, g));
-    float hl = exp(-pow((e - pos + 0.04) / 0.035, 2.0)) * bloom + exp(-pow((rd - uR + 0.025) / 0.025, 2.0)) * (1.0 - lead);
-    col += 0.3 * min(hl, 1.0);                                       // 선두·원 경계 하이라이트
-    gl_FragColor = vec4(col, max(circ, lead) * trail * 0.97);
+    float gs = smoothstep(0.0, 1.0, g);                               // 양 끝만 눕히고 가운데는 선형 2구간 보간(b2 평탄 구간 없음)
+    vec3 col = mix(mix(c0, c1, clamp(gs * 2.0, 0.0, 1.0)), c2, clamp(gs * 2.0 - 1.0, 0.0, 1.0));
+    float hl = exp(-pow((e - pos + 0.04) / 0.05, 2.0)) * bloom + exp(-pow((rd - uR + 0.025) / 0.025, 2.0)) * (1.0 - lead);
+    col += 0.12 * min(hl, 1.0);                                      // 선두·원 경계 하이라이트
+    col += (h(gl_FragCoord.xy) - 0.5) / 255.0;                       // 디더(밴딩 완화)
+    gl_FragColor = vec4(col, max(circ, lead) * trail);
   }`;
 
 export function mountJellyHero({ stage, ribbon }) {
@@ -398,7 +400,7 @@ export function mountJellyHero({ stage, ribbon }) {
       const Q = intro.poseAt ? intro.poseAt(now) : null;
       if (!Q) P = { ...P, alpha: 0, shadow: 0 };   // hold: 오버레이 아래에서 숨김
       else {
-        P = { ...P, gx: Q.gx, gy: Q.gy, h: Q.k * Ubase, sx: Q.sx, sy: Q.sy, lean: 0, alpha: 1, shadow: 0.9 * Q.idleW };
+        P = { ...P, gx: Q.gx, gy: Q.gy, h: Q.k * Ubase, sx: Q.sx, sy: Q.sy, lean: 0, alpha: 1, shadow: Q.shadow ?? 0.9 * Q.idleW };
         idleW = Q.idleW; introRot = Q.rot; introTiltZ = Q.tiltZ;
       }
     }

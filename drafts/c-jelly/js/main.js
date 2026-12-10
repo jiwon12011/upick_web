@@ -16,6 +16,9 @@ import { markOffscreen } from './inview.js';
 import './hero-theme.js'; // 히어로 테마 장면(아이스블루) 로드·비교 토글
 import { mountDiagnostics } from './diagnostics.js';
 import { mountDecor } from './decor.js'; // 플로 꾸밈: 왕관·소품(scroll.js 틱 훅)
+import { mountGetMotion } from './get-motion.js';
+import { mountMeter } from './meter.js'; // 02 CHECK 5칸 미터(scroll.js onSection)
+import { mountCursor } from './cursor.js';
 import './finale.js'; // 피날레: 다운로드 제목 흐림→선명
 import './footer.js'; // 클라우드 푸터 모션·모바일 사업자 정보 토글
 import './focus.js'; // 키보드 포커스가 화면 밖으로 나가지 않게(Tab 중 즉시 스크롤 + 보정)
@@ -25,6 +28,7 @@ const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에�
 const root = document.documentElement;
 const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
 
+if (dev.get('cursor') !== '0') mountCursor();   // 커스텀 커서: 마우스 기기에서만 스스로 켠다(?cursor=0: 개발용 끄기). 인트로부터 보여야 해서 즉시
 const ribbon = mountRibbon(document.querySelector('[data-ribbon]'));
 const phones = mountPhones(document.querySelectorAll('[data-phone]'));
 const heroWrap = document.querySelector('[data-hero]');
@@ -51,11 +55,13 @@ markOffscreen(heroWrap);                    // 화면 밖이면 .is-offscreen: �
 //   가장 가까운 지연 모듈(왕관·소품, .c-flow)도 히어로 + 원판 pin(약 3~4 화면) 아래다.
 const deferred = [
   () => (dev.get('decor') === '0' ? document.querySelector('[data-decor]')?.remove() : mountDecor({ scroll, ribbon })),   // 왕관·소품(?decor=0: 개발용 끄기)
-  () => mountDock({ scroll, ribbon }),      // 후반부 전환: 리워드 블롭 줌아웃 도킹 -> 영상 카드 부채 (GSAP 불필요)
-  () => mountSections(),                    // 하단 섹션(영상 마퀴·스토어 숨김 신호)
+  () => mountSections(),                    // 하단 섹션(영상 마퀴·스토어 숨김 신호). 도킹보다 먼저: mountDock이 마퀴 카드(reel.js가 채움)를 센다
+  () => mountDock({ scroll, ribbon }),    // 후반부 전환: 리워드 블롭 줌아웃 도킹 -> 영상 카드 부채 (GSAP 불필요). 카드가 없으면 연출 없이 끝나므로 순서 중요
   // X 알림 카드 등장(진행률은 scroll.js pin 모드). 메인에서 제외(2026-12-08): ?alert=1(html.alert-on)일 때만 마운트 → 꺼지면 측정·pin 등록 없음
   () => root.classList.contains('alert-on') && mountAlert(document.querySelector('[data-alert]'), scroll),
   () => markOffscreen(document.querySelector('[data-reel]'), ...document.querySelectorAll('.c-get__float')),   // 릴·다운로드 둥실 정지
+  () => mountMeter({ scroll }),             // 02 CHECK 5칸 미터
+  () => mountGetMotion({ scroll }),         // 다운로드 티켓 모션(mix = 출력 진입 + 스크롤 찢기)
   () => mountDiagnostics(),
 ];
 const FLUSH_ON = ['focusin', 'hashchange'];

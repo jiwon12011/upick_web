@@ -325,7 +325,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const key = t.toFixed(4);
     if (key === revealKey) return;
     revealKey = key;
-    rewardVec.style.setProperty('--rv', key);
+    // 리빌 곡선: 닿는 순간(처음 8%)만 ease-out으로 빠르게 열린다(0.128까지). 단조 증가·스크롤 직결·되감기 유지
+    const rv = t < 0.08 ? 0.128 * (1 - (1 - t / 0.08) ** 2) : 0.128 + (t - 0.08) / 0.92 * 0.872;
+    rewardVec.style.setProperty('--rv', rv.toFixed(4));
     rewardFrame.classList.toggle('is-docked', t >= 1);
   }
 

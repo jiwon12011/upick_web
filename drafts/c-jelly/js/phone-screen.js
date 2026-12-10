@@ -18,19 +18,21 @@ function highlightRank(node, direction) {
 
 function burst(anchor, gold = false) {
   if (!anchor || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const rays = [[-1,-1], [0,-1], [1,-1], [1,0], [1,1], [0,1], [-1,1], [-1,0]];
-  const colors = gold ? ['#ffe4a0', '#fff4d2', '#ffcc70'] : ['#ffb5e0', '#fff1c1', '#c9b5ff'];
-  rays.forEach(([x, y], i) => {
+  // 5갈래(72도 간격, 위에서 시작), 퍼짐 24~30px(예전 평균 약 40px의 약 70%). 색은 브랜드 톤(1위는 살구 쪽으로)
+  const RAYS = 5;
+  const colors = gold ? ['#FF9B63', '#FFB37E', '#FF6F8E'] : ['#FF9B63', '#FF6F8E', '#B99BF2'];
+  for (let i = 0; i < RAYS; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / RAYS, r = 24 + (i % 2) * 6;
     const star = document.createElement('span');
     star.className = 'ps-spark';
     star.setAttribute('aria-hidden', 'true');
-    star.style.setProperty('--dx', `${x * (28 + (i % 3) * 7)}px`);
-    star.style.setProperty('--dy', `${y * (28 + (i % 2) * 8)}px`);
+    star.style.setProperty('--dx', `${(Math.cos(a) * r).toFixed(1)}px`);
+    star.style.setProperty('--dy', `${(Math.sin(a) * r).toFixed(1)}px`);
     star.style.setProperty('--spark-color', colors[i % colors.length]);
     star.style.setProperty('--spark-delay', `${i * 18}ms`);
     anchor.append(star);
     star.addEventListener('animationend', () => star.remove(), { once: true });
-  });
+  }
 }
 
 // 순위 뱃지는 '사람'이 아니라 '자리'에 붙는다: 1~4위 행에만 이름 앞 뱃지. 순위가 바뀔 때마다 data-rank 기준으로 다시 단다
