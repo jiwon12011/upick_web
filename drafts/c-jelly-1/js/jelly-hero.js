@@ -201,7 +201,8 @@ export function mountJellyHero({ stage, ribbon }) {
     if (!W || !H) return;
     if (breath) {
       breathTop = breath.getBoundingClientRect().top + window.scrollY;
-      breathSpan = Math.max(H * 0.72, breath.offsetHeight - H);   // = pin 길이(sticky stage 100svh)
+      const bst = mobileMq.matches && !reducedMq.matches ? breath.querySelector('.c-breath__stage') : null;   // 모바일 stage = 100lvh라 pin 길이 = 섹션 - stage
+      breathSpan = Math.max(H * 0.72, breath.offsetHeight - (bst ? bst.offsetHeight : H));   // = pin 길이(sticky stage 100svh)
     }
     mobile = mobileMq.matches;
     const aspect = U_SIZE.w / U_SIZE.h;

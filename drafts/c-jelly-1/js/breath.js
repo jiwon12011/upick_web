@@ -119,6 +119,7 @@ export function mountBreath({ scroll, jelly }) {
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
   let mode = '', fly = 0, th = NaN, lastP = 0, live = false, groupO = '', groupOff = null, bo = '', hintOn = null, swayV = NaN, mPrev = NaN;
+  let pinLen = 0;   // 모바일 pin 길이(CSS 기준): 주소창 접힘·펼침으로 innerHeight가 바뀌어도 p가 흔들리지 않게(scroll.js의 height - vh 대신)
 
   const write = (o, el, key, prop, v) => { if (o[key] !== v) { o[key] = v; el.style[prop] = v; } };
   const setOff = (d, off) => {
@@ -150,6 +151,7 @@ export function mountBreath({ scroll, jelly }) {
     const reduced = reducedMq.matches, mobile = mobileMq.matches;
     const next = reduced ? 'reduced' : mobile ? 'mobile' : 'desk';
     if (next !== mode) { mode = next; reset(); }
+    pinLen = next === 'mobile' ? Math.max(0, scene.offsetHeight - stage.offsetHeight) : 0;
     // 정적(reduced) 색점은 장식: 버튼 기능·접근성 트리에서 뺀다
     if (group) { group.inert = reduced; if (reduced) group.setAttribute('aria-hidden', 'true'); else group.removeAttribute('aria-hidden'); }
     if (mobile) { if (!reduced) update(lastP, false); return; }   // 모바일은 순수 CSS 단위라 잴 레이아웃이 없다
@@ -311,8 +313,8 @@ export function mountBreath({ scroll, jelly }) {
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {
     if (vis !== live) { live = vis; scene.classList.toggle('is-live', vis); }   // will-change는 보일 때만
-    sec.top = top; sec.span = Math.max(1, height - vh);
-    lastP = clamp((actualY - top) / Math.max(1, height - vh));
+    sec.top = top; sec.span = pinLen > 1 ? pinLen : Math.max(1, height - vh);
+    lastP = clamp((actualY - top) / sec.span);
     update(lastP);
   }, { mode: 'pin' });
   reducedMq.addEventListener?.('change', () => { measure(); scroll.refresh?.(); });

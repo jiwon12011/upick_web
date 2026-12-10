@@ -555,6 +555,7 @@
   .c-breath .c-breath__stage::before,
   .c-breath .c-breath__arm,
   .c-breath .c-breath__switch { display: none !important; }   /* 판 층·톤암·비교 토글은 데스크톱 전용(스킨 규칙보다 우선) */
+  .c-breath__cards { inset: 0 0 auto; height: 100svh; }   /* 콘텐츠 상자 = 항상 보이는 100svh(stage 100lvh는 배경 덮개용) */
   /* 덱 카드: 불투명 흰 카드 + 1px 흰 테 + 부드러운 그림자(backdrop-filter 없음). 모두 같은 자리(--dk 아래, 고정 내비 밑 + 4vw)에 앞면으로 붙고,
      JS(updateMobile)가 뒤 카드가 올 때마다 앞 카드를 --pk씩 위로 밀며 작게 해 윗변만 보이게 한다. 맨 앞 카드 윗변 = 슬롯, 가장 뒤 = 슬롯 − 2·--pk */
   .c-breath__stage { --pk: max(11px, 3.2vw); --dk: calc(env(safe-area-inset-top, 0px) + var(--nav-top) + var(--nav-h) + 4vw); }
@@ -584,7 +585,8 @@
   .c-breath.is-live .c-breath__card { will-change: transform, opacity; }
   /* 응원색 칩 줄: U 아래, 화면 바닥에서 띄워 고정. 흐림(backdrop-filter) 없이 반투명 흰 판 + 1px 흰 테(nav 알약과 같은 결) */
   .c-breath__dots {
-    inset: auto 4vw calc(max(14px, 4svh) + env(safe-area-inset-bottom, 0px));
+    inset: auto 4vw calc(100% - 100svh + max(14px, 4svh) + env(safe-area-inset-bottom, 0px));   /* stage = 100lvh: 바닥 기준을 보이는 영역(svh) 바닥으로 → 주소창 구간에 안 들어간다 */
+    z-index: 4;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
