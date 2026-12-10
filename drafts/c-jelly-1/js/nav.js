@@ -1,0 +1,80 @@
+// 모바일(≤767) 내비: 메뉴 버튼 ↔ 드롭다운 시트 + 스크롤 방향에 따른 바 숨김.
+// 상태는 html 클래스 2개로만 노출한다 → CSS(style.css 내비 규칙 · css/mcta.css)가 읽는다.
+//   html.is-nav-open   시트 열림(하단 CTA도 이걸 보고 숨는다)
+//   html.is-nav-hidden 아래로 스크롤 중이라 바를 위로 뺀 상태
+// 자체 scroll 리스너는 없다: onScroll(y)는 scroll.js 틱(main.js의 hero.onScroll)이 매 프레임 넘겨준다.
+// 본문 스크롤은 잠그지 않는다(iOS에서 body 고정은 위치 점프·주소창 흔들림을 만든다) → 열린 채로 스크롤하면 닫는다.
+const root = document.documentElement;
+const mobile = matchMedia('(max-width: 767px)');
+
+const HIDE_AFTER = 120;   // 이 위(히어로 상단)에서는 늘 보인다
+const TRAVEL = 24;        // 방향 전환 뒤 이만큼 움직여야 숨김/표시(손떨림·관성 끝 흔들림 무시)
+const CLOSE_ON_SCROLL = 48;
+
+export function mountNav() {
+  const nav = document.querySelector('.c-nav');
+  const btn = nav?.querySelector('[data-nav-menu]');
+  const sheet = nav?.querySelector('[data-nav-sheet]');
+  const scrim = document.querySelector('[data-nav-scrim]');
+  if (!nav || !btn || !sheet) return { onScroll() {} };
+
+  let open = false, openY = 0, lastY = -1, anchorY = 0, dir = 0;
+
+  const focusables = () => [...nav.querySelectorAll('a[href], button')].filter((el) => el.getClientRects().length);
+
+  function setOpen(next, { restoreFocus = false } = {}) {
+    if (next === open) return;
+    open = next;
+    openY = lastY < 0 ? window.scrollY : lastY;
+    root.classList.toggle('is-nav-open', open);
+    if (open) root.classList.remove('is-nav-hidden');
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+    if (open) {
+      document.addEventListener('keydown', onKey, true);
+      // 시트는 visibility 전환이 0s라 같은 프레임에 포커스 가능
+      sheet.querySelector('a')?.focus({ preventScroll: true });
+    } else {
+      document.removeEventListener('keydown', onKey, true);
+      if (restoreFocus) btn.focus({ preventScroll: true });
+    }
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); setOpen(false, { restoreFocus: true }); return; }
+    if (e.key !== 'Tab') return;
+    // 포커스 트랩: 바(홈·버튼) + 시트 안에서만 돈다
+    const list = focusables();
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1];
+    const inside = nav.contains(document.activeElement);
+    if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+  }
+
+  btn.addEventListener('click', () => setOpen(!open, { restoreFocus: open }));
+  scrim?.addEventListener('click', () => setOpen(false));
+  // 링크를 누르면 닫는다. 앵커 이동은 브라우저 기본(smooth + scroll-margin) 그대로, 스토어는 새 창
+  sheet.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a')) setOpen(false); });
+  nav.querySelector('.c-nav__home a')?.addEventListener('click', () => setOpen(false));
+  // 숨은 바에 키보드 포커스가 들어오면 다시 보인다
+  nav.addEventListener('focusin', () => root.classList.remove('is-nav-hidden'));
+  // 데스크톱 폭으로 바뀌면 모바일 상태를 정리한다
+  mobile.addEventListener('change', () => { if (!mobile.matches) { setOpen(false); root.classList.remove('is-nav-hidden'); } });
+
+  // scroll.js 틱마다(같은 y로 여러 번 불려도 무해)
+  function onScroll(y) {
+    if (y === lastY) return;
+    const prev = lastY < 0 ? y : lastY;
+    lastY = y;
+    if (!mobile.matches) return;
+    if (open) { if (Math.abs(y - openY) > CLOSE_ON_SCROLL) setOpen(false); return; }
+    const d = y > prev ? 1 : y < prev ? -1 : 0;
+    if (d && d !== dir) { dir = d; anchorY = prev; }
+    if (y < HIDE_AFTER) root.classList.remove('is-nav-hidden');
+    else if (dir > 0 && y - anchorY > TRAVEL) root.classList.add('is-nav-hidden');
+    else if (dir < 0 && anchorY - y > TRAVEL) root.classList.remove('is-nav-hidden');
+  }
+
+  return { onScroll, close: () => setOpen(false) };
+}

@@ -76,8 +76,20 @@
 .c-reel__more { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--s-ink-sub); font-size: clamp(14px, calc(1 * var(--vw)), 16px); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(74, 58, 92, .35); text-underline-offset: 4px; transition: color .2s ease, text-decoration-color .2s ease; }   /* 클릭 높이 ≥ 44px, 줄 높이는 그대로 */
 .c-reel__more:hover { color: var(--s-ink); text-decoration-color: currentColor; }
 @media (max-width: 767px) {
-  .c-reel { padding-top: 104px; } /* 고정 UI(한 줄 ≈ 72px) 아래로 */
-  .c-reel__track { --tile-w: calc(68 * var(--vw)); --tile-gap: calc(2.56 * var(--vw)); animation-duration: 40s; }   /* 간격도 타일처럼 폭 비례(390 = 10) */
+  .c-reel { padding-top: 64px; padding-bottom: 48px; } /* 위: 고정 UI(한 줄 ≈ 72px) 아래로. 아래 48 + 벤토 iframe 위 16 = 섹션 사이 64 */
+  /* 모바일 = 자동 마퀴 대신 손가락으로 넘기는 가로 스크롤(스냅 가운데). 타일 76vw → 가운데 1장 + 양옆 살짝(≈1.2장).
+     복제 묶음(루프용, inert)은 숨긴다 — 스와이프 끝에서 눌리지 않는 카드가 나오지 않게. 시작 위치(2번 카드 가운데)는 js/reel.js */
+  .c-reel__track { --tile-w: calc(76 * var(--vw)); --tile-gap: calc(2.56 * var(--vw)); animation: none; padding-inline: calc((100% - var(--tile-w)) / 2); }   /* 간격은 폭 비례(390 = 10) */
+  .c-reel__stage { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .c-reel__stage::-webkit-scrollbar { display: none; }
+  .c-reel__slide { scroll-snap-align: center; }
+  .c-reel__slide[aria-hidden="true"] { display: none; }
+  /* 도킹 부채(css/dock.css .is-fanning)는 스테이지를 overflow: clip으로 바꾼다 → 스크롤 컨테이너가 풀리며 scrollLeft가 0으로 튄다.
+     모바일은 기울기가 작아(3°·호 4px) 위아래 padding-block(12px) 안에 들어가므로 스크롤을 유지한다 */
+  .c-reel.is-fanning .c-reel__carousel .c-reel__stage { overflow-x: auto; overflow-y: hidden; }
+  .c-reel__tile-caption { padding: 22px 12px 10px; font-size: 14px; }
+  .c-reel__tile-caption small { font-size: 13px; }
+  .c-reel__more { font-size: 15px; }
 }
 /* 데스크톱: 도킹 직후 블롭 영상 카드가 작아(1024 ≈ 276px) 아래가 비어 보였다 → 카드를 키우고 마퀴 속도(px/s)는 비슷하게 유지 */
 @media (min-width: 768px) {
@@ -87,7 +99,7 @@
 @media (prefers-reduced-motion: reduce) { .c-reel__track { animation: none; } .c-reel__stage { overflow-x: auto; } }   /* 멈출 마퀴가 없다 */
 /* =================== 2. 벤토 =================== */
 .c-bento-frame { background: var(--s-soft); }   /* iframe 안 --bg-page(라이트)와 같은 값 — 바꿀 땐 둘 다 */
-.c-bento-frame iframe { display: block; width: 100%; height: calc(320px + 236vw); border: 0; }
+.c-bento-frame iframe { display: block; width: 100%; height: calc(296px + 236vw); border: 0; }
 /* 로드 전 높이 예약(CLS 방지): bento-frame.js가 실측으로 덮어쓰기 전, 내부 벤토 레이아웃의 실측 높이에 맞춘 근사.
    내부 그리드는 칼럼 폭 920px(≈ 뷰포트 984px)부터 4열, 칼럼은 1440까지 1140px, 그 위는 비율(아래 ≥1441).
    실측(행 높이 축소 후): 390 1236 · 640 911 · 768 972 · 900 1103(640~919 칼럼은 3열) · 984 669 · 1440 777 (≥1441은 비율 예약) */
@@ -148,9 +160,11 @@
   .c-get__btn svg { width: 24px; height: 24px; }   /* 아이콘은 상한 60px 버튼에 맞춘 단계값이라 px 유지 */
 }
 @media (max-width: 767px) {
-  .c-get__stores { max-width: 360px; margin-inline: auto; }
-  .c-get__stores li { flex: 1; }
-  .c-get__btn { width: 100%; padding: 0 14px; }   /* 높이는 --tk-btn(모바일 48) */
+  /* 모바일: 스토어 버튼 두 개를 위아래로 쌓아 티켓 폭 가득(엄지로 누르기 쉬운 52px). 절취선 위치(--tk-cut)는 아래 4-1에서 두 줄 기준 */
+  .c-get { padding-block: 40px 56px; }   /* 벤토 아래 32 + 40 = 72, 티켓 → 푸터 말풍선 56 + 20 = 76 */
+  .c-get__stores { flex-direction: column; gap: 10px; max-width: 360px; margin-inline: auto; }
+  .c-get__stores li { flex: none; }
+  .c-get__btn { width: 100%; padding: 0 14px; font-size: 16px; }   /* 높이는 --tk-btn(모바일 52) */
 }
 
 /* =================== reduced-motion: 전환 제거 =================== */
@@ -214,7 +228,7 @@
 @media (min-width: 1600px) { .c-get__stores { margin-top: var(--tk-gap); } }
 @media (max-width: 767px) {
   .c-get { padding-inline: 14px; }
-  .c-get__inner { --s-pad-x: 14px; --tk-px: 18px; --tk-py: 32px; --tk-gap: 34px; --tk-btn: 48px; --tk-notch: 12px; }
+  .c-get__inner { --s-pad-x: 14px; --tk-px: 18px; --tk-py: 28px; --tk-gap: 34px; --tk-btn: 52px; --tk-notch: 12px; --tk-cut: calc(var(--tk-py) + 2 * var(--tk-btn) + 10px + var(--tk-gap) / 2); }   /* 버튼 두 줄(52 + 10 + 52) 위 절취선 */
   .c-get__inner::before { transform: translateY(7px); }
   .c-get__stores { max-width: 360px; }
 }

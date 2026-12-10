@@ -471,7 +471,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       const enter = 1 - Math.pow(1 - clamp(lin / 0.5), 3);   // 0 -> 1 (ease-out cubic, 중앙에서 정착)
       const phase = -(1 - enter) + 0.3 * smoothstep((lin - 0.5) / 0.5);   // -1(진입) -> 0(중앙) -> +0.3(이탈)
       const direction = item.base.ry < 0 ? -1 : 1;
-      const amp = mobileQuery.matches ? 0.7 : 1;
+      const amp = mobileQuery.matches ? 0.45 : 1;   // 모바일: 정면에 가까운 폰(phone.css)이라 흔들림도 작게
       item.setPose({
         rx: +(item.base.rx - phase * POSE.rx * amp).toFixed(3),
         ry: +(item.base.ry + direction * phase * POSE.ry * amp).toFixed(3),

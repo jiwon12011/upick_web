@@ -61,6 +61,7 @@
   <link rel="stylesheet" href="css/decor.css">
   <link rel="stylesheet" href="css/ribbon-fx.css">
   <link rel="stylesheet" href="css/cursor.css">
+  <link rel="stylesheet" href="css/mcta.css">
   <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
   <!-- 브랜드 색 단일 출처: ribbon.js(정적)·jelly-u.js·jelly-hero.js가 공통으로 import → 2단 import 대기 없이 미리 받는다 -->
@@ -100,7 +101,35 @@
       <li><a href="#reward" lang="en">Reward</a></li>
       <li><a href="#download" lang="en">Download</a></li>
     </ul>
+    <!-- 모바일(≤767) 전용 메뉴: 버튼 + 드롭다운 시트(js/nav.js). 데스크톱은 둘 다 display:none → 위 목록만 보인다.
+         시트 링크·스토어 버튼은 위 목록·.c-store와 같은 주소의 모바일용 사본(데스크톱에선 낭독·탭 대상 아님) -->
+    <button class="c-nav__menu" type="button" aria-expanded="false" aria-controls="c-nav-sheet" aria-label="메뉴 열기" data-nav-menu>
+      <span class="c-nav__burger" aria-hidden="true"><i></i><i></i></span>
+    </button>
+    <div class="c-nav__sheet" id="c-nav-sheet" data-nav-sheet>
+      <ul class="c-nav__links">
+        <li><a href="#vote"><span lang="en">Vote</span><small>투표하기</small></a></li>
+        <li><a href="#win"><span lang="en">Win</span><small>1위 만들기</small></a></li>
+        <li><a href="#reward"><span lang="en">Reward</span><small>광고 리워드</small></a></li>
+        <li><a href="#download"><span lang="en">Download</span><small>앱 받기</small></a></li>
+      </ul>
+      <ul class="c-nav__stores" aria-label="앱 다운로드">
+        <li>
+          <a class="c-nav__store" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick" target="_blank" rel="noopener" aria-label="Google Play에서 받기 (새 창)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 1.4 13.8 11.6 3.6 21.8a1.6 1.6 0 0 1-.6-1.3V2.7c0-.5.2-1 .6-1.3Zm11.5 11.5 2.6 2.6-11.9 6.8a1.7 1.7 0 0 1-1 .2l10.3-9.6Zm4.1-4.1 2.9 1.7c1.2.7 1.2 2.4 0 3.1l-2.9 1.7-2.8-2.8 2.8-3.7ZM5.8 1.1l11.9 6.8-2.6 2.6L4.8.9c.3 0 .7 0 1 .2Z"/></svg>
+            <span>Google Play</span>
+          </a>
+        </li>
+        <li>
+          <a class="c-nav__store" href="https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271" target="_blank" rel="noopener" aria-label="App Store에서 받기 (새 창)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.4 12.7c0-2.7 2.2-4 2.3-4.1-1.3-1.8-3.2-2.1-3.9-2.1-1.7-.2-3.2 1-4.1 1-.8 0-2.1-1-3.5-.9-1.8 0-3.5 1.1-4.4 2.7-1.9 3.3-.5 8.1 1.3 10.7.9 1.3 2 2.7 3.4 2.7 1.3-.1 1.9-.9 3.5-.9s2.1.9 3.5.8c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.4-2.9 1.5-3-.1 0-2.9-1.1-2.9-4.3ZM13.8 4.8c.7-.9 1.2-2.1 1.1-3.3-1.1 0-2.3.7-3.1 1.6-.7.8-1.3 2-1.1 3.2 1.2.1 2.4-.6 3.1-1.5Z"/></svg>
+            <span>App Store</span>
+          </a>
+        </li>
+      </ul>
+    </div>
   </nav>
+  <div class="c-nav__scrim" aria-hidden="true" data-nav-scrim></div>
 
   <ul class="c-store" aria-label="앱 다운로드">
     <li>
@@ -118,6 +147,16 @@
       </a>
     </li>
   </ul>
+
+  <!-- 모바일(≤767) 하단 고정 다운로드 CTA(css/mcta.css · js/mcta.js). 히어로를 지나면 뜨고, 다운로드·푸터가 보이거나 메뉴 시트가 열리면 숨는다.
+       기본 href = #download. JS가 Android → Google Play, iOS → App Store로 바꾼다(주소는 위 스토어 링크에서 읽는다) -->
+  <div class="m-cta" data-mcta>
+    <a class="m-cta__btn" href="#download" data-mcta-btn>
+      <img class="m-cta__icon" src="../../images/upick-app-icon.webp" alt="" width="32" height="32" decoding="async" loading="lazy">
+      <span class="m-cta__label">UPICK 앱 다운로드</span>
+      <span class="m-cta__go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg></span>
+    </a>
+  </div>
 
   <!-- ===== 히어로: 래퍼(핀 길이) > sticky stage(100svh). 스크롤 전환은 motion.js =====
        핀은 [data-hero].is-pin 일 때만(motion이 붙임). 없으면 정지 히어로 -->
@@ -393,7 +432,7 @@
                 </header>
                 <img class="c-card__img" src="assets/img/screen-vote-360.webp"
                      srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
-                     sizes="(max-width: 767px) 46vw, 20vw"
+                     sizes="(max-width: 767px) 78vw, 20vw"
                      width="360" height="780" loading="lazy" decoding="async"
                      alt="투표 오픈 공지 이미지(임시)">
               </article>
@@ -408,7 +447,7 @@
                 </header>
                 <img class="c-card__img c-card__img--mid" src="assets/img/screen-win-360.webp"
                      srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
-                     sizes="(max-width: 767px) 46vw, 20vw"
+                     sizes="(max-width: 767px) 78vw, 20vw"
                      width="360" height="780" loading="lazy" decoding="async"
                      alt="투표 중간현황 공지 이미지(임시)">
               </article>
@@ -562,7 +601,12 @@
               let loaded = false;
               const apply = () => {
                 const v = mq.matches ? mob : desk;
-                if (svg.getAttribute('viewBox') !== v.vb) { svg.setAttribute('viewBox', v.vb); path.setAttribute('d', v.d); }
+                if (svg.getAttribute('viewBox') !== v.vb) {
+                  svg.setAttribute('viewBox', v.vb); path.setAttribute('d', v.d);
+                  // 이미지 상자도 viewBox와 같은 크기로(가로 상자에 세로 사진을 넣으면 눌려 보인다)
+                  const [, , w, h] = v.vb.split(/[\s,]+/);
+                  img.setAttribute('width', w); img.setAttribute('height', h);
+                }
                 if (loaded && img.getAttribute('href') !== v.src) img.setAttribute('href', v.src);
               };
               const load = () => { loaded = true; apply(); };
@@ -601,7 +645,7 @@
     <!-- 5 벤토: iframe(assets/bento-reference.html)이 전부 그린다. 높이 맞춤은 js/bento-frame.js -->
     <section class="c-bento-frame" aria-label="UPICK 벤토 그리드">
       <!-- src는 js/bento-frame.js가 첫 화면이 끝난 뒤 유휴 시간에 넣는다(스크롤 도중 iframe 첫 Layout이 long task가 되지 않게) -->
-      <iframe data-src="assets/bento-reference.html" title="UPICK 벤토 그리드" data-bento-frame></iframe>
+      <iframe data-src="assets/bento-reference.html?v=1210m" title="UPICK 벤토 그리드" data-bento-frame></iframe>
       <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
     </section>
     <!-- 메인에서 제외(2026-12-08), 서브페이지 재사용 예정 — ?alert=1로 확인 -->

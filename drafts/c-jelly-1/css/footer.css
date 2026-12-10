@@ -335,3 +335,13 @@
 }}
 .upf .upf-rule,.upf .upf-biz{border-top-color:rgba(27,16,48,.08)}
 .upf .upf-social a{border-color:rgba(27,16,48,.1)}
+
+/* 모바일(≤600 컨테이너) 읽힘·터치: 글자 최소 13px, 재생/정지 토글 원 44px(데스크톱·태블릿 규칙은 그대로) */
+@container (max-width:600px){
+ .upf-policy ul{font-size:13px;gap:0 16px}
+ .upf-details-button{font-size:13px}
+ .upf-biz{font-size:13px}
+ .upf-copy{font-size:13px}
+ .upf-toggle{width:44px;height:44px;right:10px;bottom:10px}
+ .upf-toggle svg{width:18px;height:18px}
+}

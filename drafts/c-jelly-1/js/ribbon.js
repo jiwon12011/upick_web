@@ -329,7 +329,7 @@ function desktopGeometry(root, origin, W, H) {
 
 // 모바일: 같은 S를 투표폰 -> 카드 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
 function mobileGeometry(root, origin, W, H) {
-  const stroke = W * 0.26;   // style.css 모바일 --ribbon-w(26vw)와 동일
+  const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일(12-10: 26vw는 짧아진 세로 스택에서 화면을 덮었다)
   const right = W * 0.88, left = W * 0.12;
   const phones = root.querySelectorAll('[data-phone]');
   const vote = boxOf(phones[0], origin, true);
@@ -591,6 +591,7 @@ export function mountRibbon(container) {
   // 카드가 들어오는 중(슬라이드·페이드)에는 꺼 두고, 다 들어오면 켠다(setFront — scroll.js renderCards).
   // 읽기 전용: 잘라낼 영역(x0..x1, y0..y1)과 clip d. 쓰기(buildFront)와 나눠 build가 DOM을 바꾸기 전에 부른다
   function measureFront(geo, W) {
+    if (geo.mobile) return null;   // 모바일 카드 줄은 가로 스와이프 → 고정 구멍이 어긋난다. 리본은 줄 뒤로만 지나간다
     const strip = root.querySelector('[data-cards]');
     const panel = strip && boxOf(strip, container, true);
     if (!panel || !panel.w) return null;

@@ -171,5 +171,8 @@
 }
 
 @media (max-width: 767px) {
-  .c-flow .c-phone { --slab-count: 6; } /* 폭은 style.css --phone-w(min 190px) */
+  .c-flow .c-phone { --slab-count: 6; } /* 폭은 style.css --phone-w(62vw, 200~280px) */
+  /* 모바일은 정면에 가깝게: 화면 글자·하트가 읽히도록 기울기를 1/3로(측면 두께는 ry로 살짝 남긴다). 스크롤 자세 진폭도 줄였다(js/scroll.js) */
+  .c-phone--vote { --rx: 2deg; --ry: -12deg; --rz: 4deg; }
+  .c-phone--win  { --rx: 2deg; --ry: 12deg; --rz: -3deg; }
 }

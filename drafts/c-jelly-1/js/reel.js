@@ -25,6 +25,19 @@ export function mountReel(root) {
     </li>`;
   track.innerHTML = MEDIA.map((item) => card(item, false)).join('') + MEDIA.map((item) => card(item, true)).join('');
 
+  // 모바일(≤767): CSS가 마퀴를 끄고 스와이프 줄(스냅 가운데)로 바꾼다. 시작 위치 = 2번 카드 가운데 →
+  // 양옆에 앞뒤 카드가 살짝 보여 넘길 수 있다는 게 읽히고, dock.js 도킹 칸(원본 2번 카드)과도 맞는다.
+  const swipeMq = matchMedia('(max-width: 767px)');
+  const stageEl = root.querySelector('[data-reel-stage]');
+  const centerSecond = () => {
+    const slide = track.children[1];
+    if (!swipeMq.matches || !stageEl || !slide) return;
+    const s = stageEl.getBoundingClientRect(), b = slide.getBoundingClientRect();
+    stageEl.scrollLeft += (b.left + b.width / 2) - (s.left + stageEl.clientWidth / 2);
+  };
+  centerSecond();
+  swipeMq.addEventListener('change', (e) => { if (e.matches) requestAnimationFrame(centerSecond); else if (stageEl) stageEl.scrollLeft = 0; });
+
   // 일시정지 사유 3가지: 호버·포커스(일시) · 영상 재생 중 · 사용자 토글(지속, WCAG 2.2.2). 토글로 멈추면 다른 사유가 풀려도 다시 돌지 않는다.
 
   const pause = () => root.classList.add('is-paused');

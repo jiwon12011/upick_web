@@ -22,6 +22,8 @@ import { mountCursor } from './cursor.js';
 import './finale.js'; // 피날레: 다운로드 제목 흐림→선명
 import './footer.js'; // 클라우드 푸터 모션·모바일 사업자 정보 토글
 import './focus.js'; // 키보드 포커스가 화면 밖으로 나가지 않게(Tab 중 즉시 스크롤 + 보정)
+import { mountNav } from './nav.js';   // 모바일 내비 메뉴 시트·스크롤 숨김(틱 훅은 아래 hero.onScroll)
+import { mountMobileCta } from './mcta.js';   // 모바일 하단 다운로드 CTA(IntersectionObserver)
 
 const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
@@ -33,6 +35,8 @@ const ribbon = mountRibbon(document.querySelector('[data-ribbon]'));
 const phones = mountPhones(document.querySelectorAll('[data-phone]'));
 const heroWrap = document.querySelector('[data-hero]');
 const heroStage = document.querySelector('[data-hero-stage]');
+const nav = mountNav();
+mountMobileCta();
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
 const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;
@@ -42,7 +46,7 @@ let flushOnScroll = null;   // 지연 마운트 훅(아래). mountScroll의 첫 
 const scroll = mountScroll({
   flow: document.querySelector('.c-flow'), ribbon, phones,
   // onScroll = scroll.js 틱(실제 scrollY). 첫 스크롤이면 지연 마운트를 이 프레임 안에서 먼저 끝낸다(새 scroll 리스너 없음)
-  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => { if (y > 0) flushOnScroll?.(); jelly?.setScroll(y); }, onMeasure: () => jelly?.relayout() } : null,
+  hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => { if (y > 0) flushOnScroll?.(); jelly?.setScroll(y); nav.onScroll(y); }, onMeasure: () => jelly?.relayout() } : null,
 });
 mountBreath({ scroll, jelly });             // 원판 회전 구간(.c-breath pin, GSAP 불필요). U 물들임은 jelly.tint — 히어로 바로 아래라 즉시
 markOffscreen(heroWrap);                    // 화면 밖이면 .is-offscreen: 히어로 무한 CSS 애니메이션 정지

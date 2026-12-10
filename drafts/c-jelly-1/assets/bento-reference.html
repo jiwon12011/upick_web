@@ -358,6 +358,33 @@
       .hero-content .hero-stores .store-name { font-size: calc(1.11 * var(--u)); }
     }
 
+    /* 모바일(≤767) 읽힘·터치: 글자 최소 13px, 링크 알약 히트 44px(보이는 크기는 그대로, 투명 ::after로만 넓힘), 위 여백은 상위 섹션 리듬(사이 64px)에 맞춰 축소 */
+    @media (max-width: 767px) {
+      html:not(.is-dev) body > div:first-of-type { padding-top: 16px; }
+      .sec-head__eyebrow { font-size: 13px; }
+      .hero-content .hero-main p { font-size: 13px; max-width: 13.5em; }   /* 13px로 키워 줄이 길어지면 폰 일러스트(하트)에 닿는다 → 줄 폭 고정 */
+      .card-copy .handle, .social-content .card-copy .handle { font-size: 13px; }
+      .bento-item .corner-pill { position: relative; overflow: visible; }
+      .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; border-radius: 999px; }
+      .corner-pill-label { overflow: hidden; }
+      .social-content .corner-pill { height: 32px; min-width: 32px; }
+      .social-content .corner-pill-label { font-size: 13px; }
+      /* 스토어 버튼: 7~9px 보조 문구(GET IT ON 등)는 빼고 스토어 이름만 15px — 아래 다운로드 티켓 버튼과 같은 표기 */
+      .hero-content .hero-stores .store-kicker { display: none; }
+      .hero-content .hero-stores .store-name { font-size: 15px; margin-top: 0; }
+      .hero-content .hero-stores a { min-height: 48px; justify-content: center; }
+    }
+    /* 아주 좁은 카드(320 화면): 스토어 버튼은 두 칸 유지(카드 행 높이가 JS 고정이라 쌓으면 넘친다) — 안쪽 여백·아이콘만 줄여 13px 이름이 들어가게.
+       X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
+    @media (max-width: 767px) {
+      @container (max-width: 300px) {
+        .hero-content .hero-stores a { padding: 6px; gap: 5px; }
+        .hero-content .hero-stores a svg { width: 16px; height: 16px; }
+        .hero-content .hero-stores .store-name { font-size: 13px; letter-spacing: -.01em; }
+        .wide-content .card-copy .description { display: none; }
+      }
+    }
+
   </style>
   <!-- Tailwind: Play CDN(런타임 JIT, 로드 시 long task 100~200ms) 대신 이 파일에서 쓰는 클래스만 미리 빌드한 정적 CSS.
        빌드: tailwindcss v3.4 · darkMode 'class' · fontFamily.sans = "Plus Jakarta Sans", Pretendard, …  · content = 이 파일.
@@ -1069,23 +1096,19 @@
       });
 
       // 터치 탭: 드래그 재배치는 막혀 있으니, 한 번 탭하면 PC 호버 모션을 재생하고 잠시 뒤 제자리로(다시 탭하면 바로 복귀).
-      let tapStart = null, tapTimer = 0;
+      // iOS Safari는 합성 pointerup 대신 click이 가장 확실하다(탭 = click, 스크롤로 움직이면 click 없음).
+      let tapTimer = 0, lastType = '';
       const untap = () => { clearTimeout(tapTimer); item.classList.remove('is-tapped'); };
-      item.addEventListener('pointerdown', (e) => {
-        tapStart = (e.pointerType === 'touch' && !e.target.closest('a, button')) ? { x: e.clientX, y: e.clientY } : null;
-      });
-      item.addEventListener('pointerup', (e) => {
-        if (!tapStart || e.pointerType !== 'touch') return;
-        const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 10;
-        tapStart = null;
-        if (moved) return;
+      item.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, { passive: true });
+      item.addEventListener('click', (e) => {
+        const touch = lastType === 'touch' || (lastType === '' && matchMedia('(hover: none)').matches);
+        if (!touch || e.target.closest('a, button')) return;
         if (item.classList.contains('is-tapped')) { untap(); return; }
         document.querySelectorAll('.bento-item.is-tapped').forEach((el) => el.classList.remove('is-tapped'));
         item.classList.add('is-tapped');
         clearTimeout(tapTimer);
         tapTimer = setTimeout(untap, 2400);
       });
-      item.addEventListener('pointercancel', () => { tapStart = null; });
 
       // Drag-and-Drop Pointer Logic
       item.addEventListener('pointerdown', (e) => {

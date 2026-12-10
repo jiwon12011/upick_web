@@ -41,13 +41,13 @@ function mountTear(sec, inner, scroll) {
     const q = clamp01((p - 0.18) / 0.2);   // 찢어짐 0~1
     stores?.style.setProperty('--q', q.toFixed(3));
     inner.classList.toggle('is-live', visible);   // 보일 때만 will-change
-    const [dx, dy] = mq.matches ? [1.2, 1] : [0.7, 0.5];
+    const [dx, dy] = mq.matches ? [0, 1] : [0.7, 0.5];   // 모바일은 버튼이 세로로 쌓여 좌우로 벌리면 정렬 오류처럼 보인다 → 위아래만
     const k = mq.matches ? 1.4 : 1;
     inner.style.translate = `0 ${((0.5 - p) * 1.4).toFixed(3)}vw`;
     inner.style.rotate = `${((0.5 - p) * 1.4).toFixed(3)}deg`;
     inner.style.setProperty('--bt', `translate3d(${((p - 0.5) * -2.2).toFixed(3)}vw,var(--tk-off),0) rotate(${((p - 0.5) * -3).toFixed(3)}deg)`);
-    if (li1) { li1.style.translate = `${(-q * dx * 0.4 * k).toFixed(3)}vw ${(q * dy * 0.4 * k).toFixed(3)}vw`; li1.style.rotate = `${(-q * 0.5).toFixed(3)}deg`; }
-    if (li2) { li2.style.translate = `${(q * dx * 0.4 * k).toFixed(3)}vw ${(q * dy * 0.4 * k).toFixed(3)}vw`; li2.style.rotate = `${(q * 0.5).toFixed(3)}deg`; }
+    if (li1) { li1.style.translate = `${(-q * dx * 0.4 * k).toFixed(3)}vw ${(q * dy * 0.4 * k).toFixed(3)}vw`; li1.style.rotate = `${(mq.matches ? 0 : -q * 0.5).toFixed(3)}deg`; }
+    if (li2) { li2.style.translate = `${(q * dx * 0.4 * k).toFixed(3)}vw ${(q * dy * 0.4 * k).toFixed(3)}vw`; li2.style.rotate = `${(mq.matches ? 0 : q * 0.5).toFixed(3)}deg`; }
   });
   return () => {
     unsub?.();

@@ -16,7 +16,8 @@ export function createFx(gsap) {
     gsap.set(strip, { x: 0 });
     gsap.set(cards, { clearProps: 'transform,opacity' });
     // 스트립 오른쪽 끝이 화면 안 여백(3%) 안에 들어오도록 필요한 이동량
-    const over = Math.max(0, strip.getBoundingClientRect().right - (innerWidth - Math.max(16, innerWidth * 0.03)));
+    // 모바일은 스트립이 가로 스와이프 줄(화면 폭 그대로) → 밀어낼 필요 없음
+    const over = matchMedia('(max-width: 767px)').matches ? 0 : Math.max(0, strip.getBoundingClientRect().right - (innerWidth - Math.max(16, innerWidth * 0.03)));
     cardsTl = gsap.timeline({ paused: true });
     cardsTl.fromTo(strip, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'none', immediateRender: true }, 0);
     cards.forEach((card, i) => {

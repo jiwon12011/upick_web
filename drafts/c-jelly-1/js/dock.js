@@ -55,6 +55,8 @@ export function mountDock({ scroll, ribbon } = {}) {
 
   const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
   const compactMq = matchMedia('(pointer: coarse), (max-width: 767px)');
+  // 폰 폭: 영상 섹션 헤더를 숨기지 않는다(숨기면 자리만 남아 블롭 아래가 빈 띠가 됐다). 크로스페이드라 헤더와 겹치지 않는다
+  const phoneMq = matchMedia('(max-width: 767px)');
   if (reduceMq.matches) { reveal(); return; }   // 정적 최종 상태(CSS 기본값)
 
   let m = null;               // 측정 캐시(문서 좌표)
@@ -137,7 +139,8 @@ export function mountDock({ scroll, ribbon } = {}) {
 
       if (!inited) {
         inited = true;
-        section.classList.add('is-deck', 'is-dock-wait');
+        section.classList.add('is-deck');
+        if (!phoneMq.matches) section.classList.add('is-dock-wait');
         carousel.classList.add('is-intro');
         frame.classList.add('is-dock-live');   // 연출 동안 그림자 filter 전환(0.5s blur 애니메이션) 끔
       }
@@ -179,7 +182,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         op = u > 0 ? (1 - u).toFixed(3) : '';
         tile = f.toFixed(3);
         tileTf = `0 ${((1 - f) * 16).toFixed(1)}px`;
-        wait = t < .3;   // 헤더는 타일과 함께(세로 블롭이 길어져 .45까지 기다리면 블롭 아래가 오래 비었다)
+        wait = !phoneMq.matches && t < .3;   // 헤더는 타일과 함께(세로 블롭이 길어져 .45까지 기다리면 블롭 아래가 오래 비었다)
       } else {
         let s, u = 0;
         if (t < T_INFLATE) s = lerp(1, m.sFull, easeOut(t / T_INFLATE));
