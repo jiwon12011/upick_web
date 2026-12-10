@@ -139,7 +139,10 @@ export function mountJellyHero({ stage, ribbon }) {
   // ---- 레이아웃(화면 크기 비율에서만 계산) ----
   let W = 0, H = 0, UhH = 0, UhF = 0, Ubase = 0, jw = 0, stroke = 0, mobile = false, kf = [];
   let breathTop = 0, breathSpan = 1, breathU = null;
-  let dock = null;   // 모바일: { y: U가 자리에 닿는 scrollY, b: 자리의 U 바닥(문서 좌표) }. 데스크톱·reduced는 null
+  let dock = null;   // 모바일: { y: U가 자리에 닿는 scrollY, b: 자리의 U 바닥(문서 좌표), L: 착지 감속 구간(px) }. 데스크톱·reduced는 null
+  let dockH = 0, dockW = 0;   // 모바일 착지 계산용 기준 높이: 폭이 같고 높이 변화가 15% 미만(주소창 접힘·펼침)이면 그대로 둔다
+  let spinK = 1;              // idle 좌우 돌기 가중치(apply가 씀)
+  let docked = false;         // 모바일: 자리에 닿은 뒤 .c-jelly를 문서 좌표(absolute)로 → 브라우저 스크롤이 직접 옮긴다(JS 한 프레임 지연·떨림 없음)
   let wipeY0 = 0, wipeLen = 1, wipeHideP = 1;   // 와이프 시작 스크롤(= pin 끝)·길이(px), U가 원에 다 덮이는 p
   const wg = { cx: 0.5, cy: 0.2, r1: 0.3, pos0: 1 };   // 와이프 기하: 원 중심(uv, 아래 = 0)·최종 반지름(화면 높이 단위)·띠 시작 pos
 
@@ -235,7 +238,11 @@ export function mountJellyHero({ stage, ribbon }) {
     // 낮은 화면(320×568 등): 닿는 순간 서브 문구 바닥이 화면 바닥 28px 위 안쪽에 들어오게(그보다 늦게 = 더 위에서 닿는다)
     const subEl = Number.isFinite(restB) ? breath.querySelector('.c-breath__card--3') : null;
     const subB = subEl ? subEl.getBoundingClientRect().bottom + window.scrollY : Infinity;
-    dock = Number.isFinite(restB) && restB > 0 ? { y: Math.max(1, restB - H * BREATH.mg, subB - H + 28), b: restB } : null;
+    if (!dockH || W !== dockW || Math.abs(H - dockH) > dockH * 0.15) { dockH = H; dockW = W; }
+    dock = Number.isFinite(restB) && restB > 0 ? { y: Math.max(1, restB - dockH * BREATH.mg, subB - dockH + 28), b: restB, L: 0 } : null;
+    // 착지: 홈(화면 고정)에서 출발해 마지막 L px 동안 문서 속도 1 → 0으로 줄며 자리에 닿는다(되감기도 같은 곡선 → 홈에 0 속도로 돌아온다).
+    //   화면 위치 g = 홈 − L·t⁴/4 (t = 착지 진행) → 화면에선 위로만, 문서에선 아래로만 움직인다(왕복 없음). L = 4·(홈 − 착지 화면 위치)
+    if (dock) dock.L = Math.min(dock.y, 4 * Math.max(0, home.g - (dock.b - dock.y)));
     const KB = { x: W * 0.5, g: dock ? dock.b - dock.y : H * BREATH.g, h: mobile ? hM : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
     breathU = { x: KB.x, bottom: KB.g, h: KB.h };
     const yE = breathTop + breathSpan;
@@ -284,7 +291,13 @@ export function mountJellyHero({ stage, ribbon }) {
     P.gx = D.x; P.gy = D.g; P.h = D.h; P.lean = preLean(D.vx);
     P.shadow = 0.9 * (1 - smooth((yy - H * 0.12) / (H * 0.2)));
     // 모바일: 자리에 닿은 뒤로는 문서와 함께 올라가고, 화면 위로 다 나가면 숨긴다(alpha 0 → running() false → 렌더 정지)
-    if (dock) { if (yy > dock.y) P.gy = dock.b - yy; P.alpha = P.gy < -2 ? 0 : 1; return P; }
+    if (dock) {
+      if (yy > dock.y) P.gy = dock.b - yy;
+      else if (dock.L >= 20) { const t = clamp((yy - (dock.y - dock.L)) / dock.L); P.gy = kf[0].g - dock.L * t * t * t * t / 4; }
+      P.gx = W / 2; P.lean = 0;
+      P.alpha = P.gy < -2 ? 0 : 1;
+      return P;
+    }
     // 퇴장: GL이면 띠가 U를 다 덮는 순간 렌더에서 뺀다(apply). 폴백 SVG U(띠 없음)는 같은 구간에서 옅어진다
     const w = wipeAt(yy);
     P.alpha = w >= 0.999 ? 0 : glReady ? 1 : 1 - smooth((w - 0.08) / Math.max(0.01, wipeHideP - 0.08));
@@ -421,6 +434,7 @@ export function mountJellyHero({ stage, ribbon }) {
       }
     }
     const idleK = reducedMq.matches ? 0 : 1 - smooth(y / (H * 0.12));
+    spinK = dock ? idleK : 1;   // 모바일: idle 좌우 돌기는 히어로 홈에서만(따라오는 중·자리에서는 앞면으로 가만히)
     // 커서 쏠림(히어로 홈에서만): 틸트와 같은 pointer 값으로 x ±2.5%W · y ±2%W
     const lookK = idleK * idleW;
     const gx = P.gx + pointer.x * W * 0.025 * lookK;
@@ -453,16 +467,20 @@ export function mountJellyHero({ stage, ribbon }) {
     const wc = wipeP >= WIPE.cards;
     if (wc !== wipedCards) { wipedCards = wc; breath?.classList.toggle('is-wiped', wc); }
     place.x = gx; place.y = gy - 0.362 * jw * sy * k; place.kx = sx * k; place.ky = sy * k;
-    const key = `${r1(gx)}|${r1(gy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${lean.toFixed(1)}|${P.turn.toFixed(3)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${full}`;
+    // 모바일 자리 도착 뒤: 문서 좌표로 쓴다(.c-jelly absolute). 값이 스크롤과 무관해져 쓰기도 멈춘다
+    const dk = !!dock && !intro && !full && y > dock.y;
+    if (dk !== docked) { docked = dk; root.classList.toggle('is-docked', dk); }
+    const oy = dk ? y : 0;
+    const key = `${r1(gx)}|${r1(gy + oy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${lean.toFixed(1)}|${P.turn.toFixed(3)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${full}`;
     if (key !== lastKey) {
       lastKey = key;
       // 풀 모드: 몸체 = 화면(0,0, 배율 1). 원점은 U 바닥(50% 86.2%, CSS transform-origin)
       body.style.transform = full ? 'translate3d(0px, 0px, 0)'
-        : `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
+        : `translate3d(${r1(gx - jw * 0.5)}px, ${r1(gy + oy - jw * 0.862)}px, 0) rotate(${lean.toFixed(2)}deg) scale(${(sx * k).toFixed(3)}, ${(sy * k).toFixed(3)})`;
       body.style.opacity = alpha.toFixed(3);
       root.style.visibility = alpha < 0.004 ? 'hidden' : '';
       uAlpha = alpha;
-      shadow.style.transform = `translate3d(${r1(gx)}px, ${r1(P.gy + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
+      shadow.style.transform = `translate3d(${r1(gx)}px, ${r1(P.gy + oy + Ubase * k * 0.01)}px, 0) scale(${k.toFixed(3)}, ${k.toFixed(3)})`;
       shadow.style.opacity = (P.shadow * I.a).toFixed(3);
     }
     if (switched) renderOnce(now);   // 크기 전환으로 비워진 캔버스를 같은 프레임에 다시 그린다(빈 프레임 방지)
@@ -488,7 +506,7 @@ export function mountJellyHero({ stage, ribbon }) {
       const dt = Math.max(0.008, (now - lastSetT) / 1000);
       if (lastY >= 0) {
         velY = (ny - lastY) / dt;
-        wob = Math.max(wob, clamp(Math.abs(velY) / 4000, 0, 0.6));
+        if (!dock) wob = Math.max(wob, clamp(Math.abs(velY) / 4000, 0, 0.6));   // 모바일: 스크롤 속도로 출렁이지 않는다(안착감, 12-10 사용자)
       }
       lastSetT = now; moveT = now; lastY = ny; y = ny;
       if (introDone === false && ny > 40) introDone = true;
@@ -626,7 +644,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (U.uTint) { U.uTint.value.set(tint.out[0], tint.out[1], tint.out[2]); U.uTintK.value = tint.outK; }
     if (!reducedMq.matches) {
       // idle(숨쉬는 좌우 흔들림·커서 틸트)은 인트로 착지 동안 0→1로 서서히, 인트로 회전(2π→0)은 그 위에 더한다
-      ju.spinner.rotation.y = (Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35) * idleW + introRot + scrollTurn;
+      ju.spinner.rotation.y = (Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35) * idleW * spinK + introRot + scrollTurn;
       ju.tilt.rotation.x = 0.04 + pointer.y * 0.12 * idleW;
       ju.tilt.rotation.z = introTiltZ;
     }
@@ -692,7 +710,7 @@ export function mountJellyHero({ stage, ribbon }) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     // 스프링: 스크롤 속도에 끌려 쏠렸다가 출렁이며 돌아온다
-    const target = clamp(-velY * 0.00022, -0.6, 0.6) * (now - moveT < 220 ? 1 : 0);
+    const target = dock ? 0 : clamp(-velY * 0.00022, -0.6, 0.6) * (now - moveT < 220 ? 1 : 0);   // 모바일: 스크롤 쏠림 스프링 없음
     swayV += (-120 * (sway - target) - 7 * swayV) * dt;
     sway += swayV * dt;
     wob *= Math.exp(-dt * 3.2);
@@ -836,7 +854,7 @@ export function mountJellyHero({ stage, ribbon }) {
     stats() {
       return { calls: renderer?.info.render.calls ?? 0, triangles: renderer?.info.render.triangles ?? 0, dpr, ema: +ema.toFixed(1), canvas: Math.round(jw), gl: glReady };
     },
-    info() { return { H, W, stroke, UhF, UhH, wipeY0, wipeLen, wipeHideP, wipeP, full, uHidden, kf: kf.map((k) => ({ y: k.y, x: k.x, g: k.g })) }; },
+    info() { return { H, W, stroke, UhF, UhH, wipeY0, wipeLen, wipeHideP, wipeP, full, uHidden, sway, wob, dock, kf: kf.map((k) => ({ y: k.y, x: k.x, g: k.g })) }; },
     pose: (yy) => pose(yy),
     destroy() { ro?.disconnect(); removeEventListener('pointermove', onPointer); removeEventListener('pointerdown', onPlayPointerDown, true); removeEventListener('pointerup', onPlayPointerUp, true); removeEventListener('pointercancel', onPlayPointerCancel, true); cancelAnimationFrame(raf); ju?.dispose(); renderer?.dispose(); },
   };

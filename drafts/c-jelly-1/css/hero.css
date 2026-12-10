@@ -176,6 +176,8 @@
   height: 0;
   pointer-events: none;
 }
+/* 모바일: 소개 한 장의 U 자리에 닿은 뒤엔 문서 좌표(js/jelly-hero.js가 scrollY를 더해 쓴다) → 스크롤을 브라우저가 직접 옮겨 떨림 없음 */
+.c-jelly.is-docked { position: absolute; }
 .c-jelly__body {
   position: absolute;
   left: 0;
