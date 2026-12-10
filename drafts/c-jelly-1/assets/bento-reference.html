@@ -75,9 +75,14 @@
     .bento-item {
       position: absolute;
       transition: transform 0.55s var(--spring-bounce), width 0.45s var(--smooth-morph), height 0.45s var(--smooth-morph);
-      touch-action: none;
+      touch-action: none;   /* 마우스·펜 드래그용. 터치 기기는 아래 미디어 쿼리에서 세로 스크롤을 돌려준다 */
       user-select: none;
       z-index: 1;
+    }
+
+    /* 모바일: 카드 위에서 손가락으로 페이지를 내릴 수 있게(터치 드래그 재배치는 끔) */
+    @media (hover: none), (pointer: coarse) {
+      .bento-item { touch-action: pan-y; }
     }
 
     .bento-item:hover {
@@ -136,6 +141,15 @@
     html.dark .bento-item:hover .blob-bg-svg {
       filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.55));
     }
+
+    /* 호버 테두리: 카드 윤곽(.blob-path와 같은 d)을 따라 유픽 그라데이션 선이 한 바퀴 그려진다(촤르륵). pathLength=1이라 0~1 대시로 길이와 무관 */
+    .blob-ring { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-dasharray:1 1; stroke-dashoffset:1; opacity:0;
+      transition: stroke-dashoffset .45s cubic-bezier(.65,0,.35,1), opacity .25s ease .2s; }
+    @media (hover: hover) and (pointer: fine) {
+      .bento-item:hover .blob-ring { stroke-dashoffset:0; opacity:1; transition: stroke-dashoffset .75s cubic-bezier(.65,0,.35,1), opacity .12s ease; }
+    }
+    .bento-item.is-dragging .blob-ring, .bento-item:focus-within .blob-ring { stroke-dashoffset:0; opacity:1; }
+    @media (prefers-reduced-motion: reduce) { .blob-ring { transition: opacity .2s ease !important; } }
 
     /* Clean Corner Link Pill (nevflynn.com inspired) */
     .corner-pill {
@@ -252,16 +266,16 @@
     }
     .bento-item:focus-within .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
     .social-content, .wide-content, .hero-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px; }
-    .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; position:relative; z-index:4; }
+    .card-top { display:flex; align-items:center;   /* 왼쪽 아이콘·오른쪽 버튼·점 세로 중심 맞춤 */ justify-content:space-between; gap:6px; position:relative; z-index:4; }
     .card-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
     .card-copy { position:relative; z-index:3; }
     .card-copy h3 { font-size:20px; line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
     .card-copy .handle { font-size:13px; line-height:1.3; font-weight:600; opacity:.65; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .card-copy .description { font-size:14px; line-height:1.5; font-weight:500; opacity:.78; margin-top:5px; word-break:keep-all; }
     .social-content { color:#111318; }
-    .social-content .motion-art { inset:56px 18px 65px; }
+    .social-content .motion-art { inset:56px 18px 78px; }
     /* 4열은 행이 낮아(칸 폭의 0.66) 위아래 inset만으론 일러스트가 작아진다 → 아이콘·링크 알약 사이 가운데 띠까지 올려 쓴다 */
-    #bento-grid[data-cols="4"] .social-content .motion-art { inset:26px 62px 64px; }
+    #bento-grid[data-cols="4"] .social-content .motion-art { inset:26px 52px 78px; }
     /* 행 높이를 칸 폭의 0.66으로 낮춰(4열) 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내렸다 */
     .wide-content { color:white; padding:22px 30px 20px; }
     .wide-content .card-copy { max-width:51%; }
@@ -275,7 +289,7 @@
     /* Two equally sized, responsive store badges, independent from the artwork. */
     .hero-content .hero-stores { position:relative; z-index:4; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; max-width:344px; padding-top:16px; }
     /* 기본 둥근 사각(16px) → 호버·키보드 포커스에서 알약(999px)으로. Tailwind transition-all(150ms)을 속성별로 덮어 모서리만 .25s */
-    .hero-content .hero-stores a { display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; min-height:52px; padding:10px 14px; border-radius:16px; white-space:nowrap;
+    .hero-content .hero-stores a { display:flex; align-items:center; justify-content:flex-start; gap:10px; min-width:0; min-height:52px; padding:10px 14px 10px 18px; border-radius:16px; white-space:nowrap;
       transition:border-radius .25s cubic-bezier(.2,.8,.2,1), transform .55s var(--ease-jelly), box-shadow .15s ease, background-color .15s ease; }
     .hero-content .hero-stores a:hover, .hero-content .hero-stores a:focus-visible { border-radius:999px; }
     /* 눌림은 빠르게(.12s), 놓으면 위 transform 전환(.55s 젤리)으로 복귀 — 순서: radius · transform · shadow · bg */
@@ -304,14 +318,14 @@
       .social-content .card-copy h3 { font-size:16px; }
       .social-content .card-copy .handle { font-size:12px; }
       .social-content .card-copy .description { display:none; }
-      .social-content .motion-art { inset:45px 12px 49px; }
+      .social-content .motion-art { inset:45px 12px 60px; }
     }
     @container (max-width: 390px) {
       .hero-content { padding:22px; }
       .hero-content .hero-main p { font-size:12px; }
       .hero-content .motion-art { right:7px; bottom:53px; height:69%; }
       .hero-content .hero-stores { gap:8px; }
-      .hero-content .hero-stores a { min-height:46px; padding:8px 7px; gap:6px; }
+      .hero-content .hero-stores a { min-height:46px; padding:8px 7px 8px 10px; gap:6px; }
       .hero-content .hero-stores a svg { width:clamp(15px,5.5cqw,21px); height:clamp(15px,5.5cqw,21px); }
       .hero-content .hero-stores .store-kicker { font-size:clamp(7px,2.6cqw,9px); }
       .hero-content .hero-stores .store-name { font-size:clamp(11px,4cqw,15px); }
@@ -336,7 +350,7 @@
       .wide-content .card-copy h3 { font-size: calc(1.67 * var(--u)); }
       .hero-content .hero-main p { font-size: calc(.97 * var(--u)); }
       .hero-content .hero-stores { max-width: calc(23.9 * var(--u)); gap: calc(.69 * var(--u)); }
-      .hero-content .hero-stores a { min-height: calc(3.61 * var(--u)); gap: calc(.69 * var(--u)); padding: calc(.69 * var(--u)) calc(.97 * var(--u)); }
+      .hero-content .hero-stores a { min-height: calc(3.61 * var(--u)); gap: calc(.69 * var(--u)); padding: calc(.69 * var(--u)) calc(.97 * var(--u)) calc(.69 * var(--u)) calc(1.39 * var(--u)); }   /* 왼쪽 정렬: 두 버튼의 아이콘·글자 시작점을 맞춤 */
       .hero-content .hero-stores a svg { width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); }
       .hero-content .hero-stores .store-kicker { font-size: calc(.69 * var(--u)); }
       .hero-content .hero-stores .store-name { font-size: calc(1.11 * var(--u)); }
@@ -775,9 +789,10 @@
       const P = (style, content) => `<g class="piece" style="${style}">${content}</g>`;
       const rect = (x,y,w,h,r,fill,extra='') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
       const text = (x,y,t,size=10,fill='#26222d',weight=800,extra='') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" ${extra}>${t}</text>`;
-      const heart = (x,y,fill) => `<path d="M0 4 C-12 -5 -9 -14 0 -8 C9 -14 12 -5 0 4Z" transform="translate(${x} ${y})" fill="${fill}"/>`;
+      // 중심 (0,0) 기준 폭 20 × 높이 17.5 하트. s로 카드별 크기 조절
+      const heart = (x,y,fill,s=1) => `<path d="M0 8 C-3 5.5 -10 1.5 -10 -3.5 C-10 -7.5 -7 -9.5 -4.8 -9.5 C-2.6 -9.5 -0.8 -8.2 0 -6.4 C0.8 -8.2 2.6 -9.5 4.8 -9.5 C7 -9.5 10 -7.5 10 -3.5 C10 1.5 3 5.5 0 8Z" transform="translate(${x} ${y}) scale(${s})" fill="${fill}"/>`;
       const star = (x,y,fill) => `<path d="M0 -13 Q2 -2 13 0 Q2 2 0 13 Q-2 2 -13 0 Q-2 -2 0 -13Z" transform="translate(${x} ${y})" fill="${fill}"/>`;
-      const poster = (x,y,w,h,c1,c2,label) => `<g transform="translate(${x} ${y})">${rect(0,0,w,h,5,'#fff','stroke="#fff" stroke-width="1"')}${rect(4,4,w-8,h-15,3,c1)}<path d="M4 ${h-15} Q${w*.2} ${h*.25} ${w*.55} ${h*.47} T${w-4} ${h*.24} V${h-15}Z" fill="${c2}"/>${star(w*.68,h*.22,'#fff')}${text(w/2,h-5,label,6,'#333',800,'text-anchor="middle"')}</g>`;
+      const poster = (x,y,w,h,c1,c2,label) => `<g transform="translate(${x} ${y})">${rect(0,0,w,h,5,'#fff','stroke="#fff" stroke-width="1"')}${rect(4,4,w-8,h-15,3,c1)}<path d="M4 ${h-15} Q${w*.2} ${h*.25} ${w*.55} ${h*.47} T${w-4} ${h*.24} V${h-15}Z" fill="${c2}"/>${star(w*.68,h*.22,'#fff')}${text(w/2,h-6,label,6,'#333',800,'text-anchor="middle"')}</g>`;
       const line = (x,y,w,c='#dbd7e4') => rect(x,y,w,3,1.5,c);
       const note = (x,y,w,h,fill,heading,ink) => `<g transform="translate(${x} ${y})">${rect(0,0,w,h,8,fill)}<circle cx="13" cy="13" r="5" fill="${ink}" opacity=".65"/>${text(23,15,heading,7,ink)}${line(8,24,w-16,ink)}${line(8,31,w-28,ink)}</g>`;
       let art='', view='0 0 200 110';
@@ -791,30 +806,31 @@
           P('--y:4px;--hy:-7px;--hr:15deg;--hs:1.12',star(36,81,'#fff7c5'));
           break;
         }
+        // 소셜 일러스트는 제목과 겹치지 않게 viewBox y 4~92(회전 포함) 안에 둔다. 기본 기울기 ±4~7deg, 호버는 같은 방향 최대 ±14deg
         case 'twitter-x':
-          art=P('--x:1px;--y:-3px;--r:-8deg;--hx:-9px;--hy:-13px;--hr:-12deg',note(27,20,122,58,'#555561','UPICK  /  NEWS','#dcdce4'))+
-          P('--x:0px;--y:2px;--r:7deg;--hx:7px;--hy:8px;--hr:3deg',note(55,40,119,58,'#fff','UPICK  /  VOTE','#b6a9cc'))+
-          P('--x:-3px;--hx:10px;--hy:-10px;--hr:8deg',`<g transform="translate(146 12)">${rect(0,0,42,25,12,'#f9a6c9')}${heart(12,17,'#fff')}${text(24,16,'+',11,'#fff')}</g>`); break;
+          art=P('--x:1px;--y:-3px;--r:-6deg;--hx:-9px;--hy:-10px;--hr:-12deg',note(24,22,118,56,'#555561','UPICK  /  NEWS','#dcdce4'))+
+          P('--x:0px;--y:0px;--r:6deg;--hx:9px;--hy:2px;--hr:8deg',note(56,34,116,52,'#fff','UPICK  /  VOTE','#b6a9cc'))+
+          P('--x:-3px;--r:6deg;--hx:10px;--hy:-8px;--hr:12deg',`<g transform="translate(148 8)">${rect(0,0,46,26,13,'#f9a6c9')}${heart(15,13.5,'#fff',.85)}${rect(30,11.8,9,2.4,1.2,'#fff')}${rect(33.3,8.5,2.4,9,1.2,'#fff')}</g>`); break;
         case 'instagram':
-          art=P('--x:8px;--r:-9deg;--hx:-8px;--hy:0px;--hr:-16deg',poster(51,12,66,88,'#ad9be8','#7f6cce','FANDOM PICK'))+
-          P('--x:-7px;--y:2px;--r:10deg;--hx:10px;--hy:-4px;--hr:13deg',poster(88,11,65,89,'#f6b7d7','#db78ac','YOUR STAR'))+
-          P('--x:-4px;--y:5px;--hx:7px;--hy:-5px;--hr:12deg',star(161,25,'#fff')); break;
+          art=P('--x:8px;--r:-6deg;--hx:-8px;--hy:-2px;--hr:-12deg',poster(54,10,60,78,'#ad9be8','#7f6cce','FANDOM PICK'))+
+          P('--x:-7px;--y:0px;--r:6deg;--hx:10px;--hy:-4px;--hr:12deg',poster(92,11,60,78,'#f6b7d7','#db78ac','YOUR STAR'))+
+          P('--x:4px;--y:5px;--hx:-7px;--hy:-4px;--hr:-12deg',star(38,30,'#fff')); break;
         case 'youtube':
-          art=P('--x:0px;--y:4px;--r:-5deg;--hx:-5px;--hy:-4px;--hr:-8deg',`<g transform="translate(24 21)">${rect(0,0,143,73,9,'#342b3e')}${rect(5,5,133,58,5,'#645176')}<path d="M5 63 V45 L45 19 L75 45 L102 14 L138 39 V63Z" fill="#d7a9c7"/><path d="M5 63 V54 L47 34 L84 56 L138 31 V63Z" fill="#f3d1cf"/>${line(8,67,110,'#ff5c75')}${line(120,67,13,'#fff')}</g>`)+
-          P('--x:0px;--y:0px;--hx:3px;--hy:-6px;--hs:1.16',`<circle cx="99" cy="52" r="19" fill="#ff465b"/><path d="M94 42 L109 52 L94 62Z" fill="white"/>`)+
-          P('--x:-3px;--hx:7px;--hy:-8px;--hr:10deg',`<g transform="translate(145 12)">${rect(0,0,35,17,8,'#fff')}${text(17.5,11.5,'PLAY',7,'#db4356',800,'text-anchor="middle"')}</g>`); break;
+          art=P('--x:0px;--y:0px;--r:-4deg;--hx:-5px;--hy:-4px;--hr:-8deg',`<g transform="translate(24 15)">${rect(0,0,136,68,9,'#342b3e')}${rect(5,5,126,54,5,'#645176')}<path d="M5 59 V42 L43 18 L71 42 L97 13 L131 37 V59Z" fill="#d7a9c7"/><path d="M5 59 V51 L45 32 L80 52 L131 29 V59Z" fill="#f3d1cf"/>${line(8,62,104,'#ff5c75')}${line(116,62,12,'#fff')}</g>`)+
+          P('--x:0px;--y:0px;--hx:3px;--hy:-6px;--hs:1.16',`<circle cx="92" cy="47" r="18" fill="#ff465b"/><path d="M87.5 37.5 L101.5 47 L87.5 56.5Z" fill="white"/>`)+
+          P('--r:6deg;--hx:6px;--hy:-4px;--hr:10deg',`<g transform="translate(148 68)">${rect(0,0,35,17,8,'#fff')}${text(17.5,11.5,'PLAY',7,'#db4356',800,'text-anchor="middle"')}</g>`); break;
         case 'tiktok': {
-          const phone=(x,y,bg,c)=>`<g transform="translate(${x} ${y})">${rect(0,0,46,83,9,'#22242c')}${rect(3,4,40,75,6,bg)}<path d="M3 65 Q18 28 43 45 V79 H3Z" fill="${c}"/>${rect(15,6,16,3,1.5,'#22242c')}${heart(35,46,'white')}${line(8,70,19,'white')}${line(8,74,12,'white')}</g>`;
-          art=P('--x:7px;--y:4px;--r:-12deg;--hx:-9px;--hy:2px;--hr:-17deg',phone(55,14,'#a1dcd6','#4eaaa9'))+P('--x:-5px;--r:9deg;--hx:10px;--hy:-5px;--hr:14deg',phone(94,12,'#ecc0da','#ce729f'))+P('--y:5px;--hx:7px;--hy:-8px;--hr:12deg',`<g transform="translate(146 26)"><circle r="14" fill="#fff"/>${text(0,6,'♫',18,'#21232a',800,'text-anchor="middle"')}</g>`); break;
+          const phone=(x,y,bg,c)=>`<g transform="translate(${x} ${y})">${rect(0,0,46,76,9,'#22242c')}${rect(3,4,40,68,6,bg)}<path d="M3 58 Q18 24 43 40 V72 H3Z" fill="${c}"/>${rect(15,6,16,3,1.5,'#22242c')}${heart(35,40,'white',.45)}${line(8,63,19,'white')}${line(8,67,12,'white')}</g>`;
+          art=P('--x:7px;--y:1px;--r:-7deg;--hx:-9px;--hy:0px;--hr:-12deg',phone(55,12,'#a1dcd6','#4eaaa9'))+P('--x:-5px;--r:6deg;--hx:10px;--hy:-5px;--hr:12deg',phone(94,12,'#ecc0da','#ce729f'))+P('--y:3px;--hx:7px;--hy:-5px;--hr:12deg',`<g transform="translate(158 66)"><circle r="14" fill="#fff"/>${text(0,6,'♫',18,'#21232a',800,'text-anchor="middle"')}</g>`); break;
         }
         case 'naver-blog': {
-          const paper=(x,y,fill)=>`<g transform="translate(${x} ${y})">${rect(0,0,75,86,5,fill)}${text(8,15,'UPICK',10,'#397553')}${line(8,20,58,'#a9bdb0')}${rect(8,27,59,28,3,'#a9d8b7')}<path d="M8 55 L30 36 L47 49 L67 31 V55Z" fill="#6aab88"/>${line(8,62,58,'#bcc8c0')}${line(8,69,48,'#bcc8c0')}${line(8,76,53,'#bcc8c0')}</g>`;
-          art=P('--r:8deg;--hx:12px;--hy:5px;--hr:13deg',paper(78,12,'#cce6cf'))+P('--r:-8deg;--hx:-6px;--hy:-5px;--hr:-13deg',paper(49,9,'#fffdf5'))+P('--y:6px;--hx:7px;--hy:-4px;--hr:10deg',`<g transform="translate(137 63)">${rect(0,0,36,29,7,'#24a964')}${text(18,19,'N',17,'white',900,'text-anchor="middle"')}</g>`); break;
+          const paper=(x,y,fill)=>`<g transform="translate(${x} ${y})">${rect(0,0,75,78,5,fill)}${text(8,15,'UPICK',10,'#397553')}${line(8,20,58,'#a9bdb0')}${rect(8,27,59,28,3,'#a9d8b7')}<path d="M8 55 L30 36 L47 49 L67 31 V55Z" fill="#6aab88"/>${line(8,60,58,'#bcc8c0')}${line(8,66,48,'#bcc8c0')}${line(8,72,53,'#bcc8c0')}</g>`;
+          art=P('--r:6deg;--hx:12px;--hy:-3px;--hr:12deg',paper(78,10,'#cce6cf'))+P('--r:-6deg;--hx:-6px;--hy:-5px;--hr:-12deg',paper(49,8,'#fffdf5'))+P('--y:3px;--hx:7px;--hy:-4px;--hr:10deg',`<g transform="translate(137 58)">${rect(0,0,36,29,7,'#24a964')}${text(18,19,'N',17,'white',900,'text-anchor="middle"')}</g>`); break;
         }
         case 'weibo':
-          art=P('--x:5px;--y:5px;--r:-5deg;--hx:-5px;--hy:-5px;--hr:-8deg',`<g transform="translate(31 17)">${rect(0,0,99,43,18,'#fffdf5')}<path d="M16 36 V52 L34 40" fill="#fffdf5"/>${text(49,26,'加油!',19,'#c96b36',800,'text-anchor="middle"')}</g>`)+P('--x:-4px;--y:1px;--r:5deg;--hx:7px;--hy:7px;--hr:9deg',`<g transform="translate(85 53)">${rect(0,0,83,38,17,'#f27e68')}<path d="M66 32 V47 L51 36" fill="#f27e68"/>${heart(41,23,'#fff')}</g>`)+P('--x:-4px;--y:4px;--hx:6px;--hy:-7px;--hr:18deg',star(153,23,'#f3b94d')); break;
+          art=P('--x:5px;--y:5px;--r:-5deg;--hx:-5px;--hy:-5px;--hr:-8deg',`<g transform="translate(31 17)">${rect(0,0,99,43,18,'#fffdf5')}<path d="M16 36 V52 L34 40" fill="#fffdf5"/>${text(49,26,'加油!',19,'#c96b36',800,'text-anchor="middle"')}</g>`)+P('--x:-4px;--y:0px;--r:5deg;--hx:8px;--hy:-1px;--hr:8deg',`<g transform="translate(85 50)">${rect(0,0,83,34,17,'#f27e68')}<path d="M66 28 V40 L52 32" fill="#f27e68"/>${heart(41,18,'#fff',1.1)}</g>`)+P('--x:-4px;--y:3px;--hx:6px;--hy:-5px;--hr:14deg',star(182,44,'#f3b94d')); break;
         case 'xiaohongshu':
-          art=P('--x:6px;--r:-8deg;--hx:-8px;--hy:-4px;--hr:-15deg',poster(40,13,73,85,'#edafbc','#d37a91','FAN LOG'))+P('--x:-6px;--r:8deg;--hx:9px;--hy:4px;--hr:13deg',`<g transform="translate(100 34)">${rect(0,0,59,59,3,'#fff7d6')}${text(8,16,'MY PICK',8,'#ad645e')}${line(8,25,42,'#dec3a7')}${line(8,33,35,'#dec3a7')}${line(8,41,39,'#dec3a7')}${heart(47,52,'#e98698')}</g>`)+P('--x:0px;--r:-8deg;--hx:-8px;--hy:-5px;--hr:-15deg',rect(57,9,35,11,1,'#f191a6','opacity=".85"')); break;
+          art=P('--x:6px;--r:-6deg;--hx:-8px;--hy:-4px;--hr:-12deg',poster(40,10,73,76,'#edafbc','#d37a91','FAN LOG'))+P('--x:-6px;--r:6deg;--hx:9px;--hy:0px;--hr:12deg',`<g transform="translate(100 30)">${rect(0,0,56,56,5,'#fff7d6')}${text(8,15,'MY PICK',8,'#ad645e')}${line(8,24,40,'#dec3a7')}${line(8,31,33,'#dec3a7')}${line(8,39,37,'#dec3a7')}${heart(45,48,'#e98698',.85)}</g>`)+P('--x:0px;--r:-6deg;--hx:-8px;--hy:-5px;--hr:-12deg',rect(57,6,35,11,1,'#f191a6','opacity=".85"')); break;
       }
       return `<div class="motion-art" aria-hidden="true"><svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg">${art}</svg></div>`;
     }
@@ -844,6 +860,8 @@
           <linearGradient id="${card.gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
             ${stopsHtml}
           </linearGradient>
+          <!-- 호버 테두리: 유픽 앱 아이콘 그라데이션(주황→핑크) -->
+          <linearGradient id="ring-${card.gradId}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0" stop-color="#FFB23F"/><stop offset=".5" stop-color="#FF7A6B"/><stop offset="1" stop-color="#F0589E"/></linearGradient>
         </defs>
       `;
 
@@ -854,12 +872,7 @@
           <div class="hero-content">
             <!-- Top Row: Minimal UPICK App Emblem & Drag Dots -->
             <div class="card-top">
-              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-[18px] bg-gradient-to-br from-[#FF8C5A] via-[#FF5E7E] to-[#E13B7A] shadow-sm flex items-center justify-center">
-                <svg class="w-8 h-8 text-white" viewBox="0 0 36 36" fill="none">
-                  <path d="M11.5 12V20.5C11.5 23.81 14.19 26.5 17.5 26.5C20.81 26.5 23.5 23.81 23.5 20.5V12" stroke="white" stroke-width="4" stroke-linecap="round"/>
-                  <circle cx="23.5" cy="9" r="2" fill="#FFF3B0"/>
-                </svg>
-              </div>
+              <img class="w-12 h-12 sm:w-14 sm:h-14 rounded-[18px] shadow-sm block" src="../../../images/upick-app-icon.webp" width="56" height="56" alt="UPICK 앱 아이콘" decoding="async">
               <div class="text-slate-700">${dragDotsHtml}</div>
             </div>
 
@@ -957,6 +970,7 @@
           <svg class="blob-bg-svg" preserveAspectRatio="none">
             ${svgDefs}
             <path class="blob-path" fill="url(#${card.gradId})" stroke="${card.strokeColor}" stroke-width="1"></path>
+            <path class="blob-ring" stroke="url(#ring-${card.gradId})" pathLength="1" vector-effect="non-scaling-stroke"></path>
           </svg>
           ${innerContent}
         </div>
@@ -973,6 +987,7 @@
     function bindCardInteractions(item, card) {
       const inner = item.querySelector('.bento-card-inner');
       const pathEl = item.querySelector('.blob-path');
+      const ringEl = item.querySelector('.blob-ring');
       const svgEl = item.querySelector('.blob-bg-svg');
       const numberPattern = /-?\d+(?:\.\d+)?/g;
       let isHovered = false;
@@ -1001,8 +1016,10 @@
         height = pos.height;
         svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
         paths = generateSculpturalBlobPaths(width, height, card.blobVariant);
+        paths.hoverPath = paths.restPath;   // 12-10 사용자: 호버 때 모양 변형 대신 테두리 그라데이션(.blob-ring)만
         targetHover = hover;
-        pathEl.setAttribute('d', hover ? paths.hoverPath : paths.restPath);
+        pathEl.setAttribute('d', paths.restPath);
+        ringEl.setAttribute('d', paths.restPath);
       };
 
       function startMorph(hover) {
@@ -1053,6 +1070,7 @@
       item.addEventListener('pointerdown', (e) => {
         if (e.target.closest('a') || e.target.closest('button')) return;
         if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.pointerType === 'touch') return;   // 터치는 스크롤 우선(재배치는 마우스·펜만)
 
         if (state.isLocked) {
           showToast('Lockdown 상태입니다. 잠금을 해제하면 이동할 수 있습니다.');

@@ -56,7 +56,8 @@ export function mountDecor({ scroll, ribbon } = {}) {
     const tipP = ribbon?.tipPoint?.(drawn), tip = tipP ? tipP.y : null;
     // 폰 중심이 화면 CROWN_AT 높이 위로 오면 착지, 켜진 뒤엔 CROWN_OFF만큼 더 물러나야 사라진다(히스테리시스 -> 축하 팝 반복 방지도 겸함)
     const phoneAt = (winY - y) / vh;
-    setCrown(reduced || (crownOn ? phoneAt <= CROWN_AT + CROWN_OFF : phoneAt <= CROWN_AT), booted && !reduced);
+    // 12-10 사용자: 왕관은 1위 폰과 늘 함께 보인다(착지·사라짐 연출 끔). 예전: setCrown(reduced || (crownOn ? phoneAt <= CROWN_AT + CROWN_OFF : phoneAt <= CROWN_AT), booted && !reduced)
+    void phoneAt; setCrown(true, false);
     const center = y + vh / 2;
     for (const p of props) {
       // 소품: 리본 선두가 닿으면(0.04vh 앞) 등장, 되감으면 같은 자리에서 퇴장. 리본 없음: 스크롤 기준 1회
