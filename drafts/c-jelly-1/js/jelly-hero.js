@@ -160,7 +160,7 @@ export function mountJellyHero({ stage, ribbon }) {
   const tint = { col: [1, 1, 1], k: 0, tCol: null, tK: 0, flash: null, prev: null, rel: 1, out: [1, 1, 1], outK: 0 };
   let copyBoxes = [], stageTop = 0, cur = { s: 1, ty: 0, hy: 0 };   // 히어로 카피 글자 상자(stage 좌표, 변형 전)와 현재 커튼 값
   const introT0 = performance.now() + 150;
-  // 인트로(B안, js/intro.js): html.intro-on이면 U 포즈를 인트로가 소유한다.
+  // 인트로(sky안, js/intro.js): html.intro-on이면 U 포즈를 인트로가 소유한다.
   //   hold: 숨김(running false) → play(poseAt): 2D 로고 U 자리에서 교체·회전 착지 → end(): 일반 pose(y)로(마지막 포즈 = 홈이라 이음매 없음)
   //   기존 등장 스프링(introOf)은 쓰지 않는다. GL 부팅은 단계별로 프레임을 나누고 인트로가 멈출 수 있다(pauseGL)
   const introOn = document.documentElement.classList.contains('intro-on') && !reducedMq.matches;
@@ -400,9 +400,10 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
     // 이음매 띠(stage::after, 테마만): 원판 아치 바깥(--paper-lo)과 히어로 하단이 만나는 수평 경계가 퇴장 초반부터 보여 빨리 올린다
-    setVar(stage, '--seam-a', (themed ? 0.92 : 0.92 * smooth(p / 0.3)).toFixed(4));   // 아이스: 처음부터 하단을 아치 바깥 톤으로 녹여 둔다(정지 상태에서도 경계선이 안 보이게)
+    setVar(stage, '--seam-a', (themed ? 0.92 : smooth(p / 0.06)).toFixed(4));   // 아이스: 처음부터 하단을 아치 바깥 톤으로 녹여 둔다(정지 상태에서도 경계선이 안 보이게)
     const d = (dark * p).toFixed(4);
     setVar(shade, '--c-d', d);
+    setVar(stage, '--c-d', d);   // 이음매 띠(stage::after)가 shade와 같은 어두움을 색에 섞는다(상속 없음 → ::after에서 inherit)
     setVar(breath, '--bd', d);   // 미등록 변수라 ::before가 상속
     // 원판 뒤 배경(::before)을 위로 민 양(테마만): hx 0 = 한 화면(윗변 = 히어로 하단 톤) → 1 = 0(화면 고정, 기존과 같음).
     // 1-hx³: 아치가 대부분을 덮을 때까지 이음매를 하단 톤으로 붙잡는다. 같은 키 안에서만 써서 추가 비용 없음

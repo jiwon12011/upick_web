@@ -1,15 +1,10 @@
-/* 시안 C 인트로(B안) — 차콜 화면(테두리 프레임)의 UPICK 로고 → U 뒤 paper 원이 덮으며 히어로로. 연출 본체는 js/intro.js.
-   재생 여부는 index.html head 인라인 스크립트가 첫 페인트 전에 html.intro-on으로 정한다. 없으면 오버레이는 display:none(=레이아웃 영향 0).
-   1단계(테두리 프레임·로고 팝·색 순환·그라데이션 고정)는 여기 CSS 애니메이션: 첫 페인트부터 JS 없이 돈다(js/intro.js는 그 startTime을 t0로 쓴다).
-   transform/opacity(+글자 색 4번 계단)만. filter·그림자·blur 없음. 크기는 전부 vw/svh/% */
+/* 시안 인트로 "sky" — 라벤더-블루 하늘 → 빛나는 u + 브랜드 리본 낙하 → 구름 속에서 노을(= 히어로 배경)로 전환 → U 글로우가 톡 튀며 링/물방울 확산 → 글자 순차 젤리 팝 upick → 3D 젤리 U 착지.
+   연출 본체·타임라인은 js/intro.js. 재생 여부는 index.html head 인라인 스크립트가 첫 페인트 전에 html.intro-on으로 정한다. 없으면 display:none(=레이아웃 영향 0).
+   첫 페인트부터 도는 것 = 하늘 배경(.c-intro__sky) 카메라 드리프트 하나(js/intro.js는 그 startTime을 t0로 쓴다).
+   이미지 파일 없음: 하늘·구름은 전부 CSS 그라데이션. transform/opacity 위주, filter·큰 blur 없음. 크기는 전부 --vw/vw/svh/% */
 
 .c-intro { display: none; }
 .intro-on .c-intro {
-  /* 1단계 타이밍(데스크톱 ~2.0s). 글자 i의 시작 = t0 + i × st */
-  --t0: .15s; --st: .09s; --pop: .9s;
-  --cyc0: .2s; --cyc: .72s;          /* 팝 시작 뒤 색 순환 시작 · 4색 1회 길이 */
-  --gr0: .85s; --gr: .3s;            /* 그라데이션 고정(크로스페이드) 시작 · 길이 */
-  --e-pop: linear(0, 0.21, 0.458, 0.703, 0.913, 1.073, 1.177, 1.228, 1.235, 1.21, 1.166, 1.114, 1.063, 1.018, 0.985, 0.963, 0.952, 0.951, 0.956, 0.965, 0.976, 0.987, 0.996, 1.003, 1.008, 1.01, 1.01, 1.009, 1.007, 1.005, 1.003, 1.001, 0.999, 0.998, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 1);   /* elastic.out(1,.45) */
   position: fixed;
   inset: 0;
   z-index: 60;                       /* 내비·스토어(50) 위 */
@@ -18,90 +13,113 @@
   contain: layout paint;
   pointer-events: auto;              /* 덮기 전에는 아래 링크로 클릭이 새지 않게(스킵 없음: 클릭은 그냥 막힌다) */
 }
-@supports not (animation-timing-function: linear(0, 1)) {
-  .intro-on .c-intro { --e-pop: cubic-bezier(.34, 1.56, .64, 1); }
-}
-/* 인트로 동안 Windows 기본 스크롤바(흰 띠)를 어둡게: 뷰포트 스크롤바는 루트의 color-scheme을 따른다.
-   본문은 light로 되돌려 버튼·폼 기본색은 그대로. 색만 바뀌고 폭은 같다(레이아웃 변화 0) */
+/* 인트로 동안 Windows 기본 스크롤바(흰 띠)를 어둡게: 뷰포트 스크롤바는 루트의 color-scheme을 따른다 */
 html.intro-on { color-scheme: dark; }
 html.intro-on body { color-scheme: light; }
 
-/* 안전장치: JS가 못 뜨면(모듈 실패) 3.6s 뒤 오버레이가 스스로 걷힌다. js/intro.js가 붙이는 .intro-run이 해제 */
-.intro-on:not(.intro-run) .c-intro { animation: c-intro-safety .3s linear 3.6s forwards; }
+/* 안전장치: JS가 못 뜨면(모듈 실패) 6.5s 뒤 오버레이가 스스로 걷힌다. js/intro.js가 붙이는 .intro-run이 해제 */
+.intro-on:not(.intro-run) .c-intro { animation: c-intro-safety .3s linear 6.5s forwards; }
 @keyframes c-intro-safety { to { opacity: 0; visibility: hidden; } }
 
-/* opacity .999: 불투명 판정을 끈다 → 아래 히어로 타일이 '가려짐'으로 래스터 생략되지 않고 인트로 동안 미리 래스터된다.
-   (1.0이면 덮기 순간 히어로 전체를 처음 래스터해 ~110ms 프레임이 났다. 눈으로는 차이 없음) */
-.c-intro__bg { position: absolute; inset: 0; background: radial-gradient(110% 85% at 50% 40%, #1A1722 0%, #0E0C14 100%); opacity: .999; }
-
-/* ---------- 테두리 프레임: 가장자리 안쪽 1px 흰 hairline. 네 변이 가운데서 뻗어 나온다.
-   DOM상 bg 다음·블롭 앞이라 블롭이 위로 덮고, 덮이면 .is-covered가 숨긴다. transform/opacity만 ---------- */
-.c-intro__frame {
-  --fi: min(2.4vw, 4.2svh);          /* 화면 가장자리에서 안쪽 여백(1440 ≈ 34px, 1920 ≈ 46px) */
-  position: absolute; inset: var(--fi); pointer-events: none;
-}
-.c-intro__fl { position: absolute; background: rgba(255, 255, 255, .28); opacity: 0; }
-.c-intro__fl--t, .c-intro__fl--b { left: 0; right: 0; height: 1px; transform: scaleX(0); animation: c-intro-fx .95s cubic-bezier(.65, 0, .35, 1) .15s forwards; }
-.c-intro__fl--l, .c-intro__fl--r { top: 0; bottom: 0; width: 1px; transform: scaleY(0); animation: c-intro-fy .95s cubic-bezier(.65, 0, .35, 1) .15s forwards; }
-.c-intro__fl--t { top: 0; } .c-intro__fl--b { bottom: 0; } .c-intro__fl--l { left: 0; } .c-intro__fl--r { right: 0; }
-@keyframes c-intro-fx { from { transform: scaleX(0); opacity: 0; } 12% { opacity: 1; } to { transform: scaleX(1); opacity: 1; } }
-@keyframes c-intro-fy { from { transform: scaleY(0); opacity: 0; } 12% { opacity: 1; } to { transform: scaleY(1); opacity: 1; } }
-
-/* ---------- 로고: 글자마다 별도 <svg>(같은 viewBox) → 글자별 transform이 합성 레이어에서 돈다 ---------- */
-.c-intro__logo {
-  position: absolute;
-  left: 50%;
-  top: 50svh;
-  width: min(44vw, 82svh);
-  aspect-ratio: 626 / 308;
-  translate: -50% -50%;
-}
-.c-intro__ch {
+/* ---------- 배경: 라벤더-블루 하늘(브랜드 #B99BF2 쪽으로 튼 파랑). 노을은 여기 없다 — 히어로가 구름 뒤에서 드러난다 ---------- */
+.c-intro__scene { position: absolute; inset: 0; }
+.c-intro__sky {
   position: absolute;
   inset: 0;
-  /* 글자 바닥 가운데(로고 박스 %, getBBox 실측). P는 볼 59% 높이 */
-  transform-origin: var(--ox) var(--oy);
-  --d: calc(var(--t0) + var(--i) * var(--st));
-  animation:
-    c-intro-pop var(--pop) var(--e-pop) var(--d) both,
-    c-intro-in .14s linear var(--d) both;
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)) 20% 80% / 48% 40% no-repeat,
+    radial-gradient(closest-side, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0)) 80% 62% / 54% 36% no-repeat,
+    radial-gradient(closest-side, rgba(255, 244, 252, .4), rgba(255, 255, 255, 0)) 52% 26% / 42% 26% no-repeat,
+    linear-gradient(180deg, #6C8CE8 0%, #8DA0F0 38%, #B3A9F2 72%, #E2C8F4 100%);
+  transform-origin: 50% 35%;
+  will-change: transform;
+  animation: c-intro-drift 1.6s cubic-bezier(.3, .1, .55, 1) both;   /* 카메라가 구름 쪽으로 살짝 흘러 들어가는 감 */
 }
-.c-intro__ch--u { --i: 0; --ox: 10.52%; --oy: 69.82%; }
-.c-intro__ch--p { --i: 1; --ox: 34.25%; --oy: 70.12%; }
-.c-intro__ch--i { --i: 2; --ox: 51.41%; --oy: 69.90%; }
-.c-intro__ch--c { --i: 3; --ox: 67.07%; --oy: 69.90%; }
-.c-intro__ch--k { --i: 4; --ox: 89.54%; --oy: 70.01%; }
+@keyframes c-intro-drift {
+  from { transform: translate3d(0, 0, 0) scale(1.06); }
+  to { transform: translate3d(0, -3%, 0) scale(1.2); }
+}
+
+/* ---------- 캔버스(브랜드 리본·스파크·U 글로우): 구름 위에 그린다(U가 구름을 뚫고 지나가는 감) ---------- */
+.c-intro__fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+/* ---------- 구름층: 부드러운 radial-gradient 원(필터 blur 없음). js가 채우고 WAAPI가 올렸다 걷는다. 정적 will-change 없음 ---------- */
+.c-intro__clouds { --cs: max(46vw, 36svh); position: absolute; inset: 0; pointer-events: none; }
+.c-intro__cl {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0%, var(--cm, rgba(255, 255, 255, .9)) 44%, var(--ce, rgba(250, 242, 250, 0)) 100%);
+  opacity: 0;
+}
+.c-intro__cl--p { --cm: rgba(255, 214, 232, .9); --ce: rgba(255, 190, 220, 0); }
+.c-intro__cl--l { --cm: rgba(226, 214, 255, .9); --ce: rgba(210, 196, 255, 0); }
+
+/* ---------- 부드러운 빛 번짐: U 수축 지점에서 한 번 훅 퍼졌다 사라지는 라벤더-화이트 빛무리. 가장자리 완전 투명 radial(윤곽·링·방울 없음), WAAPI transform/opacity ---------- */
+.c-intro__burst { --bu: var(--vw); position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.c-intro__bloom {
+  position: absolute; left: 0; top: 0;
+  width: calc(var(--bu) * 72); aspect-ratio: 1;
+  margin: calc(var(--bu) * -36) 0 0 calc(var(--bu) * -36);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .95) 0%, rgba(238, 226, 255, .72) 22%, rgba(214, 196, 250, .36) 50%, rgba(214, 196, 250, .1) 78%, rgba(214, 196, 250, 0) 100%);
+  opacity: 0;
+}
+.c-intro__bloom--s {
+  width: calc(var(--bu) * 38);
+  margin: calc(var(--bu) * -19) 0 0 calc(var(--bu) * -19);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 1) 0%, rgba(255, 232, 244, .75) 30%, rgba(255, 214, 236, .3) 62%, rgba(255, 214, 236, 0) 100%);
+}
+
+/* ---------- 로고 + 태그라인(세로 중앙 묶음). 로고 = 흰 upick(글자마다 별도 svg). 글자 순차 젤리 팝 ---------- */
+.c-intro__lock {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--vw) * 2);
+  pointer-events: none;
+}
+.c-intro__logo {
+  position: relative;
+  width: min(44vw, 82svh);
+  aspect-ratio: 626 / 308;
+}
+/* 로고 뒤 부드러운 마젠타 번짐(구 drop-shadow filter 대체: 정적 radial, opacity만 애니메이션) */
+.c-intro__lg-glow {
+  position: absolute; inset: -34% -14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .6), rgba(255, 255, 255, .22) 55%, rgba(255, 255, 255, 0) 100%);   /* 밝은 배경·구름 위에서 그라데이션 글자를 받치는 옅은 흰 번짐 */
+  opacity: 0;
+}
+.c-intro__ch { position: absolute; inset: 0; opacity: 0; }   /* 글자별 팝(js)이 올린다. transform-origin = 글자 밑중앙(js) */
 .c-intro__ch svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
-/* 단색 레이어: 브랜드 4색을 한 번 계단으로 돈다(글자당 1회, 글자마다 시차 → 같은 순간 깜빡이는 면적이 작다) */
-.c-intro__solid { color: #FF9B63; animation: c-intro-cycle var(--cyc) linear calc(var(--d) + var(--cyc0)) both; }
-/* 그라데이션 레이어(#brandFace, 5글자가 한 장으로 이어진다): 순환이 끝날 즈음 opacity로 덮어 굳힌다 */
-.c-intro__grad { opacity: 0; animation: c-intro-fade var(--gr) ease-out calc(var(--d) + var(--gr0)) both; }
-/* U 로컬 대각 그라데이션(3D 젤리 U와 같은 색 축): 교체 직전 JS가 올린다 */
-.c-intro__ugrad { opacity: 0; }
+.c-intro__ugrad { opacity: 0; }       /* 핸드오프 때 흰 u → 브랜드 그라데이션(3D 젤리 U 색 축)으로 */
 
-@keyframes c-intro-pop { from { transform: translate3d(0, 8%, 0) scale(.2); } to { transform: none; } }
-@keyframes c-intro-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes c-intro-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes c-intro-cycle {
-  0% { color: #FF9B63; animation-timing-function: steps(1, end); }
-  25% { color: #FF6F8E; animation-timing-function: steps(1, end); }
-  50% { color: #E96AB4; animation-timing-function: steps(1, end); }
-  75%, 100% { color: #B99BF2; }
+.c-intro__tag {
+  position: relative;
+  margin: 0;
+  display: flex; align-items: center; gap: .55em;
+  font-size: max(11px, calc(var(--vw) * 1.1));
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: #2A1B46;                     /* 밝은 새벽빛 위: 진한 남보라 */
+  text-shadow: 0 0 .9em rgba(255, 255, 255, .8), 0 .08em .4em rgba(255, 255, 255, .6);
+  white-space: nowrap;
+  opacity: 0;
 }
+.c-intro__tag::before { content: ""; width: .42em; aspect-ratio: 1; border-radius: 50%; background: #E96AB4; flex: none; }
 
-/* ---------- 덮는 원(paper = 히어로 배경 → 이음매 없음). 크기·위치는 JS(최종 지름 div에 scale만) ---------- */
-.c-intro__blob { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--paper); transform: scale(0); }
-
-/* 덮인 뒤: 2D U만 남아 같은 자리의 3D U로 교체(2D는 2프레임 뒤 컷, js/intro.js U_OUT). 나머지는 숨기고 클릭은 통과 */
+/* 덮인 뒤(= 히어로가 드러난 뒤): 2D u만 남아 같은 자리의 3D U로 교체(2D는 2프레임 뒤 컷, js/intro.js U_OUT). 클릭은 통과 */
 .c-intro.is-covered { pointer-events: none; }
-.c-intro.is-covered > :not(.c-intro__logo),
-.c-intro.is-covered .c-intro__ch:not(.c-intro__ch--u) { visibility: hidden; }
+.c-intro.is-covered > :not(.c-intro__lock),
+.c-intro.is-covered .c-intro__ch:not(.c-intro__ch--u),
+.c-intro.is-covered .c-intro__lg-glow,
+.c-intro.is-covered .c-intro__tag { visibility: hidden; }
 
-/* ---------- 모바일(≤767): 1.4s, 로고 62vw, 프레임 여백 3.6vw ---------- */
+/* ---------- 모바일(≤767): 로고·링 크게(세로 화면) ---------- */
 @media (max-width: 767px) {
-  .intro-on .c-intro { --t0: .3s; --st: .05s; --pop: .7s; --cyc0: .15s; --cyc: .48s; --gr0: .6s; --gr: .2s; }
-  .c-intro__logo { top: 50svh; width: 62vw; }
-  .c-intro__frame { --fi: 3.6vw; }
+  .c-intro__logo { width: 74vw; }
+  .c-intro__lock { gap: calc(var(--vw) * 5); }
+  .c-intro__tag { font-size: max(11px, calc(var(--vw) * 3.1)); }
+  .c-intro__burst { --bu: calc(var(--vw) * 2.6); }
+  .c-intro__clouds { --cs: max(60vw, 40svh); }
 }
 
 @media (prefers-reduced-motion: reduce) {

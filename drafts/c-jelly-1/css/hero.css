@@ -15,11 +15,13 @@
 @property --seam-a { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --h-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
 :root {
-  /* 히어로 배경 그라데이션: 히어로 stage와 원판 뒤가 같이 쓴다 */
+  /* 히어로 배경 = 옅은 새벽빛 노을(채도 낮고 명도 높게): 위 아주 옅은 라벤더-블루 → 가운데 거의 흰 크림 → 수평선 근처에만 옅은 피치. 이미지 없음.
+     화면에서 가장 채도 높은 것은 젤리 U 하나. 히어로 stage와 원판 뒤(.c-breath::before)가 같이 쓴다 */
   --hero-bg:
-    radial-gradient(ellipse 48% 50% at 50% 43%, rgba(255, 246, 220, .78), transparent 100%),
-    radial-gradient(ellipse 55% 54% at 49% 76%, rgba(255, 153, 177, .24), transparent 80%),
-    linear-gradient(125deg, var(--paper-hi) 0%, color-mix(in srgb, var(--paper-hi) 50%, #fff) 48%, var(--paper-lo) 100%);
+    radial-gradient(ellipse 70% 38% at 50% 100%, rgb(255 218 196 / .6), transparent 100%),
+    linear-gradient(180deg, #CCD4F6 0%, #E2E2F8 24%, #F7F3F6 52%, #FFF3E8 80%, #FFF6E6 100%);
+  /* 히어로 하단 톤 = 앞줄 구름 색: 구름 맨 아래가 이 크림핑크로 녹고, 원판(--paper 크림)·아치 바깥과 이어진다 */
+  --paper-lo: #FFF6E6;
 }
 .c-hero {
   position: relative;
@@ -45,9 +47,13 @@
   z-index: 0;
   inset: auto 0 -1px;
   height: clamp(160px, 30svh, 340px);   /* 넉넉히: 히어로 하단이 아치 바깥 톤(--paper-lo)으로 길게 녹아 경계선이 안 보이게 */
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper-lo) 40%, transparent) 46%, var(--paper-lo) 100%);
+  /* 띠는 shade 위에 칠해지므로 shade와 같은 어두움(--c-d)을 색에 직접 섞는다 → 아래 ::before(inset 그림자 --bd, 같은 값)와 같은 톤. 안 섞으면 띠만 밝은 가로선 + 아래 면이 회색으로 단차 */
+  --seam-c: color-mix(in srgb, var(--paper-lo), rgb(27 16 48) calc(var(--c-d, 0) * 100%));
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--seam-c) 40%, transparent) 46%, var(--seam-c) 100%);
   opacity: var(--seam-a, 0);
-  pointer-events: none;
+  opacity: var(--seam-a, 0);
+  /* 직선 컷 방지: 원판 섹션(.c-breath, z3)이 stage 위로 올라와 덮는 윗변 = stage 하단에서 --c-y(아래로 밀린 양)만큼 안쪽. 띠가 그만큼 같이 올라가 그 윗변이 항상 완전한 --paper-lo(= ::before 색)에 닿는다 */
+  transform: translate3d(0, calc(-1 * var(--c-y, 0px)), 0);
 }
 .c-hero__shade {
   position: absolute;
@@ -58,27 +64,50 @@
   will-change: opacity;   /* 전체 화면 레이어를 매 프레임 다시 칠하지 않게 합성 opacity만 */
 }
 .c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.c-hero__waves {
+/* ---------- 노을 세계: 히어로 배경 = 인트로의 노을(그라데이션은 --hero-bg, 위 :root). 이미지 파일 없음 ----------
+   .c-hero__air = 반짝이(느린 idle) + 하단 핑크 뭉게구름(radial 블롭 2줄, 느린 좌우 드리프트). 인트로가 구름 뒤에서 이 레이어를 드러낸다(js/intro.js 돌리 줌아웃, 하단 기준) */
+.c-hero__air {
   position: absolute;
   inset: 0;
   z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: var(--wave-a, 1);
-  transform: translate3d(0, var(--wave-y, 0px), 0);
   pointer-events: none;
-  will-change: transform, opacity;
-  /* 물결 면은 화면 바닥에서 닫힌다 → 퇴장 때 위로 빠르게 올라가면 그 밑변이 수평 이음매로 보였다(QA 390 classic). 밑 18%를 녹인다(정적 마스크) */
-  -webkit-mask-image: linear-gradient(#000 82%, transparent);
-  mask-image: linear-gradient(#000 82%, transparent);
+  transform-origin: 50% 100%;
 }
-.c-hero__wave-contour {
-  fill: none;
-  stroke: #FFFDF8;
-  stroke-width: 2;
-  stroke-opacity: .30;
-  vector-effect: non-scaling-stroke;
+.c-hero__sp {
+  position: absolute;
+  width: max(3px, calc(var(--vw) * var(--s, .4)));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0%, rgba(214, 206, 252, .8) 42%, rgba(214, 206, 252, 0) 100%);
+  opacity: .15;
+  animation: c-hero-tw 3.4s ease-in-out var(--d, 0s) infinite alternate;   /* 느린 반짝임: opacity·scale만 */
+}
+@keyframes c-hero-tw { from { opacity: .1; transform: scale(.55); } to { opacity: .8; transform: scale(1.15); } }
+.c-hero__clouds { position: absolute; left: -6vw; right: -6vw; bottom: 0; height: 36svh; }
+.c-hero__row { position: absolute; inset: 0; }
+/* 구름 실루엣: 원형 뭉게(둥근 윤곽이 읽히게 가장자리만 살짝 부드럽게) 두 줄이 겹쳐 쌓인다. 크기는 svh 기준 */
+.c-hero__row i {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  width: calc(var(--w) * 1svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c1) 0%, var(--c1) 66%, var(--c2) 88%, rgba(255, 251, 246, 0) 100%);
+  transform: translateX(-50%);
+}
+.c-hero__row--b { --c1: rgba(246, 243, 254, .96); --c2: rgba(246, 243, 254, .7); animation: c-cl-b 17s ease-in-out infinite alternate; }   /* 뒤줄: 라벤더 화이트(깊이) */
+.c-hero__row--f { --c1: #FFFBF4; --c2: rgba(255, 251, 244, .7); animation: c-cl-f 23s ease-in-out -7s infinite alternate; }               /* 앞줄: 크림 화이트(맨 아래 = --paper-lo 받침으로 이어진다) */
+@keyframes c-cl-b { to { transform: translate3d(2.2vw, 0, 0); } }
+@keyframes c-cl-f { to { transform: translate3d(-2.6vw, 0, 0); } }
+.c-hero.is-offscreen :is(.c-hero__sp, .c-hero__row) { animation-play-state: paused; }   /* 화면 밖이면 정지 */
+@media (max-width: 767px) {
+  .c-hero__sp:nth-child(n + 11) { display: none; }       /* 모바일: 반짝이 10개 */
+  .c-hero__row i:nth-child(even) { display: none; }     /* 모바일: 줄당 블롭 절반 */
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-hero__sp, .c-hero__row { animation: none; }
+  .c-hero__sp { opacity: .6; }
 }
 
 /* ---------- 오브: U 뒤의 부드러운 브랜드 빛(2색, 낮은 채도). transform만 천천히 흔든다 ---------- */
@@ -101,16 +130,15 @@
   will-change: transform;
 }
 .c-hero__orb i:nth-child(1) {
-  background: radial-gradient(closest-side, rgba(255, 155, 99, .30), rgba(255, 111, 142, .12) 58%, rgba(255, 111, 142, 0));
+  background: radial-gradient(closest-side, rgba(140, 158, 240, .55), rgba(170, 182, 246, .16) 50%, rgba(170, 182, 246, .04) 82%, rgba(170, 182, 246, 0));   /* U 뒤 차가운 라벤더-블루 헤일로(보색 대비로 U 분리) */
   transform: translate3d(-9%, -3%, 0);
   animation: c-orb-a 17s ease-in-out infinite alternate;
 }
 .c-hero__orb i:nth-child(2) {
-  background: radial-gradient(closest-side, rgba(185, 155, 242, .30), rgba(233, 106, 180, .10) 58%, rgba(233, 106, 180, 0));
+  background: radial-gradient(closest-side, rgba(182, 170, 248, .5), rgba(200, 190, 250, .14) 50%, rgba(200, 190, 250, .03) 82%, rgba(200, 190, 250, 0));
   transform: translate3d(10%, 4%, 0);
   animation: c-orb-b 21s ease-in-out infinite alternate;
 }
-.c-hero__orb::before,
 .c-hero__orb::after {
   content: "";
   position: absolute;
@@ -122,11 +150,6 @@
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -50%) scale(.62);
-}
-.c-hero__orb::before {
-  border: 1px solid rgba(255,255,255,.68);
-  box-shadow: 0 0 30px rgba(255,111,142,.22), inset 0 0 32px rgba(255,255,255,.12);
-  animation: c-hero-ring 1.7s var(--ease-flow) .22s both;
 }
 .c-hero__orb::after {
   width: 88%;
@@ -164,6 +187,7 @@
   letter-spacing: -.02em;
   color: var(--ink);
   text-wrap: balance;
+  text-shadow: 0 0 .5em rgb(255 255 255 / .7);   /* 새벽빛 위: 진한 잉크 글자 + 옅은 흰 번짐 */
 }
 /* ---------- 젤리 U: 화면에 고정된 작은 캔버스. 위치·눌림·녹음은 body의 transform 하나, 캔버스 내부는 흔들림·광택만.
    z-index는 flow 내용(≤5)·히어로(2)보다 위, 네비(50)보다 아래 ---------- */
@@ -303,7 +327,11 @@
   height: 100svh;
   height: 100lvh;   /* 모바일 주소창이 숨어 뷰포트가 svh보다 커져도 하단까지 덮는다(데스크톱은 svh = lvh) */
   background-color: var(--paper-lo);
-  background-image: var(--hero-bg);
+  /* 커튼 이음매 수정: stage와 같은 --hero-bg를 쓰면 --bd-y로 밀린 ::before의 하단(따뜻한 주황 글로우·살몬)이 stage 아래로 가로 띠·직선 컷으로 드러났다.
+     → 노을 위쪽 색은 같게 두고 아래 ~45%는 히어로 하단 톤(--paper-lo = 앞줄 구름 색)으로 수렴시킨다. 밀려 빈 영역(background-color)·stage 하단 구름·원판 크림과 전부 같은 톤이라 어느 hx에서도 경계가 안 보인다 */
+  background-image:
+    radial-gradient(ellipse 70% 38% at 50% 100%, rgb(255 218 196 / .0), transparent 100%),
+    linear-gradient(180deg, #CCD4F6 0%, #E2E2F8 24%, #F7F3F6 46%, var(--paper-lo) 72%, var(--paper-lo) 100%);
   /* 히어로 → 원판 경계: 붙기 전(::before 윗변이 화면 중간)에는 그라데이션을 위로 밀어(--bd-y, jelly-hero curtain()이 씀) 히어로 하단 톤에서 이어지게.
      붙는 순간(hx 1) 0 → 기존과 같은 화면 고정 배치. 밀려 비는 아래쪽은 하단 톤(--paper-lo). 어두워짐은 inset 그림자(배경 위치와 무관하게 전면) */
   background-position: 0 var(--bd-y, 0px);
@@ -542,7 +570,6 @@
   .c-hero__copy { --copy-max: calc(100% - 28px - max(12px, env(safe-area-inset-bottom)) - 54px - 28px - 2.1 * clamp(30px, 8.4vw, 36px)); top: min(68%, var(--copy-max)); padding: 0 max(10px, 3.5vw); }   /* 토글 bottom(아래 규칙)과 같은 값. 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
   .c-hero__title { font-size: clamp(30px, 8.4vw, 36px); }
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
-  .c-hero__waves { width: 150%; left: -25%; }
   /* 모바일(12-10 사용자): 원판·카드 덱·응원색 칩·pin 없이 '소개 한 장'. 일반 흐름(height auto) — 스크롤 연출 없음.
      [U 자리(.c-breath__u-slot, 빈 상자)] → 아이브로 → 제목 → 서브 → 아래 여백 → .c-flow(같은 --paper라 이음매 없음).
      히어로에서 따라온 젤리 U가 이 자리에 내려앉아 문서와 함께 올라간다(js/jelly-hero.js layout·pose: 슬롯 바닥 문서 좌표).
@@ -630,4 +657,14 @@
 @media (max-width: 767px) and (max-height: 500px) and (orientation: landscape) {
   .c-hero__copy { --copy-max: calc(100% - 28px - max(12px, env(safe-area-inset-bottom)) - 54px - 28px - 2.1 * clamp(24px, 6.4vw, 30px)); }
   .c-hero__title { font-size: clamp(24px, 6.4vw, 30px); }
+}
+
+/* 히어로 맨 아래 받침: 앞줄 구름 아래를 --paper-lo 단색으로 받쳐(위는 부드럽게 투명) 구름 틈으로 노을이 비치거나 stage 하단 경계가 보이지 않게.
+   커튼 초반(시임 띠가 아직 약할 때)에도 stage 하단·원판 윗변이 같은 색으로 만난다 */
+.c-hero__clouds::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -2svh;
+  height: 15svh;
+  background: linear-gradient(to top, var(--paper-lo) 0 52%, rgb(255 246 230 / 0));
 }

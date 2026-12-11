@@ -13,7 +13,6 @@ import { mountJellyHero } from './jelly-hero.js';
 import { mountIntro } from './intro.js';
 import { mountBreath } from './breath.js';
 import { markOffscreen } from './inview.js';
-import './hero-theme.js'; // 히어로 테마 장면(아이스블루) 로드·비교 토글
 import { mountDiagnostics } from './diagnostics.js';
 import { mountDecor } from './decor.js'; // 플로 꾸밈: 왕관·소품(scroll.js 틱 훅)
 import { mountGetMotion } from './get-motion.js';
@@ -40,7 +39,7 @@ mountMobileCta();
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
 const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;
-// 인트로(B안): html.intro-on일 때만 재생, 스킵 없음. 끝나면 done이 풀린다. 스크롤바 드래그로 y가 바뀌어도 인트로는 계속(젤리 U 포즈는 인트로가 소유)
+// 인트로(sky안): html.intro-on일 때만 재생, 스킵 없음. 끝나면 done이 풀린다. 스크롤바 드래그로 y가 바뀌어도 인트로는 계속(젤리 U 포즈는 인트로가 소유)
 const intro = mountIntro({ jelly });
 let flushOnScroll = null;   // 지연 마운트 훅(아래). mountScroll의 첫 render가 부를 때는 아직 null
 const scroll = mountScroll({

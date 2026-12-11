@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- 인트로(B안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 새 문서 로드마다 재생(재방문·새로고침·데이터 절약 포함).
+  <!-- 인트로(sky안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 새 문서 로드마다 재생(재방문·새로고침·데이터 절약 포함).
        생략 = 해시 딥링크(#download 등)·reduced-motion, 그리고 bfcache 복원(뒤로/앞으로 가기: 이 스크립트가 다시 돌지 않고 떠날 때 화면 그대로 돌아온다.
        인트로 도중 떠났다면 intro.js의 visibilitychange 처리로 멈춘 장면부터 이어진다). bfcache를 못 타는 뒤로가기는 새 로드라 재생된다. 개발용 ?intro=0 / ?intro=1. 재생하면 스크롤 복원을 끄고 맨 위에서 시작(인트로는 히어로로 착지한다). 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
   <script>
@@ -24,14 +24,6 @@
       });
     } catch (e) {}
   })();
-  </script>
-  <!-- 히어로 테마(아이스블루 기본/기본) 첫 페인트 전 결정: ?hero= > localStorage > ice. 저장 키 v2 = 예전 저장값 무시하고 아이스블루부터(없어진 테마 값은 정규식에서 걸러져 ice). 이후 소유자는 js/hero-theme.js -->
-  <script>
-  (function (d) {
-    var ok = /^(ice|classic)$/, q = null, s = null;
-    try { q = new URLSearchParams(location.search).get('hero'); s = localStorage.getItem('upick:hero-theme-v2'); } catch (e) {}
-    d.dataset.heroTheme = ok.test(q) ? q : ok.test(s) ? s : 'ice';
-  })(document.documentElement);
   </script>
   <!-- X 알림 섹션(#alerts) 노출 판정: 메인에서는 기본 끔, ?alert=1이면 html.alert-on(첫 페인트 전). 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
   <script>try { if (new URLSearchParams(location.search).get('alert') === '1') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
@@ -72,22 +64,29 @@
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
 
-  <!-- ===== 인트로 오버레이(B안): html.intro-on일 때만 보인다(css/intro.css). 연출 = js/intro.js. 장식 전용 → 통째로 aria-hidden.
-       글자는 히어로의 #lg-* 정의를 <use>로 재사용(글자마다 별도 svg = 글자별 합성 레이어). 중앙 로고만 노출 ===== -->
+  <!-- ===== 인트로 오버레이(sky안): html.intro-on일 때만 보인다(css/intro.css). 연출 = js/intro.js. 장식 전용 → 통째로 aria-hidden.
+       scene(라벤더-블루 하늘: 코드로 그린 그라데이션) · 구름(js가 채움) · fx 캔버스(브랜드 리본·스파크·U 글로우) · 링/물방울 확산 · 로고(글자마다 별도 svg, 히어로의 #lg-*를 <use>로 재사용).
+       노을 하늘은 여기 없다: 히어로 자체 배경(.c-hero__air + --hero-bg)이 구름 뒤에서 드러나 그대로 히어로가 된다 ===== -->
   <div class="c-intro" aria-hidden="true" data-intro>
-    <div class="c-intro__bg"></div>
-    <div class="c-intro__frame"><i class="c-intro__fl c-intro__fl--t"></i><i class="c-intro__fl c-intro__fl--b"></i><i class="c-intro__fl c-intro__fl--l"></i><i class="c-intro__fl c-intro__fl--r"></i></div>
-    <div class="c-intro__blobs"><i class="c-intro__blob"></i><i class="c-intro__blob"></i><i class="c-intro__blob"></i><i class="c-intro__blob"></i></div>
-    <div class="c-intro__logo" data-intro-logo>
-      <span class="c-intro__ch c-intro__ch--u">
-        <svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="currentColor"/></svg>
-        <svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="url(#brandFace)"/></svg>
-        <svg class="c-intro__ugrad" viewBox="11 5 626 308" focusable="false"><defs><linearGradient id="c-intro-ufill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".30" stop-color="#FF6F8E"/><stop offset=".65" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><use href="#lg-u" fill="url(#c-intro-ufill)"/></svg>
-      </span>
-      <span class="c-intro__ch c-intro__ch--p"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="url(#brandFace)"/></svg></span>
-      <span class="c-intro__ch c-intro__ch--i"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="url(#brandFace)"/></svg></span>
-      <span class="c-intro__ch c-intro__ch--c"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="url(#brandFace)"/></svg></span>
-      <span class="c-intro__ch c-intro__ch--k"><svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="currentColor"/></svg><svg class="c-intro__grad" viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="url(#brandFace)"/></svg></span>
+    <div class="c-intro__scene" data-intro-scene>
+      <div class="c-intro__sky" data-intro-sky></div>
+    </div>
+    <div class="c-intro__clouds" data-intro-clouds></div>
+    <canvas class="c-intro__fx" data-intro-fx></canvas>
+    <div class="c-intro__burst" data-intro-burst><i class="c-intro__bloom"></i><i class="c-intro__bloom c-intro__bloom--s"></i></div>
+    <div class="c-intro__lock">
+      <div class="c-intro__logo" data-intro-logo>
+        <i class="c-intro__lg-glow"></i>
+        <span class="c-intro__ch c-intro__ch--u">
+          <svg class="c-intro__solid" viewBox="11 5 626 308" focusable="false"><use href="#lg-u" fill="url(#brandFace)"/></svg>
+          <svg class="c-intro__ugrad" viewBox="11 5 626 308" focusable="false"><defs><linearGradient id="c-intro-ufill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".30" stop-color="#FF6F8E"/><stop offset=".65" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><use href="#lg-u" fill="url(#c-intro-ufill)"/></svg>
+        </span>
+        <span class="c-intro__ch c-intro__ch--p"><svg viewBox="11 5 626 308" focusable="false"><use href="#lg-p" fill="url(#brandFace)"/></svg></span>
+        <span class="c-intro__ch c-intro__ch--i"><svg viewBox="11 5 626 308" focusable="false"><use href="#lg-i" fill="url(#brandFace)"/></svg></span>
+        <span class="c-intro__ch c-intro__ch--c"><svg viewBox="11 5 626 308" focusable="false"><use href="#lg-c" fill="url(#brandFace)"/></svg></span>
+        <span class="c-intro__ch c-intro__ch--k"><svg viewBox="11 5 626 308" focusable="false"><use href="#lg-k" fill="url(#brandFace)"/></svg></span>
+      </div>
+      <p class="c-intro__tag" data-intro-tag>New World Created by the Choice U Make</p>
     </div>
   </div>
 
@@ -178,19 +177,12 @@
 
       <!-- 히어로: 가운데 큰 젤리 U(아래 fixed 레이어 .c-jelly)가 주인공. 뒤에는 두 색의 느린 오브, 아래에 헤드라인.
            U는 여기서 점프하지 않는다(숨쉬기·커서 틸트·등장만). 스크롤하면 U가 따라 내려와 리본 시작점에 내려앉는다(js/jelly-hero.js) -->
-      <!-- 테마 장면 슬롯(js/hero-theme.js가 선택 테마의 SVG만 인라인 삽입). 레이어: .ht-layer(스크롤 --hx 전용) > .ht-idle(idle·인트로 전용) > .ht-art -->
-      <div class="ht-slot" data-hero-theme-slot aria-hidden="true"></div>
-      <svg class="c-hero__waves" data-hero-waves viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="hero-peach-wave" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#F9D8CA"/><stop offset=".62" stop-color="#FFE9DD" stop-opacity=".86"/><stop offset="1" stop-color="#FFF5E9" stop-opacity=".34"/></linearGradient>
-          <linearGradient id="hero-lilac-wave" x1="1" y1="0" x2="0" y2=".9"><stop stop-color="#E6D9F5"/><stop offset=".58" stop-color="#F1EAF8" stop-opacity=".88"/><stop offset="1" stop-color="#FFF8F2" stop-opacity=".30"/></linearGradient>
-        </defs>
-        <path d="M0 0 C176 72 238 194 282 376 C351 662 478 883 793 1080 L0 1080 Z" fill="url(#hero-peach-wave)"/>
-        <path d="M1920 92 C1757 150 1691 288 1635 472 C1551 745 1435 938 1148 1080 L1920 1080 Z" fill="url(#hero-lilac-wave)"/>
-        <!-- 윤곽선은 열린 곡선만 그려 스크롤 때 SVG 도형의 닫힌 밑변이 가로 경계처럼 드러나지 않게 -->
-        <path class="c-hero__wave-contour" d="M0 0 C176 72 238 194 282 376 C351 662 478 883 793 1080"/>
-        <path class="c-hero__wave-contour" d="M1920 92 C1757 150 1691 288 1635 472 C1551 745 1435 938 1148 1080"/>
-      </svg>
+      <!-- 노을 세계(히어로 배경 = 인트로의 노을): 그라데이션은 stage 배경(--hero-bg, css/hero.css), 여기는 반짝이 + 하단 핑크 뭉게구름(radial 블롭, 이미지 없음).
+           인트로 동안 구름 뒤에서 드러나 그대로 히어로가 된다(js/intro.js가 천천히 돌리 줌아웃) -->
+      <div class="c-hero__air" data-hero-air aria-hidden="true">
+        <i class="c-hero__sp" style="left:8%;top:12%;--s:.5;--d:-0.0s"></i><i class="c-hero__sp" style="left:18%;top:28%;--s:.35;--d:-0.7s"></i><i class="c-hero__sp" style="left:27%;top:8%;--s:.4;--d:-0.14s"></i><i class="c-hero__sp" style="left:36%;top:20%;--s:.3;--d:-0.6s"></i><i class="c-hero__sp" style="left:46%;top:6%;--s:.45;--d:-0.13s"></i><i class="c-hero__sp" style="left:57%;top:16%;--s:.3;--d:-0.5s"></i><i class="c-hero__sp" style="left:66%;top:9%;--s:.5;--d:-0.12s"></i><i class="c-hero__sp" style="left:76%;top:24%;--s:.35;--d:-0.4s"></i><i class="c-hero__sp" style="left:86%;top:12%;--s:.45;--d:-0.11s"></i><i class="c-hero__sp" style="left:93%;top:30%;--s:.3;--d:-0.3s"></i><i class="c-hero__sp" style="left:12%;top:50%;--s:.3;--d:-0.10s"></i><i class="c-hero__sp" style="left:88%;top:48%;--s:.35;--d:-0.2s"></i><i class="c-hero__sp" style="left:23%;top:40%;--s:.25;--d:-0.9s"></i><i class="c-hero__sp" style="left:72%;top:42%;--s:.28;--d:-0.1s"></i>
+        <div class="c-hero__clouds"><div class="c-hero__row c-hero__row--b"><i style="--x:4%;--y:-8svh;--w:26"></i><i style="--x:17%;--y:-6svh;--w:30"></i><i style="--x:30%;--y:-9svh;--w:24"></i><i style="--x:43%;--y:-5svh;--w:32"></i><i style="--x:57%;--y:-8svh;--w:26"></i><i style="--x:70%;--y:-6svh;--w:30"></i><i style="--x:83%;--y:-9svh;--w:24"></i><i style="--x:96%;--y:-7svh;--w:28"></i></div><div class="c-hero__row c-hero__row--f"><i style="--x:0%;--y:-11svh;--w:20"></i><i style="--x:12%;--y:-9svh;--w:24"></i><i style="--x:25%;--y:-12svh;--w:18"></i><i style="--x:37%;--y:-8svh;--w:26"></i><i style="--x:50%;--y:-11svh;--w:20"></i><i style="--x:63%;--y:-9svh;--w:24"></i><i style="--x:75%;--y:-12svh;--w:18"></i><i style="--x:88%;--y:-10svh;--w:22"></i><i style="--x:100%;--y:-11svh;--w:20"></i></div></div>
+      </div>
       <div class="c-hero__orb" aria-hidden="true"><i></i><i></i></div>
       <div class="c-hero__copy" data-hero-copy>
         <!-- 제목: 인트로 글자 팝용으로 정적 분해(단어 span > 글자 span, 단어 사이 공백은 span 밖). 낭독은 .sr-only 원문 -->
@@ -199,11 +191,6 @@
       </div>
       <!-- 커튼 전환 때 stage를 살짝 어둡게(opacity만). js/jelly-hero.js가 --c-d로 제어 -->
       <div class="c-hero__shade" data-hero-shade aria-hidden="true"></div>
-      <!-- 히어로 배경 비교 토글(시안 검토용). 선택은 localStorage, ?hero= 쿼리가 우선 -->
-      <div class="ht-switch" role="group" aria-label="히어로 배경 비교" data-hero-theme-switch>
-        <button type="button" data-theme="ice" aria-pressed="false">아이스블루</button>
-        <button type="button" data-theme="classic" aria-pressed="false">기본</button>
-      </div>
     </div>
   </header>
 
