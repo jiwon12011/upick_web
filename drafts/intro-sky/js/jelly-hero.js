@@ -403,6 +403,7 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(stage, '--seam-a', (themed ? 0.92 : smooth(p / 0.06)).toFixed(4));   // 아이스: 처음부터 하단을 아치 바깥 톤으로 녹여 둔다(정지 상태에서도 경계선이 안 보이게)
     const d = (dark * p).toFixed(4);
     setVar(shade, '--c-d', d);
+    setVar(stage, '--c-d', d);   // 이음매 띠(stage::after)가 shade와 같은 어두움을 색에 섞는다(상속 없음 → ::after에서 inherit)
     setVar(breath, '--bd', d);   // 미등록 변수라 ::before가 상속
     // 원판 뒤 배경(::before)을 위로 민 양(테마만): hx 0 = 한 화면(윗변 = 히어로 하단 톤) → 1 = 0(화면 고정, 기존과 같음).
     // 1-hx³: 아치가 대부분을 덮을 때까지 이음매를 하단 톤으로 붙잡는다. 같은 키 안에서만 써서 추가 비용 없음

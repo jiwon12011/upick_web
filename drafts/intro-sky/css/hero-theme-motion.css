@@ -1,4 +1,4 @@
 /* 원판 토글 포커스 접근 + 히어로 이음매 띠(::after)가 --seam-a(inherits:false)를 상속받게 */
 .ht-switch:focus-within { opacity: 1; }
 [data-hero-theme-switch]:focus-within { opacity: 1 !important; }
-.c-hero__stage::after { --seam-a: inherit; --c-y: inherit; }
+.c-hero__stage::after { --seam-a: inherit; --c-y: inherit; --c-d: inherit; }

@@ -47,7 +47,9 @@
   z-index: 0;
   inset: auto 0 -1px;
   height: clamp(160px, 30svh, 340px);   /* 넉넉히: 히어로 하단이 아치 바깥 톤(--paper-lo)으로 길게 녹아 경계선이 안 보이게 */
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper-lo) 40%, transparent) 46%, var(--paper-lo) 100%);
+  /* 띠는 shade 위에 칠해지므로 shade와 같은 어두움(--c-d)을 색에 직접 섞는다 → 아래 ::before(inset 그림자 --bd, 같은 값)와 같은 톤. 안 섞으면 띠만 밝은 가로선 + 아래 면이 회색으로 단차 */
+  --seam-c: color-mix(in srgb, var(--paper-lo), rgb(27 16 48) calc(var(--c-d, 0) * 100%));
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--seam-c) 40%, transparent) 46%, var(--seam-c) 100%);
   opacity: var(--seam-a, 0);
   opacity: var(--seam-a, 0);
   /* 직선 컷 방지: 원판 섹션(.c-breath, z3)이 stage 위로 올라와 덮는 윗변 = stage 하단에서 --c-y(아래로 밀린 양)만큼 안쪽. 띠가 그만큼 같이 올라가 그 윗변이 항상 완전한 --paper-lo(= ::before 색)에 닿는다 */
