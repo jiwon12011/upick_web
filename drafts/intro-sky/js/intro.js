@@ -3,7 +3,7 @@
 // 타임라인(초, t0 = 하늘 배경 CSS 애니메이션 시작 기준). 전역 배율 PACE(아래)로 한 번에 느긋하게/빠르게 조절한다. 아래는 PACE 1.1 + 로고 머묾 0.4s 기준 값(데스크톱)
 //   0.00~0.22  라벤더-블루 하늘(CSS 그라데이션), 카메라가 살짝 위로 흐르는 드리프트(CSS 1.76s = 1.6 x PACE, 첫 페인트부터)
 //   0.22~1.60  [낙하] 빛나는 흰 u가 거의 수직(~4°)으로 낙하. 뒤로 굵은 한 줄 꼬리 리본(피치→코랄→라벤더핑크)과 큰 따뜻한 글로우가 따라붙고,
-//              독립 곡선 유성(파스텔 5개, 머리는 5각 별·캡슐 띠)과 작은 반짝 별이 흩어져 흐른다
+//              독립 곡선 유성(파스텔 5개, 머리는 4방향 반짝 별·캡슐 띠)과 점 별·십자 빛줄기 반짝 별이 흩어져 흐른다
 //   0.99~2.0   핑크·라벤더 뭉게구름이 낙하 끝 무렵 아래에서 올라온다(최대 불투명 .85 = 빈 화면으로 안 덮는다)
 //   1.43~1.76  하늘 레이어가 구름 사이로 페이드아웃 → 히어로 자체 배경(새벽빛 하늘 + 하단 구름 + 반짝이)이 드러난다. 배경은 걷히지 않고 그대로 히어로 배경
 //   1.60~1.74  U 글로우가 가운데서 스프링으로 커지고(꼬리 겹쳐 옅어짐) → 1.74~1.98 회전하며 작아져 점으로(canvas)
@@ -63,7 +63,7 @@ const SPR = { w: 420, h: 460 };   // 글로우 스프라이트 크기(글리프 
 
 // 낙하 방향: 거의 수직(~4°). u·굵은 꼬리 리본·유성이 같은 흐름으로 위에서 아래로 떨어진다
 const DIR = { x: Math.sin(0.07), y: Math.cos(0.07) };
-// 독립 유성(레퍼런스 구조): 각자 위치·파스텔 색·굵기·길이·휘어짐(bend, 한 호)을 가진 곡선 꼬리 + 머리의 5각 별(cap이면 별 없이 굵고 짧은 캡슐 띠로 화면 밖에서 들어옴).
+// 독립 유성(레퍼런스 구조): 각자 위치·파스텔 색·굵기·길이·휘어짐(bend, 한 호)을 가진 곡선 꼬리 + 머리의 4방향 반짝 별(cap이면 별 없이 굵고 짧은 캡슐 띠로 화면 밖에서 들어옴).
 // x = 시작 가로 비율(가운데 u 리본 열 밖, 좌우 균형), d = 시작 지연(시차), v = 속도 배율, wf = 굵기(H 비율), len = 꼬리 길이(H 비율), s = 별 크기, m = 모바일에도 표시
 const MET = [
   { x: 0.12, d: 0.05, v: 1.0, c: [255, 170, 215], wf: 0.012, len: 0.42, bend: -0.07, s: 1.0, m: 1 },   // 핑크, 가는 호
@@ -72,8 +72,24 @@ const MET = [
   { x: 0.9, d: 0.42, v: 0.88, c: [255, 208, 160], wf: 0.036, len: 0.26, bend: 0.02, cap: 1, m: 1 },    // 피치 캡슐 띠(굵고 짧음)
   { x: 0.2, d: 0.62, v: 1.0, c: [202, 182, 250], wf: 0.016, len: 0.36, bend: -0.05, s: 0.85 },         // 라벤더
 ];
-// 작은 반짝 별(고정 위치, 살짝 깜빡임): 가운데 열 밖에 흩어짐
-const TW = [[0.06, 0.22], [0.2, 0.58], [0.9, 0.2], [0.8, 0.52], [0.33, 0.12], [0.67, 0.08], [0.1, 0.82], [0.92, 0.78]];
+// 배경 반짝임(고정 위치, 천천히 깜빡임): 가운데 u 열 밖에 흩어짐.
+// TW = 4방향 반짝 별 [x, y, 크기(H 비율), 빛줄기 여부] — 큰 것 몇 개만 십자 빛줄기, m = 모바일에도 표시
+const TW = [
+  [0.08, 0.2, 0.024, 1, 1], [0.86, 0.14, 0.03, 1, 1], [0.9, 0.62, 0.018, 1, 0],
+  [0.2, 0.58, 0.012, 0, 1], [0.32, 0.1, 0.01, 0, 0], [0.7, 0.36, 0.011, 0, 1], [0.12, 0.84, 0.014, 0, 0], [0.78, 0.86, 0.012, 0, 1],
+];
+// 작은 점 별: 시드 고정 의사난수로 한 번 만들어 둔다(가운데 열 0.38~0.62는 비움)
+const DOTS = (() => {
+  let s = 7;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const out = [];
+  while (out.length < 40) {
+    const x = rnd(), y = rnd() * 0.9, r = 0.0016 + rnd() * 0.0024, ph = rnd() * 6.28;
+    if (x > 0.38 && x < 0.62) continue;
+    out.push([x, y, r, ph]);
+  }
+  return out;
+})();
 
 // 전역 페이싱: 이 값 하나로 인트로 시각표·WAAPI duration·캔버스 램프가 같이 늘고 준다(1 = 이전 속도). 착지 elastic 자체 길이(spin - land)와 히어로 등장 스프링은 말랑함 유지를 위해 배율을 안 탄다
 const PACE = 1.1;
@@ -159,12 +175,10 @@ export function mountIntro({ jelly } = {}) {
   const UP = new Path2D(U_D);
   UP.moveTo(118 + 24.38, 78.78);
   UP.arc(118, 78.78, 24.38, 0, Math.PI * 2);
-  const STAR = new Path2D();   // 5각 별: 바깥 반지름 1, 안쪽 .5(그릴 때 둥근 모서리 stroke)
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.5 : 1;
-    if (i) STAR.lineTo(Math.cos(a) * r, Math.sin(a) * r); else STAR.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  STAR.closePath();
+  const SPARK = new Path2D();   // 4방향 반짝 별(✦): 끝 반지름 1, 변은 가운데로 오목하게 휜 곡선
+  SPARK.moveTo(0, -1);
+  [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([x, y]) => SPARK.quadraticCurveTo(0, 0, x, y));
+  SPARK.closePath();
   // 글로우 스프라이트: u(몸통+점)에 겹겹 부드러운 흰·분홍 번짐. 한 번 구워 두고 drawImage만 한다
   const uSpr = document.createElement('canvas');
   uSpr.width = SPR.w; uSpr.height = SPR.h;
@@ -212,13 +226,24 @@ export function mountIntro({ jelly } = {}) {
 
   // ---- 낙하 구간(레퍼런스 구조): u 뒤 큰 따뜻한 글로우 + 굵은 꼬리 리본 한 줄 + 독립 곡선 유성 + 작은 반짝 별 ----
   const PERP = { x: DIR.y, y: -DIR.x };
-  function drawStar(x, y, r, rot, a, glow) {
+  // 4방향 반짝 별: (glow) 둥근 빛무리 → (rays) 끝으로 갈수록 옅어지는 가는 십자 빛줄기 → 흰 ✦ 본체 + 가운데 밝은 점
+  function drawSpark(x, y, r, rot, a, glow, rays) {
+    if (a <= 0) return;
     ctx.save();
     ctx.translate(x, y);
-    if (glow) { ctx.globalAlpha = a * 0.45; ctx.drawImage(halo, -r * 2.8, -r * 2.8, r * 5.6, r * 5.6); }
-    ctx.globalAlpha = a; ctx.rotate(rot); ctx.scale(r, r);
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.lineWidth = 0.24;
-    ctx.fill(STAR); ctx.stroke(STAR);
+    if (glow) { ctx.globalAlpha = a * 0.5; ctx.drawImage(halo, -r * 2.6, -r * 2.6, r * 5.2, r * 5.2); }
+    ctx.rotate(rot);
+    if (rays) {
+      const L = r * 2.6;
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(r * 0.07, 0.6);
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const g = ctx.createLinearGradient(-dx * L, -dy * L, dx * L, dy * L);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${0.9 * a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(-dx * L, -dy * L); ctx.lineTo(dx * L, dy * L); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = a; ctx.scale(r, r);
+    ctx.fillStyle = '#fff'; ctx.fill(SPARK);
     ctx.restore();
   }
   // 굵은 리본 한 줄: u 기둥 굵기급, 머리는 u 몸통 안에서 시작해 u(불투명)에 가려지고, 위로 갈수록 살짝 옅어지는 거의 직선. 피치→코랄→라벤더핑크
@@ -233,7 +258,7 @@ export function mountIntro({ jelly } = {}) {
     ctx.strokeStyle = g; ctx.lineWidth = uH * 0.56; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.stroke();
   }
-  // 독립 유성: 매끈한 한 호(2차 곡선 오프셋)의 꼬리(위로 갈수록 가늘고 옅게) + 머리 5각 별. 서로 교차하지 않도록 x가 떨어져 있고 방향은 같은 흐름
+  // 독립 유성: 매끈한 한 호(2차 곡선 오프셋)의 꼬리(위로 갈수록 가늘고 옅게) + 머리 4방향 반짝 별. 서로 교차하지 않도록 x가 떨어져 있고 방향은 같은 흐름
   function drawMeteors(t, a) {
     const list = mobile ? MET.filter((m) => m.m) : MET;
     list.forEach((m) => {
@@ -255,16 +280,33 @@ export function mountIntro({ jelly } = {}) {
       for (let k = N; k >= 0; k--) ctx.lineTo(Rp[k * 2], Rp[k * 2 + 1]);
       ctx.closePath(); ctx.fill();
       if (m.cap) { ctx.fillStyle = rgba(m.c, 0.92 * a); ctx.beginPath(); ctx.arc(hx, hy, w0 / 2, 0, Math.PI * 2); ctx.fill(); }
-      else drawStar(hx, hy, H * 0.026 * m.s, tau * 0.8, a, true);
+      else {
+        // 머리 반짝 별: 살짝 맥동하는 크기 + 아주 천천히 기울어짐(빙글 돌지 않게)
+        const r = H * 0.03 * m.s * (1 + 0.12 * Math.sin(tau * 9 + m.x * 10));
+        drawSpark(hx, hy, r, 0.12 * Math.sin(tau * 1.5), a, true, true);
+      }
     });
   }
   function drawTwinkles(t, a) {
-    const n = mobile ? 5 : TW.length;
-    for (let i = 0; i < n; i++) {
-      const ta = clamp((t - T.skyIn - i * P(0.05)) / P(0.25));
-      if (ta <= 0) continue;
-      drawStar(TW[i][0] * W, TW[i][1] * H, H * (0.007 + 0.004 * (i % 3)), i, a * ta * (0.3 + 0.6 * Math.abs(Math.sin(t * 3.2 + i * 1.7))), false);
+    const ta0 = t - T.skyIn;
+    // 점 별: 먼저 깔림, 천천히 숨쉬듯 깜빡임
+    const nd = mobile ? 20 : DOTS.length;
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < nd; i++) {
+      const [x, y, r, ph] = DOTS[i];
+      const al = a * clamp((ta0 + 0.15 - (i % 8) * 0.03) / P(0.3)) * (0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.1 + ph)));
+      if (al <= 0) continue;
+      ctx.globalAlpha = al; ctx.beginPath(); ctx.arc(x * W, y * H, Math.max(r * H, 0.8), 0, Math.PI * 2); ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    // 4방향 반짝 별: 순서대로 켜지고, 천천히 커졌다 작아지며 반짝
+    TW.forEach(([x, y, s, rays, m], i) => {
+      if (mobile && !m) return;
+      const ta = clamp((ta0 - i * P(0.05)) / P(0.25));
+      if (ta <= 0) return;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 1.9 + i * 1.7);
+      drawSpark(x * W, y * H, H * s * (0.7 + 0.3 * pulse) * ta, 0, a * ta * (0.5 + 0.5 * pulse), rays, rays);
+    });
   }
 
   // 한 장면 크기 기준(데스크톱 = 가로·세로 중 작은 쪽 비율, 모바일 = 가로 비율로 크게)
