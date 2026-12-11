@@ -1,15 +1,16 @@
 // 시안 인트로 "sky" — 영상은 참고만, 유픽 버전. 인트로 = 히어로의 시작(한 장면으로 이어진다).
 //
-// 타임라인(초, t0 = 하늘 배경 CSS 애니메이션 시작 기준). 종료 ≈3.8s(모바일 3.7), 히어로 U 착지 ≈3.1s
-//   0.00~0.20  라벤더-블루 하늘(CSS 그라데이션), 카메라가 살짝 위로 흐르는 드리프트(CSS, 첫 페인트부터)
-//   0.20~1.45  [주인공 구간] 빛나는 흰 u가 기울어진 한 직선(DIR, 수직에서 ~11°)을 따라 낙하. 뒤로 브랜드 4색 리본 묶음(#FF9B63 #FF6F8E #E96AB4 #B99BF2)이
-//              평행·같은 굵기·일정 간격으로 따라붙고(0.06s 규칙 stagger), 4점 스파크가 같은 각도로 좌우 번갈아 평행 낙하(0.18s 간격, 데스크톱 6·모바일 4)
-//   0.90~1.85  핑크·라벤더 뭉게구름이 낙하 끝 무렵 아래에서 올라온다(최대 불투명 .85 = 빈 화면으로 안 덮는다)
-//   1.30~1.60  하늘 레이어가 구름 사이로 페이드아웃 → 히어로 자체 배경(노을 + 하단 핑크 구름 + 반짝이)이 드러난다. 노을은 걷히지 않고 그대로 히어로 배경
-//   1.45~1.61  U 글로우가 가운데서 스프링으로 커지고(리본 꼬리 겹쳐 옅어짐) → 1.58~1.80 회전하며 작아져 점으로(canvas)
-//   1.76~2.20  점이 톡 튀며 브랜드 링 3겹 + 물방울 8개 확산(WAAPI), 1.80~2.27 흰 "upick" 글자 순차 젤리 팝(u→p→i→c→k 0.03s 간격, 스프링), 1.90 태그라인
-//   2.10~2.36  핸드오프: P·I·C·K가 반짝이듯 위로 흩어지며 사라짐, u는 가운데로 이동 + 흰색 → 브랜드 그라데이션, 태그라인 퇴장(오버레이 scene은 이미 없음 = 배경 그대로)
-//   2.36       cover(): 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, 3.10s) → 오브·제목 글자 팝·내비 낙하·스토어(기존 연출, 간격 압축)
+// 타임라인(초, t0 = 하늘 배경 CSS 애니메이션 시작 기준). 전역 배율 PACE(아래)로 한 번에 느긋하게/빠르게 조절한다. 아래는 PACE 1.1 + 로고 머묾 0.4s 기준 값(데스크톱)
+//   0.00~0.22  라벤더-블루 하늘(CSS 그라데이션), 카메라가 살짝 위로 흐르는 드리프트(CSS 1.76s = 1.6 x PACE, 첫 페인트부터)
+//   0.22~1.60  [낙하] 빛나는 흰 u가 거의 수직(~4°)으로 낙하. 뒤로 굵은 한 줄 꼬리 리본(피치→코랄→라벤더핑크)과 큰 따뜻한 글로우가 따라붙고,
+//              독립 곡선 유성(파스텔 5개, 머리는 5각 별·캡슐 띠)과 작은 반짝 별이 흩어져 흐른다
+//   0.99~2.0   핑크·라벤더 뭉게구름이 낙하 끝 무렵 아래에서 올라온다(최대 불투명 .85 = 빈 화면으로 안 덮는다)
+//   1.43~1.76  하늘 레이어가 구름 사이로 페이드아웃 → 히어로 자체 배경(새벽빛 하늘 + 하단 구름 + 반짝이)이 드러난다. 배경은 걷히지 않고 그대로 히어로 배경
+//   1.60~1.74  U 글로우가 가운데서 스프링으로 커지고(꼬리 겹쳐 옅어짐) → 1.74~1.98 회전하며 작아져 점으로(canvas)
+//   1.94~2.7   점이 톡 눌렸다 튀며 부드러운 라벤더-화이트 빛 번짐 2겹(WAAPI, 링·방울 없음), 1.98~2.53 흰 "upick" 글자 순차 젤리 팝(u→p→i→c→k 0.033s 간격, 스프링), 2.09 태그라인
+//   2.53~2.93  [로고 머묾 0.4s] 완성된 로고가 가만히 선다(빛 번짐 여운 + GL 부팅 재개)
+//   2.93~3.22  핸드오프: P·I·C·K가 반짝이듯 위로 흩어지며 사라짐, u는 가운데로 이동 + 흰색 → 브랜드 그라데이션, 태그라인 퇴장(배경은 이미 히어로 그대로)
+//   3.22       cover(): 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, ≈3.85s) → 오브·제목 글자 팝·내비 낙하·스토어(기존 연출), 종료 ≈4.6s(모바일 ≈4.5)
 // 히어로 → 다음(커튼·U 하강·착지·리본·모바일 바톤)은 건드리지 않는다: 인트로가 끝나면 젤리 U는 홈 포즈에서 일반 pose(y)로 이어진다.
 //
 // 구조
@@ -21,7 +22,7 @@
 // - 스킵 없음(사용자 결정): 인트로 동안 휠·터치 이동·스크롤 키는 preventDefault로 막고(overflow 잠금 없음 = CLS 0) 끝나면 즉시 리스너를 뗀다.
 //   스크롤바 드래그는 막을 수 없다 → scrollY가 바뀌어도 그대로 두고 계속 재생(끝나면 히어로가 그 y에서 이어진다).
 //   리사이즈 = 재측정만. 탭 숨김 = 전체 일시정지(t0를 숨긴 시간만큼 민다) → 돌아오면 이어 재생.
-//   안전장치만 강제 종료: 덮기가 cap(4.5s)까지 안 되면(느린 기기·늦은 JS) 오버레이를 걷고 최종 상태.
+//   안전장치만 강제 종료: 덮기가 cap(5.0s)까지 안 되면(느린 기기·늦은 JS) 오버레이를 걷고 최종 상태.
 // - 끝(같은 프레임): 오버레이 제거·html.intro-on 해제·애니메이션 cancel(최종값 = 원래 CSS 값)·리스너 해제·젤리 U 일반 모드·relayout,
 //   그리고 main.js가 미뤄 둔 mountMotion, bento iframe(upick:intro-end 이벤트) 시작.
 
@@ -74,15 +75,26 @@ const MET = [
 // 작은 반짝 별(고정 위치, 살짝 깜빡임): 가운데 열 밖에 흩어짐
 const TW = [[0.06, 0.22], [0.2, 0.58], [0.9, 0.2], [0.8, 0.52], [0.33, 0.12], [0.67, 0.08], [0.1, 0.82], [0.92, 0.78]];
 
+// 전역 페이싱: 이 값 하나로 인트로 시각표·WAAPI duration·캔버스 램프가 같이 늘고 준다(1 = 이전 속도). 착지 elastic 자체 길이(spin - land)와 히어로 등장 스프링은 말랑함 유지를 위해 배율을 안 탄다
+const PACE = 1.1;
+const HOLD = 0.4;   // 로고 완성 → 흩어짐 시작 사이 머무는 시간(s). PACE와 별개로 고정
+const P = (s) => +(s * PACE).toFixed(3);   // 초
+const Pms = (ms) => Math.round(ms * PACE); // 밀리초
 // 시각표(초, t0 기준). 히어로 등장은 덮기(cover) 기준 상대값. 인트로 앞부분은 데스크톱·모바일 공통
-// 낙하 구간(0.2~1.45)은 길게 여유 있게, 뒤쪽(구름 상승 ↔ 글로우 수축 ↔ 링 ↔ 글자 팝 ↔ 흩어짐)은 겹쳐 압축
-const COMMON = {
-  skyIn: 0.20, fallDur: 1.25, cloudAt: 0.90, swap: 1.30, swapDur: 0.30, bIn: 1.45, bGrow: 0.16, bShrink: 1.58, bEnd: 1.80, burst: 1.76,
-  logo: 1.80, logoGap: 0.03, popDur: 0.38, tag: 1.90, glResume: 1.85, hand: 2.10, cover: 2.36, cap: 4.3,
-  fall: 2.10, fallDur2: 0.26, fallGap: 0.025, move: [2.10, 2.36], ufill: [2.10, 0.22],
+// 낙하 구간은 길게 여유 있게, 뒤쪽(구름 상승 ↔ 글로우 수축 ↔ 빛 번짐 ↔ 글자 팝)은 겹쳐 압축. 글자 팝이 끝난 뒤 HOLD만큼 정적으로 머문 다음 흩어진다
+const BASE = {
+  skyIn: P(0.20), fallDur: P(1.25), cloudAt: P(0.90), swap: P(1.30), swapDur: P(0.30), bIn: P(1.45), bGrow: P(0.16), bShrink: P(1.58), bEnd: P(1.80), burst: P(1.76),
+  logo: P(1.80), logoGap: P(0.03), popDur: P(0.38), tag: P(1.90), fallDur2: P(0.26), fallGap: P(0.025), ufillDur: P(0.22),
 };
-const DESK = { ...COMMON, land: 0.74, hover: 0.10, spin: 1.0, kick: 0.74, orb: 0.60, orbDur: 0.7, h1: 0.56, h1Gap: 0.012, nav: 0.60, store: 0.60 };
-const MOB = { ...COMMON, land: 0.60, hover: 0.08, spin: 0.85, kick: 0.60, orb: 0.50, orbDur: 0.6, h1: 0.52, h1Gap: 0.04, nav: 0.50, store: 0.50 };
+const hand = BASE.logo + 4 * BASE.logoGap + BASE.popDur + HOLD;   // 글자 팝 완료 + 머묾 = 핸드오프 시작
+const COMMON = {
+  ...BASE,
+  glResume: BASE.bEnd + 0.05,                // 캔버스가 끝난 직후 GL 부팅 재개 → 머묾 구간 동안 3D U가 준비된다(폴백 SVG U가 보이지 않게)
+  hand, fall: hand, move: [hand, hand + BASE.fallDur2], ufill: [hand, BASE.ufillDur],
+  cover: hand + BASE.fallDur2, cap: 5.0,
+};
+const DESK = { ...COMMON, land: 0.64, hover: 0.10, spin: 0.90, kick: 0.64, orb: 0.56, orbDur: 0.7, h1: 0.52, h1Gap: 0.012, nav: 0.56, store: 0.56 };
+const MOB = { ...COMMON, land: 0.55, hover: 0.08, spin: 0.80, kick: 0.55, orb: 0.46, orbDur: 0.6, h1: 0.48, h1Gap: 0.04, nav: 0.46, store: 0.46 };
 
 export function mountIntro({ jelly } = {}) {
   const html = document.documentElement;
@@ -213,7 +225,7 @@ export function mountIntro({ jelly } = {}) {
   function drawTrail(t, hx, hy, uH, a) {
     const R = uH * 1.6;
     ctx.globalAlpha = a * 0.9; ctx.drawImage(warm, hx - R, hy - R, R * 2, R * 2); ctx.globalAlpha = 1;
-    const ar = a * clamp((t - T.skyIn) / 0.2);
+    const ar = a * clamp((t - T.skyIn) / P(0.2));
     if (ar <= 0) return;
     const len = H * 1.0, x0 = hx, y0 = hy + uH * 0.2, ex = x0 - DIR.x * len, ey = y0 - DIR.y * len;
     const g = ctx.createLinearGradient(x0, y0, ex, ey);
@@ -249,7 +261,7 @@ export function mountIntro({ jelly } = {}) {
   function drawTwinkles(t, a) {
     const n = mobile ? 5 : TW.length;
     for (let i = 0; i < n; i++) {
-      const ta = clamp((t - T.skyIn - i * 0.05) / 0.25);
+      const ta = clamp((t - T.skyIn - i * P(0.05)) / P(0.25));
       if (ta <= 0) continue;
       drawStar(TW[i][0] * W, TW[i][1] * H, H * (0.007 + 0.004 * (i % 3)), i, a * ta * (0.3 + 0.6 * Math.abs(Math.sin(t * 3.2 + i * 1.7))), false);
     }
@@ -284,13 +296,13 @@ export function mountIntro({ jelly } = {}) {
       const e = clamp((t - T.bShrink) / (T.bEnd - T.bShrink)) ** 2.1;
       const size = Math.max(lerp(uA, uB, eg) * (1 - e), uB * 0.012);
       const cx = W / 2, cy = H / 2;
-      const ra = 1 - clamp((t - T.bIn) / 0.2);
+      const ra = 1 - clamp((t - T.bIn) / P(0.2));
       if (ra > 0) { drawTwinkles(t, ra); drawMeteors(t, ra); drawTrail(t, cx, cy, uA, ra); }
-      const a = clamp((t - T.bIn) / 0.15);
+      const a = clamp((t - T.bIn) / P(0.15));
       const R = lerp(uB * 0.95, uB * 0.22, e) * (0.6 + 0.4 * eg);
       ctx.globalAlpha = a * (0.55 + 0.45 * e);
       ctx.drawImage(halo, cx - R, cy - R, R * 2, R * 2);
-      const sq = clamp((t - (T.burst - 0.12)) / 0.1);   // 터지기 직전 말랑하게 눌림(squash)
+      const sq = clamp((t - (T.burst - P(0.12))) / P(0.1));   // 터지기 직전 말랑하게 눌림(squash)
       drawU(cx, cy, size, Math.sin(t * 3.1) * 0.04 * (1 - g) - Math.PI * 2.2 * e, 1, 1 + 0.22 * sq, 1 - 0.3 * sq);   // u는 항상 불투명(뒤 리본이 비치지 않게)
     } else if (fxOn) {
       fxOn = false;
@@ -319,7 +331,7 @@ export function mountIntro({ jelly } = {}) {
           { transform: `${base} translate3d(0, 0, 0) scale(1)`, opacity: 0.85, offset: 0.36 },
           { transform: `${base} translate3d(0, 0, 0) scale(1.02)`, opacity: 0.85, offset: 0.5, easing: 'cubic-bezier(.45,0,.9,.6)' },
           { transform: `${base} translate3d(0, -34svh, 0) scale(1.4)`, opacity: 0 },
-        ], { duration: 920, delay: at(T.cloudAt + (R - 1 - r) * 0.05 + c * 0.02), fill: 'both' });
+        ], { duration: Pms(920), delay: at(T.cloudAt + (R - 1 - r) * P(0.05) + c * P(0.02)), fill: 'both' });
       }
     }
     // 하늘 → 노을: 하늘 레이어만 구름 사이로 페이드아웃하면 아래의 히어로 배경(노을·하단 구름·반짝이)이 드러난다. 그 뒤로 걷히는 장면은 없다
@@ -330,20 +342,20 @@ export function mountIntro({ jelly } = {}) {
     // 부드러운 빛 번짐: U가 점으로 모인 자리에서 윤곽선 없는 라벤더-화이트 빛무리가 한 번 훅 퍼졌다 사라진다(미리 구운 radial-gradient, transform/opacity만). 링·방울·테두리 없음
     burst.querySelectorAll('.c-intro__bloom').forEach((el, i) => {
       add(el, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: i ? 0.8 : 0.95, transform: 'scale(.85)', offset: 0.32 }, { opacity: 0, transform: 'scale(1.5)' }],
-        { duration: 680 + i * 120, delay: at(T.burst + i * 0.05), easing: 'cubic-bezier(.2,.7,.3,1)' });
+        { duration: Pms(680 + i * 120), delay: at(T.burst + i * P(0.05)), easing: 'cubic-bezier(.2,.7,.3,1)' });
     });
     // 로고: 글자 순차 젤리 팝(u → p → i → c → k). 글자마다 밑중앙 기준 스프링(E_POP), 아래서 늘어난 채 튀어 오른다. filter 없음(transform·opacity만)
     const glow = logo.querySelector('.c-intro__lg-glow');
     chars.forEach((c, i) => {
       c.style.transformOrigin = ORG[i] || '50% 70%';
       const d = at(T.logo + i * T.logoGap);
-      add(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: d, easing: 'ease-out', fill: 'both' });
+      add(c, [{ opacity: 0 }, { opacity: 1 }], { duration: Pms(160), delay: d, easing: 'ease-out', fill: 'both' });
       add(c, [{ transform: 'translate3d(0, calc(var(--vw) * 2.2), 0) scale(.4, .55)' }, { transform: 'translate3d(0, 0, 0) scale(1, 1)' }],
         { duration: T.popDur * 1000, delay: d, easing: E_POP, fill: 'both' });
     });
-    add(glow, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: at(T.logo), easing: 'ease-out', fill: 'both' });
-    add(glow, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: at(T.hand), fill: 'forwards' });
-    add(tag, [{ opacity: 0, translate: '0 calc(var(--vw) * .6)' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: at(T.tag), easing: 'ease-out', fill: 'both' });
+    add(glow, [{ opacity: 0 }, { opacity: 1 }], { duration: Pms(420), delay: at(T.logo), easing: 'ease-out', fill: 'both' });
+    add(glow, [{ opacity: 1 }, { opacity: 0 }], { duration: Pms(300), delay: at(T.hand), fill: 'forwards' });
+    add(tag, [{ opacity: 0, translate: '0 calc(var(--vw) * .6)' }, { opacity: 1, translate: '0 0' }], { duration: Pms(420), delay: at(T.tag), easing: 'ease-out', fill: 'both' });
   }
   buildScene();
 
@@ -396,7 +408,7 @@ export function mountIntro({ jelly } = {}) {
     ], { duration: T.fallDur2 * 1000, delay: at(T.fall + i * T.fallGap), easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' }));
     uMove = add(uCh, moveKf(), { duration: (T.move[1] - T.move[0]) * 1000, delay: at(T.move[0]), easing: P2IO, fill: 'forwards' });
     add(uGrad, [{ opacity: 0 }, { opacity: 1 }], { duration: T.ufill[1] * 1000, delay: at(T.ufill[0]), fill: 'forwards' });
-    add(tag, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, delay: at(T.hand), fill: 'forwards' });
+    add(tag, [{ opacity: 1 }, { opacity: 0 }], { duration: Pms(250), delay: at(T.hand), fill: 'forwards' });
   }
   const moveKf = () => [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${G.dx.toFixed(1)}px, 0, 0)` }];
 
