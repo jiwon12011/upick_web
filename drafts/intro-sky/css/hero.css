@@ -1,0 +1,668 @@
+/* 시안 C — 히어로(젤리 U 주인공) + 숨 고르기 섹션. 연출 본체는 js/jelly-hero.js, 셰이더는 js/jelly-u.js.
+   히어로: 가운데 큰 젤리 U(fixed 레이어 .c-jelly) · 뒤에 두 색 오브(느린 CSS 루프) · 아래 헤드라인. 핀 없음(일반 스크롤).
+   스크롤하면 U가 숨 고르기 섹션을 지나 리본 시작점에 내려앉는다. 크기·위치는 전부 vw/svh/% 또는 JS의 화면 비율 계산 — 고정 px 없음. */
+
+/* 커튼 전환(히어로 → .c-breath) 상태 변수. js/jelly-hero.js가 scrollY로 계산해 각 요소 자신에게만 쓴다.
+   inherits:false — 값이 바뀌어도 자손(로고 defs·오브 등) 스타일 재계산이 번지지 않는다. 초기값 = 전환 전(무변형) */
+@property --c-s { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --c-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --c-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --c-d { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --o-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --o-s { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --wave-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --wave-a { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --seam-a { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --h-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+:root {
+  /* 히어로 배경 = 옅은 새벽빛 노을(채도 낮고 명도 높게): 위 아주 옅은 라벤더-블루 → 가운데 거의 흰 크림 → 수평선 근처에만 옅은 피치. 이미지 없음.
+     화면에서 가장 채도 높은 것은 젤리 U 하나. 히어로 stage와 원판 뒤(.c-breath::before)가 같이 쓴다 */
+  --hero-bg:
+    radial-gradient(ellipse 70% 38% at 50% 100%, rgb(255 218 196 / .6), transparent 100%),
+    linear-gradient(180deg, #CCD4F6 0%, #E2E2F8 24%, #F7F3F6 52%, #FFF3E8 80%, #FFF6E6 100%);
+  /* 히어로 하단 톤 = 앞줄 구름 색: 구름 맨 아래가 이 크림핑크로 녹고, 원판(--paper 크림)·아치 바깥과 이어진다 */
+  --paper-lo: #FFF6E6;
+}
+.c-hero {
+  position: relative;
+  z-index: 2;
+  background-color: var(--paper-lo);   /* transform 가장자리에 배경색 띠가 생기지 않게 stage 하단 톤(--paper-lo)과 맞춘다 */
+}
+.c-hero__stage {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+  background-color: var(--paper);
+  background-image: var(--hero-bg);   /* 원판 뒤(.c-breath::before)와 같은 그라데이션을 공유 */
+  /* 아래 가운데를 기준으로 작아지며 천천히 내려간다(= 페이지보다 느리게 올라감). 라운드는 정수 px, border-radius + overflow:clip */
+  /* 세로만 접어 다음 씬을 드러낸다. 양옆 배경 띠가 생기지 않게 가로 크기는 유지. */
+  transform: translate3d(0, var(--c-y), 0) scale(1, var(--c-s));
+  transform-origin: 50% 100%;
+  border-radius: 0 0 var(--c-r) var(--c-r);
+  will-change: transform;   /* 무거움 표시: 전체 화면 레이어 1장(perf-engineer 확인 대상) */
+}
+.c-hero__stage::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 -1px;
+  height: clamp(160px, 30svh, 340px);   /* 넉넉히: 히어로 하단이 아치 바깥 톤(--paper-lo)으로 길게 녹아 경계선이 안 보이게 */
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--paper-lo) 40%, transparent) 46%, var(--paper-lo) 100%);
+  opacity: var(--seam-a, 0);
+  opacity: var(--seam-a, 0);
+  /* 직선 컷 방지: 원판 섹션(.c-breath, z3)이 stage 위로 올라와 덮는 윗변 = stage 하단에서 --c-y(아래로 밀린 양)만큼 안쪽. 띠가 그만큼 같이 올라가 그 윗변이 항상 완전한 --paper-lo(= ::before 색)에 닿는다 */
+  transform: translate3d(0, calc(-1 * var(--c-y, 0px)), 0);
+}
+.c-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(27, 16, 48);
+  opacity: var(--c-d);
+  pointer-events: none;
+  will-change: opacity;   /* 전체 화면 레이어를 매 프레임 다시 칠하지 않게 합성 opacity만 */
+}
+.c-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* ---------- 노을 세계: 히어로 배경 = 인트로의 노을(그라데이션은 --hero-bg, 위 :root). 이미지 파일 없음 ----------
+   .c-hero__air = 반짝이(느린 idle) + 하단 핑크 뭉게구름(radial 블롭 2줄, 느린 좌우 드리프트). 인트로가 구름 뒤에서 이 레이어를 드러낸다(js/intro.js 돌리 줌아웃, 하단 기준) */
+.c-hero__air {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+.c-hero__sp {
+  position: absolute;
+  width: max(3px, calc(var(--vw) * var(--s, .4)));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0%, rgba(214, 206, 252, .8) 42%, rgba(214, 206, 252, 0) 100%);
+  opacity: .15;
+  animation: c-hero-tw 3.4s ease-in-out var(--d, 0s) infinite alternate;   /* 느린 반짝임: opacity·scale만 */
+}
+@keyframes c-hero-tw { from { opacity: .1; transform: scale(.55); } to { opacity: .8; transform: scale(1.15); } }
+.c-hero__clouds { position: absolute; left: -6vw; right: -6vw; bottom: 0; height: 36svh; }
+.c-hero__row { position: absolute; inset: 0; }
+/* 구름 실루엣: 원형 뭉게(둥근 윤곽이 읽히게 가장자리만 살짝 부드럽게) 두 줄이 겹쳐 쌓인다. 크기는 svh 기준 */
+.c-hero__row i {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  width: calc(var(--w) * 1svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c1) 0%, var(--c1) 66%, var(--c2) 88%, rgba(255, 251, 246, 0) 100%);
+  transform: translateX(-50%);
+}
+.c-hero__row--b { --c1: rgba(246, 243, 254, .96); --c2: rgba(246, 243, 254, .7); animation: c-cl-b 17s ease-in-out infinite alternate; }   /* 뒤줄: 라벤더 화이트(깊이) */
+.c-hero__row--f { --c1: #FFFBF4; --c2: rgba(255, 251, 244, .7); animation: c-cl-f 23s ease-in-out -7s infinite alternate; }               /* 앞줄: 크림 화이트(맨 아래 = --paper-lo 받침으로 이어진다) */
+@keyframes c-cl-b { to { transform: translate3d(2.2vw, 0, 0); } }
+@keyframes c-cl-f { to { transform: translate3d(-2.6vw, 0, 0); } }
+.c-hero.is-offscreen :is(.c-hero__sp, .c-hero__row) { animation-play-state: paused; }   /* 화면 밖이면 정지 */
+@media (max-width: 767px) {
+  .c-hero__sp:nth-child(n + 11) { display: none; }       /* 모바일: 반짝이 10개 */
+  .c-hero__row i:nth-child(even) { display: none; }     /* 모바일: 줄당 블롭 절반 */
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-hero__sp, .c-hero__row { animation: none; }
+  .c-hero__sp { opacity: .6; }
+}
+
+/* ---------- 오브: U 뒤의 부드러운 브랜드 빛(2색, 낮은 채도). transform만 천천히 흔든다 ---------- */
+.c-hero__orb {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: min(70vw, 100svh);
+  aspect-ratio: 1;
+  margin: calc(min(78vw, 130svh) / -2) 0 0 calc(min(78vw, 130svh) / -2);
+  z-index: 1;
+  pointer-events: none;
+  transform: translate3d(0, var(--o-y), 0) scale(var(--o-s));   /* 커튼 패럴랙스 */
+}
+.c-hero__orb i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+  will-change: transform;
+}
+.c-hero__orb i:nth-child(1) {
+  background: radial-gradient(closest-side, rgba(140, 158, 240, .55), rgba(170, 182, 246, .16) 50%, rgba(170, 182, 246, .04) 82%, rgba(170, 182, 246, 0));   /* U 뒤 차가운 라벤더-블루 헤일로(보색 대비로 U 분리) */
+  transform: translate3d(-9%, -3%, 0);
+  animation: c-orb-a 17s ease-in-out infinite alternate;
+}
+.c-hero__orb i:nth-child(2) {
+  background: radial-gradient(closest-side, rgba(182, 170, 248, .5), rgba(200, 190, 250, .14) 50%, rgba(200, 190, 250, .03) 82%, rgba(200, 190, 250, 0));
+  transform: translate3d(10%, 4%, 0);
+  animation: c-orb-b 21s ease-in-out infinite alternate;
+}
+.c-hero__orb::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.62);
+}
+.c-hero__orb::after {
+  width: 88%;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.50), rgba(255,155,185,.17) 34%, transparent 72%);
+  animation: c-hero-flare 1.35s var(--ease-flow) .18s both;
+}
+@keyframes c-hero-ring {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.62); }
+  28% { opacity: .76; }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.22); }
+}
+@keyframes c-hero-flare {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.56); }
+  30% { opacity: .86; }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.08); }
+}
+@keyframes c-orb-a { to { transform: translate3d(-3%, 5%, 0) scale(1.1); } }
+@keyframes c-orb-b { to { transform: translate3d(4%, -4%, 0) scale(1.08); } }
+.c-hero.is-offscreen .c-hero__orb i { animation-play-state: paused; will-change: auto; }
+
+/* ---------- 헤드라인(임시 카피 — 문구만 바꾸면 된다) ---------- */
+.c-hero__copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 77%;
+  z-index: 2;
+  padding: 0 6vw;
+  text-align: center;
+  transform: translate3d(0, var(--h-y), 0);   /* 커튼: 카피가 먼저 위로 빠진다(opacity 페이드는 JS 인라인) */
+}
+.c-hero__title {
+  margin: 0;
+  font: 800 clamp(25px, 3.2vw, 60px)/1.05 var(--font-body);
+  letter-spacing: -.02em;
+  color: var(--ink);
+  text-wrap: balance;
+  text-shadow: 0 0 .5em rgb(255 255 255 / .7);   /* 새벽빛 위: 진한 잉크 글자 + 옅은 흰 번짐 */
+}
+/* ---------- 젤리 U: 화면에 고정된 작은 캔버스. 위치·눌림·녹음은 body의 transform 하나, 캔버스 내부는 흔들림·광택만.
+   z-index는 flow 내용(≤5)·히어로(2)보다 위, 네비(50)보다 아래 ---------- */
+.c-jelly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+/* 모바일: 소개 한 장의 U 자리에 닿은 뒤엔 문서 좌표(js/jelly-hero.js가 scrollY를 더해 쓴다) → 스크롤을 브라우저가 직접 옮겨 떨림 없음 */
+.c-jelly.is-docked { position: absolute; }
+.c-jelly__body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--jw, 0);
+  height: var(--jw, 0);
+  transform-origin: 50% 86.2%;   /* U 바닥(=착지점) — canvas 변 대비 (1/2 + 1/(2·1.38)) */
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.c-jelly__play {
+  position: absolute;
+  z-index: 2;
+  inset: 12% 19% 14%;
+  border: 0;
+  border-radius: 44% 44% 48% 48%;
+  padding: 0;
+  color: transparent;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 재생 불가(js/jelly-hero.js): disabled 대신 aria-disabled(포커스 유지) → 클릭만 막는다 */
+.c-jelly__play[aria-disabled="true"] { pointer-events: none; }
+.c-jelly__spark {
+  position: absolute;
+  z-index: 3;
+  left: var(--spark-x, 50%);
+  top: var(--spark-y, 50%);
+  color: #E96AB4;
+  font: 800 clamp(18px, 2.2vw, 30px)/1 var(--font-body);
+  opacity: 0;
+  pointer-events: none;
+}
+.c-jelly__spark--1 { --dx: -44px; --dy: -56px; color: #FF9B63; }
+.c-jelly__spark--2 { --dx: 48px; --dy: -48px; color: #B99BF2; }
+.c-jelly__spark--3 { --dx: -52px; --dy: 44px; color: #FF6F8E; }
+.c-jelly__spark--4 { --dx: 54px; --dy: 40px; color: #FFB85C; }
+.c-jelly__play.is-playing .c-jelly__spark {
+  animation: jelly-spark-pop .72s var(--ease-flow) both;
+}
+.c-jelly__play.is-playing .c-jelly__spark--2 { animation-delay: .035s; }
+.c-jelly__play.is-playing .c-jelly__spark--3 { animation-delay: .07s; }
+.c-jelly__play.is-playing .c-jelly__spark--4 { animation-delay: .02s; }
+@keyframes jelly-spark-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.25) rotate(-30deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(42deg); }
+}
+.c-jelly__play:focus-visible {
+  outline: 3px solid color-mix(in srgb, #e96ab4 72%, white);
+  outline-offset: 3px;
+}
+.c-jelly__canvas,
+.c-jelly__fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.c-jelly__canvas { opacity: 0; transition: opacity .35s var(--ease-flow); }
+.c-jelly.is-gl .c-jelly__canvas { opacity: 1; }
+/* 폴백 SVG는 U 높이(=canvas/1.38)에 맞춘다 */
+.c-jelly__fallback {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--jw, 0px) * .581);
+  height: calc(var(--jw, 0px) * .725);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  filter: drop-shadow(0 4px 6px rgba(233, 106, 180, .3));
+  transition: opacity .35s var(--ease-flow);
+}
+.c-jelly.is-gl .c-jelly__fallback { opacity: 0; }
+.c-jelly.is-gl-done .c-jelly__fallback { display: none; }
+/* 바닥 그림자: 거리(높이)에 맞춰 opacity·scale만 바뀐다 */
+.c-jelly__shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sw, 0);
+  height: calc(var(--sw, 0px) * .16);
+  margin: calc(var(--sw, 0px) * -.08) 0 0 calc(var(--sw, 0px) * -.5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(150, 50, 110, .26), rgba(150, 50, 110, 0));
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ---------- 원판 회전 구간(js/breath.js): 히어로 아래에서 올라오는 단일 곡면 섹션 + pin(데스크톱 전용. 모바일 ≤767은 pin 없는 소개 한 장, 아래 블록) ----------
+   원판 레이어 없음: 카드·색점마다 left 50% · top = 정점 · transform-origin (50%, 50% + R) → JS는 개별 rotate·opacity만 쓴다.
+   문구 원 R_t = 90vw, 정점 34svh(카드 세로 중심). 색점 원은 같은 중심, 정점 = --gy(JS: U 윗면 실측), 반지름 --rd. 기본 상태 = p 0 장면 */
+.c-breath {
+  position: relative;
+  z-index: 3;
+  height: 320svh;
+  padding: 0;
+  /* 아치(stage border-radius) 바깥 = '이어지는 히어로': body 흰색 대신 히어로 하단 톤을 깔고,
+     히어로 shade와 같은 --c-d(jelly-hero curtain()이 여기에도 쓴다)로 함께 어두워진다. stage가 sticky라 pin 내내 모서리를 덮는다 */
+  /* pin 끝(p .9–1)에 ::before가 --bo로 투명해지면 이 크림(--paper)이 드러나 다음 섹션(.c-flow 크림)과 끊김 없이 이어진다 */
+  background-color: var(--paper);
+  --dd: clamp(26px, 2.6vw, 4.2svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
+  /* 원판 윗변 = 문구 원과 같은 중심의 진짜 원호(타원 border-radius는 위가 납작해 보였다).
+     --rt 문구 원 반지름 · --ct 문구 정점 · --lip 화면 위 ~ 원판 꼭대기 여백(그 위로 히어로 배경이 이어진다) */
+  --rt: 90vw;
+  --ct: 34svh;
+  --lip: 12svh;
+  --disc-r: calc(var(--rt) + var(--ct) - var(--lip));
+}
+/* 원판 뒤 = 히어로와 같은 그라데이션을 화면 크기로 고정해 깐다(sticky).
+   히어로 shade와 같은 값(--bd, curtain()이 씀)으로 함께 어두워진다. 커튼 구간에서만 값이 바뀜.
+   주의: 음수 margin을 여기(::before)에 두면 margin box 높이가 0이 돼 sticky가 섹션 끝을 넘어
+   한 화면 아래(.c-flow 위)까지 붙어 내려온다. 그래서 ::before는 자기 높이를 차지하고, stage가 -100svh로 겹친다 */
+.c-breath::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 100svh;
+  height: 100lvh;   /* 모바일 주소창이 숨어 뷰포트가 svh보다 커져도 하단까지 덮는다(데스크톱은 svh = lvh) */
+  background-color: var(--paper-lo);
+  /* 커튼 이음매 수정: stage와 같은 --hero-bg를 쓰면 --bd-y로 밀린 ::before의 하단(따뜻한 주황 글로우·살몬)이 stage 아래로 가로 띠·직선 컷으로 드러났다.
+     → 노을 위쪽 색은 같게 두고 아래 ~45%는 히어로 하단 톤(--paper-lo = 앞줄 구름 색)으로 수렴시킨다. 밀려 빈 영역(background-color)·stage 하단 구름·원판 크림과 전부 같은 톤이라 어느 hx에서도 경계가 안 보인다 */
+  background-image:
+    radial-gradient(ellipse 70% 38% at 50% 100%, rgb(255 218 196 / .0), transparent 100%),
+    linear-gradient(180deg, #CCD4F6 0%, #E2E2F8 24%, #F7F3F6 46%, var(--paper-lo) 72%, var(--paper-lo) 100%);
+  /* 히어로 → 원판 경계: 붙기 전(::before 윗변이 화면 중간)에는 그라데이션을 위로 밀어(--bd-y, jelly-hero curtain()이 씀) 히어로 하단 톤에서 이어지게.
+     붙는 순간(hx 1) 0 → 기존과 같은 화면 고정 배치. 밀려 비는 아래쪽은 하단 톤(--paper-lo). 어두워짐은 inset 그림자(배경 위치와 무관하게 전면) */
+  background-position: 0 var(--bd-y, 0px);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 100vmax rgb(27 16 48 / var(--bd, 0));
+  opacity: var(--bo, 1);   /* js/breath.js: pin p .9–1에서 1 → 0(테마 배경 → 크림). 레이어 1장 opacity만 */
+  pointer-events: none;
+}
+.c-breath__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-top: -100svh;   /* ::before(100lvh) 위에 겹친다 */
+  margin-top: -100lvh;
+  overflow: clip;
+  isolation: isolate;
+  /* 원판 면 = 원(중심 50%, 정점+R_t). 바깥은 투명 → 뒤 ::before(히어로 배경)가 보인다.
+     가장자리: 선 없이 위로 아주 옅게 번지는 그림자만(히어로 → 원판 경계선이 안 보이게 1px 밝은 테는 뺐다). pin 끝 배경이 크림이 될 때(--bo 1→0) 함께 사라진다 */
+  background: radial-gradient(circle at 50% calc(var(--ct) + var(--rt)),
+    var(--paper) calc(var(--disc-r) - .5px),
+    rgb(45 27 58 / calc(.04 * var(--bo, 1))) calc(var(--disc-r) + .5px),
+    rgb(45 27 58 / 0) calc(var(--disc-r) + 36px));
+}
+/* 판 면 층(원 안으로만 clip). 무늬(background)는 스킨이 채운다: 크림 LP(.is-creamlp, 기본) · 젤리 판(.is-jelly), js/breath.js */
+.c-breath__stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: circle(var(--disc-r) at 50% calc(var(--ct) + var(--rt)));
+  opacity: var(--bo, 1);   /* pin 끝 크림 전환 때 명암도 같이 빠져 .c-flow와 이어진다 */
+  /* 성능: 배경·clip은 --bo/--si와 무관(정적) → 자기 레이어로 올려 pin 끝 opacity 변화가 재래스터 없이 합성만 되게.
+     모바일은 이 층이 display:none이라 레이어 비용 없음 */
+  will-change: opacity;
+}
+/* ---------- 톤암(크림 LP·젤리 판 공통 장식, aria-hidden). 각도는 js/breath.js가 --arm으로 ---------- */
+.c-breath__arm { display: none; }
+.c-breath.is-jelly .c-breath__arm,
+.c-breath.is-creamlp .c-breath__arm {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  right: 2.5vw;
+  top: calc(var(--lip) + 1svh);   /* 받침이 상단 nav 버튼과 떨어지고, 판 테보다는 위(판 바깥)에 오게 */
+  width: min(13vw, 22svh);        /* 낮은 화면에서 암이 문구(svh 배치) 쪽으로 길게 내려오지 않게 높이에도 묶는다 */
+  height: auto;
+  filter: drop-shadow(0 .25vw .45vw rgb(10 6 20 / .22));
+  pointer-events: none;
+  /* 피벗(받침 중심 = viewBox 140,70) 기준 회전. 각도는 js/breath.js가 스크롤로(--arm), 짧은 transition으로 흔들림을 부드럽게 */
+  transform-origin: 70% 17.5%;
+  rotate: var(--arm, 0deg);
+  transition: rotate .25s cubic-bezier(.22, .8, .36, 1);
+}
+@media (prefers-reduced-motion: reduce) { .c-breath.is-jelly .c-breath__arm, .c-breath.is-creamlp .c-breath__arm { rotate: 0deg; transition: none; } }
+/* 원판 스킨 비교 토글: 히어로 토글(.ht-switch)과 같은 모양, 원판 stage 왼쪽 아래. 히어로 퇴장 opacity(js/jelly-hero.js themeFx 인라인)는 히어로 토글에만 쓰인다 */
+.ht-switch.c-breath__switch { opacity: var(--bo, 1); transition: opacity .2s; }
+.c-breath.is-wiped .c-breath__switch { visibility: hidden; }
+.c-breath.is-jelly.is-wiped .c-breath__arm,
+.c-breath.is-creamlp.is-wiped .c-breath__arm { visibility: hidden; }
+/* ---------- 원판 스킨 2종(?disc=creamlp 기본 · ?disc=jelly, 토글). 예전 차콜 LP판이 무겁다는 피드백 → 밝은 판 두 방향 ----------
+   공통: 판 층(stage::before)·톤암은 --si(js/breath.js: pin p 0–.1에 0→1, 진입 때 튀지 않게) × --bo(끝 크림 전환 전체 구간)로 페이드.
+   문구는 잉크 그대로 → 끝에 글자를 같이 뺄 필요가 없다. U 뒤 라벨 원은 두 스킨 모두 뺐다(U 뒤를 깔끔하게) */
+.c-breath.is-jelly .c-breath__stage::before,
+.c-breath.is-creamlp .c-breath__stage::before { opacity: calc(var(--bo, 1) * var(--si, 1)); }
+.c-breath.is-jelly .c-breath__arm,
+.c-breath.is-creamlp .c-breath__arm { opacity: calc(var(--bo, 1) * var(--si, 1)); }
+/* 1) 젤리 컬러 반투명 판: 브랜드 3색(피치 → 핑크 → 라벤더)을 판 중심 기준 conic으로, 알파 ~.5라 아래 크림이 비친다.
+      홈 대신 흰 하이라이트 고리 3줄 + 젤리 U 같은 윗면 광택 + 흰 테 */
+.c-breath.is-jelly .c-breath__stage::before {
+  --o: 50% calc(var(--ct) + var(--rt));
+  background:
+    /* 윗면 광택(젤리 U의 하이라이트 결) */
+    radial-gradient(ellipse 30% 13% at 34% calc(var(--lip) + 8svh), rgb(255 255 255 / .6), rgb(255 255 255 / 0) 70%),
+    radial-gradient(ellipse 16% 7% at 68% calc(var(--lip) + 6svh), rgb(255 255 255 / .38), rgb(255 255 255 / 0) 70%),
+    /* 하이라이트 고리 3줄(바깥일수록 진하게) + 판 테 */
+    radial-gradient(circle at var(--o),
+      transparent calc(var(--disc-r) - 30vw - 1.5px), rgb(255 255 255 / .32) calc(var(--disc-r) - 30vw), transparent calc(var(--disc-r) - 30vw + 1.5px),
+      transparent calc(var(--disc-r) - 16vw - 1.5px), rgb(255 255 255 / .45) calc(var(--disc-r) - 16vw), transparent calc(var(--disc-r) - 16vw + 1.5px),
+      transparent calc(var(--disc-r) - 5.5vw - 1.5px), rgb(255 255 255 / .6) calc(var(--disc-r) - 5.5vw), transparent calc(var(--disc-r) - 5.5vw + 1.5px)),   /* 판 끝 흰 테는 뺐다(경계선 안 보이게) */
+    /* 가장자리로 갈수록 색이 조금 진해진다(두께감) */
+    radial-gradient(circle at var(--o), rgb(255 111 142 / 0) calc(var(--disc-r) - 40svh), rgb(255 111 142 / .14) var(--disc-r)),
+    /* 반투명 색 판 */
+    conic-gradient(from -48deg at var(--o),
+      rgb(255 155 99 / .5) 0deg, rgb(255 111 142 / .5) 46deg, rgb(185 155 242 / .52) 96deg, rgb(255 155 99 / .5) 360deg);
+}
+.c-breath.is-jelly .c-breath__card--2 span { color: #4A3D5A; }   /* #756B7E는 핑크 판 위 3:1 미만 → 진하게 */
+.c-breath.is-jelly .c-breath__hint { color: #3F3350; }
+/* 톤암: 크림 LP와 같은 가는 금속 암(장난감 결은 유아틱하다는 피드백으로 뺐다). 그림자만 잉크 톤으로 판 색에 맞춘다 */
+.c-breath.is-jelly .c-breath__arm { filter: drop-shadow(0 .25vw .45vw rgb(45 27 58 / .18)); }
+/* 2) 크림 바탕 LP(기본): 판은 크림 그대로, LP 정체성(홈·광택·테)만 잉크 톤으로 옅게 → 끝 크림 전환이 이음매 없이. U 뒤 라벨 원은 뺐다(U 뒤를 깔끔하게) */
+.c-breath.is-creamlp .c-breath__stage::before {
+  --o: 50% calc(var(--ct) + var(--rt));
+  background:
+    /* 흰 광택 쐐기(판 중심에서 뻗는 두 줄, 왼쪽 강·오른쪽 약) */
+    conic-gradient(from -24deg at var(--o),
+      transparent 0deg, rgb(255 255 255 / .45) 9deg, transparent 18deg,
+      transparent 30deg, rgb(255 255 255 / .3) 37deg, transparent 44deg, transparent 360deg),
+    /* 윗면 밝음 */
+    radial-gradient(ellipse 55% 38% at 50% calc(var(--lip) + 14svh), rgb(255 253 248 / .6), transparent 72%),
+    /* 홈 없는 가장자리 띠 + 테 실선 */
+    radial-gradient(circle at var(--o),
+      transparent calc(var(--disc-r) - 3vw), #EFE8F3 calc(var(--disc-r) - 3vw + 1px),
+      #EFE8F3 var(--disc-r)),   /* 판 끝 잉크 실선은 뺐다(경계선 안 보이게) */
+    /* 홈 */
+    repeating-radial-gradient(circle at var(--o),
+      rgb(45 27 58 / 0) 0 calc(1.4vw - 1px), rgb(45 27 58 / .06) calc(1.4vw - 1px) 1.4vw);
+}
+.c-breath.is-creamlp .c-breath__arm { filter: drop-shadow(0 .18vw .35vw rgb(45 27 58 / .16)); }
+/* 낮은 데스크톱(높이 ≤560, 예: 1280×477): 히어로 토글의 낮은 가로 세로 배치(css/hero-theme.css)를 원판 토글은 따르지 않는다.
+   가로 알약 그대로 왼쪽 아래에 붙이되 아래 여백·안쪽 여백을 줄여 잘리지 않게. 버튼 높이 44(터치 하한)는 유지 */
+@media (min-width: 768px) and (max-height: 560px) {
+  .ht-switch.c-breath__switch {
+    flex-direction: row;
+    top: auto;
+    bottom: max(10px, 2.2svh, env(safe-area-inset-bottom));
+    translate: none;
+    padding: 3px;
+    border-radius: 999px;
+  }
+}
+.c-breath__cards { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.c-breath__u-slot { display: none; }   /* 모바일 소개 한 장의 U 자리(아래 ≤767 블록) */
+/* 원판 끝 와이프(js/jelly-hero.js): 띠가 덮고 있는 동안 문구·색점을 숨긴다 → 띠 뒤로 드러나는 원판 잔여 영역은 빈 크림(.c-flow와 같은 바탕) */
+.c-breath.is-wiped .c-breath__cards { visibility: hidden; }
+/* 색점은 visibility 대신 opacity: 와이프 뒤에서도 Shift+Tab으로 되돌아와 포커스할 수 있게(포커스 시 js/breath.js가 원판 구간으로 스크롤 → 와이프 해제) */
+.c-breath.is-wiped .c-breath__dots { opacity: 0; pointer-events: none; }
+.c-breath.is-wiped .c-breath__dot { pointer-events: none; }
+.c-breath__card {
+  position: absolute;
+  left: 50%;
+  top: 34svh;
+  width: min(62vw, 12em);
+  margin: 0;
+  translate: -50% -50%;
+  transform-origin: 50% calc(50% + 90vw);
+  rotate: 84deg;
+  opacity: 0;
+  text-align: center;
+  font: 800 clamp(24px, 3.4vw, 72px)/1.12 var(--font-body);
+  letter-spacing: -.045em;
+  color: var(--ink);
+  text-wrap: balance;
+  word-break: keep-all;   /* 한글 어절 단위로만 꺾는다 */
+}
+.c-breath__card--1 { rotate: 20deg; opacity: 1; }   /* p 0: 오른쪽 아래에서 기울어진 채 올라오는 중 */
+.c-breath__card--2 span { display: block; margin-bottom: .2em; color: #5E5469; font-size: max(13px, .42em); font-weight: 700; letter-spacing: .04em; }
+.c-breath__card--2 strong,
+.c-breath__card--3 b {
+  font-weight: 850;
+  background: linear-gradient(100deg, #F2692E, #EE4C78, #CC4D9E, #8C6BE0);
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.c-breath__card--2 strong { display: inline-block; font-size: 1.6em; letter-spacing: -.055em; line-height: 1; }
+/* 칸3 U: 마지막 색점 흡수 순간 젤리 U 출렁임과 같이 1 → 1.18 → 1(js/breath.js WAAPI scale). inline이면 transform이 안 먹는다 */
+.c-breath__card--3 b { display: inline-block; padding-right: .04em; transform-origin: 50% 70%; }
+.c-breath.is-live .c-breath__card,
+.c-breath.is-live .c-breath__dot { will-change: rotate, opacity, scale; }
+/* 색점 7개: 버튼(hit area) = 회전 단위, 안쪽 <i> = 보이는 점(흡수 비행은 WAAPI translate·scale·opacity). 그림자는 정적 */
+.c-breath__dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.c-breath__hint { display: none; }
+/* 데스크톱 힌트: 색점 정점(--gy) 위 2.4svh. 아직 흡수 안 된 색점이 화면에 있는 동안만(.is-on, js) */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .c-breath__hint {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: calc(var(--gy, 52svh) - var(--dd) / 2 - 2.4svh);
+    margin: 0;
+    translate: -50% -100%;
+    font: 600 clamp(13px, .95vw, 14px)/1.3 var(--font-body);
+    letter-spacing: .01em;
+    color: #5E5469;   /* 크림·반투명 흰 판 위 4.5:1 이상(#756B7E는 리본이 비치면 약했다) */
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .35s ease;
+  }
+  .c-breath__hint.is-on { opacity: 1; }
+}
+.c-breath__dot {
+  position: absolute;
+  left: 50%;
+  top: var(--gy, 52svh);
+  display: grid;
+  place-items: center;
+  width: max(44px, 3.2vw);
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+  transform-origin: 50% calc(50% + var(--rd, 70vw));
+  rotate: 60deg;
+  opacity: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-breath__dot.is-off { pointer-events: none; }
+.c-breath__dot i {
+  display: block;
+  width: var(--dd);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  /* 젤리 질감: 좌상단 하이라이트 + 아래로 깊어지는 몸통 + 안쪽 명암. 밝은 색(실버·옐로·라임)이 크림에 묻히지 않게 1px 윤곽(--e)은 그림자로 유지 */
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / .75) 0 14%, transparent 15%),
+    radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--c) 70%, #fff) 0, var(--c) 55%, var(--e) 130%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--e) 55%, transparent),
+    inset 0 calc(var(--dd) * -.08) calc(var(--dd) * .14) rgb(0 0 0 / .14),
+    inset 0 calc(var(--dd) * .05) calc(var(--dd) * .1) rgb(255 255 255 / .55),
+    0 calc(var(--dd) * .18) calc(var(--dd) * .4) calc(var(--dd) * -.04) color-mix(in srgb, var(--e) 40%, transparent);
+}
+.c-breath__dot:focus-visible { outline: max(2px, .14vw) solid var(--ink); outline-offset: .3vw; }
+/* 발견성: 정점에 가까울수록 커지는 건 <i>의 scale(js), 호버·다음 차례 펄스는 transform(따로 합성되어 서로 덮지 않음) */
+.c-breath__dot i { transition: transform .22s cubic-bezier(.34, 1.56, .64, 1); }
+.c-breath__dot:hover i { transform: scale(1.25); }
+.c-breath__dot.is-next i { animation: c-breath-pulse 1.6s ease-in-out infinite; }
+@keyframes c-breath-pulse { 50% { transform: scale(1.15); } }
+/* 낮은 가로 화면(데스크톱 모드): 칸을 조금 올려 색점 힌트·정점과 겹치지 않게(js/breath.js 문구 원 정점도 같은 값) */
+@media (min-width: 768px) and (max-height: 520px) {
+  .c-breath { --ct: 30svh; }
+  .c-breath__card { top: var(--ct); }
+}
+@media (max-width: 767px) {
+  /* 낮은 화면(320×568~640)에서 제목이 테마 토글(.ht-switch: 아래 16 + 높이 54)에 붙지 않게 아래 한도: 간격 ≥ 24px.
+     제목 높이 = 2줄 × 1.05 × 글자 크기. 테마별 top(css/hero-theme.css)도 같은 --copy-max로 자른다 */
+  /* 12-10 모바일 2차: 제목이 섹션 h2보다 작았다(390 = 24.96px) → 30–36px. 첫 화면 nav↔U 빈칸을 줄이려 카피·U 홈을 6% 올린다(74 → 68%, js/jelly-hero.js 홈 .71 → .65) */
+  .c-hero__copy { --copy-max: calc(100% - 28px - max(12px, env(safe-area-inset-bottom)) - 54px - 28px - 2.1 * clamp(30px, 8.4vw, 36px)); top: min(68%, var(--copy-max)); padding: 0 max(10px, 3.5vw); }   /* 토글 bottom(아래 규칙)과 같은 값. 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
+  .c-hero__title { font-size: clamp(30px, 8.4vw, 36px); }
+  .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
+  /* 모바일(12-10 사용자): 원판·카드 덱·응원색 칩·pin 없이 '소개 한 장'. 일반 흐름(height auto) — 스크롤 연출 없음.
+     [U 자리(.c-breath__u-slot, 빈 상자)] → 아이브로 → 제목 → 서브 → 아래 여백 → .c-flow(같은 --paper라 이음매 없음).
+     히어로에서 따라온 젤리 U가 이 자리에 내려앉아 문서와 함께 올라간다(js/jelly-hero.js layout·pose: 슬롯 바닥 문서 좌표).
+     위 모서리만 둥근 크림 시트가 히어로 하단(라벤더)에 28px 겹쳐 올라온다(모서리 바깥 = 히어로가 비친다) */
+  .c-breath { height: auto; margin-top: -28px; padding: 0; background: none; }
+  .c-breath::before,
+  .c-breath .c-breath__stage::before,
+  .c-breath .c-breath__arm,
+  .c-breath .c-breath__switch,
+  .c-breath__dots { display: none !important; }   /* 판 층·톤암·비교 토글·응원색 칩: 데스크톱 전용(접근성 트리·탭 순서에서도 빠진다) */
+  .c-breath__stage {
+    --pad-t: clamp(28px, 9vw, 40px);
+    position: static;
+    height: auto;
+    margin: 0;
+    padding: var(--pad-t) 24px clamp(40px, 12vw, 56px);
+    border-radius: 28px 28px 0 0;
+    text-align: center;
+    /* U 뒤 은은한 원(정적, 중심 = U 자리 가운데) → 아래는 평평한 --paper로 .c-flow와 이어진다 */
+    background:
+      radial-gradient(72vw 56vw at 50% calc(var(--pad-t) + min(29vw, 13.5svh)), rgb(255 168 146 / .22), rgb(205 170 245 / .14) 55%, rgb(205 170 245 / 0) 78%),
+      var(--paper);
+    box-shadow: 0 -10px 40px -24px rgb(45 27 58 / .18);
+  }
+  .c-breath__u-slot { display: block; width: 100%; height: min(58vw, 27svh); margin: 0 auto 20px; }
+  .c-breath__cards { position: static; display: flex; flex-direction: column; align-items: center; pointer-events: auto; }
+  .c-breath__card {
+    position: static;
+    width: auto;
+    margin: 0;
+    translate: none;
+    rotate: none;
+    opacity: 1;
+    text-align: center;
+  }
+  .c-breath.is-live .c-breath__card { will-change: auto; }
+  /* 아이브로(DOM은 제목 뒤 — 데스크톱 원판 순서 — 라 order로 위에) */
+  /* 아이브로: 섹션 아이브로(.c-sec__eyebrow, css/sections.css)와 같은 색·자간·크기(--s-eyebrow-c는 :root 토큰) */
+  .c-breath__card--2 { order: -1; margin: 0 0 12px; font: 700 13px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
+  .c-breath__card--2 span { display: inline; margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
+  .c-breath__card--2 strong { display: inline; font-size: 1em; font-weight: 850; letter-spacing: inherit; line-height: inherit; }
+  .c-breath__card--1 { max-width: 11.5em; margin: 0 auto; font: 800 clamp(26px, 7.6vw, 32px)/1.18 var(--font-body); letter-spacing: -.035em; color: var(--ink); text-wrap: balance; word-break: keep-all; }
+  .c-breath__nw { white-space: nowrap; }
+  .c-breath__card--3 { margin: 16px 0 0; font: 600 clamp(16px, 4.4vw, 18px)/1.5 var(--font-body); letter-spacing: -.01em; color: var(--ink-sub); }
+  .c-breath__card--3 b { font-size: 1.12em; font-weight: 850; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-hero__orb i { animation: none !important; }
+  .c-hero__orb::before,
+  .c-hero__orb::after { animation: none; opacity: 0; }
+  .c-jelly__play.is-playing .c-jelly__spark { animation: none; }
+  .c-hero__stage { will-change: auto; }
+  /* 정적 배치(pin·회전 없음): 칸1 24svh · 칸2 52svh · 호와 색점 72svh(±18° 고르게, 장식) · 칸3 100svh
+     판(R ≈ 90vw)은 한 화면에 다 못 담는다 → stage를 150svh로 두고 아래 32svh를 mask로 서서히 투명하게:
+     판이 섹션 크림(--paper = .c-flow 배경)으로 녹아들어 수평으로 잘린 끝이 없다(칸3은 ~110svh에서 끝나 페이드 위) */
+  .c-breath { height: auto; min-height: 150svh; }
+  /* pin이 없으니 배경판도 붙지 않는다: sticky면 섹션이 stage보다 길 때 판이 아래로 끌려 내려와 stage 밑에 테마색 띠로 드러난다 */
+  .c-breath::before { position: relative; }
+  /* 페이드는 이징 곡선(직선이면 차콜→크림 중간의 탁한 회색 띠가 길게 보인다) */
+  .c-breath__stage {
+    --fade: linear-gradient(#000 calc(100% - 32svh), rgb(0 0 0 / .82) calc(100% - 25svh), rgb(0 0 0 / .5) calc(100% - 17svh), rgb(0 0 0 / .2) calc(100% - 9svh), transparent);
+    position: relative; height: 150svh; -webkit-mask: var(--fade); mask: var(--fade);
+  }
+  .ht-switch.c-breath__switch { bottom: calc(32svh + 16px); }   /* 비교 토글은 페이드 위(판이 진할 때)에 둔다 */
+  .c-breath__card { rotate: none; opacity: 1; }
+  .c-breath__card--1 { top: 24svh; }
+  .c-breath__card--2 { top: 52svh; }
+  .c-breath__card--3 { top: 100svh; }
+  .c-breath__dot { --gy: 72svh; --rd: calc(90vw - 18svh); rotate: calc(-18deg + var(--i) * 6deg); opacity: 1; cursor: default; }
+  .c-breath__dot i { transition: none; }
+  .c-breath__dot:hover i { transform: none; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  /* 모바일 정적: 같은 소개 한 장. U는 히어로에 그대로 있으니(js/jelly-hero.js pose) U 자리는 접는다. 위 reduced 규칙(150svh·mask·카드 top)을 되돌린다 */
+  .c-breath { min-height: 0; }
+  .c-breath__stage { position: static; height: auto; -webkit-mask: none; mask: none; }
+  .c-breath__u-slot { height: 0; margin: 0; }
+  .c-breath__stage { background: var(--paper); }   /* U가 없으니 U 뒤 glow도 뺀다(아이브로 뒤에 걸리지 않게) */
+}
+/* 모바일 히어로 테마 토글: 소개 시트가 히어로 하단에 28px 겹쳐 올라오므로 그만큼 위로(낮은 가로 화면은 hero-theme.css의 세로 배치 유지) */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
+  .c-hero .ht-switch { bottom: calc(28px + max(12px, env(safe-area-inset-bottom))); }
+}
+/* 낮은 가로 화면(667×375 등): 카피가 80%(hero-theme.css)에 한 줄로 앉는다 → 큰 제목(36px)은 두 줄로 넘어 소개 시트에 잘린다. 이전 크기 유지 */
+@media (max-width: 767px) and (max-height: 500px) and (orientation: landscape) {
+  .c-hero__copy { --copy-max: calc(100% - 28px - max(12px, env(safe-area-inset-bottom)) - 54px - 28px - 2.1 * clamp(24px, 6.4vw, 30px)); }
+  .c-hero__title { font-size: clamp(24px, 6.4vw, 30px); }
+}
+
+/* 히어로 맨 아래 받침: 앞줄 구름 아래를 --paper-lo 단색으로 받쳐(위는 부드럽게 투명) 구름 틈으로 노을이 비치거나 stage 하단 경계가 보이지 않게.
+   커튼 초반(시임 띠가 아직 약할 때)에도 stage 하단·원판 윗변이 같은 색으로 만난다 */
+.c-hero__clouds::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -2svh;
+  height: 15svh;
+  background: linear-gradient(to top, var(--paper-lo) 0 52%, rgb(255 246 230 / 0));
+}

@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPICK — If You're a K-POP lover TRY UPICK</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Pretendard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    // 개발용 컨트롤(다크 토글·Reset)은 ?dev 일 때만. iframe이면 상위 페이지 URL도 본다(같은 출처, 실패하면 무시)
+    (() => {
+      let dev = new URLSearchParams(location.search).has('dev');
+      try { dev ||= window.parent !== window && new URLSearchParams(window.parent.location.search).has('dev'); } catch { /* 다른 출처 */ }
+      document.documentElement.classList.toggle('is-dev', dev);
+    })();
+    // 방문자 OS → html.os-android / os-ios(iPadOS 데스크톱 UA 포함). 모바일 Download 카드는 이 OS 스토어 버튼만 보인다(CSS ≤767).
+    // 모르면 클래스 없음 = 두 버튼 그대로. 상위 페이지 js/get-motion.js의 detectOS와 같은 판정 — 고칠 때 둘 다
+    (() => {
+      const ua = navigator.userAgent;
+      const os = /Android/i.test(ua) ? 'android'
+        : /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : '';
+      if (os) document.documentElement.classList.add(`os-${os}`);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-page: #FAF7F4;   /* 부모 --s-soft(css/sections.css)와 같은 값 — 이음매 방지 */
+      --text-primary: #1B1030;   /* 상위 페이지 잉크(--s-ink)와 통일 */
+      --text-secondary: #64748B;
+      --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --smooth-morph: cubic-bezier(0.22, 1, 0.36, 1);
+      /* 상위 페이지 --ease-jelly(style.css)와 같은 감쇠 스프링 — 카드 hover·눌림 복귀용 */
+      --ease-jelly: linear(0, .058, .2, .383, .572, .745, .889, .997, 1.07, 1.111, 1.126, 1.122, 1.106, 1.084, 1.06, 1.038, 1.018, 1.003, .993, .987, .984, .984, .986, .989, .992, .995, .997, .999, 1.001, 1.001, 1);
+    }
+    @supports not (animation-timing-function: linear(0, 1)) { :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); } }
+
+    html.dark {
+      --bg-page: #0B0D12;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+    }
+
+    /* 섹션 머리: 상위 페이지 영상 캐러셀(.c-sec__head, css/sections.css)과 같은 값으로 통일 */
+    /* 섹션 높이 축소(1440 기준 약 -30%): 상하 여백·머리·카드 행 높이(computeLayout의 rowSize)를 함께 줄였다 */
+    body > div:first-of-type { padding-top: clamp(40px, 4vw, 72px); padding-bottom: clamp(36px, 3.3vw, 64px); } /* 1440 58/48 (위 여백은 X 알림·영상 섹션 리듬에 맞춰 키움) */
+    .sec-head-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: clamp(22px, 2vw, 38px); }
+    .sec-head { width: max(100%, 74.7vw); /* 제목은 4.4vw로 커지는데 본문 컨테이너는 1140px 고정 → 머리만 vw 폭(1440에서 1076px = 컨테이너 내용 폭)으로 함께 키워 1920도 1440과 같은 줄 구성. 넓으면 flex 가운데 정렬로 양쪽으로 넘친다 */ text-align: center; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+    .sec-head__eyebrow { margin: 0 0 10px; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #C92E6B; }
+    .sec-head__title { margin: 0; font-size: clamp(34px, 3.5vw, 60px); /* 상위 --s-h2(3.9vw, 최대 70)보다 한 단계 작게: 섹션 높이 축소 요청. 1920 = 60px */ font-weight: 800; line-height: 1.08; letter-spacing: -.035em; color: #1B1030; word-break: keep-all; text-wrap: balance; }
+    .sec-head__lead { max-width: 560px; margin: 10px auto 0; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; line-height: 1.6; color: #4A3A5C; word-break: keep-all; }
+    .dark .sec-head__title { color: #fff; }
+    .dark .sec-head__lead { color: #cbd5e1; }
+    .dark .sec-head__eyebrow { color: #FF6F8E; }
+    .sec-head__tools { align-self: flex-end; }
+    html:not(.is-dev) .sec-head__tools { display: none; }
+    /* 하단 상태 줄(구분선 + 토스트)도 개발용 → 숨기고, 섹션 끝 여백을 다음 섹션(X 알림) 리듬에 맞춘다 */
+    html:not(.is-dev) body > div:first-of-type > footer { display: none; }
+    @media (max-width: 767px) { html:not(.is-dev) body > div:first-of-type { padding-bottom: 32px; } }
+    @media (max-width: 767px) { .sec-head__title { font-size: clamp(28px, 8.2vw, 32px); } .sec-head-wrap { gap: 12px; margin-bottom: 22px; } }
+    @media (min-width: 1600px) {
+      .sec-head__eyebrow { font-size: 15px; }
+      .sec-head__lead { max-width: 680px; font-size: 22px; }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: "Plus Jakarta Sans", Pretendard, sans-serif;
+      transition: background-color 0.45s ease, color 0.45s ease;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Bento Grid Item Wrapper */
+    .bento-item {
+      position: absolute;
+      transition: transform 0.55s var(--spring-bounce), width 0.45s var(--smooth-morph), height 0.45s var(--smooth-morph);
+      touch-action: none;   /* 마우스·펜 드래그용. 터치 기기는 아래 미디어 쿼리에서 세로 스크롤을 돌려준다 */
+      user-select: none;
+      z-index: 1;
+    }
+
+    /* 모바일: 카드 위에서 손가락으로 페이지를 내릴 수 있게(터치 드래그 재배치는 끔) */
+    @media (hover: none), (pointer: coarse) {
+      .bento-item { touch-action: pan-y; }
+    }
+
+    .bento-item:hover {
+      z-index: 20;
+    }
+
+    .bento-item.is-dragging {
+      transition: none !important;
+      z-index: 50 !important;
+      cursor: grabbing !important;
+    }
+
+    .bento-item.is-locked .bento-card-inner {
+      cursor: default;
+    }
+
+    .bento-item:not(.is-locked) .bento-card-inner {
+      cursor: grab;
+    }
+
+    /* Card Inner Container & Sculptural Morphing Surface */
+    .bento-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s var(--ease-jelly);
+      transform-style: preserve-3d;
+    }
+    /* 카드 hover = scale 1.02, 놓으면 젤리 복귀. 위치는 .bento-item의 translate3d(드래그 재배치)가 소유 → 여기선 안쪽 래퍼만 건드려 충돌 없음 */
+    @media (hover: hover) and (pointer: fine) {
+      .bento-item:hover:not(.is-dragging) .bento-card-inner { transform: scale(1.02); }
+    }
+
+    .bento-item.is-dragging .bento-card-inner {
+      transform: scale(1.04) rotate(1.8deg) !important;
+      filter: drop-shadow(0 28px 42px rgba(15, 23, 42, 0.16));
+    }
+
+    /* SVG Sculptural Blob Background Layer */
+    .blob-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 0;
+      filter: drop-shadow(0 2px 10px rgba(15, 23, 42, 0.035));
+      transition: filter 0.45s var(--smooth-morph);
+    }
+
+    .bento-item:hover .blob-bg-svg {
+      filter: drop-shadow(0 22px 38px rgba(15, 23, 42, 0.11));
+    }
+
+    html.dark .bento-item:hover .blob-bg-svg {
+      filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.55));
+    }
+
+    /* 호버 테두리: 카드 윤곽(.blob-path와 같은 d)을 따라 유픽 그라데이션 선이 한 바퀴 그려진다(촤르륵). pathLength=1이라 0~1 대시로 길이와 무관 */
+    .blob-ring { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-dasharray:1 1; stroke-dashoffset:1; opacity:0;
+      transition: stroke-dashoffset .45s cubic-bezier(.65,0,.35,1), opacity .25s ease .2s; }
+    @media (hover: hover) and (pointer: fine) {
+      .bento-item:hover .blob-ring { stroke-dashoffset:0; opacity:1; transition: stroke-dashoffset .75s cubic-bezier(.65,0,.35,1), opacity .12s ease; }
+    }
+    .bento-item.is-dragging .blob-ring, .bento-item:focus-within .blob-ring { stroke-dashoffset:0; opacity:1; }
+    /* 터치: 카드를 한 번 탭하면 PC 호버와 같은 모션(아이콘 펼침 + 테두리)을 잠깐 보여 주고 돌아온다(js: is-tapped) */
+    .bento-item.is-tapped .blob-ring { stroke-dashoffset:0; opacity:1; transition: stroke-dashoffset .75s cubic-bezier(.65,0,.35,1), opacity .12s ease; }
+    @media (prefers-reduced-motion: reduce) { .blob-ring { transition: opacity .2s ease !important; } }
+
+    /* Clean Corner Link Pill (nevflynn.com inspired) */
+    .corner-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 9px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      color: #111318;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+      transition: all 0.38s var(--smooth-morph);
+    }
+
+    .dark-card .corner-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
+
+    .corner-pill-label {
+      max-width: 0;
+      opacity: 0;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-right: 0;
+      transition: max-width 0.35s var(--smooth-morph), opacity 0.25s ease, margin-right 0.3s ease;
+    }
+
+    .bento-item:hover .corner-pill {
+      padding: 0 13px;
+      background: #FFFFFF;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .dark-card:hover .corner-pill {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .bento-item:hover .corner-pill .corner-pill-label {
+      max-width: 84px;
+      opacity: 1;
+      margin-right: 6px;
+    }
+
+    .bento-item:hover .corner-pill svg {
+      transform: translate(2px, -2px);
+    }
+
+    /* Subtle 6-dot Drag Indicator */
+    .drag-dots {
+      display: grid;
+      grid-template-columns: repeat(2, 3px);
+      gap: 3px;
+      opacity: 0.28;
+      transition: opacity 0.25s ease, transform 0.3s var(--spring-bounce);
+    }
+
+    .bento-item:hover .drag-dots {
+      opacity: 0.65;
+    }
+
+    .bento-item.is-locked .drag-dots {
+      opacity: 0.08;
+    }
+
+    /* Drop Placeholder */
+    .grid-placeholder {
+      position: absolute;
+      border-radius: 28px;
+      background: rgba(15, 23, 42, 0.035);
+      border: 1.5px dashed rgba(15, 23, 42, 0.22);
+      transition: transform 0.28s var(--smooth-morph), width 0.25s ease, height 0.25s ease, opacity 0.2s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    html.dark .grid-placeholder {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Sleek Smartphone Mockup Motion */
+    .phone-mockup {
+      transform: perspective(800px) rotateY(-8deg) rotateZ(-5deg);
+      transition: transform 0.55s var(--smooth-morph);
+    }
+
+    /* The phone keeps its original pose throughout hover. */
+
+    @media (prefers-reduced-motion: reduce) {
+      .bento-item, .bento-card-inner, .blob-bg-svg, .corner-pill, .corner-pill-label {
+        transition: none !important;
+      }
+    }
+
+    /* Independent, one-shot motion layers. The card and links never follow the pointer. */
+    .bento-item { container-type: inline-size; }
+    .motion-art { position:absolute; pointer-events:none; overflow:visible; z-index:1; }
+    .motion-art svg { display:block; width:100%; height:100%; overflow:visible; }
+    .motion-art .piece { transform-box:fill-box; transform-origin:center; transform:translate(var(--x,0px),var(--y,0px)) rotate(var(--r,0deg)) scale(var(--s,1)); transition:transform .46s cubic-bezier(.2,.78,.22,1), opacity .3s ease; }
+    .motion-art .piece:nth-of-type(2) { transition-delay:25ms; }
+    .motion-art .piece:nth-of-type(3) { transition-delay:55ms; }
+    @media (hover:hover) and (pointer:fine) {
+      .bento-item:hover:not(.is-dragging) .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
+    }
+    .bento-item:focus-within .motion-art .piece, .bento-item.is-tapped .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
+    .social-content, .wide-content, .hero-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px; }
+    .card-top { display:flex; align-items:center;   /* 왼쪽 아이콘·오른쪽 버튼·점 세로 중심 맞춤 */ justify-content:space-between; gap:6px; position:relative; z-index:4; }
+    .card-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+    .card-copy { position:relative; z-index:3; }
+    .card-copy h3 { font-size:20px; line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
+    .card-copy .handle { font-size:13px; line-height:1.3; font-weight:600; opacity:.65; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-copy .description { font-size:14px; line-height:1.5; font-weight:500; opacity:.78; margin-top:5px; word-break:keep-all; }
+    .social-content { color:#111318; }
+    .social-content .motion-art { inset:56px 18px 78px; }
+    /* 4열은 행이 낮아(칸 폭의 0.66) 위아래 inset만으론 일러스트가 작아진다 → 아이콘·링크 알약 사이 가운데 띠까지 올려 쓴다 */
+    #bento-grid[data-cols="4"] .social-content .motion-art { inset:26px 52px 78px; }
+    /* 행 높이를 칸 폭의 0.66으로 낮춰(4열) 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내렸다 */
+    .wide-content { color:white; padding:22px 30px 20px; }
+    .wide-content .card-copy { max-width:51%; }
+    .wide-content .card-copy h3 { font-size:24px; }
+    .wide-content .motion-art { width:45%; height:60%; right:24px; top:28%; }
+    .hero-content { padding:34px; color:#111318; }
+    .hero-content .hero-main { position:relative; z-index:3; width:62%; }
+    .hero-content .hero-main h2 { margin:0; font-size:clamp(29px,9cqw,50px); font-weight:800; line-height:1.02; letter-spacing:-.045em; }
+    .hero-content .hero-main p { font-size:14px; line-height:1.55; font-weight:500; margin-top:13px; word-break:keep-all; }
+    .hero-content .motion-art { width:56%; height:76%; right:12px; bottom:58px; }
+    /* Two equally sized, responsive store badges, independent from the artwork. */
+    .hero-content .hero-stores { position:relative; z-index:4; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; max-width:344px; padding-top:16px; }
+    /* 기본 둥근 사각(16px) → 호버·키보드 포커스에서 알약(999px)으로. Tailwind transition-all(150ms)을 속성별로 덮어 모서리만 .25s */
+    .hero-content .hero-stores a { display:flex; align-items:center; justify-content:flex-start; gap:10px; min-width:0; min-height:52px; padding:10px 14px 10px 18px; border-radius:16px; white-space:nowrap;
+      transition:border-radius .25s cubic-bezier(.2,.8,.2,1), transform .55s var(--ease-jelly), box-shadow .15s ease, background-color .15s ease; }
+    .hero-content .hero-stores a:hover, .hero-content .hero-stores a:focus-visible { border-radius:999px; }
+    /* 눌림은 빠르게(.12s), 놓으면 위 transform 전환(.55s 젤리)으로 복귀 — 순서: radius · transform · shadow · bg */
+    .hero-content .hero-stores a:active { transition-duration:.25s,.12s,.15s,.15s; }
+    .hero-content .hero-stores a svg { width:23px; height:23px; flex-shrink:0; }
+    .hero-content .hero-stores .store-kicker { font-size:10px; line-height:1.15; }
+    .hero-content .hero-stores .store-name { font-size:16px; line-height:1.1; }
+    /* 스토어 버튼 바탕 = 상위 페이지 잉크 #1B1030(미리 빌드된 bento-tailwind.css에 새 임의값 클래스가 없어 여기서 지정). 호버는 Tailwind hover:bg-black 그대로 */
+    .hero-stores a:not(:hover) { background-color:#1B1030; }
+    /* 포커스 링 = 상위 페이지(style.css)와 같은 핑크 + 흰 테 이중 링. Tailwind shadow-*가 box-shadow를 덮지 않게 스토어 버튼은 따로 높인다 */
+    :where(a, button):focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
+    .hero-content .hero-stores a:focus-visible, .bento-item .corner-pill:focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
+    /* 키보드로 링크 알약에 오면 호버와 같이 라벨을 펼친다 */
+    .bento-item .corner-pill:focus-visible { padding:0 13px; background:#fff; }
+    .dark-card .corner-pill:focus-visible { background:rgba(255,255,255,.22); }
+    .corner-pill:focus-visible .corner-pill-label { max-width:84px; opacity:1; margin-right:6px; }
+    @media (prefers-reduced-motion:reduce) { .hero-content .hero-stores a { transition:none; } }
+    .bento-item .corner-pill { flex-shrink:0; }
+    @container (max-width: 220px) {
+      .social-content { padding:15px; }
+      .social-content .card-top > div:first-child { width:30px; height:30px; border-radius:10px; }
+      .social-content .card-top > div:first-child svg { width:16px; height:16px; }
+      .social-content .card-actions { gap:5px; }
+      .social-content .corner-pill { height:27px; min-width:27px; padding:0 6px; }
+      .social-content .corner-pill-label { font-size:10px; }
+      .social-content .card-copy h3 { font-size:16px; }
+      .social-content .card-copy .handle { font-size:12px; }
+      .social-content .card-copy .description { display:none; }
+      .social-content .motion-art { inset:45px 12px 60px; }
+    }
+    @container (max-width: 390px) {
+      .hero-content { padding:22px; }
+      .hero-content .hero-main p { font-size:12px; }
+      .hero-content .motion-art { right:7px; bottom:53px; height:69%; }
+      .hero-content .hero-stores { gap:8px; }
+      .hero-content .hero-stores a { min-height:46px; padding:8px 7px 8px 10px; gap:6px; }
+      .hero-content .hero-stores a svg { width:clamp(15px,5.5cqw,21px); height:clamp(15px,5.5cqw,21px); }
+      .hero-content .hero-stores .store-kicker { font-size:clamp(7px,2.6cqw,9px); }
+      .hero-content .hero-stores .store-name { font-size:clamp(11px,4cqw,15px); }
+      .wide-content { padding:19px; }
+      .wide-content .card-copy h3 { font-size:21px; }
+      .wide-content .card-copy .description { font-size:13px; }
+      .wide-content .motion-art { right:10px; }
+    }
+    @media (prefers-reduced-motion:reduce) { .motion-art .piece { transition:none!important; } }
+    /* 12-10 사용자: 1920에서 SNS 카드가 작아 보임 → 1440 비율(칼럼 1140 = 79.2vw)을 넓은 화면에서도 기준으로 키운다(1920 ≈ 1480px, 1.3배).
+       카드 칸은 폭 기준 자동 계산(computeLayout)이라 같이 커지고, 카드 안 글자·여백도 같은 비율(1440 값 = px 하한)로 따라간다 */
+    @media (min-width: 1441px) {
+      /* 1440 넘는 폭의 비율 단위: 증가분의 90%만 따른다 → 1920에서 1440 대비 1.3배(사용자 확정 12-10). 1vw였으면 1.33배 */
+      :root { --u: calc(.9vw + 1.44px); }
+      body > div:first-of-type { max-width: calc(79.2 * var(--u)); }
+      .social-content, .wide-content, .hero-content { padding: calc(1.67 * var(--u)); }
+      .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
+      .hero-content { padding: calc(2.36 * var(--u)); }
+      .card-copy h3 { font-size: calc(1.39 * var(--u)); }
+      .card-copy .handle { font-size: calc(.9 * var(--u)); }
+      .card-copy .description { font-size: calc(.97 * var(--u)); }
+      .wide-content .card-copy h3 { font-size: calc(1.67 * var(--u)); }
+      .hero-content .hero-main p { font-size: calc(.97 * var(--u)); }
+      .hero-content .hero-stores { max-width: calc(23.9 * var(--u)); gap: calc(.69 * var(--u)); }
+      .hero-content .hero-stores a { min-height: calc(3.61 * var(--u)); gap: calc(.69 * var(--u)); padding: calc(.69 * var(--u)) calc(.97 * var(--u)) calc(.69 * var(--u)) calc(1.39 * var(--u)); }   /* 왼쪽 정렬: 두 버튼의 아이콘·글자 시작점을 맞춤 */
+      .hero-content .hero-stores a svg { width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); }
+      .hero-content .hero-stores .store-kicker { font-size: calc(.69 * var(--u)); }
+      .hero-content .hero-stores .store-name { font-size: calc(1.11 * var(--u)); }
+    }
+
+    /* 모바일(≤767) 읽힘·터치: 글자 최소 13px, 링크 알약 히트 44px(보이는 크기는 그대로, 투명 ::after로만 넓힘), 위 여백은 상위 섹션 리듬(사이 64px)에 맞춰 축소 */
+    @media (max-width: 767px) {
+      html:not(.is-dev) body > div:first-of-type { padding-top: 16px; }
+      .sec-head__eyebrow { margin-bottom: 12px; font-size: 13px; }   /* 상위 .c-sec__eyebrow(css/sections.css) 모바일 값과 같게: 13px · .08em · #C92E6B · 아래 12 */
+      .hero-content .hero-main p { font-size: 13px; max-width: 13.5em; }   /* 13px로 키워 줄이 길어지면 폰 일러스트(하트)에 닿는다 → 줄 폭 고정 */
+      .card-copy .handle, .social-content .card-copy .handle { font-size: 13px; }
+      .bento-item .corner-pill { position: relative; overflow: visible; }
+      .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; border-radius: 999px; }
+      .corner-pill-label { overflow: hidden; }
+      .social-content .corner-pill { height: 32px; min-width: 32px; }
+      .social-content .corner-pill-label { font-size: 13px; }
+      /* 스토어 버튼: 7~9px 보조 문구(GET IT ON 등)는 빼고 스토어 이름만 15px — 아래 다운로드 티켓 버튼과 같은 표기 */
+      .hero-content .hero-stores .store-kicker { display: none; }
+      .hero-content .hero-stores .store-name { font-size: 15px; margin-top: 0; }
+      .hero-content .hero-stores a { min-height: 48px; justify-content: center; }
+    }
+    /* 아주 좁은 카드(320 화면): 스토어 버튼은 두 칸 유지(카드 행 높이가 JS 고정이라 쌓으면 넘친다) — 안쪽 여백·아이콘만 줄여 13px 이름이 들어가게.
+       X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
+    @media (max-width: 767px) {
+      @container (max-width: 300px) {
+        .hero-content .hero-stores a { padding: 6px; gap: 5px; }
+        .hero-content .hero-stores a svg { width: 16px; height: 16px; }
+        .hero-content .hero-stores .store-name { font-size: 13px; letter-spacing: -.01em; }
+        .wide-content .card-copy .description { display: none; }
+      }
+    }
+    /* 모바일 라운드 2(≤767) ------------------------------------------------------------
+       Download 카드: 폰·하트 일러스트를 카드 오른쪽 절반으로 밀고(right 0 · 폭 50%), 문구 폭·제목 크기를 줄여 글자와 겹치지 않게(320~430).
+       스토어 버튼은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
+       드래그 점(재배치 손잡이)은 터치에서 쓸 일이 없어 숨긴다. SNS 카드 일러스트·탭 모션(is-tapped)은 그대로.
+       누름 = scale .97(스토어 버튼·링크 알약), reduced-motion은 크기 변화 없음 */
+    @media (max-width: 767px) {
+      .drag-dots { display: none; }
+      .hero-content .hero-main h2 { font-size: clamp(26px, 8.4cqw, 50px); }
+      .hero-content .hero-main p { max-width: 12em; }
+      .hero-content .motion-art { right: 0; width: 50%; }
+      html.os-android .hero-stores [data-store="apple"], html.os-ios .hero-stores [data-store="google"] { display: none; }
+      html:is(.os-android, .os-ios) .hero-content .hero-stores { grid-template-columns: minmax(0, 1fr); }
+      .hero-content .hero-stores a:active { --tw-scale-x: .97; --tw-scale-y: .97; }
+      .bento-item .corner-pill:active { scale: .97; }
+    }
+    @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+      .hero-content .hero-stores a:active { --tw-scale-x: 1; --tw-scale-y: 1; }
+      .bento-item .corner-pill:active { scale: none; }
+    }
+
+  </style>
+  <!-- Tailwind: Play CDN(런타임 JIT, 로드 시 long task 100~200ms) 대신 이 파일에서 쓰는 클래스만 미리 빌드한 정적 CSS.
+       빌드: tailwindcss v3.4 · darkMode 'class' · fontFamily.sans = "Plus Jakarta Sans", Pretendard, …  · content = 이 파일.
+       클래스를 추가하면 다시 빌드해야 한다. 위 <style>보다 뒤에 둔다(Play CDN이 head 끝에 넣던 순서 유지 → 캐스케이드 동일) -->
+  <link rel="stylesheet" href="bento-tailwind.css">
+</head>
+<body class="antialiased selection:bg-rose-100 selection:text-rose-900">
+
+  <!-- Main Layout Container -->
+  <div class="max-w-[1140px] mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-20">
+
+    <!-- Refined Editorial Header -->
+    <header class="sec-head-wrap">
+      <div class="sec-head">
+        <p class="sec-head__eyebrow">UPICK Global Fandom Platform</p>
+        <h1 class="sec-head__title">If You're a K-POP lover TRY UPICK</h1>
+        <p class="sec-head__lead">공식 채널에서 내 아티스트를 응원하고 실제 광고를 선물하세요.</p>
+      </div>
+
+      <!-- Minimal Pill Controls -->
+      <div class="sec-head__tools flex items-center gap-2 shrink-0">
+        <button id="theme-btn" type="button" aria-label="Toggle Theme"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-slate-300 dark:hover:border-slate-700 transition-all active:scale-95">
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button id="reset-btn" type="button"
+          class="inline-flex items-center px-4 py-2 rounded-full text-[13px] font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-slate-300 dark:hover:border-slate-700 transition-all active:scale-95">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Draggable Bento Grid -->
+    <main id="bento-grid" class="relative w-full transition-[height] duration-300 ease-out">
+      <div id="grid-placeholder" class="grid-placeholder opacity-0"></div>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="mt-12 pt-6 border-t border-slate-200/60 dark:border-slate-800/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px] text-slate-400 dark:text-slate-500">
+      <div id="toast-status" class="font-medium text-slate-600 dark:text-slate-300 opacity-0 transition-opacity duration-300"></div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * UPICK Official Links & Refined Bento Card Definitions
+     */
+    const CARDS_DATA = [
+      {
+        id: 'hero-download',
+        w: 2,
+        h: 2,
+        type: 'hero',
+        gradId: 'grad-hero',
+        gradStops: [
+          { offset: '0%', color: '#FFE8DC' },
+          { offset: '48%', color: '#FFC7BA' },
+          { offset: '100%', color: '#FFB5D8' }
+        ],
+        strokeColor: 'rgba(255, 255, 255, 0.7)',
+        blobVariant: 0,
+        appStoreUrl: 'https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271',
+        googlePlayUrl: 'https://play.google.com/store/apps/details?id=com.aheadkorea.upick'
+      },
+      {
+        id: 'twitter-x',
+        w: 2,
+        h: 1,
+        type: 'social-wide',
+        darkCard: true,
+        gradId: 'grad-x',
+        gradStops: [
+          { offset: '0%', color: '#14151B' },
+          { offset: '100%', color: '#1E1F29' }
+        ],
+        strokeColor: 'rgba(255, 255, 255, 0.08)',
+        blobVariant: 1,
+        title: 'X Updates',
+        handle: '@UPICK_twt',
+        desc: '실시간 글로벌 투표 현황과 공식 이벤트 속보를 가장 먼저 확인하세요.',
+        pillText: 'Follow',
+        url: 'https://x.com/UPICK_twt',
+        iconSvg: `<svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+      },
+      {
+        id: 'instagram',
+        w: 1,
+        h: 1,
+        type: 'social',
+        gradId: 'grad-ig',
+        gradStops: [
+          { offset: '0%', color: '#FCE7F3' },
+          { offset: '100%', color: '#F3E8FF' }
+        ],
+        strokeColor: 'rgba(236, 72, 153, 0.14)',
+        blobVariant: 2,
+        title: 'Instagram',
+        handle: '@upick_official_',
+        pillText: 'Visit',
+        url: 'https://www.instagram.com/upick_official_/',
+        iconSvg: `
+          <div class="w-10 h-10 rounded-2xl bg-white/90 shadow-xs flex items-center justify-center text-[#D62976]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </div>`
+      },
+      {
+        id: 'youtube',
+        w: 1,
+        h: 1,
+        type: 'social',
+        gradId: 'grad-yt',
+        gradStops: [
+          { offset: '0%', color: '#FFF1F2' },
+          { offset: '100%', color: '#FFE4E6' }
+        ],
+        strokeColor: 'rgba(244, 63, 94, 0.14)',
+        blobVariant: 3,
+        title: 'YouTube',
+        handle: 'UPICK Official',
+        pillText: 'Watch',
+        url: 'https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA',
+        iconSvg: `
+          <div class="w-10 h-10 rounded-2xl bg-white/90 shadow-xs flex items-center justify-center text-[#FF0000]">
+            <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+          </div>`
+      },
+      {
+        id: 'tiktok',
+        w: 1,
+        h: 1,
+        type: 'social',
+        gradId: 'grad-tt',
+        gradStops: [
+          { offset: '0%', color: '#ECFDF5' },
+          { offset: '100%', color: '#E0F2FE' }
+        ],
+        strokeColor: 'rgba(16, 185, 129, 0.14)',
+        blobVariant: 0,
+        title: 'TikTok',
+        handle: '@upick_tv',
+        pillText: 'TikTok',
+        url: 'https://www.tiktok.com/@upick_tv',
+        iconSvg: `
+          <div class="w-10 h-10 rounded-2xl bg-white/90 shadow-xs flex items-center justify-center text-[#111318]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+            </svg>
+          </div>`
+      },
+      {
+        id: 'naver-blog',
+        w: 1,
+        h: 1,
+        type: 'social',
+        gradId: 'grad-blog',
+        gradStops: [
+          { offset: '0%', color: '#F0FDF4' },
+          { offset: '100%', color: '#DCFCE7' }
+        ],
+        strokeColor: 'rgba(34, 197, 94, 0.15)',
+        blobVariant: 1,
+        title: 'Naver Blog',
+        handle: 'upickapp',
+        pillText: 'Read',
+        url: 'https://blog.naver.com/upickapp',
+        iconSvg: `
+          <div class="w-10 h-10 rounded-2xl bg-white/90 shadow-xs flex items-center justify-center text-[#03C75A] font-black text-base">
+            N
+          </div>`
+      },
+      {
+        id: 'weibo',
+        w: 1,
+        h: 1,
+        type: 'social',
+        gradId: 'grad-wb',
+        gradStops: [
+          { offset: '0%', color: '#FFFBEB' },
+          { offset: '100%', color: '#FEF3C7' }
+        ],
+        strokeColor: 'rgba(245, 158, 11, 0.16)',
+        blobVariant: 2,
+        title: 'Weibo',
+        handle: 'UPICK Official',
+        pillText: 'Weibo',
+        url: 'https://weibo.com/u/2634268565',
+        iconSvg: `
+          <div class="w-10 h-10 rounded-2xl bg-white/90 shadow-xs flex items-center justify-center text-[#E6162D]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.739 5.443zM9.05 17.219c-.384.616-1.208.884-1.829.602-.612-.279-.793-.991-.406-1.593.379-.595 1.176-.861 1.793-.601.622.263.82.972.442 1.592zm1.27-1.627c-.141.237-.449.353-.689.253-.236-.09-.313-.361-.177-.586.138-.227.436-.346.672-.24.239.09.315.36.194.573zm.176-2.719c-1.893-.493-4.033.45-4.857 2.118-.836 1.704-.026 3.591 1.886 4.21 1.983.64 4.318-.341 5.132-2.179.8-1.793-.201-3.642-2.161-4.149zm7.563-1.224c-.346-.105-.57-.18-.405-.615.375-.977.42-1.804 0-2.404-.781-1.112-2.915-1.053-5.364-.03 0 0-.766.331-.571-.271.376-1.217.315-2.224-.27-2.809-1.338-1.337-4.869.045-7.888 3.08C1.309 10.87 0 13.273 0 15.348c0 3.981 5.099 6.395 10.086 6.395 6.536 0 10.888-3.801 10.888-6.82 0-1.822-1.547-2.854-2.915-3.284zm1.908-5.092c-.766-.856-1.908-1.187-2.96-.962-.436.09-.706.511-.616.932.09.42.511.691.932.602.511-.105 1.067.044 1.442.465.376.421.466.977.316 1.473-.136.406.089.856.51.992.405.119.856-.105.992-.512.33-1.021.12-2.178-.616-2.99zm2.039-1.825c-1.488-1.653-3.712-2.299-5.769-1.863-.511.105-.826.602-.721 1.112.105.511.602.826 1.112.721 1.488-.315 3.111.15 4.193 1.353 1.082 1.202 1.382 2.84.916 4.328-.165.496.105 1.037.602 1.202.496.165 1.037-.105 1.202-.602.676-2.133.24-4.538-1.535-6.251z"/>
+            </svg>
+          </div>`
+      },
+      {
+        id: 'xiaohongshu',
+        w: 1,
+        h: 1,
+        type: 'social',
+        gradId: 'grad-xhs',
+        gradStops: [
+          { offset: '0%', color: '#FFF1F2' },
+          { offset: '100%', color: '#FCE7F3' }
+        ],
+        strokeColor: 'rgba(255, 36, 66, 0.14)',
+        blobVariant: 3,
+        title: 'Xiaohongshu',
+        handle: 'RedNote Official',
+        pillText: 'RED',
+        url: 'https://www.rednote.com/user/profile/64a6a4290000000010037d63?xhsshare=CopyLink&appuid=64a6a4290000000010037d63&apptime=1719466212',
+        iconSvg: `
+          <div class="w-10 h-10 rounded-2xl bg-white/90 shadow-xs flex items-center justify-center text-[#FF2442] font-extrabold text-[11px] tracking-tighter">
+            小红书
+          </div>`
+      }
+    ];
+
+    /**
+     * Two authored silhouettes per card: rounded rectangle and a fixed organic shape.
+     * Both use twelve matching cubic segments so the morph is a one-shot transition.
+     */
+    function generateSculpturalBlobPaths(W, H, variant = 0) {
+      const m = Math.min(W, H);
+      const k = 0.5522847498;
+      const r = Math.min(matchMedia('(max-width: 767px)').matches ? 22 : 28, m * 0.18);   // 쉬는 모서리: 모바일 22px = 상위 페이지 카드 반경(--s-r-card)과 한 벌
+      const c = Math.min(42, m * 0.15);
+      const e = 1.5;
+      const shapes = [
+        { top: .145, right: .047, bottom: .057, left: .076, tx: .50, ry: .53, bx: .52, ly: .48 },
+        { top: .105, right: .064, bottom: .110, left: .048, tx: .43, ry: .43, bx: .58, ly: .57 },
+        { top: .125, right: .083, bottom: .060, left: .051, tx: .57, ry: .56, bx: .44, ly: .42 },
+        { top: .080, right: .056, bottom: .125, left: .075, tx: .46, ry: .46, bx: .56, ly: .53 }
+      ];
+      const q = shapes[variant % shapes.length];
+      const make = (hover) => {
+        const R = hover ? c : r;
+        const I = hover ? e : 0;
+        // Keep the organic silhouette outside the content safe area.
+        // Limit inward movement in pixels as well as proportionally,
+        // so wide/large cards never swallow their link pills or text.
+        const topDepth = Math.min(15, q.top * m * 0.58);
+        const sideDepth = Math.min(11, m * 0.047);
+        const bottomDepth = Math.min(13, q.bottom * m * 0.55);
+        const T = I + (hover ? topDepth : 0);
+        const L = I + (hover ? Math.min(sideDepth, q.left * m * 0.65) : 0);
+        const B = H - I - (hover ? bottomDepth : 0);
+        const A = W - I - (hover ? Math.min(sideDepth, q.right * m * 0.65) : 0);
+        const tx = W * (hover ? q.tx : .5);
+        const ry = H * (hover ? q.ry : .5);
+        const bx = W * (hover ? q.bx : .5);
+        const ly = H * (hover ? q.ly : .5);
+        const l = I, t = I, rr = W - I, bb = H - I;
+        const x0 = l + R, x1 = rr - R, y0 = t + R, y1 = bb - R;
+        const lerp = (a, b, f) => a + (b-a)*f;
+        const n = v => +v.toFixed(3);
+        const seg = (...v) => 'C ' + v.map(n).join(' ');
+        return [
+          `M ${n(x0)} ${n(t)}`,
+          seg(lerp(x0,tx,.40),t, lerp(x0,tx,.62),T, tx,T),
+          seg(lerp(tx,x1,.38),T, lerp(tx,x1,.62),t, x1,t),
+          seg(x1+R*k,t, rr,y0-R*k, rr,y0),
+          seg(rr,lerp(y0,ry,.38), A,lerp(y0,ry,.62), A,ry),
+          seg(A,lerp(ry,y1,.38), rr,lerp(ry,y1,.62), rr,y1),
+          seg(rr,y1+R*k, x1+R*k,bb, x1,bb),
+          seg(lerp(x1,bx,.38),bb, lerp(x1,bx,.62),B, bx,B),
+          seg(lerp(bx,x0,.38),B, lerp(bx,x0,.62),bb, x0,bb),
+          seg(x0-R*k,bb, l,y1+R*k, l,y1),
+          seg(l,lerp(y1,ly,.38), L,lerp(y1,ly,.62), L,ly),
+          seg(L,lerp(ly,y0,.38), l,lerp(ly,y0,.62), l,y0),
+          seg(l,y0-R*k, x0-R*k,t, x0,t),
+          'Z'
+        ].join(' ');
+      };
+      return { restPath: make(false), hoverPath: make(true) };
+    }
+
+    // Application State
+    let state = {
+      order: CARDS_DATA.map(c => c.id),
+      isLocked: false,
+      cols: 4,
+      unitSize: 260,
+      gap: 20,
+      positions: {}
+    };
+
+    const gridEl = document.getElementById('bento-grid');
+    const placeholderEl = document.getElementById('grid-placeholder');
+    const themeBtn = document.getElementById('theme-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const toastEl = document.getElementById('toast-status');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.style.opacity = '0';
+      }, 2200);
+    }
+
+    /**
+     * Bento Bin-Packing Layout Algorithm
+     */
+    function computeLayout(orderIds) {
+      const containerWidth = gridEl.clientWidth;
+      let cols = 4;
+      let gap = 20;
+
+      // 태블릿(뷰포트 ≥640, 칼럼 <920)은 3열: 2열이면 히어로(정사각)·X가 칼럼 전폭을 차지해 768에서 2100px+ 세로 띠가 됐다.
+      // 3열 = 히어로 2x2 왼쪽 + 1x1 두 장 오른쪽 세로, X 2x1 + 1x1, 1x1 세 장 → 4행
+      if (containerWidth < 560 || innerWidth < 640) {
+        cols = 2;
+        gap = containerWidth < 560 ? 14 : 18;
+      } else if (containerWidth < 920) {
+        cols = 3;
+        gap = 18;
+      } else {
+        cols = 4;
+        gap = 16;
+      }
+
+      const unitSize = (containerWidth - gap * (cols - 1)) / cols;
+      // 행 높이는 칸 폭보다 낮게 잡아 섹션 세로 길이를 줄인다(4열 0.66, 2열 0.8).
+      // 2열 1x1은 아주 좁은 폰(320)에서 일러스트 자리가 사라지지 않게 124px 아래로는 덜 줄인다.
+      // 3열은 칸이 좁아(640에서 180px) 0.8배면 1x1 일러스트 띠가 사라진다 → 160px 아래로는 줄이지 않는다.
+      const rowSize = cols === 4 ? unitSize * 0.66 : cols === 3 ? Math.max(unitSize * 0.8, 160) : Math.max(unitSize * 0.8, Math.min(unitSize, 124));
+      // 카드별 행 하한: 행은 그 행에 걸친 카드 중 가장 큰 하한까지 늘어난다.
+      // 2열 히어로는 정사각 유지(좁은 폭에서 문구·스토어 버튼이 길게 쌓임), 와이드(X)는 설명이 들어갈 최소 높이
+      // (2열 188px: 320에서 정사각 133px이면 설명이 잘렸다 / 4열 162px: 984 근처에서 설명이 3줄로 감긴다).
+      const rowFloor = (card) => {
+        if (card.w > 1 && card.h === 1) return cols === 2 ? Math.max(unitSize, 188) : cols === 3 ? 188 : 162;
+        if (card.type === 'hero' && cols === 2) return unitSize;
+        return 0;
+      };
+      state.cols = cols;
+      state.unitSize = unitSize;
+      state.gap = gap;
+      gridEl.dataset.cols = cols; // CSS가 4열(낮은 행)일 때만 1x1 일러스트 자리를 넓힌다
+
+      const occupied = [];
+      const isFree = (r, c, w, h) => {
+        if (c + w > cols) return false;
+        for (let dr = 0; dr < h; dr++) {
+          for (let dc = 0; dc < w; dc++) {
+            if (occupied[r + dr] && occupied[r + dr][c + dc]) return false;
+          }
+        }
+        return true;
+      };
+
+      const markOccupied = (r, c, w, h) => {
+        for (let dr = 0; dr < h; dr++) {
+          if (!occupied[r + dr]) occupied[r + dr] = [];
+          for (let dc = 0; dc < w; dc++) {
+            occupied[r + dr][c + dc] = true;
+          }
+        }
+      };
+
+      let maxRow = 0;
+      const positions = {};
+      const floors = []; // [position, 최소 행 높이]
+
+      orderIds.forEach(id => {
+        const card = CARDS_DATA.find(c => c.id === id);
+        if (!card) return;
+        const w = Math.min(card.w, cols);
+        const h = card.h;
+
+        let placed = false;
+        let r = 0;
+        while (!placed) {
+          for (let c = 0; c <= cols - w; c++) {
+            if (isFree(r, c, w, h)) {
+              markOccupied(r, c, w, h);
+              positions[id] = {
+                col: c,
+                row: r,
+                w,
+                h,
+                x: c * (unitSize + gap),
+                width: w * unitSize + (w - 1) * gap
+                // y·height는 아래에서 행 높이가 정해진 뒤 채운다
+              };
+              const floor = rowFloor(card);
+              if (floor) floors.push([positions[id], floor]);
+              maxRow = Math.max(maxRow, r + h);
+              placed = true;
+              break;
+            }
+          }
+          r++;
+        }
+      });
+
+      // 행별 높이 → 누적 y (rowY[i] = i번째 행 시작, rowY[maxRow] - gap = 전체 높이)
+      const rowH = Array(maxRow).fill(rowSize);
+      floors.forEach(([p, floor]) => { for (let i = 0; i < p.h; i++) rowH[p.row + i] = Math.max(rowH[p.row + i], floor); });
+      const rowY = [0];
+      rowH.forEach((rh, i) => { rowY[i + 1] = rowY[i] + rh + gap; });
+      Object.values(positions).forEach(p => {
+        p.y = rowY[p.row];
+        p.height = rowY[p.row + p.h] - gap - p.y;
+      });
+
+      state.positions = positions;
+      const totalHeight = maxRow ? rowY[maxRow] - gap : 0;
+      gridEl.style.height = `${totalHeight}px`;
+    }
+
+    /**
+     * Build Card DOM (Zero sparkles, ultra-clean editorial typography)
+     */
+
+    // Each SVG group is a separate, editable motion layer. Artwork is illustrative, not live SNS data.
+    function motionArt(card) {
+      const P = (style, content) => `<g class="piece" style="${style}">${content}</g>`;
+      const rect = (x,y,w,h,r,fill,extra='') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
+      const text = (x,y,t,size=10,fill='#26222d',weight=800,extra='') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" ${extra}>${t}</text>`;
+      // 중심 (0,0) 기준 폭 20 × 높이 17.5 하트. s로 카드별 크기 조절
+      const heart = (x,y,fill,s=1) => `<path d="M0 8 C-3 5.5 -10 1.5 -10 -3.5 C-10 -7.5 -7 -9.5 -4.8 -9.5 C-2.6 -9.5 -0.8 -8.2 0 -6.4 C0.8 -8.2 2.6 -9.5 4.8 -9.5 C7 -9.5 10 -7.5 10 -3.5 C10 1.5 3 5.5 0 8Z" transform="translate(${x} ${y}) scale(${s})" fill="${fill}"/>`;
+      const star = (x,y,fill) => `<path d="M0 -13 Q2 -2 13 0 Q2 2 0 13 Q-2 2 -13 0 Q-2 -2 0 -13Z" transform="translate(${x} ${y})" fill="${fill}"/>`;
+      const poster = (x,y,w,h,c1,c2,label) => `<g transform="translate(${x} ${y})">${rect(0,0,w,h,5,'#fff','stroke="#fff" stroke-width="1"')}${rect(4,4,w-8,h-15,3,c1)}<path d="M4 ${h-15} Q${w*.2} ${h*.25} ${w*.55} ${h*.47} T${w-4} ${h*.24} V${h-15}Z" fill="${c2}"/>${star(w*.68,h*.22,'#fff')}${text(w/2,h-6,label,6,'#333',800,'text-anchor="middle"')}</g>`;
+      const line = (x,y,w,c='#dbd7e4') => rect(x,y,w,3,1.5,c);
+      const note = (x,y,w,h,fill,heading,ink) => `<g transform="translate(${x} ${y})">${rect(0,0,w,h,8,fill)}<circle cx="13" cy="13" r="5" fill="${ink}" opacity=".65"/>${text(23,15,heading,7,ink)}${line(8,24,w-16,ink)}${line(8,31,w-28,ink)}</g>`;
+      let art='', view='0 0 200 110';
+      switch(card.id) {
+        case 'hero-download': {
+          view='0 0 220 300';
+          art = `<defs><radialGradient id="jam-p" cx="28%" cy="23%" r="85%"><stop stop-color="#ffe9f9"/><stop offset=".36" stop-color="#ffa9d8"/><stop offset="1" stop-color="#ee5299"/></radialGradient><radialGradient id="jam-b" cx="28%" cy="23%" r="85%"><stop stop-color="#eaf9ff"/><stop offset=".38" stop-color="#9dc8ff"/><stop offset="1" stop-color="#5c82e7"/></radialGradient><linearGradient id="phone-v" x2="1" y2="1"><stop stop-color="#fff7fa"/><stop offset="1" stop-color="#f3edff"/></linearGradient></defs>`+
+          P('--x:10px;--y:5px;--r:-10deg;--hx:13px;--hy:-5px;--hr:-5deg',`<g transform="translate(55 48)">${rect(0,0,125,232,23,'#272331')}${rect(5,5,115,222,19,'url(#phone-v)')}${rect(43,10,39,8,4,'#272331')}${text(15,38,'UPICK',13)}${rect(14,48,96,61,9,'#e3dcfa')}${text(22,64,'YOUR PICK',8,'#54488a')}${text(22,80,'Monthly Pick',11)}${rect(22,90,78,5,2.5,'#c9b9f6')}${rect(22,90,56,5,2.5,'#8e78da')}${rect(14,117,96,40,8,'#fff')}${rect(20,123,24,28,4,'#f5bbd2')}${line(50,130,46)}${line(50,139,33)}${rect(14,165,96,40,8,'#fff')}${rect(20,171,24,28,4,'#c6d8fc')}${line(50,178,44)}${line(50,187,32)}</g>`)+
+          P('--x:3px;--y:8px;--hx:-10px;--hy:-8px;--hs:1.08',`<circle cx="38" cy="186" r="27" fill="url(#jam-p)"/><path d="M38 199 C35 196 23 188 23 181 C23 173 33 170 38 177 C43 170 53 173 53 181 C53 188 41 196 38 199 Z" fill="#fff"/>`)+
+          P('--x:-4px;--y:8px;--hx:8px;--hy:-13px;--hs:1.08',`<circle cx="176" cy="48" r="22" fill="url(#jam-b)"/><path d="M176 58 C173 55 164 49 164 43 C164 37 172 35 176 40 C180 35 188 37 188 43 C188 49 179 55 176 58 Z" fill="#fff"/>`)+
+          P('--y:4px;--hy:-7px;--hr:15deg;--hs:1.12',star(36,81,'#fff7c5'));
+          break;
+        }
+        // 소셜 일러스트는 제목과 겹치지 않게 viewBox y 4~92(회전 포함) 안에 둔다. 기본 기울기 ±4~7deg, 호버는 같은 방향 최대 ±14deg
+        case 'twitter-x':
+          art=P('--x:1px;--y:-3px;--r:-6deg;--hx:-9px;--hy:-10px;--hr:-12deg',note(24,22,118,56,'#555561','UPICK  /  NEWS','#dcdce4'))+
+          P('--x:0px;--y:0px;--r:6deg;--hx:9px;--hy:2px;--hr:8deg',note(56,34,116,52,'#fff','UPICK  /  VOTE','#b6a9cc'))+
+          P('--x:-3px;--r:6deg;--hx:10px;--hy:-8px;--hr:12deg',`<g transform="translate(148 8)">${rect(0,0,46,26,13,'#f9a6c9')}${heart(15,13.5,'#fff',.85)}${rect(30,11.8,9,2.4,1.2,'#fff')}${rect(33.3,8.5,2.4,9,1.2,'#fff')}</g>`); break;
+        case 'instagram':
+          art=P('--x:8px;--r:-6deg;--hx:-8px;--hy:-2px;--hr:-12deg',poster(54,10,60,78,'#ad9be8','#7f6cce','FANDOM PICK'))+
+          P('--x:-7px;--y:0px;--r:6deg;--hx:10px;--hy:-4px;--hr:12deg',poster(92,11,60,78,'#f6b7d7','#db78ac','YOUR STAR'))+
+          P('--x:4px;--y:5px;--hx:-7px;--hy:-4px;--hr:-12deg',star(38,30,'#fff')); break;
+        case 'youtube':
+          art=P('--x:0px;--y:0px;--r:-4deg;--hx:-5px;--hy:-4px;--hr:-8deg',`<g transform="translate(24 15)">${rect(0,0,136,68,9,'#342b3e')}${rect(5,5,126,54,5,'#645176')}<path d="M5 59 V42 L43 18 L71 42 L97 13 L131 37 V59Z" fill="#d7a9c7"/><path d="M5 59 V51 L45 32 L80 52 L131 29 V59Z" fill="#f3d1cf"/>${line(8,62,104,'#ff5c75')}${line(116,62,12,'#fff')}</g>`)+
+          P('--x:0px;--y:0px;--hx:3px;--hy:-6px;--hs:1.16',`<circle cx="92" cy="47" r="18" fill="#ff465b"/><path d="M87.5 37.5 L101.5 47 L87.5 56.5Z" fill="white"/>`)+
+          P('--r:6deg;--hx:6px;--hy:-4px;--hr:10deg',`<g transform="translate(148 68)">${rect(0,0,35,17,8,'#fff')}${text(17.5,11.5,'PLAY',7,'#db4356',800,'text-anchor="middle"')}</g>`); break;
+        case 'tiktok': {
+          const phone=(x,y,bg,c)=>`<g transform="translate(${x} ${y})">${rect(0,0,46,76,9,'#22242c')}${rect(3,4,40,68,6,bg)}<path d="M3 58 Q18 24 43 40 V72 H3Z" fill="${c}"/>${rect(15,6,16,3,1.5,'#22242c')}${heart(35,40,'white',.45)}${line(8,63,19,'white')}${line(8,67,12,'white')}</g>`;
+          art=P('--x:7px;--y:1px;--r:-7deg;--hx:-9px;--hy:0px;--hr:-12deg',phone(55,12,'#a1dcd6','#4eaaa9'))+P('--x:-5px;--r:6deg;--hx:10px;--hy:-5px;--hr:12deg',phone(94,12,'#ecc0da','#ce729f'))+P('--y:3px;--hx:7px;--hy:-5px;--hr:12deg',`<g transform="translate(158 66)"><circle r="14" fill="#fff"/>${text(0,6,'♫',18,'#21232a',800,'text-anchor="middle"')}</g>`); break;
+        }
+        case 'naver-blog': {
+          const paper=(x,y,fill)=>`<g transform="translate(${x} ${y})">${rect(0,0,75,78,5,fill)}${text(8,15,'UPICK',10,'#397553')}${line(8,20,58,'#a9bdb0')}${rect(8,27,59,28,3,'#a9d8b7')}<path d="M8 55 L30 36 L47 49 L67 31 V55Z" fill="#6aab88"/>${line(8,60,58,'#bcc8c0')}${line(8,66,48,'#bcc8c0')}${line(8,72,53,'#bcc8c0')}</g>`;
+          art=P('--r:6deg;--hx:12px;--hy:-3px;--hr:12deg',paper(78,10,'#cce6cf'))+P('--r:-6deg;--hx:-6px;--hy:-5px;--hr:-12deg',paper(49,8,'#fffdf5'))+P('--y:3px;--hx:7px;--hy:-4px;--hr:10deg',`<g transform="translate(137 58)">${rect(0,0,36,29,7,'#24a964')}${text(18,19,'N',17,'white',900,'text-anchor="middle"')}</g>`); break;
+        }
+        case 'weibo':
+          art=P('--x:5px;--y:5px;--r:-5deg;--hx:-5px;--hy:-5px;--hr:-8deg',`<g transform="translate(31 17)">${rect(0,0,99,43,18,'#fffdf5')}<path d="M16 36 V52 L34 40" fill="#fffdf5"/>${text(49,26,'加油!',19,'#c96b36',800,'text-anchor="middle"')}</g>`)+P('--x:-4px;--y:0px;--r:5deg;--hx:8px;--hy:-1px;--hr:8deg',`<g transform="translate(85 50)">${rect(0,0,83,34,17,'#f27e68')}<path d="M66 28 V40 L52 32" fill="#f27e68"/>${heart(41,18,'#fff',1.1)}</g>`)+P('--x:-4px;--y:3px;--hx:6px;--hy:-5px;--hr:14deg',star(182,44,'#f3b94d')); break;
+        case 'xiaohongshu':
+          art=P('--x:6px;--r:-6deg;--hx:-8px;--hy:-4px;--hr:-12deg',poster(40,10,73,76,'#edafbc','#d37a91','FAN LOG'))+P('--x:-6px;--r:6deg;--hx:9px;--hy:0px;--hr:12deg',`<g transform="translate(100 30)">${rect(0,0,56,56,5,'#fff7d6')}${text(8,15,'MY PICK',8,'#ad645e')}${line(8,24,40,'#dec3a7')}${line(8,31,33,'#dec3a7')}${line(8,39,37,'#dec3a7')}${heart(45,48,'#e98698',.85)}</g>`)+P('--x:0px;--r:-6deg;--hx:-8px;--hy:-5px;--hr:-12deg',rect(57,6,35,11,1,'#f191a6','opacity=".85"')); break;
+      }
+      return `<div class="motion-art" aria-hidden="true"><svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg">${art}</svg></div>`;
+    }
+
+    function createCardElement(card) {
+      const item = document.createElement('div');
+      item.className = `bento-item ${card.darkCard ? 'dark-card' : ''}`;
+      item.dataset.id = card.id;
+
+      const dragDotsHtml = `
+        <div class="drag-dots" aria-hidden="true">
+          <span class="w-[3px] h-[3px] rounded-full bg-current"></span>
+          <span class="w-[3px] h-[3px] rounded-full bg-current"></span>
+          <span class="w-[3px] h-[3px] rounded-full bg-current"></span>
+          <span class="w-[3px] h-[3px] rounded-full bg-current"></span>
+          <span class="w-[3px] h-[3px] rounded-full bg-current"></span>
+          <span class="w-[3px] h-[3px] rounded-full bg-current"></span>
+        </div>
+      `;
+
+      const stopsHtml = card.gradStops
+        .map(s => `<stop offset="${s.offset}" stop-color="${s.color}"/>`)
+        .join('');
+
+      const svgDefs = `
+        <defs>
+          <linearGradient id="${card.gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+            ${stopsHtml}
+          </linearGradient>
+          <!-- 호버 테두리: 유픽 앱 아이콘 그라데이션(주황→핑크) -->
+          <linearGradient id="ring-${card.gradId}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0" stop-color="#FFB23F"/><stop offset=".5" stop-color="#FF7A6B"/><stop offset="1" stop-color="#F0589E"/></linearGradient>
+        </defs>
+      `;
+
+      let innerContent = '';
+
+      if (card.type === 'hero') {
+        innerContent = `
+          <div class="hero-content">
+            <!-- Top Row: Minimal UPICK App Emblem & Drag Dots -->
+            <div class="card-top">
+              <img class="w-12 h-12 sm:w-14 sm:h-14 rounded-[18px] shadow-sm block" src="../../../images/upick-app-icon.webp" width="56" height="56" alt="UPICK 앱 아이콘" decoding="async">
+              <div class="text-slate-700">${dragDotsHtml}</div>
+            </div>
+
+            ${motionArt(card)}
+            <div class="hero-main">
+              <h2>Download<br/>UPICK</h2>
+              <p>지금 바로 유픽 앱에서 투표하고,<br/>실제 광고를 선물하세요!</p>
+            </div>
+
+            <!-- Official Store Download Badges -->
+            <div class="hero-stores">
+              <a href="${card.googlePlayUrl}" target="_blank" rel="noopener noreferrer" data-store="google"
+                class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl hover:bg-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/>
+                  <path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/>
+                  <path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/>
+                  <path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/>
+                </svg>
+                <div class="text-left leading-none">
+                  <div class="store-kicker text-white/70 font-medium">GET IT ON</div>
+                  <div class="store-name font-bold mt-0.5 tracking-tight">Google Play</div>
+                </div>
+              </a>
+
+              <a href="${card.appStoreUrl}" target="_blank" rel="noopener noreferrer" data-store="apple"
+                class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl hover:bg-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/>
+                </svg>
+                <div class="text-left leading-none">
+                  <div class="store-kicker text-white/70 font-medium">Download on the</div>
+                  <div class="store-name font-bold mt-0.5 tracking-tight">App Store</div>
+                </div>
+              </a>
+            </div>
+          </div>
+        `;
+      } else if (card.type === 'social-wide') {
+        innerContent = `
+          <div class="wide-content">
+            <div class="card-top">
+              <div class="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center">
+                ${card.iconSvg}
+              </div>
+              <div class="card-actions">
+                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title}">
+                  <span class="corner-pill-label">${card.pillText}</span>
+                  <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7"></line>
+                    <polyline points="7 7 17 7 17 17"></polyline>
+                  </svg>
+                </a>
+                <div class="text-white/60">${dragDotsHtml}</div>
+              </div>
+            </div>
+
+            ${motionArt(card)}
+            <div class="card-copy">
+              <h3>${card.title}</h3>
+              <p class="handle">${card.handle}</p>
+              <p class="description">${card.desc}</p>
+            </div>
+          </div>
+        `;
+      } else {
+        // 1x1 Refined Social Card
+        innerContent = `
+          <div class="social-content">
+            <div class="card-top">
+              ${card.iconSvg}
+              <div class="card-actions">
+                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title}">
+                  <span class="corner-pill-label">${card.pillText}</span>
+                  <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7"></line>
+                    <polyline points="7 7 17 7 17 17"></polyline>
+                  </svg>
+                </a>
+                <div class="text-slate-600">${dragDotsHtml}</div>
+              </div>
+            </div>
+
+            ${motionArt(card)}
+            <div class="card-copy">
+              <h3>${card.title}</h3>
+              <p class="handle">${card.handle}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      item.innerHTML = `
+        <div class="bento-card-inner">
+          <svg class="blob-bg-svg" preserveAspectRatio="none">
+            ${svgDefs}
+            <path class="blob-path" fill="url(#${card.gradId})" stroke="${card.strokeColor}" stroke-width="1"></path>
+            <path class="blob-ring" stroke="url(#ring-${card.gradId})" pathLength="1" vector-effect="non-scaling-stroke"></path>
+          </svg>
+          ${innerContent}
+        </div>
+      `;
+
+      bindCardInteractions(item, card);
+      return item;
+    }
+
+    /**
+     * Morph once on pointer enter/leave. No breathing loop or cursor-following tilt.
+     * The final contour stays exactly the same until the next state change.
+     */
+    function bindCardInteractions(item, card) {
+      const inner = item.querySelector('.bento-card-inner');
+      const pathEl = item.querySelector('.blob-path');
+      const ringEl = item.querySelector('.blob-ring');
+      const svgEl = item.querySelector('.blob-bg-svg');
+      const numberPattern = /-?\d+(?:\.\d+)?/g;
+      let isHovered = false;
+      let animFrame = null;
+      let paths = null;
+      let width = 0, height = 0;
+      let targetHover = false;
+
+      function cancelMorph() {
+        if (animFrame !== null) cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+
+      item._updateShape = (hoverState) => {
+        const pos = state.positions[card.id];
+        if (!pos) return;
+        const dragging = item.classList.contains('is-dragging');
+        isHovered = hoverState;
+        const hover = hoverState || dragging;
+        if (paths && width === pos.width && height === pos.height) {
+          if (hover !== targetHover) startMorph(hover);
+          return;
+        }
+        cancelMorph();
+        width = pos.width;
+        height = pos.height;
+        svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        paths = generateSculpturalBlobPaths(width, height, card.blobVariant);
+        paths.hoverPath = paths.restPath;   // 12-10 사용자: 호버 때 모양 변형 대신 테두리 그라데이션(.blob-ring)만
+        targetHover = hover;
+        pathEl.setAttribute('d', paths.restPath);
+        ringEl.setAttribute('d', paths.restPath);
+      };
+
+      function startMorph(hover) {
+        if (!paths || targetHover === hover) return;
+        cancelMorph();
+        targetHover = hover;
+        const destination = hover ? paths.hoverPath : paths.restPath;
+        const source = pathEl.getAttribute('d') || paths.restPath;
+        if (source === destination || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          pathEl.setAttribute('d', destination);
+          return;
+        }
+        const from = source.match(numberPattern).map(Number);
+        const to = destination.match(numberPattern).map(Number);
+        const template = destination.replace(numberPattern, 'NUM');
+        const duration = hover ? 380 : 300;
+        const start = performance.now();
+        function tick(now) {
+          const t = Math.max(0, Math.min(1, (now - start) / duration));
+          if (t >= 1) {
+            pathEl.setAttribute('d', destination);
+            animFrame = null;
+            return;
+          }
+          // Monotonic ease-out: no bounce, overshoot, or periodic oscillation.
+          const eased = 1 - Math.pow(1 - t, 3);
+          let i = 0;
+          pathEl.setAttribute('d', template.replace(/NUM/g, () => {
+            const j = i++;
+            return (from[j] + (to[j] - from[j]) * eased).toFixed(3);
+          }));
+          animFrame = requestAnimationFrame(tick);
+        }
+        animFrame = requestAnimationFrame(tick);
+      }
+
+      item.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        isHovered = true;
+        startMorph(true);
+      });
+      item.addEventListener('pointerleave', () => {
+        isHovered = false;
+        if (!item.classList.contains('is-dragging')) startMorph(false);
+      });
+
+      // 터치 탭: 드래그 재배치는 막혀 있으니, 한 번 탭하면 PC 호버 모션을 재생하고 잠시 뒤 제자리로(다시 탭하면 바로 복귀).
+      // iOS Safari는 합성 pointerup 대신 click이 가장 확실하다(탭 = click, 스크롤로 움직이면 click 없음).
+      let tapTimer = 0, lastType = '';
+      const untap = () => { clearTimeout(tapTimer); item.classList.remove('is-tapped'); };
+      item.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, { passive: true });
+      item.addEventListener('click', (e) => {
+        const touch = lastType === 'touch' || (lastType === '' && matchMedia('(hover: none)').matches);
+        if (!touch || e.target.closest('a, button')) return;
+        if (item.classList.contains('is-tapped')) { untap(); return; }
+        document.querySelectorAll('.bento-item.is-tapped').forEach((el) => el.classList.remove('is-tapped'));
+        item.classList.add('is-tapped');
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(untap, 2400);
+      });
+
+      // Drag-and-Drop Pointer Logic
+      item.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.pointerType === 'touch') return;   // 터치는 스크롤 우선(재배치는 마우스·펜만)
+
+        if (state.isLocked) {
+          showToast('Lockdown 상태입니다. 잠금을 해제하면 이동할 수 있습니다.');
+          return;
+        }
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const initPos = state.positions[card.id];
+        let hasMoved = false;
+
+        item.setPointerCapture(e.pointerId);
+
+        const onPointerMove = (moveEvent) => {
+          const dx = moveEvent.clientX - startX;
+          const dy = moveEvent.clientY - startY;
+
+          if (!hasMoved && Math.hypot(dx, dy) > 6) {
+            hasMoved = true;
+            item.classList.add('is-dragging');
+            startMorph(true);
+            placeholderEl.style.opacity = '1';
+          }
+
+          if (!hasMoved) return;
+
+          const curX = initPos.x + dx;
+          const curY = initPos.y + dy;
+          item.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+
+          const dragCenterX = curX + initPos.width / 2;
+          const dragCenterY = curY + initPos.height / 2;
+
+          let closestId = null;
+          let minDist = Infinity;
+
+          state.order.forEach(otherId => {
+            if (otherId === card.id) return;
+            const otherPos = state.positions[otherId];
+            if (!otherPos) return;
+            const ocx = otherPos.x + otherPos.width / 2;
+            const ocy = otherPos.y + otherPos.height / 2;
+            const dist = Math.hypot(dragCenterX - ocx, dragCenterY - ocy);
+            const threshold = Math.min(otherPos.width, otherPos.height) * 0.65;
+            if (dist < threshold && dist < minDist) {
+              minDist = dist;
+              closestId = otherId;
+            }
+          });
+
+          if (closestId) {
+            const fromIdx = state.order.indexOf(card.id);
+            const toIdx = state.order.indexOf(closestId);
+            if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+              const newOrder = [...state.order];
+              newOrder.splice(fromIdx, 1);
+              newOrder.splice(toIdx, 0, card.id);
+              state.order = newOrder;
+              computeLayout(state.order);
+              applyPositions(card.id);
+            }
+          }
+
+          const updatedPos = state.positions[card.id];
+          if (updatedPos) {
+            placeholderEl.style.width = `${updatedPos.width}px`;
+            placeholderEl.style.height = `${updatedPos.height}px`;
+            placeholderEl.style.transform = `translate3d(${updatedPos.x}px, ${updatedPos.y}px, 0)`;
+          }
+        };
+
+        const onPointerUp = (upEvent) => {
+          item.removeEventListener('pointermove', onPointerMove);
+          item.removeEventListener('pointerup', onPointerUp);
+          item.removeEventListener('pointercancel', onPointerUp);
+
+          if (hasMoved) {
+            item.classList.remove('is-dragging');
+            placeholderEl.style.opacity = '0';
+            inner.style.transform = '';
+            isHovered = upEvent.pointerType !== 'touch' && item.matches(':hover');
+            startMorph(isHovered);
+            applyPositions(null);
+            showToast('레이아웃이 업데이트되었습니다.');
+          } else if (card.url && upEvent.type !== 'pointercancel') {
+            window.open(card.url, '_blank', 'noopener,noreferrer');
+          }
+        };
+
+        item.addEventListener('pointermove', onPointerMove);
+        item.addEventListener('pointerup', onPointerUp);
+        item.addEventListener('pointercancel', onPointerUp);
+      });
+    }
+
+    /**
+     * Applies calculated coordinates and dimensions to DOM elements
+     */
+    function applyPositions(skipId = null) {
+      document.querySelectorAll('.bento-item').forEach(el => {
+        const id = el.dataset.id;
+        const pos = state.positions[id];
+        if (!pos) return;
+
+        el.style.width = `${pos.width}px`;
+        el.style.height = `${pos.height}px`;
+
+        if (id !== skipId) {
+          el.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+        }
+        if (el._updateShape) {
+          el._updateShape(window.matchMedia('(hover: hover)').matches && el.matches(':hover'));
+        }
+      });
+    }
+
+    /**
+     * Initialize Grid & Controls
+     */
+    function init() {
+      computeLayout(state.order);
+
+      CARDS_DATA.forEach(card => {
+        const el = createCardElement(card);
+        gridEl.appendChild(el);
+      });
+
+      applyPositions();
+
+      // Dark / Light Theme Toggle
+      themeBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        showToast(isDark ? '다크 모드로 전환되었습니다.' : '라이트 모드로 전환되었습니다.');
+      });
+
+      // Reset Grid Order
+      resetBtn.addEventListener('click', () => {
+        state.order = CARDS_DATA.map(c => c.id);
+        computeLayout(state.order);
+        applyPositions();
+        showToast('초기 레이아웃으로 복원되었습니다.');
+      });
+
+      // Responsive Resize Handler
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          computeLayout(state.order);
+          applyPositions();
+        }, 60);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
