@@ -7,10 +7,10 @@
 //   0.99~2.0   핑크·라벤더 뭉게구름이 낙하 끝 무렵 아래에서 올라온다(최대 불투명 .85 = 빈 화면으로 안 덮는다)
 //   1.43~1.76  하늘 레이어가 구름 사이로 페이드아웃 → 히어로 자체 배경(새벽빛 하늘 + 하단 구름 + 반짝이)이 드러난다. 배경은 걷히지 않고 그대로 히어로 배경
 //   1.60~1.74  U 글로우가 가운데서 스프링으로 커지고(꼬리 겹쳐 옅어짐) → 1.74~1.98 회전하며 작아져 점으로(canvas)
-//   1.94~2.7   점이 톡 눌렸다 튀며 부드러운 라벤더-화이트 빛 번짐 2겹(WAAPI, 링·방울 없음), 1.98~2.53 흰 "upick" 글자 순차 젤리 팝(u→p→i→c→k 0.033s 간격, 스프링), 2.09 태그라인
+//   1.94~2.7   점이 톡 눌렸다 튀며 부드러운 라벤더-화이트 빛 번짐 2겹(WAAPI, 링·방울 없음), 1.98~2.53 흰 "upick" 글자 순차 젤리 팝(u→p→i→c→k 0.033s 간격, 스프링). 태그라인 없음(사용자 결정 12-12)
 //   2.53~2.93  [로고 머묾 0.4s] 완성된 로고가 가만히 선다(빛 번짐 여운 + GL 부팅 재개)
-//   2.93~3.22  핸드오프: P·I·C·K가 반짝이듯 위로 흩어지며 사라짐, u는 가운데로 이동 + 흰색 → 브랜드 그라데이션, 태그라인 퇴장(배경은 이미 히어로 그대로)
-//   3.22       cover(): 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, ≈3.85s) → 오브·제목 글자 팝·내비 낙하·스토어(기존 연출), 종료 ≈4.6s(모바일 ≈4.5)
+//   2.93~3.22  핸드오프: P·I·C·K가 반짝이듯 위로 흩어지며 사라짐(0.21s), u는 0.08s 뒤 가운데로 이동 + 흰색 → 브랜드 그라데이션(배경은 이미 히어로 그대로)
+//   3.22       cover(): 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, ≈3.92s) → 오브·제목 글자 팝·내비 낙하·스토어(기존 연출), 종료 ≈4.6s(모바일 ≈4.5)
 // 히어로 → 다음(커튼·U 하강·착지·리본·모바일 바톤)은 건드리지 않는다: 인트로가 끝나면 젤리 U는 홈 포즈에서 일반 pose(y)로 이어진다.
 //
 // 구조
@@ -91,6 +91,10 @@ const DOTS = (() => {
   return out;
 })();
 
+// 교체 뒤 3D U의 한 바퀴(2π → 0)는 위치·크기 진행(Th)보다 짧은 구간에서 끝낸다(배율). 옆모습(캡슐처럼 보이는 순간)이 짧아진다. 시작·끝 각도는 그대로(정면 = 2D u와 같은 포즈)
+const SPIN_K = 0.65;
+// 착지 출렁임 세기(jelly-hero uWob 임펄스 + 스웨이). 1이면 착지 뒤 ~0.5s 동안 몸통이 노멀 방향으로 부풀어 울퉁불퉁·넓적하게 눌려 보였다(사용자 피드백 12-12) → 말랑함만 남기게 약하게
+const KICK = 0.55;
 // 전역 페이싱: 이 값 하나로 인트로 시각표·WAAPI duration·캔버스 램프가 같이 늘고 준다(1 = 이전 속도). 착지 elastic 자체 길이(spin - land)와 히어로 등장 스프링은 말랑함 유지를 위해 배율을 안 탄다
 const PACE = 1.1;
 const HOLD = 0.4;   // 로고 완성 → 흩어짐 시작 사이 머무는 시간(s). PACE와 별개로 고정
@@ -100,17 +104,18 @@ const Pms = (ms) => Math.round(ms * PACE); // 밀리초
 // 낙하 구간은 길게 여유 있게, 뒤쪽(구름 상승 ↔ 글로우 수축 ↔ 빛 번짐 ↔ 글자 팝)은 겹쳐 압축. 글자 팝이 끝난 뒤 HOLD만큼 정적으로 머문 다음 흩어진다
 const BASE = {
   skyIn: P(0.20), fallDur: P(1.25), cloudAt: P(0.90), swap: P(1.30), swapDur: P(0.30), bIn: P(1.45), bGrow: P(0.16), bShrink: P(1.58), bEnd: P(1.80), burst: P(1.76),
-  logo: P(1.80), logoGap: P(0.03), popDur: P(0.38), tag: P(1.90), fallDur2: P(0.26), fallGap: P(0.025), ufillDur: P(0.22),
+  logo: P(1.80), logoGap: P(0.03), popDur: P(0.38), fallDur2: P(0.26), fallGap: P(0.025), ufillDur: P(0.22),
 };
 const hand = BASE.logo + 4 * BASE.logoGap + BASE.popDur + HOLD;   // 글자 팝 완료 + 머묾 = 핸드오프 시작
 const COMMON = {
   ...BASE,
   glResume: BASE.bEnd + 0.05,                // 캔버스가 끝난 직후 GL 부팅 재개 → 머묾 구간 동안 3D U가 준비된다(폴백 SVG U가 보이지 않게)
-  hand, fall: hand, move: [hand, hand + BASE.fallDur2], ufill: [hand, BASE.ufillDur],
+  // u 이동은 PICK이 조금 걷힌 뒤(+0.08s) 출발: 지나가는 u와 아직 옅어지는 p가 겹쳐 보이지 않게. 끝 = cover 그대로
+  hand, fall: hand, move: [hand + 0.08, hand + BASE.fallDur2], ufill: [hand, BASE.ufillDur],
   cover: hand + BASE.fallDur2, cap: 5.0,
 };
-const DESK = { ...COMMON, land: 0.64, hover: 0.10, spin: 0.90, kick: 0.64, orb: 0.56, orbDur: 0.7, h1: 0.52, h1Gap: 0.012, nav: 0.56, store: 0.56 };
-const MOB = { ...COMMON, land: 0.55, hover: 0.08, spin: 0.80, kick: 0.55, orb: 0.46, orbDur: 0.6, h1: 0.48, h1Gap: 0.04, nav: 0.46, store: 0.46 };
+const DESK = { ...COMMON, land: 0.70, hover: 0.10, spin: 0.96, kick: 0.70, orb: 0.56, orbDur: 0.7, h1: 0.52, h1Gap: 0.018, nav: 0.56, store: 0.56 };
+const MOB = { ...COMMON, land: 0.62, hover: 0.08, spin: 0.87, kick: 0.62, orb: 0.46, orbDur: 0.6, h1: 0.48, h1Gap: 0.04, nav: 0.46, store: 0.46 };
 
 export function mountIntro({ jelly } = {}) {
   const html = document.documentElement;
@@ -133,7 +138,6 @@ export function mountIntro({ jelly } = {}) {
   const cloudBox = q('[data-intro-clouds]');
   const burst = q('[data-intro-burst]');
   const logo = q('[data-intro-logo]');
-  const tag = q('[data-intro-tag]');
   const chars = [...logo.querySelectorAll('.c-intro__ch')];
   const uCh = logo.querySelector('.c-intro__ch--u');
   const uGrad = uCh?.querySelector('.c-intro__ugrad');
@@ -397,7 +401,6 @@ export function mountIntro({ jelly } = {}) {
     });
     add(glow, [{ opacity: 0 }, { opacity: 1 }], { duration: Pms(420), delay: at(T.logo), easing: 'ease-out', fill: 'both' });
     add(glow, [{ opacity: 1 }, { opacity: 0 }], { duration: Pms(300), delay: at(T.hand), fill: 'forwards' });
-    add(tag, [{ opacity: 0, translate: '0 calc(var(--vw) * .6)' }, { opacity: 1, translate: '0 0' }], { duration: Pms(420), delay: at(T.tag), easing: 'ease-out', fill: 'both' });
   }
   buildScene();
 
@@ -429,6 +432,9 @@ export function mountIntro({ jelly } = {}) {
     const landed = ts >= T.land;
     const e = landed ? lerp(EH, 1, p2out(ul)) : ts >= Th ? lerp(EP, EH, clamp((ts - Th) / T.hover)) : EP * eio;
     const el = el7(ul);
+    // 회전 전용 진행(같은 ease-in-out, 더 짧은 구간): 정면에서 시작해 정면으로 끝
+    const us = clamp((ts - XFADE) / ((Th - XFADE) * SPIN_K));
+    const es = us < 0.5 ? 4 * us ** 3 : 1 - (-2 * us + 2) ** 3 / 2;
     // 스트레치 A: 0에서 ease-in으로 올라 호버에서 최대(.46) 유지 → 착지 시 elastic으로 스쿼시까지 뒤집힘
     const A = landed ? 0.46 * (1 - el) : 0.46 * u1 * u1;
     const gyE = lerp(G.gy, home.gy, EH);
@@ -436,21 +442,20 @@ export function mountIntro({ jelly } = {}) {
     const press = landed ? 0.1 * Math.sin(Math.PI * clamp(ul / 0.6)) : 0;
     return {
       gx: lerp(G.gx, home.gx, e), gy: landed ? lerp(gyE, home.gy, el) : lerp(G.gy, home.gy, e), k: lerp(G.k, home.k, e),
-      sx: 1 - A * 0.09, sy: 1 + A * 0.22, rot: Math.PI * 2 * (1 - e), tiltZ: -0.12 * e, idleW: e, shadow: 0.9 * e + press,
+      sx: 1 - A * 0.09, sy: 1 + A * 0.22, rot: Math.PI * 2 * (1 - es), tiltZ: -0.12 * e, idleW: e, shadow: 0.9 * e + press,
     };
   }
 
   // ---------- 이벤트 ----------
-  // 핸드오프: P·I·C·K가 반짝이듯 위로 흩어지며 사라짐, u 가운데로 + 흰색→그라데이션, 태그라인 퇴장. 배경은 그대로(히어로 노을) → cover에서 3D U 교체
+  // 핸드오프: P·I·C·K가 반짝이듯 위로 흩어지며 사라짐, u 가운데로 + 흰색→그라데이션. 배경은 그대로(히어로 노을) → cover에서 3D U 교체
   function handoff() {
     measure();
     pick.forEach((c, i) => add(c, [
       { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 1 },
       { transform: `translate3d(0, calc(var(--vw) * -1.6), 0) rotate(${i % 2 ? 5 : -5}deg) scale(1.14)`, opacity: 0 },
-    ], { duration: T.fallDur2 * 1000, delay: at(T.fall + i * T.fallGap), easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' }));
+    ], { duration: T.fallDur2 * 1000 * (i ? 0.75 : 0.5), delay: at(T.fall + i * T.fallGap), easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' }));   // 짧게: u가 지나갈 때 p가 이미 걷혀 있다(u 바로 옆 p는 절반 길이 — u 이동과 겹치는 마지막 잔상 제거)
     uMove = add(uCh, moveKf(), { duration: (T.move[1] - T.move[0]) * 1000, delay: at(T.move[0]), easing: P2IO, fill: 'forwards' });
     add(uGrad, [{ opacity: 0 }, { opacity: 1 }], { duration: T.ufill[1] * 1000, delay: at(T.ufill[0]), fill: 'forwards' });
-    add(tag, [{ opacity: 1 }, { opacity: 0 }], { duration: Pms(250), delay: at(T.hand), fill: 'forwards' });
   }
   const moveKf = () => [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${G.dx.toFixed(1)}px, 0, 0)` }];
 
@@ -476,7 +481,9 @@ export function mountIntro({ jelly } = {}) {
     add(orb, [{ scale: '0' }, { scale: '1' }], { duration: T.orbDur * 1000, delay: at(c + T.orb), easing: E_SOFT, fill: 'backwards' });
     units.forEach((el, i) => {
       const d = at(c + T.h1 + i * T.h1Gap);
-      add(el, [{ transform: 'translate3d(0, .15em, 0) scale(.6)' }, { transform: 'none' }], { duration: 550, delay: d, easing: E_POP, fill: 'backwards' });
+      // 세로(튀어 오름·늘어남)만 스프링 오버슛, 가로 배율은 넘치지 않게(P3OUT) → 커진 단어가 옆 단어와 붙어 보이지 않는다(모바일 "worldcreated")
+      add(el, [{ transform: 'translate3d(0, .15em, 0) scaleY(.6)' }, { transform: 'none' }], { duration: 550, delay: d, easing: E_POP, fill: 'backwards' });
+      add(el, [{ scale: '.6 1' }, { scale: '1 1' }], { duration: 550, delay: d, easing: P3OUT, fill: 'backwards' });
       add(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: d, fill: 'backwards' });
       // 색: 브랜드 4색을 계단으로 한 바퀴(글자마다 시작색이 하나씩 밀린다) → 잉크로 끝
       const k = i % 4;
@@ -492,7 +499,7 @@ export function mountIntro({ jelly } = {}) {
     covered = true;
     tc = performance.now();                   // poseAt의 정지·회전 기준(2D 퇴장 애니메이션과 같은 시작점)
     mark('cover');
-    overlay.classList.add('is-covered');      // scene·캔버스·구름·PICK·태그 숨김 → 2D u만 남는다(히어로 paper 위)
+    overlay.classList.add('is-covered');      // scene·캔버스·구름·PICK 숨김 → 2D u만 남는다(히어로 paper 위)
     jelly.intro.play(poseAt);                 // 같은 자리·크기의 3D U(또는 폴백 SVG U)가 아래에서 보인다(XFADE 동안 정지)
     // 2D U는 2프레임 불투명으로 3D 첫 프레임을 가린 뒤 한 번에 빠진다(33ms < XFADE 90ms) → 점 두 개가 반투명으로 겹치는 프레임 없음
     add(uCh, [{ opacity: 1 }, { opacity: 0 }], { duration: U_OUT.ms, easing: U_OUT.easing, fill: 'forwards' });
@@ -506,7 +513,7 @@ export function mountIntro({ jelly } = {}) {
     { t: T.glResume, fn: () => jelly.intro.pauseGL(false) },
     { t: T.hand, fn: handoff },
     { t: T.cover, fn: cover },
-    { t: T.cover + Math.max(T.kick, XFADE + 0.1), fn: () => jelly.intro.kick(1) },   // 출렁임 임펄스는 교체가 끝난 뒤(착지 무렵)
+    { t: T.cover + Math.max(T.kick, XFADE + 0.1), fn: () => jelly.intro.kick(KICK) },   // 출렁임 임펄스는 교체가 끝난 뒤(착지 무렵)
     { t: endAt, fn: end },
   ];
 

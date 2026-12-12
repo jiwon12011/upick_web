@@ -397,10 +397,13 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   }
   function fireSection(item) {
     const vh = viewportHeight;
+    // pin(sticky)은 브라우저가 실제 scrollY로 고정·해제하므로 p·visible도 실제 scrollY(targetY) 기준.
+    // 지연된 currentY(τ .14s)로 재면 핀 경계에서 p가 0/1에 붙어 콜백이 안 오다가 한 번에 튄다(원판 카드1 22°→5° 등)
+    const y = item.mode === 'pin' ? targetY : currentY;
     const p = item.mode === 'pin'
-      ? clamp((currentY - item.top) / Math.max(1, item.height - vh))
-      : clamp((currentY + vh - item.top) / (vh + item.height));
-    const visible = currentY + vh > item.top && currentY < item.top + item.height;
+      ? clamp((y - item.top) / Math.max(1, item.height - vh))
+      : clamp((y + vh - item.top) / (vh + item.height));
+    const visible = y + vh > item.top && y < item.top + item.height;
     const v = +p.toFixed(4);
     if (v === item.lastP && visible === item.lastVisible) return;
     item.lastP = v; item.lastVisible = visible;

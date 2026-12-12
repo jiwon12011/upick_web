@@ -311,7 +311,7 @@
   /* 원판 윗변 = 문구 원과 같은 중심의 진짜 원호(타원 border-radius는 위가 납작해 보였다).
      --rt 문구 원 반지름 · --ct 문구 정점 · --lip 화면 위 ~ 원판 꼭대기 여백(그 위로 히어로 배경이 이어진다) */
   --rt: 90vw;
-  --ct: 34svh;
+  --ct: 37svh;   /* 34 → 37: 칸1·2 머묾 때 제목과 U 사이 빈칸을 줄인다(js/breath.js CT와 같은 값) */
   --lip: 12svh;
   --disc-r: calc(var(--rt) + var(--ct) - var(--lip));
 }
@@ -336,9 +336,25 @@
      붙는 순간(hx 1) 0 → 기존과 같은 화면 고정 배치. 밀려 비는 아래쪽은 하단 톤(--paper-lo). 어두워짐은 inset 그림자(배경 위치와 무관하게 전면) */
   background-position: 0 var(--bd-y, 0px);
   background-repeat: no-repeat;
-  box-shadow: inset 0 0 0 100vmax rgb(27 16 48 / var(--bd, 0));
-  opacity: var(--bo, 1);   /* js/breath.js: pin p .9–1에서 1 → 0(테마 배경 → 크림). 레이어 1장 opacity만 */
+  /* 커튼 어두움(--bd)도 끝 크림 전환(--bo)과 함께 0으로(곱) — curtain()과 breath.js가 같은 변수를 두고 다투지 않게 */
+  box-shadow: inset 0 0 0 100vmax rgb(27 16 48 / calc(var(--bd, 0) * var(--bo, 1)));
+  opacity: var(--bo, 1);   /* 폴백(color-mix 미지원): pin p .9–1에서 1 → 0. 아래 @supports가 대체 */
   pointer-events: none;
+}
+/* pin 끝 크림 전환: 불투명도 페이드는 라벤더(#CCD4F6) → 크림 사이에서 회색(≈ 239,236,230)을 지났다.
+   → 각 색을 --paper와 oklch 'increasing hue'로 섞는다(라벤더 → 연분홍 → 피치 → 크림, 노을 결 그대로). --bo 1 = 원래 색, 0 = 전부 크림.
+   비용: p .9–1(~200px) 동안만 이 레이어 재래스터 */
+@supports (color: color-mix(in oklch increasing hue, red 50%, blue)) {
+  .c-breath::before {
+    --mx: calc(var(--bo, 1) * 100%);
+    background-color: color-mix(in oklch increasing hue, var(--paper-lo) var(--mx), var(--paper));
+    background-image: linear-gradient(180deg,
+      color-mix(in oklch increasing hue, #CCD4F6 var(--mx), var(--paper)) 0%,
+      color-mix(in oklch increasing hue, #E2E2F8 var(--mx), var(--paper)) 24%,
+      color-mix(in oklch increasing hue, #F7F3F6 var(--mx), var(--paper)) 46%,
+      color-mix(in oklch increasing hue, var(--paper-lo) var(--mx), var(--paper)) 72% 100%);
+    opacity: 1;
+  }
 }
 .c-breath__stage {
   position: sticky;
@@ -375,20 +391,24 @@
   display: block;
   position: absolute;
   z-index: 1;
-  right: 2.5vw;
+  right: 1.5vw;
   top: calc(var(--lip) + 1svh);   /* 받침이 상단 nav 버튼과 떨어지고, 판 테보다는 위(판 바깥)에 오게 */
-  width: min(13vw, 22svh);        /* 낮은 화면에서 암이 문구(svh 배치) 쪽으로 길게 내려오지 않게 높이에도 묶는다 */
+  width: min(11vw, 19svh);        /* 13vw/22svh → 11vw/19svh·오른쪽으로 1vw: 칸3·색점 궤도와 겹치지 않게. 높이에도 묶어 낮은 화면에서 문구 쪽으로 길게 안 내려온다 */
   height: auto;
   filter: drop-shadow(0 .25vw .45vw rgb(10 6 20 / .22));
   pointer-events: none;
-  /* 피벗(받침 중심 = viewBox 140,70) 기준 회전. 각도는 js/breath.js가 스크롤로(--arm), 짧은 transition으로 흔들림을 부드럽게 */
+  /* 피벗(받침 중심 = viewBox 140,70) 기준 회전. 각도는 js/breath.js가 스크롤로(--arm). transition 없음(.25s가 스크롤보다 늦게 따라와 굼떴다) */
   transform-origin: 70% 17.5%;
   rotate: var(--arm, 0deg);
-  transition: rotate .25s cubic-bezier(.22, .8, .36, 1);
 }
-@media (prefers-reduced-motion: reduce) { .c-breath.is-jelly .c-breath__arm, .c-breath.is-creamlp .c-breath__arm { rotate: 0deg; transition: none; } }
+/* drop-shadow 필터가 있어 회전마다 재래스터되지 않게 보일 때만 자기 레이어(pin 밖에서는 해제) */
+.c-breath.is-live.is-jelly .c-breath__arm,
+.c-breath.is-live.is-creamlp .c-breath__arm { will-change: rotate; }
+@media (prefers-reduced-motion: reduce) { .c-breath.is-jelly .c-breath__arm, .c-breath.is-creamlp .c-breath__arm { rotate: 0deg; will-change: auto; } }
 /* 원판 스킨 비교 토글: 히어로 토글(.ht-switch)과 같은 모양, 원판 stage 왼쪽 아래. 히어로 퇴장 opacity(js/jelly-hero.js themeFx 인라인)는 히어로 토글에만 쓰인다 */
-.ht-switch.c-breath__switch { opacity: var(--bo, 1); transition: opacity .2s; }
+.ht-switch.c-breath__switch { opacity: var(--bo, 1); transition: opacity .2s, visibility 0s; }
+/* 끝 크림 전환 중(--bo < .6, js/breath.js setBg가 .is-gone): 흐린 토글이 비활성 버튼처럼 보였다 → 숨김(포인터·탭에서도 빠진다) */
+.ht-switch.c-breath__switch.is-gone { visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
 .c-breath.is-wiped .c-breath__switch { visibility: hidden; }
 .c-breath.is-jelly.is-wiped .c-breath__arm,
 .c-breath.is-creamlp.is-wiped .c-breath__arm { visibility: hidden; }
@@ -463,7 +483,7 @@
 .c-breath__card {
   position: absolute;
   left: 50%;
-  top: 34svh;
+  top: var(--ct);
   width: min(62vw, 12em);
   margin: 0;
   translate: -50% -50%;
@@ -495,16 +515,16 @@
 /* 색점 7개: 버튼(hit area) = 회전 단위, 안쪽 <i> = 보이는 점(흡수 비행은 WAAPI translate·scale·opacity). 그림자는 정적 */
 .c-breath__dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .c-breath__hint { display: none; }
-/* 데스크톱 힌트: 색점 정점(--gy) 위 2.4svh. 아직 흡수 안 된 색점이 화면에 있는 동안만(.is-on, js) */
+/* 데스크톱 힌트: 색점 정점(--gy) 위 1.6svh(2.4 → 1.6: 색점 무리와 한 덩어리로). 아직 흡수 안 된 색점이 화면에 있는 동안만(.is-on, js) */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .c-breath__hint {
     display: block;
     position: absolute;
     left: 50%;
-    top: calc(var(--gy, 52svh) - var(--dd) / 2 - 2.4svh);
+    top: calc(var(--gy, 52svh) - var(--dd) / 2 - 1.6svh);
     margin: 0;
     translate: -50% -100%;
-    font: 600 clamp(13px, .95vw, 14px)/1.3 var(--font-body);
+    font: 700 clamp(14px, 1.1vw, 17px)/1.3 var(--font-body);   /* 600·14 → 700·17: 응원색 칩 행동 유도가 잘 안 읽혔다 */
     letter-spacing: .01em;
     color: #5E5469;   /* 크림·반투명 흰 판 위 4.5:1 이상(#756B7E는 리본이 비치면 약했다) */
     white-space: nowrap;
@@ -512,6 +532,16 @@
     transition: opacity .35s ease;
   }
   .c-breath__hint.is-on { opacity: 1; }
+}
+/* 흡수 후광(js/breath.js): U 중심(px, measure) 뒤에서 흡수한 응원색(--ac)으로 한 번 번진다. 평소 opacity 0, WAAPI가 opacity·scale만 */
+.c-breath__glow {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ac, #FF6F8E) 78%, transparent), color-mix(in srgb, var(--ac, #FF6F8E) 34%, transparent) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 .c-breath__dot {
   position: absolute;
@@ -615,6 +645,7 @@
   .c-breath__nw { white-space: nowrap; }
   .c-breath__card--3 { margin: 16px 0 0; font: 600 clamp(16px, 4.4vw, 18px)/1.5 var(--font-body); letter-spacing: -.01em; color: var(--ink-sub); }
   .c-breath__card--3 b { font-size: 1.12em; font-weight: 850; }
+  .c-breath__card--3 br { display: none; }   /* "서로 다른 응원, 하나의 U!" 모바일은 한 줄(데스크톱 원판은 두 줄 그대로) */
 }
 @media (prefers-reduced-motion: reduce) {
   .c-hero__orb i { animation: none !important; }

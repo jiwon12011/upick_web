@@ -23,7 +23,7 @@ export function mountMobileCta() {
   }
 
   const hero = document.querySelector('[data-hero]');
-  // 벤토(자체 Download 카드)·다운로드 티켓·푸터에서는 숨는다 — 같은 버튼이 두 번 보이거나 스토어 버튼을 가리지 않게
+  // 벤토(자체 Download 카드)·다운로드 U 마감·푸터에서는 숨는다 — 같은 버튼이 두 번 보이거나 스토어 버튼을 가리지 않게
   const ends = [document.querySelector('[data-bento-frame]'), document.querySelector('[data-get]'), document.querySelector('[data-upf]')].filter(Boolean);
   let past = false;
   const endIn = new Set();

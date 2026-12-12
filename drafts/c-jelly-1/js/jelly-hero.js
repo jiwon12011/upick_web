@@ -6,14 +6,15 @@
 // 위치·크기·커튼·와이프는 실제 scrollY의 순수 함수라 되감아도 같은 장면이 나온다. 시간 기반은 장식뿐: 등장 스프링·숨쉬기·출렁임·커서 틸트.
 //
 // 경로: 키프레임 사이를 Hermite로 잇고 각 키프레임에 '속도'를 준다.
-//   K0 히어로 홈(0) → KA 원판 가운데 하단(.c-breath pin p = BREATH.settle, A 구간 안) → KH pin 끝까지 그 자리(앞면 유지 + 고개 ±15°, 흡수 뒤 p .84–1 축하 한 바퀴)
+//   K0 히어로 홈(0) → KA 원판 가운데 하단(.c-breath pin p = BREATH.settle, A 구간 안) → KH pin 끝까지 그 자리(앞면 유지 + 고개 ±15°, 띠가 녹는 p .76–.84 축하 한 바퀴)
 // 와이프(WIPE): pin 끝(축하 한 바퀴 직후)부터 WIPE.len·H 스크롤 동안 띠가 왼쪽 위 → 오른쪽 아래로 화면을 쓸고 지나간다.
 //   그동안 캔버스는 '풀 모드'(화면 크기, 카메라 프러스텀으로 U를 같은 화면 위치에 그림) — WebGL 컨텍스트는 하나 그대로.
 //   띠가 U를 다 덮으면 U를 렌더 대상에서 빼고(되감으면 복원), 띠가 지나간 자리엔 이미 .c-flow(리본은 화면 밖에서 흘러 들어오는 중)가 있다.
 // 모바일(≤767, reduced 아님): 원판·회전·와이프 없음. U는 히어로에서 따라와 .c-breath__u-slot(소개 한 장의 U 자리)에 내려앉고 문서와 함께 올라간다(layout의 dock).
 //   화면 위로 다 나가면 alpha 0 → 렌더 루프 정지.
 // 원판 구간(js/breath.js)과의 계약: breathU() = 가운데 하단 U의 화면 좌표(색점 흡수 목표), tint.* = 셰이더 물들임 상태(보간은 여기 tick).
-import { U_SIZE, readBrandColors } from './jelly-u.js';
+import { U_SIZE, readBrandColors, mixTint } from './jelly-u.js';
+import { BRAND_STOPS } from './brand.js';
 import { dev } from './dev.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js';
@@ -29,8 +30,9 @@ const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 // hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
 // 모바일(≤767, pin 없는 소개 한 장): mg = U가 섹션의 U 자리에 닿는 순간의 화면 위치(바닥, H 배수), mhMax = 높이 상한(높이 = min(50vw, 23svh))
 const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.58, mhMax: 0.23, hMax: 0.40 };   // mg(모바일 착지 화면 높이): 홈(.65H)보다 .07H 위 — 12-10 모바일 2차에 홈과 함께 6% 올림(.64 → .58)
-// 원판 구간 U 회전: 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
-const SPIN = { from: 0.84, sway: 15 * Math.PI / 180 };
+// 원판 구간 U 회전: 응원 띠 7겹이 브랜드 그라데이션으로 녹는 동안(p .76–.84) 축하 한 바퀴(원판 1안 payoff).
+//   그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
+const SPIN = { from: 0.76, to: 0.84, sway: 15 * Math.PI / 180 };
 // 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져
 //   U를 덮고, 이어서 시안 D의 대각 노이즈 띠가 그 원 가장자리에서 피어나 왼쪽 위 → 오른쪽 아래로 쓸고 지나간다.
 //   pos1 = 끝(p 1)의 띠 선두 d(띠 뒤가 오른쪽 아래 모서리를 다 지난 값), r0 = 원 시작 반지름, bloom = 띠가 원에서 퍼지는 속도(반지름/p, 화면 높이 단위).
@@ -66,7 +68,7 @@ const d3 = (p0, p1, m0, m1, t) => {
 const hexToVec = (THREE, hex) => new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
 const WIPE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const WIPE_FRAG = `
-  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; uniform vec3 uCol0, uCol1, uCol2; varying vec2 vUv;
+  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; uniform vec3 uCol0, uCol1, uCol2; uniform vec3 uW[7]; uniform float uWN; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -85,8 +87,12 @@ const WIPE_FRAG = `
     vec3 c0 = uCol0, c1 = uCol1, c2 = uCol2;                         // 브랜드 b1 · b2 · b4(js/brand.js, mountJellyHero가 넣는다)
     float gs = smoothstep(0.0, 1.0, g);                               // 양 끝만 눕히고 가운데는 선형 2구간 보간(b2 평탄 구간 없음)
     vec3 col = mix(mix(c0, c1, clamp(gs * 2.0, 0.0, 1.0)), c2, clamp(gs * 2.0 - 1.0, 0.0, 1.0));
+    if (uWN > 0.5) {   // 원판 1안: 응원 7색(breath.js가 넘긴 색점 순서) 그라데이션. 구간마다 부드럽게 이어 붙인다
+      float x = gs * 6.0; col = uW[0];
+      for (int i = 1; i < 7; i++) col = mix(col, uW[i], smoothstep(float(i) - 1.0, float(i), x));
+    }
     float hl = exp(-pow((e - pos + 0.04) / 0.05, 2.0)) * bloom + exp(-pow((rd - uR + 0.025) / 0.025, 2.0)) * (1.0 - lead);
-    col += 0.12 * min(hl, 1.0);                                      // 선두·원 경계 하이라이트
+    col += (uWN > 0.5 ? 0.07 : 0.12) * min(hl, 1.0);                  // 선두·원 경계 하이라이트(7색 잔향 팔레트는 대비를 낮춰 은은하게)
     col += (h(gl_FragCoord.xy) - 0.5) / 255.0;                       // 디더(밴딩 완화)
     gl_FragColor = vec4(col, max(circ, lead) * trail);
   }`;
@@ -154,10 +160,13 @@ export function mountJellyHero({ stage, ribbon }) {
   let bobY = 0, uAlpha = 1, lastKey = '', copyOp = -1, curtainKey = '';
   let scrollTurn = 0, swayT = 0;   // swayT: 원판 문구 회전 속도(-1..1, breath.js)
   let wipeP = 0, full = false, fullW = 0, fullH = 0, uHidden = false, wipedCards = false;   // 와이프 진행·캔버스 풀 모드·U 렌더 제외·원판 문구 숨김
-  // 원판 구간 물들임(js/breath.js가 상태만 넘긴다: absorb·base·preview·release). 보간은 tick에서 시간 기준 → uTint/uTintK uniform만 바뀐다
-  //   base = 흡수된 마지막 색 25%(색은 시간상수 0.22s로 교차), flash = 흡수 순간 0→75%(0.3s)→25%(0.5s), preview = 탭 0.15s→80%·0.55s 유지·0.3s→0
+  // 원판 구간 물들임(js/breath.js가 상태만 넘긴다: absorb·base·preview·release). 보간은 tick에서 시간 기준 → ju.setTint(색, k)가 CPU(oklch)에서 정지점 4색을 섞어 uT1~uT4 uniform만 바꾼다(js/jelly-u.js mixTint)
+  //   base = 흡수된 마지막 색 33%(HOLD_K)(색은 시간상수 0.22s로 교차), flash = 흡수 순간 0→55%(0.3s)→33%(0.5s), preview = 탭 0.15s→80%·0.55s 유지·0.3s→0
   //   release = 스크롤 함수(F 구간 1→0). 최종 k = (base·flash 중 큰 값 → preview 섞기) × release
-  const tint = { col: [1, 1, 1], k: 0, tCol: null, tK: 0, flash: null, prev: null, rel: 1, out: [1, 1, 1], outK: 0 };
+  const tint = { col: [1, 1, 1], k: 0, tCol: null, tK: 0, flash: null, prev: null, rel: 1, out: [1, 1, 1], outK: 0, pe: 0 };
+  // 응원 띠(원판 1안): breath.js가 찬 겹 수(set)·녹음(melt, 스크롤 함수)·색(colors)을 넘긴다. 차오름은 시간 기준(tick)
+  // 수위는 스프링(ω 10, ζ .62 → ease-out + ~7% 오버슈트 후 정착), 흡수 잉크(drop)는 닿은 지점에서 0.65s 동안 퍼진다
+  const band = { tgt: 0, cur: 0, v: 0, t0: 0, melt: 0, hex: null, drop: null };
   let copyBoxes = [], stageTop = 0, cur = { s: 1, ty: 0, hy: 0 };   // 히어로 카피 글자 상자(stage 좌표, 변형 전)와 현재 커튼 값
   const introT0 = performance.now() + 150;
   // 인트로(sky안, js/intro.js): html.intro-on이면 U 포즈를 인트로가 소유한다.
@@ -286,8 +295,8 @@ export function mountJellyHero({ stage, ribbon }) {
     const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, turn: 0 };
     if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; if (mobile && P.gy < -2) P.alpha = 0; return P; }   // 모바일: 화면 위로 나가면 숨김   // 정지: 히어로에 그대로
     // 원판 구간(.c-breath pin): 정점·교체 구간에서 옆면(막대)으로 보이지 않게 앞면 유지 + 문구 속도만큼 고개(±15°, breath.js → breathSway).
-    // 색점 흡수가 끝난 뒤(p .84–1) 축하 한 바퀴(끝 = 2π = 앞면). 위치는 키프레임(KA~KH)이 가운데 하단에 둔다
-    const bp = clamp((yy - breathTop) / breathSpan), spin = smooth((bp - SPIN.from) / (1 - SPIN.from));
+    // 응원 띠가 녹는 동안(p .76–.84) 축하 한 바퀴(끝 = 2π = 앞면). 위치는 키프레임(KA~KH)이 가운데 하단에 둔다
+    const bp = clamp((yy - breathTop) / breathSpan), spin = smooth((bp - SPIN.from) / (SPIN.to - SPIN.from));
     P.turn = dock ? 0 : spin * Math.PI * 2 + (bp > 0 && bp < 1 ? swayT * SPIN.sway * (1 - spin) : 0);   // 모바일: 회전·고개 없음
     const D = descend(yy);
     P.gx = D.x; P.gy = D.g; P.h = D.h; P.lean = preLean(D.vx);
@@ -608,9 +617,11 @@ export function mountJellyHero({ stage, ribbon }) {
       wipeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         vertexShader: WIPE_VERT, fragmentShader: WIPE_FRAG, transparent: true, depthTest: false, depthWrite: false,
         uniforms: { uPos: { value: 0 }, uAspect: { value: 1.6 }, uC: { value: new THREE.Vector2(0.5, 0.2) }, uR: { value: 0 }, uR2: { value: 0 },
-          uCol0: { value: hexToVec(THREE, brand[0]) }, uCol1: { value: hexToVec(THREE, brand[1]) }, uCol2: { value: hexToVec(THREE, brand[3]) } },
+          uCol0: { value: hexToVec(THREE, brand[0]) }, uCol1: { value: hexToVec(THREE, brand[1]) }, uCol2: { value: hexToVec(THREE, brand[3]) },
+          uW: { value: Array.from({ length: 7 }, () => new THREE.Vector3()) }, uWN: { value: 0 } },
       }));
       wipeMesh.renderOrder = 100; wipeMesh.frustumCulled = false;
+      if (band.hex) applyPalette();
       scene.add(wipeMesh);
       if (reducedMq.matches) { ju.uniforms.uBreath.value = 0; ju.spinner.rotation.y = -0.28; }
       await gate(true);
@@ -646,7 +657,13 @@ export function mountJellyHero({ stage, ribbon }) {
       U.uPos.value = S.pos; U.uR.value = S.r; U.uR2.value = S.r2;
       U.uAspect.value = fullW / Math.max(1, fullH); U.uC.value.set(wg.cx, wg.cy);
     }
-    if (U.uTint) { U.uTint.value.set(tint.out[0], tint.out[1], tint.out[2]); U.uTintK.value = tint.outK; }
+    ju.setTint?.(tint.out, tint.outK);   // 물든 정지점 색은 jelly-u.js가 oklch로 섞는다(값이 바뀔 때만 계산)
+    // 응원 띠: 7겹 다 차면 꼭대기 경계를 점 위로 밀어 올려 전부 덮는다. 녹음(melt) 동안 경계가 넓어지며(번짐) 세기 → 0 = 브랜드 그라데이션
+    // 응원 액체: 수위(7 = 가득, 오버슈트 뒤 정착 진동에도 수면이 다시 생기지 않게 6.9 위는 가득으로) · 녹음 · 미리보기 동안 비켜 줌
+    const fill = band.tgt === 7 && band.cur > 6.9 ? 7 : Math.max(0, band.cur);
+    ju.setBands?.(fill, 1 - tint.pe, band.melt);
+    const dAge = band.drop ? (performance.now() - band.drop.t0) / 650 : 1;
+    ju.setDrop?.(band.drop?.rgb, clamp(dAge), dAge >= 0 && dAge < 1 ? 1 - band.melt : 0);
     if (!reducedMq.matches) {
       // idle(숨쉬는 좌우 흔들림·커서 틸트)은 인트로 착지 동안 0→1로 서서히, 인트로 회전(2π→0)은 그 위에 더한다
       ju.spinner.rotation.y = (Math.sin(t * 0.55) * 0.30 + pointer.x * 0.35) * idleW * spinK + introRot + scrollTurn;
@@ -660,7 +677,9 @@ export function mountJellyHero({ stage, ribbon }) {
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   // 물들임 색은 흰색 22%를 섞은 파스텔로 쓴다: 원색(라임·실버·스카이)을 젤리 음영(C4 ×0.85·조명)과 섞으면 칙칙한 올리브/회색이 됐다(QA)
   const tintRgb = (h) => hexRgb(h).map((c) => c + (1 - c) * 0.22);
-  const FLASH_K = 0.55;   // 흡수 순간 최대 물들임(0.75 → 0.55: 브랜드 그라데이션이 남아 탁해지지 않게)
+  const tintRgbBand = (h) => hexRgb(h).map((c) => c + (1 - c) * 0.20);   // 액체 색 = 흰색 20%(12%는 가득 찼을 때 민트가 쨍한 시안으로 떴다)
+  const FLASH_K = 0.3;    // 섬광(은은하게): 아직 액체가 안 찬 윗부분이 잠깐 그 색으로. 흡수 신호는 닿은 지점의 잉크 번짐 + 수위가 맡는다(.55 → .3)
+  const HOLD_K = 0;       // 정착 물들임 없음(원판 1안): 흡수 상태는 응원 띠(쌓기)가 보여 준다. 예전 '갈아끼우기'는 U 전체를 마지막 색 33%로 덮었다
   function tintStep(now, dt) {
     const T = tint;
     const a = 1 - Math.exp(-dt / 0.22);
@@ -672,10 +691,10 @@ export function mountJellyHero({ stage, ribbon }) {
         if (!T.flash.hit) {   // 색점이 U에 닿는 순간: 출렁임 0.3s + 바탕색을 이 색 25%로(교차)
           T.flash.hit = true;
           if (T.k < 0.01) T.col = T.flash.col.slice();
-          T.tCol = T.flash.col; T.tK = 0.25;
+          T.tCol = T.flash.col; T.tK = HOLD_K;
           wob = Math.max(wob, 0.7); swayV += 1.1;
         }
-        fk = t < 300 ? FLASH_K * easeOutCubic(t / 300) : lerp(FLASH_K, 0.25, smooth((t - 300) / 500));
+        fk = t < 300 ? FLASH_K * easeOutCubic(t / 300) : lerp(FLASH_K, HOLD_K, smooth((t - 300) / 500));
         if (t > 800) T.flash = null;
       }
       busy = true;
@@ -697,6 +716,16 @@ export function mountJellyHero({ stage, ribbon }) {
       }
     }
     T.out = col; T.outK = k * T.rel;
+    // 미리보기 동안은 쌓인 띠를 비켜 준다(탭한 색이 U 전체에 보이게, 끝나면 띠 복귀)
+    T.pe = T.prev ? (() => { const t = now - T.prev.t0; return t < 150 ? easeOutCubic(t / 150) : t < 700 ? 1 : 1 - smooth((t - 700) / 300); })() : 0;
+    // 띠 차오름: 흡수 비행이 닿는 시점(t0)부터 τ .12s로 한 겹. 되감기는 바로 줄어든다
+    if (now >= band.t0 && (band.cur !== band.tgt || band.v !== 0)) {
+      const W0 = 10, Z = 0.62;
+      band.v += ((band.tgt - band.cur) * W0 * W0 - 2 * Z * W0 * band.v) * dt;
+      band.cur += band.v * dt;
+      if (Math.abs(band.tgt - band.cur) < 0.003 && Math.abs(band.v) < 0.02) { band.cur = band.tgt; band.v = 0; } else busy = true;
+    } else if (band.cur !== band.tgt) busy = true;
+    if (band.drop && now - band.drop.t0 < 700) busy = true;
     return busy;
   }
 
@@ -823,7 +852,7 @@ export function mountJellyHero({ stage, ribbon }) {
       renderOnce(now);
       wake();
     },
-    kick(v = 1) { wob = Math.max(wob, v); swayV += 0.8; wake(); },   // 착지 출렁임(기존 uWob 임펄스)
+    kick(v = 1) { wob = Math.max(wob, v); swayV += 0.8 * v; wake(); },   // 착지 출렁임(기존 uWob 임펄스). 스웨이도 같은 세기 비율로(v = 1이면 예전과 같다)
     end() {
       if (!intro) return;
       intro = null;
@@ -844,15 +873,51 @@ export function mountJellyHero({ stage, ribbon }) {
     absorb(hex, delay = 0) { tint.flash = { col: tintRgb(hex), t0: performance.now() + delay, hit: false }; wake(); },
     base(hex) {   // 흡수 상태가 바뀜(되감기·건너뛰기): 깜빡임 없이 바탕색만
       tint.flash = null;
-      if (hex) { tint.tCol = tintRgb(hex); if (tint.k < 0.01) tint.col = tint.tCol.slice(); tint.tK = 0.25; } else tint.tK = 0;
+      if (hex) { tint.tCol = tintRgb(hex); if (tint.k < 0.01) tint.col = tint.tCol.slice(); tint.tK = HOLD_K; } else tint.tK = 0;
       wake();
     },
     preview(hex) { tint.prev = { col: tintRgb(hex), t0: performance.now() }; wob = Math.max(wob, 0.4); swayV += 0.6; wake(); },
     release(k) { if (k !== tint.rel) { tint.rel = k; wake(); } },
   };
+  // 응원 띠 제어면(js/breath.js): set(n, delay) 찬 겹 수(delay < 0 = 즉시), melt(m) 0..1(스크롤 함수), colors(hex 7개, 색점 순서)
+  function applyPalette() {
+    if (!ju || !band.hex) return;
+    ju.setPalette?.(band.hex.map(tintRgbBand));
+    if (wipeMesh) {
+      // 와이프 = 브랜드 그라데이션 위주 + 7색은 잔향만(사용자 12-12 '좀 은은하게'): 각 응원색을 같은 위치(i/6)의 브랜드색 쪽으로
+      // oklch 60% 당기고(탁해지지 않는 극좌표 보간) 흰색 8%로 채도를 살짝 낮춘다 → 무지개가 아니라 브랜드 띠에 색 기운만
+      const br = readBrandColors().map(hexRgb);
+      const brandAt = (t) => {
+        let j = 0; while (j < BRAND_STOPS.length - 2 && t > BRAND_STOPS[j + 1]) j++;
+        const k = clamp((t - BRAND_STOPS[j]) / (BRAND_STOPS[j + 1] - BRAND_STOPS[j]));
+        return mixTint(br[j], br[j + 1], k, true);
+      };
+      band.hex.forEach((h, i) => {
+        const c = mixTint(hexRgb(h), brandAt(i / 6), 0.6, true).map((v) => v + (1 - v) * 0.08);
+        wipeMesh.material.uniforms.uW.value[i]?.fromArray(c);
+      });
+      wipeMesh.material.uniforms.uWN.value = 1;
+    }
+  }
+  const bandApi = {
+    colors(list) { band.hex = list.slice(0, 7); applyPalette(); wake(); },
+    set(n, delay = -1) {
+      if (n === band.tgt) return;
+      const grow = n > band.tgt;
+      band.tgt = n;
+      if (delay < 0) { band.cur = n; band.v = 0; band.drop = null; }
+      else {
+        band.t0 = performance.now() + (grow ? delay : 0);
+        // 흡수 잉크: 닿는 순간(delay 뒤) U 중심(색점 비행 목표)에서 그 색이 퍼지고, 수위가 뒤따라 오른다(t0를 잉크보다 90ms 늦춤)
+        if (grow && band.hex?.[n - 1]) { band.drop = { t0: band.t0, rgb: tintRgbBand(band.hex[n - 1]) }; band.t0 += 90; }
+      }
+      wake();
+    },
+    melt(m) { if (m !== band.melt) { band.melt = m; wake(); } },
+  };
 
   const api = {
-    setScroll, relayout, intro: introApi, tint: tintApi,
+    setScroll, relayout, intro: introApi, tint: tintApi, bands: bandApi,
     breathU: () => breathU,
     // 원판 문구 회전 속도(-1..1) → U 고개(±15°). 값 대입 + wake만(apply는 다음 tick)
     breathSway(v) { if (v !== swayT) { swayT = v; moveT = performance.now(); wake(); } },

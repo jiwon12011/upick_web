@@ -7,11 +7,13 @@
 // - 쓰기: 요소당 rotate·opacity(값이 바뀔 때만, toFixed(2)). 색점 비행만 안쪽 <i>에 WAAPI(translate·scale·opacity, 합성).
 //   레이아웃 읽기는 scroll.onMeasure에서만(카드는 순수 CSS 단위, 색점 원 반지름·정점·비행 거리는 px로 캐시).
 // - 젤리 U(jelly-hero)는 가운데 하단에서 앞면을 유지하며 문구 회전 속도만큼 고개만 돌리고(jelly.breathSway, ±15°),
-//   흡수가 끝난 뒤(p .84–1) 축하 한 바퀴. 여기서는 물들임(jelly.tint.*)과 고개 값만 넘긴다. U 좌표는 jelly.breathU() 공유값.
+//   원판 1안 '응원이 모여 브랜드색이 된다': 흡수한 색이 U 아래부터 한 겹씩 쌓이고(jelly.bands, 7겹 p≈.70) → p .76–.84 브랜드 그라데이션으로 녹으며 축하 한 바퀴.
+//   여기서는 띠(jelly.bands.*)·섬광/미리보기(jelly.tint.*)·고개 값만 넘긴다. U 좌표는 jelly.breathU() 공유값.
 // - 발견성: 색점은 정점에 가까울수록 커지고(<i> scale), 다음 차례 점만 펄스, 데스크톱도 힌트(색점이 화면에 있는 동안만).
 //   칸은 원근감(scale .92 + .08·visible, 카드 중심 기준 보정). 마지막 흡수 순간 칸3의 U가 젤리 U와 같이 출렁인다.
-// - pin 끝(p .9–1): 아치 바깥 테마 배경(::before)을 --bo로 크림에 페이드 → unpin 때 .c-flow 크림과 끊김 없음.
-// - 흡수(데스크톱): 색점이 정점(φ=0)에 닿으면 U 중심(바닥에서 0.55·Uh 위)으로 0.18s ease-in → U가 출렁이며 그 색으로 물든다.
+// - pin 끝(p .9–1): 아치 바깥 테마 배경(::before)을 --bo로 크림에 섞는다(CSS color-mix, 불투명도 페이드는 라벤더→크림 사이 회색을 지났다)
+//   → unpin 때 .c-flow 크림과 끊김 없음. 비교 토글은 --bo < .6이면 숨긴다(흐린 토글이 비활성 버튼처럼 보였다).
+// - 흡수(데스크톱): 색점이 정점(φ=0)에 닿으면 U 중심(바닥에서 0.55·Uh 위)으로 0.18s ease-in → U가 출렁이며 그 색 띠가 한 겹 차오른다(+ 윗부분 섬광·후광).
 //   되감기: 정점에서 다시 튀어나오고(0.2s) U는 새로 물들지 않는다(바탕색만 직전 흡수색으로).
 //   흡수 여부 = θ ≥ 색점 각(스크롤의 순수 함수, 히스테리시스 없음) → 같은 위치면 정·역방향 같은 상태·같은 물들임.
 //   한 번에 크게 건너뛰면(빠른 스크롤·앵커 점프·화면 밖) 애니메이션 없이 상태만 맞춘다.
@@ -24,11 +26,17 @@ const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // θ(p) 매듭(도). 데스크톱: A 칸1 등장·머묾 / B 교체 / C 칸2 머묾 / D 칸3·색점 등장 / E 색점 7개 흡수 / F U 수렴·칸3 퇴장
 // 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 1980px 기준 ≈ 198/238/277px).
-// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 → 칸3이 opacity ~.4로 걸쳐 빈 화면이 없다
+// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 + 칸3 퇴장 페이드(exit p .9–1) → p 1에 칸3 0(왼쪽에 잘린 글자 잔상 없음)
 const DESK = {
   knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 111], [0.84, 114], [1, 150]],
-  cards: [0, 56, 112], vis: [28, 44], dot0: 88, dotStep: 4, release: [0.88, 0.96], sway: 400,
+  // vis: 카드는 [28,38](끝에 칸3이 왼쪽 가장자리에 잘린 채 남지 않게 44 → 38), 색점은 [28,44] 그대로(오른쪽 아래에서 일찍 보여야 발견된다)
+  // 색점 87 + 3.9·i(마지막 110.4 ≈ p .69): 7겹이 p≈.70에 다 차고 칸3과 함께 선다(머묾 .70–.76) → 녹음·축하 한 바퀴 .76–.84
+  cards: [0, 56, 112], vis: [28, 38], dvis: [28, 44], dot0: 87, dotStep: 3.9, release: [0.88, 0.96], sway: 400,
+  melt: [0.76, 0.08],      // 응원 띠 7겹 → 브랜드 그라데이션(pin p). jelly-hero SPIN(.76–.84)과 같은 구간
+  exit: [0.9, 1],          // 칸3 퇴장 페이드(pin p): 각도 페이드와 곱해 끝(p 1)에 0
+  arm: { on: [0.08, 0.08], off: [0.84, 0.06], wob: 0.8 },   // 톤암: 내려앉음 p .08–.16(진입 정리) · 들림 p .84–.90(녹음·축하 한 바퀴 payoff .76–.84가 끝난 뒤, 크림 전환 .9 전) · 흔들림 ±0.8°
 };
+const CT = 0.37;         // 문구 정점(svh). css/hero.css .c-breath --ct(37svh)와 같은 값
 const BG = [0.9, 1];     // 아치 바깥 테마 배경 → 크림 페이드(pin p)
 const JUMP = 6;          // 한 번에 이만큼(도) 넘게 움직이면 비행 애니메이션 없이 상태만
 const FLY_MS = 180, POP_MS = 200;
@@ -110,10 +118,15 @@ export function mountBreath({ scroll, jelly }) {
   const hint = scene.querySelector('.c-breath__hint');
   const arm = scene.querySelector('.c-breath__arm');
   const bigU = scene.querySelector('.c-breath__card--3 b');
+  // 흡수 후광(데스크톱): U 뒤(캔버스 z30 아래)에서 흡수한 색으로 한 번 번졌다 사라진다. 물들임만으로는 정착 25%가 거의 안 보였다(캡처 확인).
+  // 장식이라 aria-hidden. 위치·크기는 measure에서 px로(U 중심), 애니메이션은 opacity·scale(WAAPI)만
+  const glow = group ? document.createElement('i') : null;
+  if (glow) { glow.className = 'c-breath__glow'; glow.setAttribute('aria-hidden', 'true'); group.prepend(glow); }
 
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
-  let mode = '', fly = 0, th = NaN, lastP = 0, live = false, bo = '', hintOn = null, swayV = NaN;
+  let mode = '', fly = 0, th = NaN, lastP = 0, live = false, bo = '', hintOn = null, swayV = NaN, bandN = 0, meltV = 0;
+  jelly?.bands?.colors(dots.map((d) => d.hex));   // 응원 띠·와이프 팔레트 = 색점 순서(아래 → 위)
 
   const write = (o, el, key, prop, v) => { if (o[key] !== v) { o[key] = v; el.style[prop] = v; } };
   const setOff = (d, off) => {
@@ -127,6 +140,7 @@ export function mountBreath({ scroll, jelly }) {
   function reset() {
     th = NaN; bo = ''; hintOn = null; swayV = NaN;
     scene.style.removeProperty('--bo');
+    discSwitch?.classList.remove('is-gone');
     siV = ''; stage.style.removeProperty('--si');
     hint?.classList.remove('is-on');
     cards.forEach((c) => { c.r = c.o = c.t = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; c.el.style.transform = ''; });
@@ -134,7 +148,9 @@ export function mountBreath({ scroll, jelly }) {
       d.anim?.cancel(); d.anim = null; d.absorbed = false; d.r = d.o = d.s = ''; d.off = null; d.next = false;
       d.el.style.rotate = ''; d.el.style.opacity = ''; d.dot.style.scale = ''; d.el.classList.remove('is-off', 'is-next');
     });
+    glow?.getAnimations?.().forEach((x) => x.cancel());
     jelly?.breathSway?.(0);
+    bandN = 0; meltV = 0; jelly?.bands?.set(0, -1); jelly?.bands?.melt(0);
     jelly?.tint?.base(null);
     jelly?.tint?.release(1);
   }
@@ -152,7 +168,7 @@ export function mountBreath({ scroll, jelly }) {
     const W = stage.clientWidth, H = stage.clientHeight / (reduced ? 1.3 : 1), vw = innerWidth / 100;
     if (!W || !H) return;
     const dd = clamp(2.6 * vw, 26, 4.2 * H / 100);   // 색점 지름(CSS clamp(26px,2.6vw,4.2svh)과 같은 식)
-    const Rt = 90 * vw, cy = (innerHeight <= 520 && !reduced ? 0.30 : 0.34) * H + Rt;   // 문구 원 중심(카드는 CSS 90vw·34svh, 낮은 가로 화면 30svh)
+    const Rt = 90 * vw, cy = (innerHeight <= 520 && !reduced ? 0.30 : CT) * H + Rt;   // 문구 원 중심(카드는 CSS 90vw·--ct 37svh, 낮은 가로 화면 30svh)
     let gy;
     if (reduced) gy = 0.72 * H;
     else {
@@ -161,6 +177,7 @@ export function mountBreath({ scroll, jelly }) {
       const top = U ? U.bottom - U.h : H;
       gy = Math.min(0.52 * H, top - 1.2 * dd - 0.02 * H);
       fly = U ? (U.bottom - 0.55 * U.h) - gy : 0.3 * H;   // 흡수 비행 거리(정점 → U 중심)
+      if (glow && U) { const g = glow.style; g.left = `${U.x.toFixed(1)}px`; g.top = `${(U.bottom - 0.55 * U.h).toFixed(1)}px`; g.width = `${(2 * U.h).toFixed(1)}px`; }
     }
     const Rd = reduced ? 90 * vw - 0.18 * H : cy - gy;   // 동심원(reduced는 정점 72svh 기준 같은 반지름 식)
     scene.style.setProperty('--gy', `${gy.toFixed(1)}px`);
@@ -180,8 +197,18 @@ export function mountBreath({ scroll, jelly }) {
       { translate: `${(fx * 0.7).toFixed(1)}px ${(fy * 0.7).toFixed(1)}px`, scale: 0.51, opacity: 1, offset: 0.7 },
       { translate: `${fx.toFixed(1)}px ${fy.toFixed(1)}px`, scale: 0.3, opacity: 0 },
     ], { duration: animate ? dur : 0, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' });
-    if (animate) jelly?.tint?.absorb(d.hex, dur);   // 닿는 순간 출렁임 + 물들임
-    else jelly?.tint?.base(lastAbsorbed());
+    if (animate) {
+      jelly?.tint?.absorb(d.hex, dur);   // 닿는 순간 출렁임 + 물들임
+      if (glow?.animate) {
+        glow.style.setProperty('--ac', d.hex);
+        glow.getAnimations().forEach((a) => a.cancel());
+        glow.animate([
+          { opacity: 0, scale: 0.55 },
+          { opacity: 1, scale: 1, offset: 0.25 },
+          { opacity: 0, scale: 1.2 },
+        ], { duration: 900, delay: dur, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      }
+    } else jelly?.tint?.base(lastAbsorbed());
     // 마지막 색점: 칸3의 U가 젤리 U 출렁임과 같은 순간 1 → 1.18 → 1
     if (animate && d.i === dots.length - 1 && bigU?.animate) {
       bigU.animate([{ scale: 1 }, { scale: 1.18, offset: 0.4 }, { scale: 1 }], { duration: 420, delay: FLY_MS, easing: EASE.jelly });
@@ -201,7 +228,10 @@ export function mountBreath({ scroll, jelly }) {
   // 바깥 테마 배경 → 크림(pin 끝)
   function setBg(p) {
     const b = (1 - smooth((p - BG[0]) / (BG[1] - BG[0]))).toFixed(2);
-    if (b !== bo) { bo = b; if (b === '1.00') scene.style.removeProperty('--bo'); else scene.style.setProperty('--bo', b); }
+    if (b === bo) return;
+    bo = b;
+    if (b === '1.00') scene.style.removeProperty('--bo'); else scene.style.setProperty('--bo', b);
+    discSwitch?.classList.toggle('is-gone', +b < 0.6);   // 토글 자신에만(장면 전체 재계산 없음)
   }
 
   // ---------- 장면(p → θ → 각 요소 φ) ----------
@@ -216,8 +246,10 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
+      // 칸3: pin 끝(p .9–1)에 따로 빠진다(끝 θ 150에서도 각도 페이드만으로는 ~.4가 남아 잘린 글자가 보였다). 원근 scale은 각도 기준 그대로
+      const o = i === 2 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
-      write(c, c.el, 'o', 'opacity', v.toFixed(2));
+      write(c, c.el, 'o', 'opacity', o.toFixed(2));
       write(c, c.el, 't', 'transform', k > 0.9995 ? '' : `scale(${k.toFixed(3)}) translateY(${(-R * (1 - k) / k).toFixed(3)}vw)`);
     });
     // U 고개: 문구 회전 속도(-1..1). 정지 구간 0 → 앞면
@@ -227,10 +259,10 @@ export function mountBreath({ scroll, jelly }) {
     // 판 층·톤암을 pin 첫 10%에 걸쳐 들인다(--si, stage에만 써서 장면 전체 재계산 없이). 두 스킨 공통
     const si = smooth(p / 0.1).toFixed(2);
     if (si !== siV) { siV = si; if (si === '1.00') stage.style.removeProperty('--si'); else stage.style.setProperty('--si', si); }
-    // 톤암(피벗 회전, 도): pin 시작에 판 밖(-20)에서 판 위로 내려앉고(p 0–.06) → 재생하듯 안쪽으로 천천히(0 → +5)
-    // + 문구 회전 속도만큼 살짝 흔들림(±1.5) → 끝(p .86–.94)에 다시 판 밖으로. 끝 크림 전환(--bo)보다 먼저 빠진다
-    const on = smooth(p / 0.06) * (1 - smooth((p - 0.86) / 0.08));
-    const a = -20 * (1 - on) + on * (5 * smooth((p - 0.06) / 0.8) + 1.5 * sw);
+    // 톤암(피벗 회전, 도): 판이 들어온 뒤(p .08–.16) 판 밖(-20)에서 내려앉고 → 재생하듯 안쪽으로 천천히(0 → +5, 들기 전까지)
+    // + 문구 회전 속도만큼 살짝 흔들림(±0.8) → payoff(띠 녹음·축하 한 바퀴 .76–.84) 뒤 p .84–.90에 판 밖으로(크림 전환 .9 전)
+    const A = C.arm, on = smooth((p - A.on[0]) / A.on[1]) * (1 - smooth((p - A.off[0]) / A.off[1]));
+    const a = -20 * (1 - on) + on * (5 * smooth((p - A.on[0] - A.on[1]) / (A.off[0] - A.on[0] - A.on[1])) + A.wob * sw);
     const av = `${a.toFixed(2)}deg`;
     if (av !== armV) { armV = av; (arm || scene).style.setProperty('--arm', av); }   // 톤암에만 씀(장면 전체 스타일 재계산 방지)
     // 색점: 정점 도착 = 흡수, 정점 아래로 되감기 = 해제(θ의 순수 함수). 정점에 가까울수록 커진다(<i> scale, 흡수 비행 중엔 WAAPI가 덮음)
@@ -239,7 +271,7 @@ export function mountBreath({ scroll, jelly }) {
       if (!d.absorbed && th >= d.a) absorb(d, animate);
       else if (d.absorbed && th < d.a) release(d, animate);
       const phi = d.absorbed ? 0 : d.a - th;
-      const o = d.absorbed ? 1 : visible(phi, DESK.vis);
+      const o = d.absorbed ? 1 : visible(phi, DESK.dvis);
       write(d, d.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
       write(d, d.el, 'o', 'opacity', o.toFixed(2));
       write(d, d.dot, 's', 'scale', d.absorbed ? '' : (1 + 0.35 * Math.max(0, 1 - Math.abs(phi) / 28)).toFixed(3));
@@ -247,6 +279,11 @@ export function mountBreath({ scroll, jelly }) {
       if (!d.absorbed && o >= 0.5) { if (Math.abs(phi) <= 26) anyOn = true; if (!next) next = d; }   // 힌트: 점이 원 위쪽에 들어와야(칸2 머묾 중엔 끔)
     }
     for (const d of dots) { const n = d === next; if (n !== d.next) { d.next = n; d.el.classList.toggle('is-next', n); } }
+    // 응원 띠: 찬 겹 수 = 흡수한 색점 수(θ의 순수 함수). 애니메이션이면 비행이 U에 닿는 순간(FLY_MS)부터 한 겹 차오른다
+    let nAbs = 0; for (const d of dots) if (d.absorbed) nAbs++;
+    if (nAbs !== bandN) { bandN = nAbs; jelly?.bands?.set(nAbs, animate ? FLY_MS : -1); }
+    const mv = +smooth((p - C.melt[0]) / C.melt[1]).toFixed(3);
+    if (mv !== meltV) { meltV = mv; jelly?.bands?.melt(mv); }
     if (hint && anyOn !== hintOn) { hintOn = anyOn; hint.classList.toggle('is-on', anyOn); }
     // F 구간: 남은 물들임을 스크롤에 맞춰 0으로(U가 브랜드색으로 수렴)
     jelly?.tint?.release(+(1 - smooth((p - DESK.release[0]) / (DESK.release[1] - DESK.release[0]))).toFixed(3));

@@ -33,7 +33,7 @@ html:not(.alert-on) #alerts { display: none; }
 #alerts .eyebrow { margin: 0 0 max(12px, calc(.83 * var(--vw))); font-size: clamp(13px, calc(.9 * var(--vw)), 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
 #alerts .promo-copy h2 { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); }
 #alerts .subtitle { max-width: max(560px, calc(38.9 * var(--vw))); margin: max(16px, calc(1.1 * var(--vw))) 0 0; font-size: clamp(16px, calc(1.25 * var(--vw)), 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
-/* 버튼 크기·색은 다운로드 버튼(.c-get__btn, 1440 = 52px/15px, 잉크 #1B1030)과 맞춘다 */
+/* 버튼 색은 다운로드 버튼(.c-get__btn, 잉크 #1B1030)과 맞춘다 */
 #alerts .follow { margin-top: clamp(24px, calc(3 * var(--vw)), 46px); display: inline-flex; align-items: center; gap: max(12px, calc(1.18 * var(--vw))); background: var(--s-ink); color: white; border-radius: 999px; padding: 0 max(18px, calc(1.74 * var(--vw))); height: clamp(44px, calc(3.6 * var(--vw)), 60px); font-size: clamp(14px, calc(1.04 * var(--vw)), 17px); font-weight: 700; box-shadow: 0 8px 20px -10px rgba(27, 16, 48, .55); transition: background .2s, transform .2s; white-space: nowrap; }
 #alerts .follow:hover { background: #2E1F4A; transform: translateY(-2px); }
 #alerts .follow svg { width: 22px; height: 22px; }
