@@ -93,7 +93,10 @@ html { overflow-x: clip; }
   top: var(--nav-top);
   left: 50%;
   z-index: 50;
-  width: min(calc(38.9 * var(--vw)), calc(100% - 760px)); /* 1440 = 560. 100% - 760px는 스토어(글자 하한 때문에 비율보다 덜 줄어듦)와의 충돌 가드라 px 유지 */
+  /* 1440 = 560. 100% - 760px는 스토어(글자 하한 때문에 비율보다 덜 줄어듦)와의 충돌 가드라 px 유지.
+     width가 아니라 min-width: 내용(탭 라벨 + 언어 버튼)이 더 길면 알약이 내용만큼 늘어난다 — 1180~1250에서 Portfolio·Projects·KO가
+     넘쳤던 문제, 그리고 나중에 번역으로 라벨 길이가 바뀌어도 안전. 평소(1440 등)엔 내용이 더 짧아 기존 폭 그대로 */
+  min-width: min(calc(38.9 * var(--vw)), calc(100% - 760px));
   height: var(--nav-h);
   border: 1px solid rgba(255, 255, 255, .7);
   border-radius: 999px;
@@ -212,7 +215,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 
   /* 바 안 목록은 홈 워드마크만 남긴다(섹션 링크는 시트 사본). 스토어 원 버튼도 바에서 뺀다 → 시트·하단 CTA가 맡는다 */
   .c-nav__list { justify-content: flex-start; gap: 0; padding: 0 0 0 16px; }
-  .c-nav__list > li:not(.c-nav__home) { display: none; }
+  .c-nav__list > li:not(.c-nav__home, .c-lang) { display: none; }   /* 언어 선택(.c-lang)은 바에 남는다 → 메뉴 버튼 왼쪽(css/lang.css) */
   .c-store { display: none; }
   .c-nav__home a { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 0; font-size: 15px; letter-spacing: .12em; }
   .c-nav__home a::after { content: none; }

@@ -54,9 +54,11 @@ export function mountNav() {
 
   btn.addEventListener('click', () => setOpen(!open, { restoreFocus: open }));
   scrim?.addEventListener('click', () => setOpen(false));
-  // 링크를 누르면 닫는다. 앵커 이동은 브라우저 기본(smooth + scroll-margin) 그대로, 스토어는 새 창
+  // 링크를 누르면 닫는다. 페이지 이동(서브페이지)·스토어(새 창)는 브라우저 기본
   sheet.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a')) setOpen(false); });
   nav.querySelector('.c-nav__home a')?.addEventListener('click', () => setOpen(false));
+  // 다른 드롭다운(언어 선택, js/lang.js)이 열리면 시트를 닫는다 → 바 아래에 둘이 겹치지 않게
+  document.addEventListener('upick:popover-open', (e) => { if (e.detail?.source !== 'nav') setOpen(false); });
   // 숨은 바에 키보드 포커스가 들어오면 다시 보인다
   nav.addEventListener('focusin', () => root.classList.remove('is-nav-hidden'));
   // 데스크톱 폭으로 바뀌면 모바일 상태를 정리한다

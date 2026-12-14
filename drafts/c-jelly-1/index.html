@@ -54,11 +54,13 @@
   <link rel="stylesheet" href="css/ribbon-fx.css">
   <link rel="stylesheet" href="css/cursor.css">
   <link rel="stylesheet" href="css/mcta.css">
+  <link rel="stylesheet" href="css/lang.css">
   <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
   <!-- 브랜드 색 단일 출처: ribbon.js(정적)·jelly-u.js·jelly-hero.js가 공통으로 import → 2단 import 대기 없이 미리 받는다 -->
   <link rel="modulepreload" href="js/brand.js">
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/lang.js"></script>   <!-- 언어 선택 드롭다운(단독 모듈: 랜딩 스크립트와 무관) -->
 <script type="module" src="js/bento-frame.js"></script>
 </head>
 <body>
@@ -90,14 +92,24 @@
   </div>
 
   <!-- ===== 고정 UI: 글래스 네비 · 스토어 ===== -->
+  <!-- 네비는 index · vote · portfolio · projects · about 5개 파일에 같은 정적 마크업(JS 꺼짐·크롤러에서도 링크가 보이게).
+       고칠 때 5곳을 함께. 페이지마다 다른 곳 = 홈 링크(index는 #top·"맨 위로", 서브는 index.html·"홈으로") + 현재 탭 aria-current="page" 뿐 -->
   <nav class="c-nav" aria-label="주요">
     <ul class="c-nav__list">
       <!-- 홈 링크: 히어로 개편 전까지 쓰는 임시 워드마크 -->
       <li class="c-nav__home"><a href="#top" aria-label="upick 맨 위로">UPICK</a></li>
-      <li><a href="#vote" lang="en">Vote</a></li>
-      <li><a href="#win" lang="en">Win</a></li>
-      <li><a href="#reward" lang="en">Reward</a></li>
-      <li><a href="#download" lang="en">Download</a></li>
+      <li><a href="vote.html" lang="en">Vote</a></li>
+      <li><a href="portfolio.html" lang="en">Portfolio</a></li>
+      <li><a href="projects.html" lang="en">Projects</a></li>
+      <li><a href="about.html" lang="en">About</a></li>
+      <!-- 언어 선택(js/lang.js · css/lang.css). JS가 켜기 전엔 hidden, 목록 항목은 JS의 LANGS에서 채운다 -->
+      <li class="c-lang" data-lang hidden>
+        <button class="c-lang__btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="c-lang-menu" data-lang-btn>
+          <span class="sr-only">언어 선택: </span><span data-lang-code>KO</span>
+          <svg class="c-lang__chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="c-lang__menu" id="c-lang-menu" role="menu" aria-label="언어" data-lang-menu hidden></ul>
+      </li>
     </ul>
     <!-- 모바일(≤767) 전용 메뉴: 버튼 + 드롭다운 시트(js/nav.js). 데스크톱은 둘 다 display:none → 위 목록만 보인다.
          시트 링크·스토어 버튼은 위 목록·.c-store와 같은 주소의 모바일용 사본(데스크톱에선 낭독·탭 대상 아님) -->
@@ -106,10 +118,10 @@
     </button>
     <div class="c-nav__sheet" id="c-nav-sheet" data-nav-sheet>
       <ul class="c-nav__links">
-        <li><a href="#vote"><span lang="en">Vote</span><small>투표하기</small></a></li>
-        <li><a href="#win"><span lang="en">Win</span><small>1위 만들기</small></a></li>
-        <li><a href="#reward"><span lang="en">Reward</span><small>광고 리워드</small></a></li>
-        <li><a href="#download"><span lang="en">Download</span><small>앱 받기</small></a></li>
+        <li><a href="vote.html"><span lang="en">Vote</span><small>투표</small></a></li>
+        <li><a href="portfolio.html"><span lang="en">Portfolio</span><small>포트폴리오</small></a></li>
+        <li><a href="projects.html"><span lang="en">Projects</span><small>프로젝트</small></a></li>
+        <li><a href="about.html"><span lang="en">About</span><small>소개</small></a></li>
       </ul>
       <ul class="c-nav__stores" aria-label="앱 다운로드">
         <li>
@@ -686,7 +698,7 @@
   <div class="upf-sky-glow"></div>
   <canvas class="upf-sky-crowd" width="0" height="0"></canvas>
   <svg class="upf-trail" focusable="false"><defs><linearGradient id="upf-trail-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6048B2" stop-opacity="0"/><stop offset=".45" stop-color="#6048B2" stop-opacity=".3"/><stop offset="1" stop-color="#6048B2" stop-opacity=".3"/></linearGradient></defs><path class="upf-trail-path" d="M0 0"/></svg><i class="upf-trail-dot"></i>
- </div>
+  </div>
  <div class="upf-bubble"><div class="upf-reveal">
   <div class="upf-content">
    <div class="upf-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 625.61 307.41" width="625.61" height="307.41" fill="#2F2046" role="img" aria-label="UPICK" class="upf-wordmark"><circle cx="106.68" cy="73.22" r="24.38"/><circle cx="321.49" cy="49.48" r="21.96"/><path d="M104.7,105.83c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87C11.03,82.97,0,93.21,0,105.85v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><rect x="299.53" y="82.96" width="43.92" height="131.76" rx="21.96" ry="21.96"/><path d="M590.46,150.06l28.73-28.73c8.58-8.58,8.58-22.48,0-31.06-8.58-8.58-22.48-8.58-31.06,0l-49.47,49.47V21.96c0-12.13-9.83-21.96-21.96-21.96h0c-12.13,0-21.96,9.83-21.96,21.96v170.81c0,12.13,9.83,21.96,21.96,21.96h0c6.88,0,12.94-3.23,16.97-8.18.55-.46,1.15-.84,1.66-1.36l24.07-24.07,27.5,27.5c8.58,8.58,22.48,8.58,31.06,0,8.58-8.58,8.58-22.48,0-31.06l-27.51-27.51Z"/><path d="M214.13,82.96c-36.33,0-65.79,29.42-65.88,65.73h0v136.76c0,12.13,9.83,21.96,21.96,21.96h.06c12.13,0,21.96-9.83,21.96-21.96v-74.53c6.86,2.42,14.21,3.81,21.9,3.81,36.39,0,65.88-29.5,65.88-65.88s-29.5-65.88-65.88-65.88ZM214.13,175.69c-14.82,0-26.84-12.02-26.84-26.84s12.02-26.84,26.84-26.84,26.84,12.02,26.84,26.84-12.02,26.84-26.84,26.84Z"/><path d="M446.01,164.17c-5.13,7.37-13.86,12.04-23.65,11.46-13.77-.8-25.03-12.61-25.23-26.41-.21-15,11.89-27.23,26.84-27.23,7.98,0,15.15,3.49,20.06,9.02,4.81,5.41,11.83,8.31,18.94,6.91h0c14.58-2.86,20.78-20.38,11.17-31.72-13.49-15.9-34.37-25.31-57.36-22.87-30.28,3.21-54.9,27.68-58.26,57.95-4.42,39.76,26.59,73.43,65.46,73.43,21.85,0,41.21-10.65,53.18-27.03,8.51-11.65,2-28.2-12.2-30.79l-1.77-.32c-6.74-1.23-13.25,1.97-17.17,7.59Z"/></svg></div>
