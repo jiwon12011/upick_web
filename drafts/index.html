@@ -6,10 +6,13 @@
   <title>upick 시안 비교</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; }
-    header { display: flex; gap: 16px; align-items: center; padding: 16px; font-size: 24px; }
-    header button { font: inherit; font-size: 18px; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+    header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 16px; font-size: 24px; }
+    header button { font: inherit; font-size: 18px; padding: 8px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #555; background: #222; color: #eee; }
+    header button[aria-pressed="true"] { background: #ff3d7f; border-color: #ff3d7f; color: #fff; }
+    .tabs { display: flex; gap: 8px; }
     header a { color: #9cf; }
-    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 0 16px 16px; }
+    .grid { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 12px; padding: 0 16px 16px; }
+    .grid[hidden] { display: none; }
     .grid.mobile iframe { width: 390px; justify-self: center; }
     figure { margin: 0; display: grid; gap: 6px; }
     figcaption { font-size: 20px; font-weight: 600; }
@@ -20,20 +23,43 @@
 <body>
   <header>
     <strong>upick 시안 비교</strong>
+    <div class="tabs" role="group" aria-label="보기 전환">
+      <button type="button" data-tab="now" aria-pressed="true">현재 시안</button>
+      <button type="button" data-tab="old" aria-pressed="false">이전 시안 보기</button>
+    </div>
     <button id="toggle" type="button">모바일 폭(390)으로 보기</button>
   </header>
-  <section class="grid" id="grid">
-    <figure><figcaption>시안 A · <a href="a/" target="_blank">새 탭</a></figcaption><iframe src="a/" title="시안 A"></iframe></figure>
-    <figure><figcaption>시안 B · <a href="b/" target="_blank">새 탭</a></figcaption><iframe src="b/" title="시안 B"></iframe></figure>
-    <figure><figcaption>시안 C · <a href="c/" target="_blank">새 탭</a></figcaption><iframe src="c/" title="시안 C"></iframe></figure>
-    <figure><figcaption>시안 C 수정 · <a href="c-jelly/" target="_blank">새 탭</a></figcaption><iframe src="c-jelly/" title="시안 C 수정"></iframe></figure>
-    <figure><figcaption>시안 C 새 인트로 · <a href="c-jelly-1/" target="_blank">새 탭</a></figcaption><iframe src="c-jelly-1/" title="시안 C 새 인트로"></iframe></figure>
-    <!-- 시안 D: 작업 중이라 비교 목록에서 숨김 (직접 주소 d/ 로 열람). 다시 보이려면 이 주석을 풀고 grid를 repeat(6, 1fr)로 -->
-    <!-- <figure><figcaption>시안 D · <a href="d/" target="_blank">새 탭</a></figcaption><iframe src="d/" title="시안 D"></iframe></figure> -->
+
+  <!-- 현재 시안: 둘 다 시안 C 계열 -->
+  <section class="grid" id="now" style="--n:2">
+    <figure><figcaption>인트로X, 유픽 숫자형 소개 · <a href="c-jelly/" target="_blank">새 탭</a></figcaption><iframe src="c-jelly/" title="인트로X, 유픽 숫자형 소개"></iframe></figure>
+    <figure><figcaption>인트로, 유픽 원판형 소개 · <a href="c-jelly-1/" target="_blank">새 탭</a></figcaption><iframe src="c-jelly-1/" title="인트로, 유픽 원판형 소개"></iframe></figure>
   </section>
+
+  <!-- 이전 시안: 탭을 열 때만 iframe을 불러온다(data-src → src) -->
+  <section class="grid" id="old" style="--n:3" hidden>
+    <figure><figcaption>시안 A · <a href="a/" target="_blank">새 탭</a></figcaption><iframe data-src="a/" title="시안 A"></iframe></figure>
+    <figure><figcaption>시안 B · <a href="b/" target="_blank">새 탭</a></figcaption><iframe data-src="b/" title="시안 B"></iframe></figure>
+    <figure><figcaption>시안 C · <a href="c/" target="_blank">새 탭</a></figcaption><iframe data-src="c/" title="시안 C"></iframe></figure>
+    <!-- 시안 D: 작업 중이라 비교 목록에서 숨김 (직접 주소 d/ 로 열람). 다시 보이려면 이 주석을 풀고 --n을 4로 -->
+    <!-- <figure><figcaption>시안 D · <a href="d/" target="_blank">새 탭</a></figcaption><iframe data-src="d/" title="시안 D"></iframe></figure> -->
+  </section>
+
   <script>
-    const grid = document.getElementById('grid'), btn = document.getElementById('toggle');
-    btn.onclick = () => { const m = grid.classList.toggle('mobile'); btn.textContent = m ? '데스크톱 폭으로 보기' : '모바일 폭(390)으로 보기'; };
+    const grids = { now: document.getElementById('now'), old: document.getElementById('old') };
+    const tabs = document.querySelectorAll('[data-tab]'), btn = document.getElementById('toggle');
+    let mobile = false;
+    tabs.forEach((t) => t.onclick = () => {
+      const key = t.dataset.tab;
+      tabs.forEach((b) => b.setAttribute('aria-pressed', String(b === t)));
+      for (const [k, g] of Object.entries(grids)) g.hidden = k !== key;
+      grids[key].querySelectorAll('iframe[data-src]').forEach((f) => { f.src = f.dataset.src; f.removeAttribute('data-src'); });
+    });
+    btn.onclick = () => {
+      mobile = !mobile;
+      Object.values(grids).forEach((g) => g.classList.toggle('mobile', mobile));
+      btn.textContent = mobile ? '데스크톱 폭으로 보기' : '모바일 폭(390)으로 보기';
+    };
   </script>
 </body>
 </html>
