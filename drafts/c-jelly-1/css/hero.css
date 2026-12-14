@@ -311,7 +311,7 @@
   /* 원판 윗변 = 문구 원과 같은 중심의 진짜 원호(타원 border-radius는 위가 납작해 보였다).
      --rt 문구 원 반지름 · --ct 문구 정점 · --lip 화면 위 ~ 원판 꼭대기 여백(그 위로 히어로 배경이 이어진다) */
   --rt: 90vw;
-  --ct: 37svh;   /* 34 → 37: 칸1·2 머묾 때 제목과 U 사이 빈칸을 줄인다(js/breath.js CT와 같은 값) */
+  --ct: 43svh;   /* 37 → 43: 지표 칸을 U 쪽으로(아이브로와 간격 확보). 34 → 37: 칸1·2 머묾 때 제목과 U 사이 빈칸을 줄인다(js/breath.js CT와 같은 값) */
   --lip: 12svh;
   --disc-r: calc(var(--rt) + var(--ct) - var(--lip));
 }
@@ -478,7 +478,7 @@
 /* 원판 끝 와이프(js/jelly-hero.js): 띠가 덮고 있는 동안 문구·색점을 숨긴다 → 띠 뒤로 드러나는 원판 잔여 영역은 빈 크림(.c-flow와 같은 바탕) */
 .c-breath.is-wiped .c-breath__cards { visibility: hidden; }
 /* 색점은 visibility 대신 opacity: 와이프 뒤에서도 Shift+Tab으로 되돌아와 포커스할 수 있게(포커스 시 js/breath.js가 원판 구간으로 스크롤 → 와이프 해제) */
-.c-breath.is-wiped .c-breath__dots { opacity: 0; pointer-events: none; }
+.c-breath.is-wiped .c-breath__dots { visibility: visible; opacity: 0; pointer-events: none; }   /* 칸(.c-breath__cards)은 hidden이지만 색점 줄만 보이지 않게 포커스 가능하게 남긴다 */
 .c-breath.is-wiped .c-breath__dot { pointer-events: none; }
 .c-breath__card {
   position: absolute;
@@ -498,33 +498,44 @@
   word-break: keep-all;   /* 한글 어절 단위로만 꺾는다 */
 }
 .c-breath__card--1 { rotate: 20deg; opacity: 1; }   /* p 0: 오른쪽 아래에서 기울어진 채 올라오는 중 */
-.c-breath__card--2 span { display: block; margin-bottom: .2em; color: #5E5469; font-size: max(13px, .42em); font-weight: 700; letter-spacing: .04em; }
-.c-breath__card--2 strong,
-.c-breath__card--3 b {
-  font-weight: 850;
+/* ---------- 지표 칸(.c-stat): 원판 문구 칸 3개 자리. 라벨 → 큰 숫자(브랜드 그라데이션) → 작은 줄. 크기는 --vw 배율(1440 = 기준), px는 clamp 하한만.
+   카운트는 js/breath.js가 [data-count-val] 텍스트만 쓴다. .c-stat__val::after = 최종값 폭 유령(visibility:hidden, 높이 0) → 폭 고정 */
+.c-stat { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 92vw; font: 700 1rem/1.2 var(--font-body); letter-spacing: 0; color: var(--s-ink, var(--ink)); }
+.c-stat__sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-stat p { margin: 0; }
+.c-stat__label { font-size: clamp(15px, calc(1.45 * var(--vw)), 30px); font-weight: 700; letter-spacing: .02em; color: var(--s-ink-sub, #4A3A5C); }
+.c-stat__row {
+  position: relative; display: flex; align-items: baseline; justify-content: center; gap: .06em;
+  margin-top: calc(.5 * var(--vw)) !important;
+  font-size: max(56px, calc(8 * var(--vw))); font-weight: 850; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums;
   background: linear-gradient(100deg, #F2692E, #EE4C78, #CC4D9E, #8C6BE0);
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
 }
-.c-breath__card--2 strong { display: inline-block; font-size: 1.6em; letter-spacing: -.055em; line-height: 1; }
-/* 칸3 U: 마지막 색점 흡수 순간 젤리 U 출렁임과 같이 1 → 1.18 → 1(js/breath.js WAAPI scale). inline이면 transform이 안 먹는다 */
-.c-breath__card--3 b { display: inline-block; padding-right: .04em; transform-origin: 50% 70%; }
+.c-stat__unit { font-size: .42em; font-weight: 850; letter-spacing: -.02em; }
+.c-stat__sub { margin-top: calc(.7 * var(--vw)) !important; font-size: clamp(14px, calc(1.3 * var(--vw)), 26px); font-weight: 600; letter-spacing: 0; color: var(--s-ink-sub, #4A3A5C); font-variant-numeric: tabular-nums; }
+.c-stat__val { display: inline-grid; justify-items: end; }
+.c-stat__val > * { grid-area: 1 / 1; }
+.c-stat__val::after { content: attr(data-final); grid-area: 1 / 1; visibility: hidden; height: 0; overflow: hidden; }
+/* 젤리 오브젝트(img/stats, c-jelly와 같은 렌더): 숫자 오른쪽 아래. 장식 */
+.c-stat__obj { display: none; position: absolute; left: calc(100% - 1.2 * var(--vw)); bottom: calc(-1.8 * var(--vw)); width: calc(11 * var(--vw)); -webkit-text-fill-color: initial; height: auto; pointer-events: none; filter: drop-shadow(0 calc(.8 * var(--vw)) calc(1 * var(--vw)) rgb(90 50 110 / .16)); }
+.c-breath.is-stat-obj .c-stat__obj { display: block; }
+/* 고정 아이브로(제목 h2): 원판 위 정점 위쪽에 가만히. 판 층과 같이 --si·--bo로 */
+/* 제목(h2 "글로벌 팬덤 플랫폼"): 화면에서는 뺐다(사용자 결정) — 섹션 이름(aria-labelledby)으로만 남긴다 */
+.c-breath .c-breath__eyebrow { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-breath.is-wiped .c-breath__eyebrow { visibility: hidden; }
 .c-breath.is-live .c-breath__card,
 .c-breath.is-live .c-breath__dot { will-change: rotate, opacity, scale; }
 /* 색점 7개: 버튼(hit area) = 회전 단위, 안쪽 <i> = 보이는 점(흡수 비행은 WAAPI translate·scale·opacity). 그림자는 정적 */
-.c-breath__dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* 색점 줄: 유저 국가 칸(.c-breath__card--3) 안, 힌트 아래 가로 한 줄·가운데 → 칸과 같이 들어오고(회전·불투명도) 같이 나간다 */
+.c-breath__dots { display: flex; justify-content: center; align-items: center; gap: calc(.5 * var(--vw)); margin-top: calc(.2 * var(--vw)); pointer-events: none; translate: calc(var(--n, 0) * -.5 * (max(44px, 3.2vw) + .5 * var(--vw))) 0; transition: translate .4s var(--ease-flow); }   /* 왼쪽부터 흡수되면 남은 점이 가운데로 슬라이드(--n = 흡수 수, js) */
 .c-breath__hint { display: none; }
-/* 데스크톱 힌트: 색점 정점(--gy) 위 1.6svh(2.4 → 1.6: 색점 무리와 한 덩어리로). 아직 흡수 안 된 색점이 화면에 있는 동안만(.is-on, js) */
+/* 데스크톱 힌트: 유저 국가 칸(.c-breath__card--3) 안, 숫자 아래 가운데(다른 칸의 작은 줄 자리) → 칸과 함께 돈다. 아직 흡수 안 된 색점이 화면에 있는 동안만(.is-on, js) */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .c-breath__hint {
     display: block;
-    position: absolute;
-    left: 50%;
-    top: calc(var(--gy, 52svh) - var(--dd) / 2 - 1.6svh);
-    margin: 0;
-    translate: -50% -100%;
-    font: 700 clamp(14px, 1.1vw, 17px)/1.3 var(--font-body);   /* 600·14 → 700·17: 응원색 칩 행동 유도가 잘 안 읽혔다 */
+    margin: calc(.9 * var(--vw)) 0 0 !important;
+    text-align: center;
+    font: 700 clamp(14px, calc(1.2 * var(--vw)), 22px)/1.3 var(--font-body);   /* 다른 칸 작은 줄(.c-stat__sub)과 같은 결 */
     letter-spacing: .01em;
     color: #5E5469;   /* 크림·반투명 흰 판 위 4.5:1 이상(#756B7E는 리본이 비치면 약했다) */
     white-space: nowrap;
@@ -535,6 +546,7 @@
 }
 /* 흡수 후광(js/breath.js): U 중심(px, measure) 뒤에서 흡수한 응원색(--ac)으로 한 번 번진다. 평소 opacity 0, WAAPI가 opacity·scale만 */
 .c-breath__glow {
+  z-index: 3;
   position: absolute;
   aspect-ratio: 1;
   translate: -50% -50%;
@@ -544,22 +556,17 @@
   pointer-events: none;
 }
 .c-breath__dot {
-  position: absolute;
-  left: 50%;
-  top: var(--gy, 52svh);
+  position: relative;
+  flex: none;
   display: grid;
   place-items: center;
-  width: max(44px, 3.2vw);
+  width: max(44px, 3.2vw);   /* 누르는 영역(보이는 점은 안쪽 i = --dd) */
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
-  translate: -50% -50%;
-  transform-origin: 50% calc(50% + var(--rd, 70vw));
-  rotate: 60deg;
-  opacity: 0;
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
@@ -638,14 +645,13 @@
   .c-breath.is-live .c-breath__card { will-change: auto; }
   /* 아이브로(DOM은 제목 뒤 — 데스크톱 원판 순서 — 라 order로 위에) */
   /* 아이브로: 섹션 아이브로(.c-sec__eyebrow, css/sections.css)와 같은 색·자간·크기(--s-eyebrow-c는 :root 토큰) */
-  .c-breath__card--2 { order: -1; margin: 0 0 12px; font: 700 13px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
-  .c-breath__card--2 span { display: inline; margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
-  .c-breath__card--2 strong { display: inline; font-size: 1em; font-weight: 850; letter-spacing: inherit; line-height: inherit; }
-  .c-breath__card--1 { max-width: 11.5em; margin: 0 auto; font: 800 clamp(26px, 7.6vw, 32px)/1.18 var(--font-body); letter-spacing: -.035em; color: var(--ink); text-wrap: balance; word-break: keep-all; }
-  .c-breath__nw { white-space: nowrap; }
-  .c-breath__card--3 { margin: 16px 0 0; font: 600 clamp(16px, 4.4vw, 18px)/1.5 var(--font-body); letter-spacing: -.01em; color: var(--ink-sub); }
-  .c-breath__card--3 b { font-size: 1.12em; font-weight: 850; }
-  .c-breath__card--3 br { display: none; }   /* "서로 다른 응원, 하나의 U!" 모바일은 한 줄(데스크톱 원판은 두 줄 그대로) */
+  /* 지표 3개: 한 줄 3열(소개 한 장 안). 값은 최종값 고정(js statsFinal), 오브젝트는 숨김 */
+  .c-breath__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vw; width: 100%; }
+  .c-stat { width: auto; max-width: none; padding: 0 0 2px; align-self: start; }
+  .c-stat__label { font-size: clamp(12px, 3.3vw, 14px); }
+  .c-stat__row { margin-top: 1.6vw !important; font-size: clamp(30px, 9.4vw, 40px); }
+  .c-stat__sub { margin-top: 1.4vw !important; font-size: clamp(11px, 2.9vw, 13px); }
+  .c-stat__obj, .c-breath.is-stat-obj .c-stat__obj { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .c-hero__orb i { animation: none !important; }
@@ -666,10 +672,11 @@
   }
   .ht-switch.c-breath__switch { bottom: calc(32svh + 16px); }   /* 비교 토글은 페이드 위(판이 진할 때)에 둔다 */
   .c-breath__card { rotate: none; opacity: 1; }
-  .c-breath__card--1 { top: 24svh; }
-  .c-breath__card--2 { top: 52svh; }
-  .c-breath__card--3 { top: 100svh; }
-  .c-breath__dot { --gy: 72svh; --rd: calc(90vw - 18svh); rotate: calc(-18deg + var(--i) * 6deg); opacity: 1; cursor: default; }
+  .c-breath__card--1 { top: 36svh; }
+  .c-breath__card--2 { top: 64svh; }
+  .c-breath__card--3 { top: 92svh; }
+  .c-breath__dots { transition: none; translate: none; }
+  .c-breath__dot { cursor: default; }   /* 정적: 칸3 안 가로 줄 그대로(장식) */
   .c-breath__dot i { transition: none; }
   .c-breath__dot:hover i { transform: none; }
 }

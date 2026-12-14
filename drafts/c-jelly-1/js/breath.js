@@ -21,6 +21,7 @@
 //   U는 jelly-hero.js가 섹션의 U 자리(.c-breath__u-slot)에 내려앉힌다.
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
 import { EASE } from './ease.js';
+import { dev } from './dev.js';
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
@@ -28,15 +29,15 @@ const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 // 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 1980px 기준 ≈ 198/238/277px).
 // 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 + 칸3 퇴장 페이드(exit p .9–1) → p 1에 칸3 0(왼쪽에 잘린 글자 잔상 없음)
 const DESK = {
-  knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.56, 86], [0.70, 111], [0.84, 114], [1, 150]],
+  knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.58, 112], [0.84, 112.6], [1, 150]],
   // vis: 카드는 [28,38](끝에 칸3이 왼쪽 가장자리에 잘린 채 남지 않게 44 → 38), 색점은 [28,44] 그대로(오른쪽 아래에서 일찍 보여야 발견된다)
   // 색점 87 + 3.9·i(마지막 110.4 ≈ p .69): 7겹이 p≈.70에 다 차고 칸3과 함께 선다(머묾 .70–.76) → 녹음·축하 한 바퀴 .76–.84
-  cards: [0, 56, 112], vis: [28, 38], dvis: [28, 44], dot0: 87, dotStep: 3.9, release: [0.88, 0.96], sway: 400,
+  cards: [0, 56, 112], vis: [28, 38], dotP: [0.60, 0.018], release: [0.88, 0.96], sway: 400,
   melt: [0.76, 0.08],      // 응원 띠 7겹 → 브랜드 그라데이션(pin p). jelly-hero SPIN(.76–.84)과 같은 구간
   exit: [0.9, 1],          // 칸3 퇴장 페이드(pin p): 각도 페이드와 곱해 끝(p 1)에 0
   arm: { on: [0.08, 0.08], off: [0.84, 0.06], wob: 0.8 },   // 톤암: 내려앉음 p .08–.16(진입 정리) · 들림 p .84–.90(녹음·축하 한 바퀴 payoff .76–.84가 끝난 뒤, 크림 전환 .9 전) · 흔들림 ±0.8°
 };
-const CT = 0.37;         // 문구 정점(svh). css/hero.css .c-breath --ct(37svh)와 같은 값
+const CT = 0.43;         // 문구 정점(svh). css/hero.css .c-breath --ct(43svh)와 같은 값
 const BG = [0.9, 1];     // 아치 바깥 테마 배경 → 크림 페이드(pin p)
 const JUMP = 6;          // 한 번에 이만큼(도) 넘게 움직이면 비행 애니메이션 없이 상태만
 const FLY_MS = 180, POP_MS = 200;
@@ -112,19 +113,43 @@ export function mountBreath({ scroll, jelly }) {
   const cards = [...scene.querySelectorAll('[data-breath-card]')].map((el) => ({ el, r: '', o: '' }));
   const group = scene.querySelector('[data-breath-dots]');
   const dots = [...scene.querySelectorAll('[data-breath-dot]')].map((el, i) => ({
-    el, i, dot: el.querySelector('i'), hex: el.dataset.color, a: DESK.dot0 + i * DESK.dotStep,
+    el, i, dot: el.querySelector('i'), hex: el.dataset.color, pa: DESK.dotP[0] + i * DESK.dotP[1],
     absorbed: false, anim: null, r: '', o: '', s: '', off: null, next: false,
   }));
   const hint = scene.querySelector('.c-breath__hint');
   const arm = scene.querySelector('.c-breath__arm');
-  const bigU = scene.querySelector('.c-breath__card--3 b');
+  const bigU = scene.querySelector('.c-breath__card--3 .c-stat__row');   // 마지막 흡수 순간 U와 같이 출렁이는 칸3 숫자
+  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라와 수평에 가까워지면(|φ| ≤ 14°) 0 → 목표값(easeOutQuart). 쓰는 건 숫자 텍스트뿐(rAF 하나로 같이).
+  // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 50°) 0으로 접어 되돌아올 때 다시 센다.
+  // reduced·모바일 static은 처음부터 최종값(statFinalAll). 스크린리더는 .c-stat__sr의 최종값만 읽고 보이는 숫자는 aria-hidden. [미리보기] ?statsfinal=1 → 즉시 완료(검수용)
+  const STAT_MS = dev.get('statsfinal') ? 1 : 1600;
+  const statEls = [...scene.querySelectorAll('[data-stat]')].map((el) => ({
+    vals: [...el.querySelectorAll('[data-count-to]')].map((n) => ({ to: Number(n.dataset.countTo) || 0, out: n.querySelector('[data-count-val]'), txt: '' })),
+    run: false, done: false, t0: 0,
+  }));
+  let statRaf = 0;
+  const statWrite = (s, e) => s.vals.forEach((v) => { const t = Math.round(v.to * e).toLocaleString('en-US'); if (v.out && t !== v.txt) { v.txt = t; v.out.textContent = t; } });
+  function statTick(now) {
+    let busy = false;
+    statEls.forEach((s) => {
+      if (!s.run || s.done) return;
+      const t = clamp((now - s.t0) / STAT_MS);
+      statWrite(s, 1 - Math.pow(1 - t, 4));
+      if (t < 1) busy = true; else s.done = true;
+    });
+    statRaf = busy ? requestAnimationFrame(statTick) : 0;
+  }
+  const statStart = (s) => { if (s.run) return; s.run = true; s.done = false; if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; } s.t0 = performance.now() + 120; if (!statRaf) statRaf = requestAnimationFrame(statTick); };
+  const statZero = (s) => { s.run = false; s.done = false; statWrite(s, 0); };
+  const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
   // 흡수 후광(데스크톱): U 뒤(캔버스 z30 아래)에서 흡수한 색으로 한 번 번졌다 사라진다. 물들임만으로는 정착 25%가 거의 안 보였다(캡처 확인).
   // 장식이라 aria-hidden. 위치·크기는 measure에서 px로(U 중심), 애니메이션은 opacity·scale(WAAPI)만
   const glow = group ? document.createElement('i') : null;
-  if (glow) { glow.className = 'c-breath__glow'; glow.setAttribute('aria-hidden', 'true'); group.prepend(glow); }
+  if (glow) { glow.className = 'c-breath__glow'; glow.setAttribute('aria-hidden', 'true'); stage.append(glow); }   // 색점 줄이 칸3 안으로 들어가 후광은 stage 직속(U 좌표 = stage 좌표)
 
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
+  let pPrev = 0;
   let mode = '', fly = 0, th = NaN, lastP = 0, live = false, bo = '', hintOn = null, swayV = NaN, bandN = 0, meltV = 0;
   jelly?.bands?.colors(dots.map((d) => d.hex));   // 응원 띠·와이프 팔레트 = 색점 순서(아래 → 위)
 
@@ -159,7 +184,7 @@ export function mountBreath({ scroll, jelly }) {
   function measure() {
     const reduced = reducedMq.matches, mobile = mobileMq.matches;
     const next = reduced ? 'reduced' : mobile ? 'static' : 'desk';
-    if (next !== mode) { mode = next; reset(); }
+    if (next !== mode) { mode = next; reset(); if (mode === 'desk') statEls.forEach(statZero); else statFinalAll(); }
     // 정적(reduced) 색점은 장식: 버튼 기능·접근성 트리에서 뺀다. 모바일은 CSS display:none이라 같은 상태로 맞춰 둔다
     const off = reduced || mobile;
     if (group) { group.inert = off; if (off) group.setAttribute('aria-hidden', 'true'); else group.removeAttribute('aria-hidden'); }
@@ -186,12 +211,19 @@ export function mountBreath({ scroll, jelly }) {
   }
 
   // ---------- 흡수 / 해제 ----------
-  // 비행 벡터(데스크톱): 정점에서 곧장 아래(U 중심)
-  const flyVec = () => [0, fly];
+  // 비행 벡터(데스크톱): 그 색점의 실제 위치 → U 중심. 칸3 회전(φ)만큼 돌려 색점 자기 좌표계로 바꾼다(WAAPI translate는 회전한 칸 안에서 해석되므로)
+  function flyVec(d) {
+    const U = jelly?.breathU?.();
+    if (!U) return [0, fly];
+    const sr = stage.getBoundingClientRect(), r = d.el.getBoundingClientRect();   // d.el(버튼)은 WAAPI 대상이 아니라 진짜 위치
+    const dx = sr.left + U.x - (r.left + r.width / 2), dy = sr.top + (U.bottom - 0.55 * U.h) - (r.top + r.height / 2);
+    const f = (parseFloat(cards[2]?.r) || 0) * Math.PI / 180, c = Math.cos(f), s = Math.sin(f);
+    return d.fv = [dx * c + dy * s, -dx * s + dy * c];
+  }
   function absorb(d, animate) {
     d.absorbed = true;
     d.anim?.cancel();
-    const [fx, fy] = flyVec(), dur = FLY_MS;
+    const [fx, fy] = flyVec(d), dur = FLY_MS;
     d.anim = d.dot.animate([
       { translate: '0 0', scale: 1, opacity: 1 },
       { translate: `${(fx * 0.7).toFixed(1)}px ${(fy * 0.7).toFixed(1)}px`, scale: 0.51, opacity: 1, offset: 0.7 },
@@ -217,7 +249,7 @@ export function mountBreath({ scroll, jelly }) {
   function release(d, animate) {
     d.absorbed = false;
     d.anim?.cancel();
-    const [fx, fy] = flyVec();
+    const [fx, fy] = d.fv || flyVec(d);
     d.anim = animate ? d.dot.animate([
       { translate: `${(fx * 0.25).toFixed(1)}px ${(fy * 0.25).toFixed(1)}px`, scale: 0.3, opacity: 0 },
       { translate: '0 0', scale: 1.3, opacity: 1 },   // 정점 바로 아래 = 근접 scale(~1.3)과 이어지게
@@ -246,6 +278,7 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
+      const st = statEls[i]; if (st) { const ap = Math.abs(phi); if (ap <= 14) statStart(st); else if (ap > 50 && st.run) statZero(st); }
       // 칸3: pin 끝(p .9–1)에 따로 빠진다(끝 θ 150에서도 각도 페이드만으로는 ~.4가 남아 잘린 글자가 보였다). 원근 scale은 각도 기준 그대로
       const o = i === 2 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
@@ -265,23 +298,23 @@ export function mountBreath({ scroll, jelly }) {
     const a = -20 * (1 - on) + on * (5 * smooth((p - A.on[0] - A.on[1]) / (A.off[0] - A.on[0] - A.on[1])) + A.wob * sw);
     const av = `${a.toFixed(2)}deg`;
     if (av !== armV) { armV = av; (arm || scene).style.setProperty('--arm', av); }   // 톤암에만 씀(장면 전체 스타일 재계산 방지)
-    // 색점: 정점 도착 = 흡수, 정점 아래로 되감기 = 해제(θ의 순수 함수). 정점에 가까울수록 커진다(<i> scale, 흡수 비행 중엔 WAAPI가 덮음)
-    let next = null, anyOn = false;
+    // 색점(칸3 안 가로 줄): 흡수 = 스크롤 p ≥ 그 점의 pa(칸3이 정면에 머무는 구간에서 왼쪽부터 하나씩), 아래로 되감으면 해제 — p의 순수 함수(히스테리시스 없음).
+    // 칸3이 정면이 아닐 땐(o < .5) 누를 수 없다. 점은 칸의 자식이라 칸1·2 단계엔 안 보이고, 칸3과 같이 들어오고 나간다(opacity·회전은 칸이 소유)
+    const dAnimate = animate && Math.abs(p - pPrev) < 0.04;   // 한 번에 크게 건너뛰면 비행 없이 상태만
+    const c3 = parseFloat(cards[2]?.o);
+    let next = null, nLeft = 0;
     for (const d of dots) {
-      if (!d.absorbed && th >= d.a) absorb(d, animate);
-      else if (d.absorbed && th < d.a) release(d, animate);
-      const phi = d.absorbed ? 0 : d.a - th;
-      const o = d.absorbed ? 1 : visible(phi, DESK.dvis);
-      write(d, d.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
-      write(d, d.el, 'o', 'opacity', o.toFixed(2));
-      write(d, d.dot, 's', 'scale', d.absorbed ? '' : (1 + 0.35 * Math.max(0, 1 - Math.abs(phi) / 28)).toFixed(3));
-      setOff(d, d.absorbed || o < 0.5);
-      if (!d.absorbed && o >= 0.5) { if (Math.abs(phi) <= 26) anyOn = true; if (!next) next = d; }   // 힌트: 점이 원 위쪽에 들어와야(칸2 머묾 중엔 끔)
+      if (!d.absorbed && p >= d.pa) absorb(d, dAnimate);
+      else if (d.absorbed && p < d.pa) release(d, dAnimate);
+      setOff(d, d.absorbed || !(c3 >= 0.5));
+      if (!d.absorbed) { nLeft++; if (!next) next = d; }
     }
-    for (const d of dots) { const n = d === next; if (n !== d.next) { d.next = n; d.el.classList.toggle('is-next', n); } }
+    const anyOn = nLeft > 0 && c3 >= 0.5;   // 힌트: 남은 점이 있고 칸3이 보이는 동안
+    pPrev = p;
+    for (const d of dots) { const n = d === next && c3 >= 0.5; if (n !== d.next) { d.next = n; d.el.classList.toggle('is-next', n); } }
     // 응원 띠: 찬 겹 수 = 흡수한 색점 수(θ의 순수 함수). 애니메이션이면 비행이 U에 닿는 순간(FLY_MS)부터 한 겹 차오른다
     let nAbs = 0; for (const d of dots) if (d.absorbed) nAbs++;
-    if (nAbs !== bandN) { bandN = nAbs; jelly?.bands?.set(nAbs, animate ? FLY_MS : -1); }
+    if (nAbs !== bandN) { bandN = nAbs; jelly?.bands?.set(nAbs, animate ? FLY_MS : -1); group?.style.setProperty('--n', nAbs); }   // --n: 남은 점 줄을 가운데로 다시 맞춘다(css translate)
     const mv = +smooth((p - C.melt[0]) / C.melt[1]).toFixed(3);
     if (mv !== meltV) { meltV = mv; jelly?.bands?.melt(mv); }
     if (hint && anyOn !== hintOn) { hintOn = anyOn; hint.classList.toggle('is-on', anyOn); }
@@ -304,7 +337,7 @@ export function mountBreath({ scroll, jelly }) {
     if (!b || mode !== 'desk' || !sec.span || !b.matches(':focus-visible')) return;
     const d = dots.find((x) => x.el === b);
     if (!d) return;
-    const p = thetaInv(thetaD, d.a - 5);
+    const p = d.pa - 0.012;   // 칸3이 정면이고 그 점이 아직 줄에 있는 스크롤 위치
     const y = Math.round(sec.top + p * sec.span);
     if (Math.abs(scrollY - y) < 2) return;
     window.scrollTo({ top: y, behavior: 'instant' });

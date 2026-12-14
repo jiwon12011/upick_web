@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>stats 젤리 오브젝트 렌더(도구 — 사이트·비교 페이지에 링크하지 않는다)</title>
+<!--
+  숫자 스킨 카드의 3D 오브젝트(응원봉·하트·경선 젤리 구)를 젤리 U와 같은 셰이더·조명(js/jelly-u.js createJellyMaterial)으로 한 번 렌더해
+  투명 배경 webp로 저장한다(img/stats/*.webp). 런타임 WebGL 추가 없음.
+  다시 렌더: 로컬 서버에서 이 페이지를 열면 화면에 미리보기 + 결과 dataURL이 #out에 쌓인다.
+  헤드리스로 파일 저장: chrome --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8765/drafts/c-jelly/tools/render-objects.html
+    → DOM의 <textarea data-name="people|heart|globe">에서 base64를 꺼내 디코드.
+  그라데이션 좌표가 지오메트리 로컬 좌표라 모든 지오메트리에 배치를 구워(applyMatrix4) U와 같은 범위(x ±1.35, y -1.35~1.97)에 둔다.
+-->
+<style>body{margin:0;background:#f4eee0;font:12px monospace}canvas{width:320px;height:320px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px;margin:8px}textarea{width:200px;height:40px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
+<div id="out"></div>
+<script type="module">
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createJellyMaterial } from '../js/jelly-u.js';
+
+const SIZE = 640;                       // 렌더 해상도(2x: 카드에선 약 320px로 보인다)
+const CY = 0.31;                        // U 로컬 세로 중심
+const M4 = (fn) => { const m = new THREE.Matrix4(); fn(m); return m; };
+const bake = (geo, pos, scale = [1, 1, 1], rot = [0, 0, 0]) => {
+  geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+  return geo;
+};
+const smoothGeo = (g) => { g.deleteAttribute('normal'); g.deleteAttribute('uv'); const m = mergeVertices(g, 1e-4); m.computeVertexNormals(); return m; };
+const mat = (colors, gloss = 1) => createJellyMaterial(THREE, { colors, gloss }).material;
+const mesh = (geo, m) => new THREE.Mesh(geo, m);
+
+// ---------- 오브젝트 ----------
+// 1) 응원봉(팬덤 상징): 진한 라벤더 캡슐 손잡이 + 칼라 + 말랑한 구 머리(핑크→코랄)
+function lightstick() {
+  const g = new THREE.Group();
+  const head = mat(['#FFC2A0', '#FF8A7A', '#FF5C93', '#E8408F'], 1.15);
+  const grip = mat(['#9B7CF0', '#6C4FD0', '#4B2F9E', '#33207A'], 1.0);
+  const collar = mat(['#FFFFFF', '#FFE3EE', '#FFB7D2', '#FF8FB9'], 1.0);
+  g.add(mesh(bake(new THREE.SphereGeometry(0.92, 64, 48), [0, CY + 0.72, 0]), head));
+  g.add(mesh(bake(new THREE.CapsuleGeometry(0.5, 0.12, 16, 40), [0, CY - 0.12, 0], [1, 0.62, 1]), collar));
+  g.add(mesh(bake(new THREE.CapsuleGeometry(0.3, 1.25, 16, 40), [0, CY - 1.0, 0]), grip));
+  return g;
+}
+// 2) 하트: 진한 젤리 핑크~로즈(분홍 카드 위에서도 윤곽이 서도록 카드보다 채도 높고 어둡게)
+function heart() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -1.3);
+  s.bezierCurveTo(-0.5, -0.85, -1.45, -0.35, -1.45, 0.45);
+  s.bezierCurveTo(-1.45, 1.1, -0.95, 1.4, -0.5, 1.4);
+  s.bezierCurveTo(-0.2, 1.4, 0, 1.2, 0, 0.95);
+  s.bezierCurveTo(0, 1.2, 0.2, 1.4, 0.5, 1.4);
+  s.bezierCurveTo(0.95, 1.4, 1.45, 1.1, 1.45, 0.45);
+  s.bezierCurveTo(1.45, -0.35, 0.5, -0.85, 0, -1.3);
+  const ex = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.36, bevelSegments: 24, curveSegments: 72 });
+  ex.center();
+  const geo = bake(smoothGeo(ex), [0, CY, 0], [0.74, 0.74, 0.74]);
+  const g = new THREE.Group();
+  g.add(mesh(geo, mat(['#FF8FA8', '#F2457F', '#D42A74', '#A9206B'], 1.2)));
+  return g;
+}
+// 3) 경선 젤리 구(글로벌 아이콘): 구와 같은 팔레트(한 톤 밝게)의 얇은 선이 구에 반쯤 묻혀 한 몸처럼 + 같은 팔레트의 작은 별(선택)
+function globe(withStar = true) {
+  const g = new THREE.Group();
+  const R = 1.2;
+  const sea = mat(['#F1E8FF', '#B9A4FF', '#8FA8FF', '#E58BEA'], 1.15);
+  const line = mat(['#FFFFFF', '#E6DCFF', '#CFDBFF', '#F7C6F4'], 1.15);   // 구 색에서 한 톤 밝게, 같은 광택
+  const star = mat(['#FFE3F6', '#F5A8E6', '#D890F0', '#B58CFF'], 1.15);   // 핑크-라벤더(앰버 X)
+  g.add(mesh(bake(new THREE.SphereGeometry(R, 72, 52), [0, CY, 0]), sea));
+  const T = 0.036;
+  for (const y of [-0.5, 0.42]) {   // 위선 2: 구 반지름과 같게(반쯤 묻힘)
+    const r = Math.sqrt(R * R - y * y);
+    g.add(mesh(bake(new THREE.TorusGeometry(r, T, 20, 120), [0, CY + y, 0], [1, 1, 1], [Math.PI / 2, 0, 0]), line));
+  }
+  g.add(mesh(bake(new THREE.TorusGeometry(R, T, 20, 120), [0, CY, 0], [1, 1, 1], [0, 1.15, 0]), line));   // 경선(옆에서 보이는 각도)
+  if (withStar) {   // 구 가까이 떠 있는 작은 별(위성): 같은 팔레트
+    const st = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const rad = i % 2 ? 0.17 : 0.38, ang = Math.PI / 2 + i * Math.PI / 5; (i ? st.lineTo : st.moveTo).call(st, Math.cos(ang) * rad, Math.sin(ang) * rad); }
+    const sg = new THREE.ExtrudeGeometry(st, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.12, bevelSegments: 10 });
+    sg.center();
+    g.add(mesh(bake(smoothGeo(sg), [1.18, CY + 1.0, 0.55], [0.8, 0.8, 0.8], [0, 0, -0.25]), star));
+  }
+  return g;
+}
+
+const jobs = [
+  { name: 'people', build: lightstick, rot: [0.1, -0.3, -0.5] },
+  { name: 'heart', build: heart, rot: [0.2, -0.5, -0.18] },
+  { name: 'globe', build: () => globe(true), rot: [0.32, -0.5, 0.12] },
+];
+
+const out = document.getElementById('out');
+for (const job of jobs) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const half = 1.98;
+  const cam = new THREE.OrthographicCamera(-half, half, CY + half, CY - half, 0.1, 50);   // 정사영(셰이더가 시선 고정 z)
+  cam.position.set(0, 0, 10);
+  const holder = new THREE.Group();
+  holder.position.y = CY;            // 회전 피벗을 오브젝트 중심으로
+  const obj = job.build();
+  obj.position.y = -CY;
+  holder.add(obj);
+  holder.rotation.set(...job.rot);
+  scene.add(holder);
+  renderer.render(scene, cam);
+  out.append(canvas);
+  const url = canvas.toDataURL('image/webp', 0.86);
+  const ta = document.createElement('textarea');
+  ta.dataset.name = job.name; ta.textContent = url;
+  out.append(ta);
+}
+document.title = 'done';
+</script>

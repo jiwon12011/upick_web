@@ -220,7 +220,7 @@
           <button type="button" data-disc="stats" aria-pressed="true">숫자</button>
         </div>
         <!-- 숫자 스킨(data-disc="stats", 실험): 원판·톤암·문구·응원색 점을 숨기고 "글로벌 팬덤 플랫폼 UPICK" + 지표 3개를 카운트업(js/breath.js statsSync · css/hero.css .c-stats).
-             data-count-to = 목표값(정수), data-unit = 숫자 뒤 단위, data-label = 아래 작은 라벨. 아래 값은 임시값(실데이터 아님) — 여기서만 바꾸면 된다.
+             data-count-to = 목표값(정수), data-unit = 숫자 뒤 단위, data-label = 아래 작은 라벨. 값은 여기서만 바꾸면 된다(.c-stats__detail = 정확한 수치 한 줄).
              스크린리더에는 최종값만(.c-stats__sr), 카운트하는 숫자(aria-hidden)는 읽지 않는다 -->
         <div class="c-stats" data-stats>
           <p class="c-sec__eyebrow c-stats__eyebrow">글로벌 팬덤 플랫폼</p>
@@ -228,23 +228,29 @@
                .c-stats__u 상자 = #lg-u bbox(x 11.32 y 54.40 w 131.06 h 165.65)를 viewBox 비율로. 글리프 u(.c-stats__uglyph)는 젤리가 살아 있을 때(.is-u-live)만 숨김 → reduced-motion·GL 실패엔 로고 u 그대로 -->
           <h2 class="c-stats__title" id="stats-title" aria-label="UPICK"><span class="c-stats__logo" aria-hidden="true"><svg viewBox="11 5 626 308" focusable="false"><defs><linearGradient id="statsGloss" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="220"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7A2D96" stop-opacity=".1"/></linearGradient><!-- 퇴장 때 pick 위를 오른쪽 → 왼쪽으로 훑는 흰 광택 띠(js/breath.js statsSync가 gradientTransform으로 이동) --><linearGradient id="statsSweep" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0" gradientTransform="translate(720 0)"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><use class="c-stats__uglyph" href="#lg-u" fill="url(#brandFace)"/><g class="c-stats__pick"><!-- 글자마다 .c-stats__ch(data-j = 흡수 순서 k0 c1 i2 p3, data-cx = 글자 가운데 x): 퇴장은 스크롤 p로 u 쪽(왼쪽)에 빨려 들어간다 --><g class="c-stats__ch" data-j="3" data-cx="225"><use href="#lg-p" fill="url(#brandFace)"/><use href="#lg-p" fill="url(#statsGloss)"/><use href="#lg-p" fill="url(#statsSweep)"/></g><g class="c-stats__ch" data-j="2" data-cx="332"><use href="#lg-i" fill="url(#brandFace)"/><use href="#lg-i" fill="url(#statsGloss)"/><use href="#lg-i" fill="url(#statsSweep)"/></g><g class="c-stats__ch" data-j="1" data-cx="431"><use href="#lg-c" fill="url(#brandFace)"/><use href="#lg-c" fill="url(#statsGloss)"/><use href="#lg-c" fill="url(#statsSweep)"/></g><g class="c-stats__ch" data-j="0" data-cx="571"><use href="#lg-k" fill="url(#brandFace)"/><use href="#lg-k" fill="url(#statsGloss)"/><use href="#lg-k" fill="url(#statsSweep)"/></g></g></svg><span class="c-stats__u"></span></span></h2>
           <ul class="c-stats__list">
-            <!-- 임시값: 누적 가입자 120만+ -->
+            <!-- 벤토 3장: 흰 / 브랜드 그라데이션 / 진한 보라. 라벨 → 큰 숫자(왼쪽 정렬) + 오른쪽 아래 젤리 재질 오브젝트(카드 밖으로 잘림, 장식). 값: data-count-to · .c-stats__unit · .c-stats__sr 문구를 함께 바꾼다 -->
+            <!-- 누적 가입자 13M+ (12,093,953명) -->
             <li class="c-stats__item" data-stat>
-              <span class="c-stats__sr">누적 가입자 120만 명 이상</span>
-              <span class="c-stats__row" aria-hidden="true"><span class="c-stats__num" data-count-to="120"><span data-count-val>120</span></span><span class="c-stats__unit">만+</span></span>
-              <span class="c-stats__label" aria-hidden="true"><span class="c-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 1.7 4.5 4.5"/></svg></span>누적 가입자</span>
+              <span class="c-stats__sr">누적 가입자 1,300만 명 이상, 12,093,953명</span>
+              <span class="c-stats__label" aria-hidden="true">누적 가입자</span>
+              <span class="c-stats__row" aria-hidden="true"><span class="c-stats__num" data-count-to="13"><span data-count-val>13</span></span><span class="c-stats__unit">M+</span></span>
+              <span class="c-stats__detail" aria-hidden="true">12,093,953명</span>
+              <img class="c-stats__obj" src="img/stats/lightstick.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async">
             </li>
-            <!-- 임시값: 평균 MAU 35만 -->
+            <!-- 평균 MAU 328K+ (328,745명) -->
             <li class="c-stats__item" data-stat>
-              <span class="c-stats__sr">평균 월간 활성 이용자 35만 명</span>
-              <span class="c-stats__row" aria-hidden="true"><span class="c-stats__num" data-count-to="35"><span data-count-val>35</span></span><span class="c-stats__unit">만</span></span>
-              <span class="c-stats__label" aria-hidden="true"><span class="c-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>평균 MAU</span>
+              <span class="c-stats__sr">평균 월간 활성 이용자 32만 8천 명 이상, 328,745명</span>
+              <span class="c-stats__label" aria-hidden="true">평균 MAU</span>
+              <span class="c-stats__row" aria-hidden="true"><span class="c-stats__num" data-count-to="328"><span data-count-val>328</span></span><span class="c-stats__unit">K+</span></span>
+              <span class="c-stats__detail" aria-hidden="true">328,745명</span>
+              <img class="c-stats__obj" src="img/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async">
             </li>
-            <!-- 임시값: 국가 수 150개국 -->
+            <!-- 유저 국가 147개국 -->
             <li class="c-stats__item" data-stat>
-              <span class="c-stats__sr">서비스 국가 150개국</span>
-              <span class="c-stats__row" aria-hidden="true"><span class="c-stats__num" data-count-to="150"><span data-count-val>150</span></span><span class="c-stats__unit">개국</span></span>
-              <span class="c-stats__label" aria-hidden="true"><span class="c-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg></span>국가 수</span>
+              <span class="c-stats__sr">유저 국가 147개국</span>
+              <span class="c-stats__label" aria-hidden="true">유저 국가</span>
+              <span class="c-stats__row" aria-hidden="true"><span class="c-stats__num" data-count-to="147"><span data-count-val>147</span></span><span class="c-stats__unit">개국</span></span>
+              <img class="c-stats__obj" src="img/stats/globe.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async">
             </li>
           </ul>
         </div>

@@ -76,6 +76,23 @@ const FRAG = `
     float a = mix(0.86, 0.985, fres) * uAlpha;
     gl_FragColor = vec4(col * a, a);              // premultiplied
   }`;
+/**
+ * 젤리 재질만(셰이더·조명은 U와 같다). 정적 오브젝트 렌더(tools/render-objects.html)가 쓴다 — 런타임 사이트 코드는 쓰지 않는다.
+ * 주의: 그라데이션 좌표(g)는 지오메트리 로컬 좌표(vL = position)를 쓰므로, 오브젝트는 U와 같은 로컬 범위(x ±1.35, y -1.35~1.97)에 구워 둔다.
+ */
+export function createJellyMaterial(THREE, { colors = readBrandColors(), gloss = 1 } = {}) {
+  const U = {
+    uTime: { value: 0 }, uWob: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 },
+    uAlpha: { value: 1 }, uGloss: { value: gloss },
+    uC1: { value: new THREE.Vector3() }, uC2: { value: new THREE.Vector3() },
+    uC3: { value: new THREE.Vector3() }, uC4: { value: new THREE.Vector3() },
+    uTint: { value: new THREE.Vector3(1, 1, 1) }, uTintK: { value: 0 },
+  };
+  ['uC1', 'uC2', 'uC3', 'uC4'].forEach((k, i) => U[k].value.fromArray(hexToRgb(colors[i] || DEFAULT_COLORS[i])));
+  const material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: true });
+  return { material, uniforms: U };
+}
+
 
 /**
  * @param THREE  동적 import한 three 모듈

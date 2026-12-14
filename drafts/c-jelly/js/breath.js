@@ -18,6 +18,7 @@
 // - 모바일(≤767): 원판 없음. 문구 3장이 흰 카드로 아래에서 올라와 덱처럼 쌓이고(앞 카드는 위로 밀리며 작아져 윗변만 보인다), 응원색 칩 한 줄은 다 쌓인 뒤 활성 → 탭 미리보기(흡수 없음).
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
 import { EASE } from './ease.js';
+import { dev } from './dev.js';
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
@@ -323,7 +324,8 @@ export function mountBreath({ scroll, jelly }) {
   // 쓰기는 숫자 텍스트(rAF 1개로 3개를 같이)뿐이고 폭은 최종값 유령(CSS ::after, tabular-nums)이 미리 잡아 레이아웃이 안 흔들린다.
   // 진입 p ≥ STAT_ON에서 1회 → 위로 완전히 되감아(p < STAT_OFF) 처음으로 오면 다시. 값은 index.html data-count-to(임시값).
   // 시작 = 젤리 U가 로고 u 자리에 착지하는 p(jelly-hero BREATH.settle 0.13) → PICK·카드·카운트가 그 뒤로 이어진다. 되감아 U가 떠나는 p < OFF에서 접는다
-  const STAT_ON = 0.13, STAT_OFF = 0.09, STAT_MS = 1900, STAT_GAP = 160;
+  const STAT_FAST = !!dev.get("statsfinal");   // [미리보기] ?statsfinal=1 → 카운트를 즉시 끝낸다(검수용)
+  const STAT_ON = 0.13, STAT_OFF = 0.09, STAT_MS = STAT_FAST ? 1 : 1900, STAT_GAP = STAT_FAST ? 0 : 160;
   const statsEl = scene.querySelector('[data-stats]');
   const stats = [...scene.querySelectorAll('[data-stat]')].map((el) => {
     const num = el.querySelector('[data-count-to]');
@@ -428,5 +430,80 @@ export function mountBreath({ scroll, jelly }) {
   }, { mode: 'pin' });
   reducedMq.addEventListener?.('change', () => { measure(); scroll.refresh?.(); });
 
-  return { destroy() { offMeasure(); offSection(); } };
+  // ---------- 숫자 스킨 "한 번 멈춤": 빠르게 내려도 카드가 다 나온 지점(HOLD.p)에서 한 번 부드럽게 선다 ----------
+  // 스크롤 스택은 네이티브 스크롤(+scroll.js 렌더 추종)이라 Lenis/snap 없이 직접 처리한다. 하이재킹 느낌이 없게 '빠른 하강이 그 지점을 넘으려 할 때'만, 한 번만:
+  //  · 휠·트랙패드: 이번 입력이 지점을 넘길 것 같으면(현재 y + deltaY + 속도 예측) 그 입력을 막고 지점까지 rAF 이징(easeOutCubic)으로 보낸다. 천천히 내리는 사람(속도 < FAST, 한 번 입력 < BIG)은 건드리지 않는다.
+  //  · PageDown/Space/End: 지점을 넘기면 지점으로. 화살표·Tab·스크린리더(포커스 이동)는 건드리지 않는다.
+  //  · 터치: 관성이 이미 굴러가므로 scroll 이벤트에서 빠르게 지점을 넘은 걸 감지해 되돌려 세운다(약하게 동작).
+  //  · 멈춘 뒤: LOCK ms 동안 입력 무시 + 트랙패드 관성 꼬리(감소하는 deltaY)는 새 제스처가 시작될 때까지 흡수 → 그다음 입력은 즉시 반응.
+  //  · 같은 방향 한 번: 발동하면 해제(hArmed=false). 지점에서 REARM 이상 벗어나야 다시 장전. 위로(되감기)는 멈추지 않는다. reduced·원판 스킨·정적 모드에선 꺼짐.
+  const HOLD = { p: 0.38, ms: 620, lock: 260, fast: 0.9, big: 200, rearm: [0.14, 0.16] };   // p: 멈춤 지점(카드 3장 등장 후 카운트가 거의 끝나는 즈음, 퇴장 시작 .60 전)
+  let hArmed = true, hBusy = false, hRaf = 0, hUntil = 0, hLatch = false, hTouch = false, hTouchT = 0;
+  let hW = { t: 0, a: 0 }, hv = 0, hy = scrollY, ht = performance.now();
+  const hActive = () => disc === 'stats' && mode && mode !== 'reduced' && sec.span > 1 && !reducedMq.matches;
+  const hY = () => Math.round(sec.top + HOLD.p * sec.span);
+  const hVel = (now) => (now - ht > 120 ? 0 : hv);
+  function hGo(to) {
+    cancelAnimationFrame(hRaf);
+    hBusy = true; hArmed = false;
+    const from = scrollY, t0 = performance.now(), dur = HOLD.ms * clamp(Math.abs(to - from) / (innerHeight * 0.6), 0.55, 1);
+    const step = (now) => {
+      const k = clamp((now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      window.scrollTo({ top: from + (to - from) * e, behavior: 'instant' });   // CSS scroll-behavior:smooth 무시
+      if (k < 1) hRaf = requestAnimationFrame(step);
+      else { hBusy = false; hUntil = now + HOLD.lock; hLatch = true; hy = scrollY; ht = now; hv = 0; }
+    };
+    hRaf = requestAnimationFrame(step);
+  }
+  const hOnScroll = () => {
+    if (hBusy) return;
+    const now = performance.now(), y = scrollY, dt = now - ht;
+    if (dt > 0) hv = hv * 0.4 + ((y - hy) / dt) * 0.6;
+    const prev = hy; hy = y; ht = now;
+    if (!hActive()) return;
+    const p = (y - sec.top) / sec.span;
+    if (p < HOLD.p - HOLD.rearm[0] || p > HOLD.p + HOLD.rearm[1]) hArmed = true;
+    const yh = hY();
+    if (hArmed && hTouch && prev < yh && y >= yh && hv >= HOLD.fast) hGo(yh);   // 터치 관성 폴백
+  };
+  const hOnWheel = (e) => {
+    if (!hActive() || e.ctrlKey) return;
+    const now = performance.now();
+    const a = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (hBusy || now < hUntil) { e.preventDefault(); hW = { t: now, a }; return; }
+    if (hLatch) {   // 관성 꼬리: 간격이 길어졌거나 크기가 다시 커져야 새 제스처
+      const fresh = now - hW.t > 140 || a > hW.a * 1.2 + 4;
+      hW = { t: now, a };
+      if (!fresh) { e.preventDefault(); return; }
+      hLatch = false;
+    }
+    hW = { t: now, a };
+    if (!hArmed || e.deltaY <= 0) return;
+    const y = scrollY, yh = hY(), v = hVel(now);
+    if (y >= yh || (v < HOLD.fast && a < HOLD.big)) return;   // 천천히 내리는 사람은 그대로
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (y + dy + v * 90 >= yh - 2) { e.preventDefault(); hGo(yh); }
+  };
+  const hOnKey = (e) => {
+    if (!hActive() || !hArmed || hBusy || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return;
+    const dy = e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? innerHeight * 0.875 : e.key === 'End' ? 1e9 : 0;
+    if (dy && scrollY < hY() && scrollY + dy >= hY()) { e.preventDefault(); hGo(hY()); }
+  };
+  const hTouchOn = () => { hTouch = true; clearTimeout(hTouchT); };
+  const hTouchOff = () => { clearTimeout(hTouchT); hTouchT = setTimeout(() => { hTouch = false; }, 1600); };
+  addEventListener('scroll', hOnScroll, { passive: true });
+  addEventListener('wheel', hOnWheel, { passive: false });
+  addEventListener('keydown', hOnKey);
+  addEventListener('touchstart', hTouchOn, { passive: true });
+  addEventListener('touchend', hTouchOff, { passive: true });
+  addEventListener('touchcancel', hTouchOff, { passive: true });
+  const offHold = () => {
+    cancelAnimationFrame(hRaf);
+    removeEventListener('scroll', hOnScroll); removeEventListener('wheel', hOnWheel); removeEventListener('keydown', hOnKey);
+    removeEventListener('touchstart', hTouchOn); removeEventListener('touchend', hTouchOff); removeEventListener('touchcancel', hTouchOff);
+  };
+
+  return { destroy() { offMeasure(); offSection(); offHold(); } };
 }

@@ -219,7 +219,7 @@
     <!-- 원판 회전 구간(js/breath.js · css/hero.css, 데스크톱 전용. 모바일 ≤767은 pin 없는 소개 한 장 + U 자리): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
          젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만).
          원판 면·무늬는 .c-breath__stage 배경과 ::before 스킨(css/hero.css), 톤암은 aria-hidden 장식. 색점은 실제 버튼(응원색 미리보기)이라 낭독·키보드 대상 -->
-    <section class="c-breath is-creamlp" aria-labelledby="breath-title" data-breath-scene>
+    <section class="c-breath is-creamlp is-stat-obj" aria-labelledby="breath-title" data-breath-scene>
       <div class="c-breath__stage">
         <!-- 톤암 장식(크림 LP·젤리 판 공통, 모바일에선 숨김). 각도는 js/breath.js --arm -->
         <svg class="c-breath__arm" viewBox="0 0 200 400" aria-hidden="true" focusable="false">
@@ -257,20 +257,37 @@
         </div>
         <!-- 모바일(≤767) 소개 한 장: 젤리 U가 내려앉는 빈 자리(css/hero.css, js/jelly-hero.js가 바닥 문서 좌표를 잰다). 데스크톱은 display:none -->
         <div class="c-breath__u-slot" data-breath-u-slot aria-hidden="true"></div>
+        <h2 class="c-sec__eyebrow c-breath__eyebrow" id="breath-title">글로벌 팬덤 플랫폼</h2>
+        <!-- 지표 3개(임시값): 원판 문구 칸 3개 자리에 하나씩. 각 칸이 원을 따라 올라와 수평이 될 때 카운트업(js/breath.js). 스크린리더는 .c-stat__sr만, 보이는 숫자는 aria-hidden.
+             .c-stat__val[data-final]은 최종값 폭을 ::after로 미리 잡아(tabular-nums) 카운트 중 글자 폭이 흔들리지 않게 한다 -->
         <div class="c-breath__cards">
-          <h2 class="c-breath__card c-breath__card--1" id="breath-title" data-breath-card>U의 선택으로<br>만들어지는 <span class="c-breath__nw">새로운 세상!</span></h2>
-          <p class="c-breath__card c-breath__card--2" data-breath-card><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
-          <p class="c-breath__card c-breath__card--3" data-breath-card>서로 다른 응원,<br> 하나의 <b>U</b>!</p>
-        </div>
-        <div class="c-breath__dots" role="group" aria-label="응원색 미리보기" data-breath-dots>
-          <p class="c-breath__hint">응원색을 눌러 보세요</p>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#FF9B63" style="--i:0;--c:#FF9B63;--e:#E06A35" aria-label="피치 응원색으로 U 미리보기"><i></i></button>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#FF6F8E" style="--i:1;--c:#FF6F8E;--e:#DE4468" aria-label="코랄 응원색으로 U 미리보기"><i></i></button>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#F27AB8" style="--i:2;--c:#F27AB8;--e:#C94C8F" aria-label="핑크 응원색으로 U 미리보기"><i></i></button>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#B99BF2" style="--i:3;--c:#B99BF2;--e:#8B69D6" aria-label="라벤더 응원색으로 U 미리보기"><i></i></button>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#8C7BFF" style="--i:4;--c:#8C7BFF;--e:#5F4FE0" aria-label="바이올렛 응원색으로 U 미리보기"><i></i></button>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#5FD4C4" style="--i:5;--c:#5FD4C4;--e:#2BA392" aria-label="민트 응원색으로 U 미리보기"><i></i></button>
-          <button class="c-breath__dot" type="button" data-breath-dot data-color="#FFCF5C" style="--i:6;--c:#FFCF5C;--e:#D9A01E" aria-label="레몬 응원색으로 U 미리보기"><i></i></button>
+          <div class="c-breath__card c-breath__card--1 c-stat" data-breath-card data-stat>
+            <p class="c-stat__sr">누적 가입자 12,093,953명</p>
+            <p class="c-stat__label" aria-hidden="true">누적 가입자</p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="13" data-final="13"><span data-count-val>13</span></span><span class="c-stat__unit">M+</span><img class="c-stat__obj" src="img/stats/lightstick.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+            <p class="c-stat__sub" aria-hidden="true"><span class="c-stat__val" data-count-to="12093953" data-final="12,093,953"><span data-count-val>12,093,953</span></span>명</p>
+          </div>
+          <div class="c-breath__card c-breath__card--2 c-stat" data-breath-card data-stat>
+            <p class="c-stat__sr">평균 MAU 328,745명</p>
+            <p class="c-stat__label" aria-hidden="true">평균 MAU</p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="328" data-final="328"><span data-count-val>328</span></span><span class="c-stat__unit">K+</span><img class="c-stat__obj" src="img/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+            <p class="c-stat__sub" aria-hidden="true"><span class="c-stat__val" data-count-to="328745" data-final="328,745"><span data-count-val>328,745</span></span>명</p>
+          </div>
+          <div class="c-breath__card c-breath__card--3 c-stat" data-breath-card data-stat>
+            <p class="c-stat__sr">유저 국가 147개국</p>
+            <p class="c-stat__label" aria-hidden="true">유저 국가</p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="147" data-final="147"><span data-count-val>147</span></span><span class="c-stat__unit">개국</span><img class="c-stat__obj" src="img/stats/globe.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+            <p class="c-breath__hint">응원색을 눌러 보세요</p>
+            <div class="c-breath__dots" role="group" aria-label="응원색 미리보기" data-breath-dots>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#FF9B63" style="--i:0;--c:#FF9B63;--e:#E06A35" aria-label="피치 응원색으로 U 미리보기"><i></i></button>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#FF6F8E" style="--i:1;--c:#FF6F8E;--e:#DE4468" aria-label="코랄 응원색으로 U 미리보기"><i></i></button>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#F27AB8" style="--i:2;--c:#F27AB8;--e:#C94C8F" aria-label="핑크 응원색으로 U 미리보기"><i></i></button>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#B99BF2" style="--i:3;--c:#B99BF2;--e:#8B69D6" aria-label="라벤더 응원색으로 U 미리보기"><i></i></button>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#8C7BFF" style="--i:4;--c:#8C7BFF;--e:#5F4FE0" aria-label="바이올렛 응원색으로 U 미리보기"><i></i></button>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#5FD4C4" style="--i:5;--c:#5FD4C4;--e:#2BA392" aria-label="민트 응원색으로 U 미리보기"><i></i></button>
+              <button class="c-breath__dot" type="button" data-breath-dot data-color="#FFCF5C" style="--i:6;--c:#FFCF5C;--e:#D9A01E" aria-label="레몬 응원색으로 U 미리보기"><i></i></button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
