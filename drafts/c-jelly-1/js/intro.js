@@ -220,7 +220,7 @@ export function mountIntro({ jelly } = {}) {
   function drawU(cx, cy, uH, rot, a, sx = 1, sy = 1) {
     const s = uH / UC.h;
     ctx.save();
-    ctx.translate(cx, cy); ctx.scale(sx, sy); ctx.rotate(rot); ctx.globalAlpha = a;
+    ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sx, sy); ctx.globalAlpha = a;   // 눌림은 U 자기 축 기준(회전 뒤 scale) — 화면 축으로 누르면 회전 중 비스듬히 찌그러져 보인다
     ctx.drawImage(uSpr, -SPR.w / 2 * s, -SPR.h / 2 * s, SPR.w * s, SPR.h * s);
     ctx.scale(s, s); ctx.translate(-UC.x, -UC.y);
     ctx.fillStyle = '#fff'; ctx.fill(UP);
@@ -349,7 +349,7 @@ export function mountIntro({ jelly } = {}) {
       ctx.globalAlpha = a * (0.55 + 0.45 * e);
       ctx.drawImage(halo, cx - R, cy - R, R * 2, R * 2);
       const sq = clamp((t - (T.burst - P(0.12))) / P(0.1));   // 터지기 직전 말랑하게 눌림(squash)
-      drawU(cx, cy, size, Math.sin(t * 3.1) * 0.04 * (1 - g) - Math.PI * 2.2 * e, 1, 1 + 0.22 * sq, 1 - 0.3 * sq);   // u는 항상 불투명(뒤 리본이 비치지 않게)
+      drawU(cx, cy, size, Math.sin(t * 3.1) * 0.04 * (1 - g) - Math.PI * 2.2 * e, 1, 1 + 0.08 * sq, 1 - 0.12 * sq);   // u는 항상 불투명(뒤 리본이 비치지 않게)
     } else if (fxOn) {
       fxOn = false;
       ctx.clearRect(0, 0, W, H);
