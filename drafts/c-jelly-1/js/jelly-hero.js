@@ -247,7 +247,7 @@ export function mountJellyHero({ stage, ribbon }) {
     const hM = Math.min(Ubase, W * 0.5, H * BREATH.mhMax);
     const restB = mobile && uSlot && !reducedMq.matches ? uSlot.getBoundingClientRect().bottom + window.scrollY - 4 : NaN;
     // 낮은 화면(320×568 등): 닿는 순간 서브 문구 바닥이 화면 바닥 28px 위 안쪽에 들어오게(그보다 늦게 = 더 위에서 닿는다)
-    const subEl = Number.isFinite(restB) ? breath.querySelector('.c-breath__card--3') : null;
+    const subEl = Number.isFinite(restB) ? breath.querySelector('.c-breath__card--4') : null;
     const subB = subEl ? subEl.getBoundingClientRect().bottom + window.scrollY : Infinity;
     if (!dockH || W !== dockW || Math.abs(H - dockH) > dockH * 0.15) { dockH = H; dockW = W; }
     dock = Number.isFinite(restB) && restB > 0 ? { y: Math.max(1, restB - dockH * BREATH.mg, subB - dockH + 28), b: restB, L: 0 } : null;

@@ -25,14 +25,14 @@ import { dev } from './dev.js';
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
-// θ(p) 매듭(도). 데스크톱: A 칸1 등장·머묾 / B 교체 / C 칸2 머묾 / D 칸3·색점 등장 / E 색점 7개 흡수 / F U 수렴·칸3 퇴장
-// 수평 정지(|φ| ≤ 2°): 칸1 p .10–.20 · 칸2 .32–.44 · 칸3 .70–.84(1440×900 pin 1980px 기준 ≈ 198/238/277px).
+// θ(p) 매듭(도). 데스크톱 칸 4개(칸1 문구 · 칸2 누적 가입자 · 칸3 평균 MAU · 칸4 유저 국가+색점): 각 칸 정면 θ = 0 · 56 · 112 · 168. pin 310svh(css 410svh).
+// 수평 정지(|φ| ≤ 2°): 칸1 p .06–.14 · 칸2 .24–.32 · 칸3 .42–.50 · 칸4 .58–.84(1440×900 pin 2790px 기준 각 ≈ 223px, 칸4 ≈ 725px). 칸4 이후(색점 흡수 .60–.71 · 녹음 .76 · 톤암 .84 · 크림 .9)는 pin이 길어져 px만 늘고 p 비율은 그대로.
 // 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 + 칸3 퇴장 페이드(exit p .9–1) → p 1에 칸3 0(왼쪽에 잘린 글자 잔상 없음)
 const DESK = {
-  knots: [[0, -22], [0.10, -2], [0.20, 2], [0.32, 54], [0.44, 58], [0.58, 112], [0.84, 112.6], [1, 150]],
+  knots: [[0, -22], [0.06, -2], [0.14, 2], [0.24, 54], [0.32, 58], [0.42, 110], [0.50, 114], [0.58, 168], [0.84, 168.6], [1, 206]],
   // vis: 카드는 [28,38](끝에 칸3이 왼쪽 가장자리에 잘린 채 남지 않게 44 → 38), 색점은 [28,44] 그대로(오른쪽 아래에서 일찍 보여야 발견된다)
   // 색점 87 + 3.9·i(마지막 110.4 ≈ p .69): 7겹이 p≈.70에 다 차고 칸3과 함께 선다(머묾 .70–.76) → 녹음·축하 한 바퀴 .76–.84
-  cards: [0, 56, 112], vis: [28, 38], dotP: [0.60, 0.018], release: [0.88, 0.96], sway: 400,
+  cards: [0, 56, 112, 168], vis: [28, 38], dotP: [0.60, 0.018], release: [0.88, 0.96], sway: 400,
   melt: [0.76, 0.08],      // 응원 띠 7겹 → 브랜드 그라데이션(pin p). jelly-hero SPIN(.76–.84)과 같은 구간
   exit: [0.9, 1],          // 칸3 퇴장 페이드(pin p): 각도 페이드와 곱해 끝(p 1)에 0
   arm: { on: [0.08, 0.08], off: [0.84, 0.06], wob: 0.8 },   // 톤암: 내려앉음 p .08–.16(진입 정리) · 들림 p .84–.90(녹음·축하 한 바퀴 payoff .76–.84가 끝난 뒤, 크림 전환 .9 전) · 흔들림 ±0.8°
@@ -118,12 +118,13 @@ export function mountBreath({ scroll, jelly }) {
   }));
   const hint = scene.querySelector('.c-breath__hint');
   const arm = scene.querySelector('.c-breath__arm');
-  const bigU = scene.querySelector('.c-breath__card--3 .c-stat__row');   // 마지막 흡수 순간 U와 같이 출렁이는 칸3 숫자
+  const bigU = scene.querySelector('.c-breath__card--4 .c-stat__row');   // 마지막 흡수 순간 U와 같이 출렁이는 칸4 숫자
   // ---------- 지표 카운트업: 각 칸이 원을 따라 올라와 수평에 가까워지면(|φ| ≤ 14°) 0 → 목표값(easeOutQuart). 쓰는 건 숫자 텍스트뿐(rAF 하나로 같이).
   // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 50°) 0으로 접어 되돌아올 때 다시 센다.
   // reduced·모바일 static은 처음부터 최종값(statFinalAll). 스크린리더는 .c-stat__sr의 최종값만 읽고 보이는 숫자는 aria-hidden. [미리보기] ?statsfinal=1 → 즉시 완료(검수용)
   const STAT_MS = dev.get('statsfinal') ? 1 : 1600;
   const statEls = [...scene.querySelectorAll('[data-stat]')].map((el) => ({
+    el,
     vals: [...el.querySelectorAll('[data-count-to]')].map((n) => ({ to: Number(n.dataset.countTo) || 0, out: n.querySelector('[data-count-val]'), txt: '' })),
     run: false, done: false, t0: 0,
   }));
@@ -141,6 +142,7 @@ export function mountBreath({ scroll, jelly }) {
   }
   const statStart = (s) => { if (s.run) return; s.run = true; s.done = false; if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; } s.t0 = performance.now() + 120; if (!statRaf) statRaf = requestAnimationFrame(statTick); };
   const statZero = (s) => { s.run = false; s.done = false; statWrite(s, 0); };
+  cards.forEach((c) => { c.stat = statEls.find((s) => s.el === c.el) || null; });   // 칸 ↔ 지표(칸1 문구 칸은 지표 없음)
   const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
   // 흡수 후광(데스크톱): U 뒤(캔버스 z30 아래)에서 흡수한 색으로 한 번 번졌다 사라진다. 물들임만으로는 정착 25%가 거의 안 보였다(캡처 확인).
   // 장식이라 aria-hidden. 위치·크기는 measure에서 px로(U 중심), 애니메이션은 opacity·scale(WAAPI)만
@@ -217,7 +219,7 @@ export function mountBreath({ scroll, jelly }) {
     if (!U) return [0, fly];
     const sr = stage.getBoundingClientRect(), r = d.el.getBoundingClientRect();   // d.el(버튼)은 WAAPI 대상이 아니라 진짜 위치
     const dx = sr.left + U.x - (r.left + r.width / 2), dy = sr.top + (U.bottom - 0.55 * U.h) - (r.top + r.height / 2);
-    const f = (parseFloat(cards[2]?.r) || 0) * Math.PI / 180, c = Math.cos(f), s = Math.sin(f);
+    const f = (parseFloat(cards[3]?.r) || 0) * Math.PI / 180, c = Math.cos(f), s = Math.sin(f);
     return d.fv = [dx * c + dy * s, -dx * s + dy * c];
   }
   function absorb(d, animate) {
@@ -278,9 +280,9 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
-      const st = statEls[i]; if (st) { const ap = Math.abs(phi); if (ap <= 14) statStart(st); else if (ap > 50 && st.run) statZero(st); }
+      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 14) statStart(st); else if (ap > 50 && st.run) statZero(st); }
       // 칸3: pin 끝(p .9–1)에 따로 빠진다(끝 θ 150에서도 각도 페이드만으로는 ~.4가 남아 잘린 글자가 보였다). 원근 scale은 각도 기준 그대로
-      const o = i === 2 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
+      const o = i === 3 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
       write(c, c.el, 'o', 'opacity', o.toFixed(2));
       write(c, c.el, 't', 'transform', k > 0.9995 ? '' : `scale(${k.toFixed(3)}) translateY(${(-R * (1 - k) / k).toFixed(3)}vw)`);
@@ -301,7 +303,7 @@ export function mountBreath({ scroll, jelly }) {
     // 색점(칸3 안 가로 줄): 흡수 = 스크롤 p ≥ 그 점의 pa(칸3이 정면에 머무는 구간에서 왼쪽부터 하나씩), 아래로 되감으면 해제 — p의 순수 함수(히스테리시스 없음).
     // 칸3이 정면이 아닐 땐(o < .5) 누를 수 없다. 점은 칸의 자식이라 칸1·2 단계엔 안 보이고, 칸3과 같이 들어오고 나간다(opacity·회전은 칸이 소유)
     const dAnimate = animate && Math.abs(p - pPrev) < 0.04;   // 한 번에 크게 건너뛰면 비행 없이 상태만
-    const c3 = parseFloat(cards[2]?.o);
+    const c3 = parseFloat(cards[3]?.o);
     let next = null, nLeft = 0;
     for (const d of dots) {
       if (!d.absorbed && p >= d.pa) absorb(d, dAnimate);
@@ -356,5 +358,60 @@ export function mountBreath({ scroll, jelly }) {
   }, { mode: 'pin' });
   reducedMq.addEventListener?.('change', () => { measure(); scroll.refresh?.(); });
 
-  return { destroy() { offMeasure(); offSection(); } };
+  // ---------- 칸 정면 소프트 스냅: 스크롤이 멈추면 가까운 칸이 정면으로 '착' 붙는다(살짝) ----------
+  // 네이티브 스크롤 위에서 '멈춘 뒤'에만: 마지막 스크롤 이벤트로부터 SNAP.delay ms가 지나면(관성 끝) 현재 p가 어떤 칸 정면 p의 허용 범위 안일 때만 그 p로 easeOutCubic 이동.
+  // 칸 사이 한가운데(범위 밖)에서 멈추면 붙이지 않는다. 스냅 중 새 입력(휠·터치·포인터·키)이 오면 즉시 취소 → 사용자가 이긴다.
+  // 마우스휠·트랙패드·터치·스크롤바 드래그만 스냅 대상: 키보드·포커스 스크롤·앵커 이동은 건드리지 않는다(사용자 입력 표식 sUser, 판정 때 소비).
+  // 칸4는 점 흡수(p ≥ .60)를 끌어당겨 망치지 않게 진입 정면점(.58)만: 그 앞쪽 SNAP.radius ~ 뒤쪽 SNAP.lastAfter까지만 붙는다. 모바일 static·reduced·원판 밖(범위 밖)은 꺼짐.
+  const SNAP = {
+    stops: [0.10, 0.28, 0.46, 0.58],   // 칸1~4 정면 p(DESK.knots의 정지 구간 가운데, 칸4 = 진입 정면)
+    radius: 0.05,                      // 허용 반경(p). 칸 사이 회전 구간(≈.10)의 절반 미만
+    lastAfter: 0.012,                  // 칸4만: 정면점 뒤쪽 허용(점 흡수 시작 .60 전)
+    delay: 150,                        // 마지막 스크롤 이벤트 뒤 이만큼(ms) 조용하면 '멈춤'
+    ms: 520,                           // 붙는 시간(ms), easeOutCubic
+  };
+  let sTimer = 0, sRaf = 0, sBusy = false, sUser = false, sTouching = false;
+  const sCancel = () => { cancelAnimationFrame(sRaf); sRaf = 0; sBusy = false; };
+  const sPick = (p) => {
+    for (let i = 0; i < SNAP.stops.length; i++) {
+      const s = SNAP.stops[i], hi = i === SNAP.stops.length - 1 ? SNAP.lastAfter : SNAP.radius;
+      if (p >= s - SNAP.radius && p <= s + hi) return s;
+    }
+    return null;
+  };
+  function sSettle() {
+    const user = sUser; sUser = false;
+    if (!user || sTouching || mode !== 'desk' || reducedMq.matches || !sec.span) return;
+    const to = sPick((scrollY - sec.top) / sec.span);
+    if (to == null) return;
+    const y1 = Math.round(sec.top + to * sec.span), y0 = scrollY;
+    if (Math.abs(y1 - y0) < 2) return;
+    const t0 = performance.now();
+    sBusy = true;
+    const step = (now) => {
+      const k = clamp((now - t0) / SNAP.ms), e = 1 - Math.pow(1 - k, 3);
+      window.scrollTo({ top: y0 + (y1 - y0) * e, behavior: 'instant' });   // CSS scroll-behavior:smooth 무시
+      if (k < 1) sRaf = requestAnimationFrame(step); else sBusy = false;
+    };
+    sRaf = requestAnimationFrame(step);
+  }
+  const sOnScroll = () => { if (sBusy) return; clearTimeout(sTimer); sTimer = setTimeout(sSettle, SNAP.delay); };
+  const sInput = () => { sCancel(); sUser = true; };   // 사용자 입력: 진행 중 스냅 취소 + 다음 멈춤에 스냅 대상
+  const sKey = () => { sCancel(); sUser = false; };    // 키보드: 취소만, 스냅 대상 아님
+  const sTouchOn = () => { sTouching = true; sInput(); };
+  const sTouchOff = (e) => { if (!e.touches || e.touches.length === 0) { sTouching = false; sOnScroll(); } };
+  addEventListener('scroll', sOnScroll, { passive: true });
+  addEventListener('wheel', sInput, { passive: true });
+  addEventListener('pointerdown', sInput, { passive: true });   // 스크롤바 드래그 포함
+  addEventListener('touchstart', sTouchOn, { passive: true });
+  addEventListener('touchend', sTouchOff, { passive: true });
+  addEventListener('touchcancel', sTouchOff, { passive: true });
+  addEventListener('keydown', sKey);
+  const offSnap = () => {
+    clearTimeout(sTimer); sCancel();
+    removeEventListener('scroll', sOnScroll); removeEventListener('wheel', sInput); removeEventListener('pointerdown', sInput);
+    removeEventListener('touchstart', sTouchOn); removeEventListener('touchend', sTouchOff); removeEventListener('touchcancel', sTouchOff); removeEventListener('keydown', sKey);
+  };
+
+  return { destroy() { offMeasure(); offSection(); offSnap(); } };
 }

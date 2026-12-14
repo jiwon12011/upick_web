@@ -257,23 +257,25 @@
         </div>
         <!-- 모바일(≤767) 소개 한 장: 젤리 U가 내려앉는 빈 자리(css/hero.css, js/jelly-hero.js가 바닥 문서 좌표를 잰다). 데스크톱은 display:none -->
         <div class="c-breath__u-slot" data-breath-u-slot aria-hidden="true"></div>
-        <h2 class="c-sec__eyebrow c-breath__eyebrow" id="breath-title">글로벌 팬덤 플랫폼</h2>
-        <!-- 지표 3개(임시값): 원판 문구 칸 3개 자리에 하나씩. 각 칸이 원을 따라 올라와 수평이 될 때 카운트업(js/breath.js). 스크린리더는 .c-stat__sr만, 보이는 숫자는 aria-hidden.
+        <h2 class="c-sec__eyebrow c-breath__eyebrow" id="breath-title">글로벌 팬덤 플랫폼 UPICK</h2>
+        <!-- 지표 3개(칸2~4): 원판 문구 칸 자리에 하나씩. 각 칸이 원을 따라 올라와 수평이 될 때 카운트업(js/breath.js). 스크린리더는 .c-stat__sr만, 보이는 숫자는 aria-hidden.
              .c-stat__val[data-final]은 최종값 폭을 ::after로 미리 잡아(tabular-nums) 카운트 중 글자 폭이 흔들리지 않게 한다 -->
         <div class="c-breath__cards">
-          <div class="c-breath__card c-breath__card--1 c-stat" data-breath-card data-stat>
+          <!-- 칸1: 문구 칸(원래 둘째 칸 "글로벌 팬덤 플랫폼 UPICK"). 이름은 위 h2(sr-only)가 읽으므로 이 칸은 장식(aria-hidden) -->
+          <p class="c-breath__card c-breath__card--1 c-lede" data-breath-card aria-hidden="true"><span>글로벌 팬덤 플랫폼</span> <strong>UPICK</strong></p>
+          <div class="c-breath__card c-breath__card--2 c-stat" data-breath-card data-stat>
             <p class="c-stat__sr">누적 가입자 12,093,953명</p>
             <p class="c-stat__label" aria-hidden="true">누적 가입자</p>
             <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="13" data-final="13"><span data-count-val>13</span></span><span class="c-stat__unit">M+</span><img class="c-stat__obj" src="img/stats/lightstick.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
             <p class="c-stat__sub" aria-hidden="true"><span class="c-stat__val" data-count-to="12093953" data-final="12,093,953"><span data-count-val>12,093,953</span></span>명</p>
           </div>
-          <div class="c-breath__card c-breath__card--2 c-stat" data-breath-card data-stat>
+          <div class="c-breath__card c-breath__card--3 c-stat" data-breath-card data-stat>
             <p class="c-stat__sr">평균 MAU 328,745명</p>
             <p class="c-stat__label" aria-hidden="true">평균 MAU</p>
             <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="328" data-final="328"><span data-count-val>328</span></span><span class="c-stat__unit">K+</span><img class="c-stat__obj" src="img/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
             <p class="c-stat__sub" aria-hidden="true"><span class="c-stat__val" data-count-to="328745" data-final="328,745"><span data-count-val>328,745</span></span>명</p>
           </div>
-          <div class="c-breath__card c-breath__card--3 c-stat" data-breath-card data-stat>
+          <div class="c-breath__card c-breath__card--4 c-stat" data-breath-card data-stat>
             <p class="c-stat__sr">유저 국가 147개국</p>
             <p class="c-stat__label" aria-hidden="true">유저 국가</p>
             <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="147" data-final="147"><span data-count-val>147</span></span><span class="c-stat__unit">개국</span><img class="c-stat__obj" src="img/stats/globe.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
