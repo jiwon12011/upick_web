@@ -22,13 +22,10 @@
 .upf-social,.upf-policy ul{margin:0;padding:0;list-style:none}
 .upf-social{display:flex;align-items:center;flex-wrap:wrap;gap:.43cqw}
 .upf-social li{display:flex;flex:none;min-width:0}
-.upf-social a{display:grid;place-items:center;grid-template:1fr/1fr;width:2.25cqw;height:2.25cqw;padding:0;line-height:1;aspect-ratio:1;border:1px solid #ddcbe8;border-radius:50%;background:#fff;text-decoration:none;font-size:.98cqw;font-weight:750;
+.upf-social a{display:grid;place-items:center;width:2.25cqw;height:2.25cqw;padding:0;aspect-ratio:1;border:1px solid rgba(47,32,70,.1);border-radius:50%;background:rgba(255,255,255,.6);text-decoration:none;
  transition:transform .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
-.upf-social svg{width:51%;height:51%;fill:currentColor}
-.upf-social a .upf-sns-glyph{width:68%;height:68%;display:block;flex:none;overflow:visible}
-.upf-social .is-stroke svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.upf-social .is-text a{font-size:max(12px,.59cqw);white-space:nowrap}
-.upf-social .upf-sns-letters{font-size:max(10px,.61cqw);font-weight:750;line-height:1;letter-spacing:-.05em;white-space:nowrap;position:relative;top:-.025em}
+/* 글리프 크기는 여기 한 곳. 패스가 24 viewBox의 가운데 20×20(라이브 영역)에 맞춰져 있어 실제 잉크 ≈ 원의 58% */
+.upf-social .upf-sns-glyph{display:block;width:70%;height:70%;fill:currentColor}
 @media (hover:hover) and (pointer:fine){.upf-social a:hover{transform:translateY(-3px);border-color:#E372AA;background:#FFF1FA;color:#803B76}}
 .upf-social a:focus-visible{transform:translateY(-3px);border-color:#E372AA;background:#FFF1FA;color:#803B76}
 .upf-social a:active{transform:translateY(0)}
@@ -89,7 +86,6 @@
  --cut:radial-gradient(circle at calc(100% - var(--stub)) 0,#0000 var(--notch),#000 calc(var(--notch) + .5px)),radial-gradient(circle at calc(100% - var(--stub)) 100%,#0000 var(--notch),#000 calc(var(--notch) + .5px));
  -webkit-mask:var(--cut);-webkit-mask-composite:source-in;mask:var(--cut);mask-composite:intersect;
 }
-.upf .upf-social a{background:rgba(255,255,255,.6);border-color:rgba(47,32,70,.1)}
 .upf .upf-biz{border-top-color:rgba(47,32,70,.09)}
 /* 스텁: ADMIT ONE · ★ · UPICK (세로 글자) */
 .upf-stub{position:absolute;top:0;right:0;bottom:0;width:var(--stub);z-index:1;pointer-events:none;
@@ -125,8 +121,7 @@
  .upf-biz{grid-template-columns:max-content minmax(0,1fr);gap:5px 8px;margin:0 0 12px}
  .upf-bottom{grid-template-columns:1fr;gap:16px;margin-top:14px}
  .upf-social{gap:7px 8px;justify-content:flex-start}
- .upf-social a{width:44px;height:44px;font-size:13px}.upf-social .is-text a{font-size:8px}
- .upf-social .upf-sns-letters{font-size:11px}
+ .upf-social a{width:44px;height:44px}
  .upf-policy p{margin:0 0 3px;font-size:12px}.upf-policy ul{font-size:12px;display:flex;flex-wrap:wrap;gap:8px 14px}
  .upf-copy{font-size:11px;margin-top:11px;overflow-wrap:anywhere}
 }
@@ -166,26 +161,26 @@
    margin:2px 0 1px;padding:10px 0 2px;border-top:1px solid #e6d5ee;gap:5px 10px;font-size:13px;
  }
  .upf[data-details-ready]:not([data-details-open]) .upf-biz{display:none}
- /* SNS: 저작권 줄 바로 위 가로 한 줄 7개. 원 38px + 투명 ::after 44px 히트(간격 6 → 이웃 히트와 맞닿기만).
-    한 줄(7×38 + 6×6 = 302px)이 안 들어가는 좁은 폭(컨테이너 <374 = 화면 320·360)은 4 + 3 가운데 정렬 */
- .upf-social{grid-area:social;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:auto;max-width:none;margin:0 0 4px;justify-self:stretch}
- .upf-social a{position:relative;width:38px;height:38px}
- .upf-social a::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;translate:-50% -50%}
- .upf-social .upf-sns-letters{font-size:10px}
+ /* SNS: 저작권 줄 바로 위 가로 한 줄 7개. 링크 상자 자체가 44px(터치 타깃) — 보이는 원은 38px:
+    투명 3px 테두리 + background-clip로 안쪽만 칠하고, 1px 테두리선은 inset 그림자로 그린다(가상 요소·히트 해킹 없음).
+    한 줄(7×44 = 308px)이 안 들어가는 좁은 폭(컨테이너 <372 = 화면 320·360)은 4 + 3 가운데 정렬 */
+ .upf-social{grid-area:social;display:flex;flex-wrap:wrap;justify-content:center;gap:0;width:auto;max-width:none;margin:0 0 4px;justify-self:stretch}
+ .upf-social a{width:44px;height:44px;border:3px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px rgba(47,32,70,.1)}
+ .upf-social a:is(:hover,:focus-visible){border-color:transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px #E372AA}   /* 위 hover의 background 단축형이 clip을 되돌리므로 다시 */
  .upf-copy{grid-area:copy;margin:0;font-size:13px;line-height:1.4;color:#645275}
  .upf-copy-long{display:none}.upf-copy-short{display:inline}
 }
 @container (max-width:460px){
  .upf-content{padding-inline:16px}
 }
-@container (max-width:373px){
- .upf-social{max-width:170px;margin-inline:auto}   /* 4개(4×38 + 3×6 = 170) + 3개 */
+@container (max-width:371px){
+ .upf-social{max-width:176px;margin-inline:auto}   /* 4개(4×44 = 176) + 3개 */
 }
 
-/* ── 태블릿(601–1200): 오른쪽 SNS 2열 격자, 사업자 정보는 접기 ── */
+/* ── 태블릿(601–1200): 오른쪽 SNS 4+3, 사업자 정보는 접기 ── */
 @container (min-width:601px) and (max-width:1200px){
  .upf-content{
-  display:grid;grid-template-columns:minmax(0,1fr) 96px;
+  display:grid;grid-template-columns:minmax(0,1fr) 200px;   /* SNS 4+3: 4×44 + 3×8 = 200 */
   grid-template-areas:"brand social" "company social" "policy social" "details social" "biz biz" "copy copy";
   padding:clamp(16px,2.65cqw,28px);
   gap:6px clamp(11px,1.9cqw,24px);
@@ -215,12 +210,10 @@
  }
  .upf[data-details-ready]:not([data-details-open]) .upf-biz{display:none}
  .upf-social{
-  grid-area:social;display:grid;grid-template-columns:repeat(2,44px);grid-auto-rows:44px;gap:6px 8px;
-  width:96px;max-width:none;margin:0;align-content:start;justify-self:end;
+  grid-area:social;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;
+  width:200px;max-width:none;margin:0;align-content:start;justify-self:end;
  }
  .upf-social a{width:44px;height:44px}
- .upf-social .upf-sns-letters{font-size:11px}
- .upf-social li:last-child{grid-column:1 / -1;justify-self:center}
  .upf-copy{grid-area:copy;margin:0;font-size:11px;line-height:1.4;color:#645275}
  .upf-copy-long{display:none}
  .upf-copy-short{display:inline}
@@ -230,7 +223,7 @@
    데스크톱 스크롤바 폭만큼 컨테이너 경계(600/1200)와 어긋나 모바일·태블릿 규칙이 겹친다. */
 @media (hover:none) and (pointer:coarse){ @container (min-width:1201px) and (max-width:1366px){
  .upf-content{
-  display:grid;grid-template-columns:minmax(0,1fr) 96px;
+  display:grid;grid-template-columns:minmax(0,1fr) 200px;   /* SNS 4+3: 4×44 + 3×8 = 200 */
   grid-template-areas:"brand social" "company social" "policy social" "details social" "biz biz" "copy copy";
   padding:clamp(16px,2.65cqw,28px);
   gap:6px clamp(11px,1.9cqw,24px);
@@ -260,12 +253,10 @@
  }
  .upf[data-details-ready]:not([data-details-open]) .upf-biz{display:none}
  .upf-social{
-  grid-area:social;display:grid;grid-template-columns:repeat(2,44px);grid-auto-rows:44px;gap:6px 8px;
-  width:96px;max-width:none;margin:0;align-content:start;justify-self:end;
+  grid-area:social;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;
+  width:200px;max-width:none;margin:0;align-content:start;justify-self:end;
  }
  .upf-social a{width:44px;height:44px}
- .upf-social .upf-sns-letters{font-size:11px}
- .upf-social li:last-child{grid-column:1 / -1;justify-self:center}
  .upf-copy{grid-area:copy;margin:0;font-size:11px;line-height:1.4;color:#645275}
  .upf-copy-long{display:none}
  .upf-copy-short{display:inline}
