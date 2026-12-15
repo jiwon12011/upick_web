@@ -350,7 +350,9 @@ function mobileGeometry(root, origin, W, H) {
     const prev = points[points.length - 1];
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
-  points.push([reward.x + reward.w * .5, reward.y + reward.h * .6]);
+  // 12-15 A안: 카드(둥근 사각) 상단 중앙으로 수직 진입 — 접근점이 위 중앙에 있어 리본이 윗변을 곧게 뚫고 들어간다
+  points.push([cx(reward), reward.y - stroke * 0.9]);
+  points.push([cx(reward), reward.y + reward.h * .45]);
   const entered = withEntry(points, W, stroke);
   return finish(entered, smoothSegments(entered), { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
