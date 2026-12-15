@@ -144,6 +144,16 @@ export function mountBreath({ scroll, jelly }) {
   const statZero = (s) => { s.run = false; s.done = false; statWrite(s, 0); };
   cards.forEach((c) => { c.stat = statEls.find((s) => s.el === c.el) || null; });   // 칸 ↔ 지표(칸1 문구 칸은 지표 없음)
   const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
+  // 모바일 static(12-15 사용자: "숫자 모션 없는 거 아쉬움"): 원판이 없으니 각 칸이 화면에 절반쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
+  // 렌더 전 첫 칠에서 숫자가 최종값으로 번쩍이지 않게 관찰 시작 때 0으로 접는다. reduced는 여전히 최종값.
+  const statIO = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
+    ents.forEach((en) => { if (!en.isIntersecting) return; const s = statEls.find((x) => x.el === en.target); if (s) statStart(s); statIO.unobserve(en.target); });
+  }, { threshold: 0.5 }) : null;
+  const statMobile = () => {
+    if (!statIO) { statFinalAll(); return; }
+    cancelAnimationFrame(statRaf); statRaf = 0;
+    statEls.forEach((s) => { statZero(s); statIO.observe(s.el); });
+  };
   // 흡수 후광(데스크톱): U 뒤(캔버스 z30 아래)에서 흡수한 색으로 한 번 번졌다 사라진다. 물들임만으로는 정착 25%가 거의 안 보였다(캡처 확인).
   // 장식이라 aria-hidden. 위치·크기는 measure에서 px로(U 중심), 애니메이션은 opacity·scale(WAAPI)만
   const glow = group ? document.createElement('i') : null;
@@ -186,7 +196,10 @@ export function mountBreath({ scroll, jelly }) {
   function measure() {
     const reduced = reducedMq.matches, mobile = mobileMq.matches;
     const next = reduced ? 'reduced' : mobile ? 'static' : 'desk';
-    if (next !== mode) { mode = next; reset(); if (mode === 'desk') statEls.forEach(statZero); else statFinalAll(); }
+    if (next !== mode) {
+      mode = next; reset(); statIO?.disconnect();
+      if (mode === 'desk') statEls.forEach(statZero); else if (mode === 'static') statMobile(); else statFinalAll();
+    }
     // 정적(reduced) 색점은 장식: 버튼 기능·접근성 트리에서 뺀다. 모바일은 CSS display:none이라 같은 상태로 맞춰 둔다
     const off = reduced || mobile;
     if (group) { group.inert = off; if (off) group.setAttribute('aria-hidden', 'true'); else group.removeAttribute('aria-hidden'); }
