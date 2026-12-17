@@ -291,22 +291,29 @@
     .wide-content .card-copy { max-width:51%; }
     .wide-content .card-copy h3 { font-size:24px; }
     .wide-content .motion-art { width:45%; height:60%; right:24px; top:28%; }
-    .hero-content { padding:34px; color:#111318; }
-    .hero-content .hero-main { position:relative; z-index:3; width:62%; }
-    .hero-content .hero-main h2 { margin:0; font-size:clamp(29px,9cqw,50px); font-weight:800; line-height:1.02; letter-spacing:-.045em; }
-    .hero-content .hero-main p { font-size:14px; line-height:1.55; font-weight:500; margin-top:13px; word-break:keep-all; }
-    .hero-content .motion-art { width:56%; height:76%; right:12px; bottom:58px; }
-    /* Two equally sized, responsive store badges, independent from the artwork. */
-    .hero-content .hero-stores { position:relative; z-index:4; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; max-width:344px; padding-top:16px; }
-    /* 기본 둥근 사각(16px) → 호버·키보드 포커스에서 알약(999px)으로. Tailwind transition-all(150ms)을 속성별로 덮어 모서리만 .25s */
-    .hero-content .hero-stores a { display:flex; align-items:center; justify-content:flex-start; gap:10px; min-width:0; min-height:52px; padding:10px 14px 10px 18px; border-radius:16px; white-space:nowrap;
+    /* Download / X / P!CKLE Magazine: same 2×1 slots, shared motion. */
+    .hero-content { padding:clamp(14px,4.35cqw,29px) clamp(15px,4.5cqw,33px); color:#111318; gap:6px; }
+    .hero-content .download-identity { display:flex; align-items:center; gap:clamp(8px,2cqw,14px); min-width:0; }
+    .hero-content .download-icon { width:clamp(29px,7.6cqw,44px); height:auto; aspect-ratio:1; border-radius:clamp(9px,2cqw,14px); flex:none; }
+    .hero-content h2 { margin:0; font-size:clamp(18px,5.5cqw,35px); font-weight:800; line-height:1.06; letter-spacing:-.045em; }
+    .hero-content .download-copy { position:relative; width:min(65%,31em); margin:0; font-size:clamp(12px,2.6cqw,17px); line-height:1.32; font-weight:550; word-break:keep-all; z-index:3; }
+    .hero-content .motion-art { width:34%; height:78%; right:5%; top:14%; }
+    .hero-content .hero-stores { position:relative; z-index:4; display:flex; flex-wrap:nowrap; gap:8px; width:max-content; max-width:100%; }
+    .hero-content .hero-stores a { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:7px clamp(8px,2cqw,16px); border-radius:13px; white-space:nowrap;
       transition:border-radius .25s cubic-bezier(.2,.8,.2,1), transform .55s var(--ease-jelly), box-shadow .15s ease, background-color .15s ease; }
     .hero-content .hero-stores a:hover, .hero-content .hero-stores a:focus-visible { border-radius:999px; }
-    /* 눌림은 빠르게(.12s), 놓으면 위 transform 전환(.55s 젤리)으로 복귀 — 순서: radius · transform · shadow · bg */
     .hero-content .hero-stores a:active { transition-duration:.25s,.12s,.15s,.15s; }
-    .hero-content .hero-stores a svg { width:23px; height:23px; flex-shrink:0; }
-    .hero-content .hero-stores .store-kicker { font-size:10px; line-height:1.15; }
-    .hero-content .hero-stores .store-name { font-size:16px; line-height:1.1; }
+    .hero-content .hero-stores a svg { width:clamp(16px,3.8cqw,21px); height:clamp(16px,3.8cqw,21px); flex-shrink:0; }
+    .hero-content .hero-stores .store-name { margin-top:0; font-size:clamp(12px,2.8cqw,16px); line-height:1.12; }
+    .wide-content--pickle { color:#281325; }
+    .wide-content--pickle .card-top > div:first-child { background:#fff4fa; color:#951047; }
+    .wide-content--pickle .card-copy { max-width:60%; }
+    .wide-content--pickle .motion-art { width:41%; height:61%; right:22px; top:23%; }
+    @container (max-width:390px) {
+      .hero-content .motion-art { top:19%; right:3%; height:68%; }
+      .hero-content .download-copy { width:62%; }
+      .wide-content--pickle .motion-art { width:38%; right:11px; }
+    }
     /* 스토어 버튼 바탕 = 상위 페이지 잉크 #1B1030(미리 빌드된 bento-tailwind.css에 새 임의값 클래스가 없어 여기서 지정). 호버는 Tailwind hover:bg-black 그대로 */
     .hero-stores a:not(:hover) { background-color:#1B1030; }
     /* 포커스 링 = 상위 페이지(style.css)와 같은 핑크 + 흰 테 이중 링. Tailwind shadow-*가 box-shadow를 덮지 않게 스토어 버튼은 따로 높인다 */
@@ -331,14 +338,6 @@
       .social-content .motion-art { inset:45px 12px 60px; }
     }
     @container (max-width: 390px) {
-      .hero-content { padding:22px; }
-      .hero-content .hero-main p { font-size:12px; }
-      .hero-content .motion-art { right:7px; bottom:53px; height:69%; }
-      .hero-content .hero-stores { gap:8px; }
-      .hero-content .hero-stores a { min-height:46px; padding:8px 7px 8px 10px; gap:6px; }
-      .hero-content .hero-stores a svg { width:clamp(15px,5.5cqw,21px); height:clamp(15px,5.5cqw,21px); }
-      .hero-content .hero-stores .store-kicker { font-size:clamp(7px,2.6cqw,9px); }
-      .hero-content .hero-stores .store-name { font-size:clamp(11px,4cqw,15px); }
       .wide-content { padding:19px; }
       .wide-content .card-copy h3 { font-size:21px; }
       .wide-content .card-copy .description { font-size:13px; }
@@ -351,36 +350,26 @@
       /* 1440 넘는 폭의 비율 단위: 증가분의 90%만 따른다 → 1920에서 1440 대비 1.3배(사용자 확정 12-10). 1vw였으면 1.33배 */
       :root { --u: calc(.9vw + 1.44px); }
       body > div:first-of-type { max-width: calc(79.2 * var(--u)); }
-      .social-content, .wide-content, .hero-content { padding: calc(1.67 * var(--u)); }
+      .social-content, .wide-content { padding: calc(1.67 * var(--u)); }
       .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
-      .hero-content { padding: calc(2.36 * var(--u)); }
       .card-copy h3 { font-size: calc(1.39 * var(--u)); }
       .card-copy .handle { font-size: calc(.9 * var(--u)); }
       .card-copy .description { font-size: calc(.97 * var(--u)); }
       .wide-content .card-copy h3 { font-size: calc(1.67 * var(--u)); }
-      .hero-content .hero-main p { font-size: calc(.97 * var(--u)); }
-      .hero-content .hero-stores { max-width: calc(23.9 * var(--u)); gap: calc(.69 * var(--u)); }
-      .hero-content .hero-stores a { min-height: calc(3.61 * var(--u)); gap: calc(.69 * var(--u)); padding: calc(.69 * var(--u)) calc(.97 * var(--u)) calc(.69 * var(--u)) calc(1.39 * var(--u)); }   /* 왼쪽 정렬: 두 버튼의 아이콘·글자 시작점을 맞춤 */
-      .hero-content .hero-stores a svg { width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); }
-      .hero-content .hero-stores .store-kicker { font-size: calc(.69 * var(--u)); }
-      .hero-content .hero-stores .store-name { font-size: calc(1.11 * var(--u)); }
+
     }
 
     /* 모바일(≤767) 읽힘·터치: 글자 최소 13px, 링크 알약 히트 44px(보이는 크기는 그대로, 투명 ::after로만 넓힘), 위 여백은 상위 섹션 리듬(사이 64px)에 맞춰 축소 */
     @media (max-width: 767px) {
       html:not(.is-dev) body > div:first-of-type { padding-top: 16px; }
       .sec-head__eyebrow { margin-bottom: 12px; font-size: 13px; }   /* 상위 .c-sec__eyebrow(css/sections.css) 모바일 값과 같게: 13px · .08em · #C92E6B · 아래 12 */
-      .hero-content .hero-main p { font-size: 13px; max-width: 13.5em; }   /* 13px로 키워 줄이 길어지면 폰 일러스트(하트)에 닿는다 → 줄 폭 고정 */
       .card-copy .handle, .social-content .card-copy .handle { font-size: 13px; }
       .bento-item .corner-pill { position: relative; overflow: visible; }
       .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; border-radius: 999px; }
       .corner-pill-label { overflow: hidden; }
       .social-content .corner-pill { height: 32px; min-width: 32px; }
       .social-content .corner-pill-label { font-size: 13px; }
-      /* 스토어 버튼: 7~9px 보조 문구(GET IT ON 등)는 빼고 스토어 이름만 15px — 아래 다운로드 티켓 버튼과 같은 표기 */
-      .hero-content .hero-stores .store-kicker { display: none; }
-      .hero-content .hero-stores .store-name { font-size: 15px; margin-top: 0; }
-      .hero-content .hero-stores a { min-height: 48px; justify-content: center; }
+      .hero-content .hero-stores a { min-height: 44px; justify-content: center; }
     }
     /* 아주 좁은 카드(320 화면): 스토어 버튼은 두 칸 유지(카드 행 높이가 JS 고정이라 쌓으면 넘친다) — 안쪽 여백·아이콘만 줄여 13px 이름이 들어가게.
        X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
@@ -393,17 +382,13 @@
       }
     }
     /* 모바일 라운드 2(≤767) ------------------------------------------------------------
-       Download 카드: 폰·하트 일러스트를 카드 오른쪽 절반으로 밀고(right 0 · 폭 50%), 문구 폭·제목 크기를 줄여 글자와 겹치지 않게(320~430).
+       Download 카드: 작은 슬롯에서도 우측 일러스트와 하단 스토어 버튼이 겹치지 않게.
        스토어 버튼은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
        드래그 점(재배치 손잡이)은 터치에서 쓸 일이 없어 숨긴다. SNS 카드 일러스트·탭 모션(is-tapped)은 그대로.
        누름 = scale .97(스토어 버튼·링크 알약), reduced-motion은 크기 변화 없음 */
     @media (max-width: 767px) {
       .drag-dots { display: none; }
-      .hero-content .hero-main h2 { font-size: clamp(26px, 8.4cqw, 50px); }
-      .hero-content .hero-main p { max-width: 12em; }
-      .hero-content .motion-art { right: 0; width: 50%; }
       html.os-android .hero-stores [data-store="apple"], html.os-ios .hero-stores [data-store="google"] { display: none; }
-      html:is(.os-android, .os-ios) .hero-content .hero-stores { grid-template-columns: minmax(0, 1fr); }
       .hero-content .hero-stores a:active { --tw-scale-x: .97; --tw-scale-y: .97; }
       .bento-item .corner-pill:active { scale: .97; }
     }
@@ -470,7 +455,7 @@
       {
         id: 'hero-download',
         w: 2,
-        h: 2,
+        h: 1,
         type: 'hero',
         gradId: 'grad-hero',
         gradStops: [
@@ -502,6 +487,27 @@
         pillText: 'Follow',
         url: 'https://x.com/UPICK_twt',
         iconSvg: `<svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+      },
+      {
+        id: 'pickle-magazine',
+        w: 2,
+        h: 1,
+        type: 'social-wide',
+        gradId: 'grad-pickle',
+        gradStops: [
+          { offset: '0%', color: '#FFF0F7' },
+          { offset: '55%', color: '#FAD6E9' },
+          { offset: '100%', color: '#F3BEDC' }
+        ],
+        strokeColor: 'rgba(151, 55, 108, 0.15)',
+        blobVariant: 2,
+        title: 'P!CKLE Magazine',
+        handle: '@picklemag',
+        desc: '피클매거진의 이야기를<br>인스타그램에서 만나보세요.',
+        pillText: 'Read',
+        url: 'https://www.instagram.com/picklemag/',
+        contentClass: 'wide-content--pickle',
+        iconSvg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.8h.01" stroke-width="2.6"/></svg>`
       },
       {
         id: 'instagram',
@@ -737,7 +743,7 @@
       let gap = 20;
 
       // 태블릿(뷰포트 ≥640, 칼럼 <920)은 3열: 2열이면 히어로(정사각)·X가 칼럼 전폭을 차지해 768에서 2100px+ 세로 띠가 됐다.
-      // 3열 = 히어로 2x2 왼쪽 + 1x1 두 장 오른쪽 세로, X 2x1 + 1x1, 1x1 세 장 → 4행
+      // 3열 = 2x1 와이드 카드 옆에 1x1 한 장씩, 나머지 1x1은 마지막 행.
       if (containerWidth < 560 || innerWidth < 640) {
         cols = 2;
         gap = containerWidth < 560 ? 14 : 18;
@@ -755,11 +761,10 @@
       // 3열은 칸이 좁아(640에서 180px) 0.8배면 1x1 일러스트 띠가 사라진다 → 160px 아래로는 줄이지 않는다.
       const rowSize = cols === 4 ? unitSize * 0.66 : cols === 3 ? Math.max(unitSize * 0.8, 160) : Math.max(unitSize * 0.8, Math.min(unitSize, 124));
       // 카드별 행 하한: 행은 그 행에 걸친 카드 중 가장 큰 하한까지 늘어난다.
-      // 2열 히어로는 정사각 유지(좁은 폭에서 문구·스토어 버튼이 길게 쌓임), 와이드(X)는 설명이 들어갈 최소 높이
+      // 다운로드·X·피클매거진은 같은 2×1 높이 하한.
       // (2열 188px: 320에서 정사각 133px이면 설명이 잘렸다 / 4열 162px: 984 근처에서 설명이 3줄로 감긴다).
       const rowFloor = (card) => {
         if (card.w > 1 && card.h === 1) return cols === 2 ? Math.max(unitSize, 188) : cols === 3 ? 188 : 162;
-        if (card.type === 'hero' && cols === 2) return unitSize;
         return 0;
       };
       state.cols = cols;
@@ -869,6 +874,39 @@
           art=P('--x:1px;--y:-3px;--r:-6deg;--hx:-9px;--hy:-10px;--hr:-12deg',note(24,22,118,56,'#555561','UPICK  /  NEWS','#dcdce4'))+
           P('--x:0px;--y:0px;--r:6deg;--hx:9px;--hy:2px;--hr:8deg',note(56,34,116,52,'#fff','UPICK  /  VOTE','#b6a9cc'))+
           P('--x:-3px;--r:6deg;--hx:10px;--hy:-8px;--hr:12deg',`<g transform="translate(148 8)">${rect(0,0,46,26,13,'#f9a6c9')}${heart(15,13.5,'#fff',.85)}${rect(30,11.8,9,2.4,1.2,'#fff')}${rect(33.3,8.5,2.4,9,1.2,'#fff')}</g>`); break;
+        case 'pickle-magazine':
+          view='21 0 178 110';
+          art=P('--r:8deg;--hx:10px;--hy:-6px;--hr:14deg', `<g transform="translate(104 15)">
+ <rect x="2" y="4" width="63" height="84" rx="8" fill="#b26c91" opacity=".18"/>
+ <rect width="63" height="84" rx="7" fill="#fff9fc" stroke="#efd3e3" stroke-width="1.1"/>
+ <rect x="7" y="7" width="49" height="28" rx="4" fill="#f4d8ea"/>
+ <path d="M7 32 20 23 31 29 45 14 56 25V35H7Z" fill="#d398be"/>
+ <path d="M11 45H38 M11 51H50 M11 59H46 M11 67H48" stroke="#d6b2c8" stroke-width="2.7" stroke-linecap="round"/>
+</g>`)+
+          P('--r:-8deg;--hx:-8px;--hy:-5px;--hr:-13deg', `<g transform="translate(45 11)">
+ <rect x="3" y="4" width="79" height="93" rx="7" fill="#ab527d" opacity=".22"/>
+ <rect width="79" height="93" rx="7" fill="#fff8fb" stroke="#f2c5dd" stroke-width="1.15"/>
+ <rect x="4.5" y="5" width="70" height="72" rx="4.5" fill="#fd368d"/>
+ <path d="M5 8V73" stroke="#e02679" stroke-width="2" opacity=".45"/>
+ <path d="M60 13l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z" fill="#ffadd4"/>
+ <g transform="translate(-3 13) scale(.48)"><path d="M28 26 94 23 96 54 155 51 160 94 69 98 67 67 30 70Z" fill="#171015"/>
+<path d="M24 20 91 18 93 50 152 47 156 88 66 93 64 61 25 65Z" fill="#fff8f6" stroke="#171015" stroke-width="3.8" stroke-linejoin="round"/>
+<g fill="#171015" fill-rule="evenodd">
+<path d="M31 28 45 27Q55 27 56 36L56 40Q54 47 43 48L43 56 32 57ZM42 34 43 42Q48 42 48 38T42 34Z"/>
+<path d="M58 27 67 26 66 45 59 46ZM59 49 66 48 66 55 59 56Z"/>
+<path d="M85 25 87 33Q76 31 76 39Q76 46 86 44L88 53Q68 59 67 41Q65 27 85 25Z"/>
+<path d="M72 57 81 56 81 68 89 55 101 55 92 68 103 82 91 83 81 73 82 84 73 85Z"/>
+<path d="M103 55 112 54 114 74 122 73 123 81 105 82Z"/>
+<path d="M124 53 144 52 145 59 133 60 144 66 134 71 146 72 147 79 125 80Z"/>
+</g></g>
+ <path d="M11 85H26 M61 85H68" stroke="#b76695" stroke-width="2.2" stroke-linecap="round"/>
+</g>`)+
+          P('--r:5deg;--hx:9px;--hy:0px;--hr:12deg;--hs:1.08', `<g transform="translate(150 65)">
+ <rect x="2" y="4" width="35" height="24" rx="10" fill="#a44577" opacity=".16"/>
+ <rect width="35" height="24" rx="10" fill="#fff3fa" stroke="#eebed7" stroke-width="1"/>
+ <path d="M14 6h7a1 1 0 0 1 1 1v11l-4.5-3-4.5 3V7a1 1 0 0 1 1-1Z" fill="#eb398a"/>
+</g>`);
+          break;
         case 'instagram':
           art=P('--x:8px;--r:-6deg;--hx:-8px;--hy:-2px;--hr:-12deg',poster(54,10,60,78,'#ad9be8','#7f6cce','FANDOM PICK'))+
           P('--x:-7px;--y:0px;--r:6deg;--hx:10px;--hy:-4px;--hr:12deg',poster(92,11,60,78,'#f6b7d7','#db78ac','YOUR STAR'))+
@@ -928,17 +966,15 @@
       if (card.type === 'hero') {
         innerContent = `
           <div class="hero-content">
-            <!-- Top Row: Minimal UPICK App Emblem & Drag Dots -->
             <div class="card-top">
-              <img class="w-12 h-12 sm:w-14 sm:h-14 rounded-[18px] shadow-sm block" src="../../../images/upick-app-icon.webp" width="56" height="56" alt="UPICK 앱 아이콘" decoding="async">
+              <div class="download-identity">
+                <img class="download-icon shadow-sm block" src="../../../images/upick-app-icon.webp" width="44" height="44" alt="" decoding="async">
+                <h2>Download UPICK</h2>
+              </div>
               <div class="text-slate-700">${dragDotsHtml}</div>
             </div>
-
             ${motionArt(card)}
-            <div class="hero-main">
-              <h2>Download<br/>UPICK</h2>
-              <p>지금 바로 유픽 앱에서 투표하고,<br/>실제 광고를 선물하세요!</p>
-            </div>
+            <p class="download-copy">유픽 앱에서 투표하고<br>실제 광고를 선물하세요!</p>
 
             <!-- Official Store Download Badges -->
             <div class="hero-stores">
@@ -951,7 +987,6 @@
                   <path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/>
                 </svg>
                 <div class="text-left leading-none">
-                  <div class="store-kicker text-white/70 font-medium">GET IT ON</div>
                   <div class="store-name font-bold mt-0.5 tracking-tight">Google Play</div>
                 </div>
               </a>
@@ -962,7 +997,6 @@
                   <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/>
                 </svg>
                 <div class="text-left leading-none">
-                  <div class="store-kicker text-white/70 font-medium">Download on the</div>
                   <div class="store-name font-bold mt-0.5 tracking-tight">App Store</div>
                 </div>
               </a>
@@ -971,20 +1005,20 @@
         `;
       } else if (card.type === 'social-wide') {
         innerContent = `
-          <div class="wide-content">
+          <div class="wide-content ${card.contentClass ?? ''}">
             <div class="card-top">
               <div class="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center">
                 ${card.iconSvg}
               </div>
               <div class="card-actions">
-                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title}">
+                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title} (새 창)">
                   <span class="corner-pill-label">${card.pillText}</span>
                   <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="7" y1="17" x2="17" y2="7"></line>
                     <polyline points="7 7 17 7 17 17"></polyline>
                   </svg>
                 </a>
-                <div class="text-white/60">${dragDotsHtml}</div>
+                <div class="${card.darkCard ? 'text-white/60' : 'text-slate-600'}">${dragDotsHtml}</div>
               </div>
             </div>
 
@@ -1003,7 +1037,7 @@
             <div class="card-top">
               ${card.iconSvg}
               <div class="card-actions">
-                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title}">
+                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title} (새 창)">
                   <span class="corner-pill-label">${card.pillText}</span>
                   <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="7" y1="17" x2="17" y2="7"></line>
