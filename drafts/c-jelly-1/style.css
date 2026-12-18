@@ -150,6 +150,25 @@ html { overflow-x: clip; }
 .c-nav__list a:hover::after { transform: scaleX(1); }
 /* 홈 워드마크(히어로 개편 전 임시): 메뉴 링크와 같은 크기·색, 굵기·자간만 달리해 구분 */
 .c-nav__home a { font-weight: 800; letter-spacing: .08em; }
+/* 메인에 있을 때(index.html만 홈 링크에 aria-current="page")는 워드마크를 브랜드 그라데이션 글자로.
+   색은 히어로 원판 "UPICK"(.c-lede strong · css/hero.css)과 같은 글자용 그라데이션 → 같은 페이지의 큰 UPICK과 짝.
+   같은 색을 거울처럼 한 번 더 이어 붙인 200% 크기: 평소엔 앞 절반(주황→보라 전체), 호버 때 뒤 절반(보라→주황)으로 천천히 흐른다(상시 애니메이션 없음) */
+.c-nav__home a[aria-current="page"] {
+  background: linear-gradient(100deg, #F2692E, #EE4C78, #CC4D9E, #8C6BE0, #CC4D9E, #EE4C78, #F2692E) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  transition: background-position .8s var(--ease-flow);
+}
+.c-nav__home a[aria-current="page"]:hover { background-position: 100% 0; }
+@media (prefers-reduced-motion: reduce) {
+  .c-nav__home a[aria-current="page"] { transition: none; }
+}
+/* 고대비 모드: 배경 그라데이션이 빠지면 글자가 사라지므로 시스템 링크 색으로 */
+@media (forced-colors: active) {
+  .c-nav__home a[aria-current="page"] { background: none; color: LinkText; -webkit-text-fill-color: LinkText; }
+}
 
 /* ---------- 스토어: 네비와 세로 중심 맞춤(1440 y=46) ---------- */
 .c-store {

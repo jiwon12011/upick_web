@@ -29,6 +29,8 @@ const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, 
 async function init() {
   window.__abMo = 1; // head 인라인 게이트의 안전 해제 타이머가 보는 표식
   pauseNowOffscreen();
+  mountCardTilt();   // GSAP 불필요 → 바로(진입 전 호버는 CSS만으로도 깊이가 보인다)
+  mountHeroTilt();
   idle(load);
 }
 
@@ -79,9 +81,58 @@ function mountHero(gsap) {
       defaults: { ease: 'none' },
       scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
     });
+    // ?hero= 새 안: KOREA에 깊이 시차만 얹는다(같은 타임라인·같은 소유자, x는 그대로)
+    const alt = root.dataset.hero;
+    const kz = alt === 'stack' ? { rotationX: -6, z: -60 } : alt === 'ribbon-depth' ? { z: -40 } : {};
     if (ahead) s.to(ahead, { x: () => -innerWidth * vw / 100 }, 0);
-    if (korea) s.to(korea, { x: () => innerWidth * vw / 100 }, 0);
+    if (korea) s.to(korea, { x: () => innerWidth * vw / 100, ...kz }, 0);
   });
+}
+
+/* ---------- 핵심가치 카드 틸트: pointermove -> rAF로 묶어 --rx/--ry (±7deg). fine pointer + 동작 줄이기 아님에서만 ---------- */
+function mountCardTilt() {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const MAX = 7;
+  $$('.ab-values__list .ab-value').forEach((el) => {
+    let raf = 0, nx = 0, ny = 0;
+    const paint = () => {
+      raf = 0;
+      el.style.setProperty('--ry', (nx * MAX).toFixed(2) + 'deg');
+      el.style.setProperty('--rx', (-ny * MAX).toFixed(2) + 'deg');
+    };
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      const r = el.getBoundingClientRect();
+      nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      el.classList.add('is-tracking');
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
+    el.addEventListener('pointerleave', () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      el.classList.remove('is-tracking');   // 느린 이징으로 0 복귀
+      el.style.removeProperty('--rx');
+      el.style.removeProperty('--ry');
+    });
+  });
+}
+
+/* ---------- ?hero=stack 포인터 틸트(±4deg, fine pointer만). 워드마크에 --hx/--hy ---------- */
+function mountHeroTilt() {
+  if (root.dataset.hero !== 'stack' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const hero = $('[data-ab-hero]');
+  const mark = $('.ab-hero__mark', hero || document);
+  if (!hero || !mark) return;
+  let raf = 0, x = 0, y = 0;
+  const paint = () => { raf = 0; mark.style.setProperty('--hy', (x * 4).toFixed(2) + 'deg'); mark.style.setProperty('--hx', (-y * 4).toFixed(2) + 'deg'); };
+  hero.addEventListener('pointermove', (e) => {
+    const r = hero.getBoundingClientRect();
+    x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    if (!raf) raf = requestAnimationFrame(paint);
+  });
+  hero.addEventListener('pointerleave', () => { x = y = 0; if (!raf) raf = requestAnimationFrame(paint); });
 }
 
 /* ---------- 핵심가치 아이콘: 선 드로우 -> 포인트 면 ---------- */

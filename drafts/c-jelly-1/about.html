@@ -19,16 +19,16 @@
   <link rel="stylesheet" href="css/subnav.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/about-motion.css">
-  <!-- 비교 토글 이른 적용(첫 페인트 전). 쿼리만으로는 저장하지 않는다(저장은 화면 토글 클릭 때만, js/about.js)
-       ?marquee=brick > localStorage > 교차(예전 저장값·쿼리 alt = 교차) · ?tone=cool(쿼리만, 기본 웜) · ?logos=mono(쿼리만) -->
+  <link rel="stylesheet" href="css/about-hero-alt.css">
+  <!-- 시안 옵션 이른 적용(첫 페인트 전, 쿼리만 · 저장 안 함): ?tone=cool(기본 웜) · ?logos=mono -->
   <script>
     try {
       var d = document.documentElement, q = new URLSearchParams(location.search);
       if (q.get('logos') === 'mono') d.classList.add('is-logos-mono');
-      var m = q.get('marquee');   // brick | alt(=교차, 예전 값)
-      if (!m) { try { m = localStorage.getItem('upick-about-marquee-v3'); } catch (e) {} }   // v3: 기본이 교차로 바뀌어 예전 키의 '한 방향' 저장값은 무시
-      if (m === 'brick') d.classList.add('is-marquee-brick');
       if (q.get('tone') === 'cool') d.setAttribute('data-tone', 'cool');
+      // 히어로 새 안(허용값만 · 저장 안 함): ?hero=stack | ribbon-depth → html[data-hero]
+      var h = q.get('hero');
+      if (h === 'stack' || h === 'ribbon-depth') d.setAttribute('data-hero', h);
     } catch (e) {}
   </script>
   <!-- 모션 준비 게이트(첫 페인트 전): reduced-motion이 아니면 초기 숨김 상태를 켠다. about-motion.js 실패 시 스스로 제거 -->
@@ -367,7 +367,7 @@
 
     <!-- 4. 파트너십: 카테고리 없이 로고 20종 × 3줄 지그재그 무한 캐러셀(CSS keyframes, GSAP 없음).
          줄마다 시작 순서만 다르다(0 / 7 / 14번째부터). 트랙 = 같은 한 벌 ×2 → translateX(0 → -50%)로 이음매 없이 돈다.
-         기본 = 교차(2줄만 반대 방향) · 2줄은 반 칸 어긋남(지그재그). 화면 밖·호버·포커스면 멈춤(js/about.js가 화면 밖일 때 .is-paused).
+         흐름 = 교차(2줄만 반대 방향 · 속도 64/76/88s) · 2줄은 반 칸 어긋남(지그재그). 화면 밖·호버·포커스면 멈춤(js/about.js가 화면 밖일 때 .is-paused).
          로고 크기 = 한 규칙(max-height 56% · max-width 72%). 정방형만 data-shape="square"(68%), 검은 바탕 원본은 data-shape="boxed".
          ?logos=mono → 흑백 + 옅게, 호버 시 원색 -->
     <section class="ab-sec ab-partners" id="ab-partners" aria-labelledby="ab-partners-title" data-subnav data-subnav-label="파트너십">
@@ -377,12 +377,6 @@
           <!-- 헤드라인 문구(PDF 원문 없음, 임시) -->
           <h2 class="ab-h2" id="ab-partners-title"><span class="ab-line ab-rv">K-POP을 만드는 사람들과 함께합니다</span></h2>
         </header>
-        <!-- 캐러셀 흐름 비교 토글(시안 검토용). 기본 = 교차(2줄만 반대 방향 · 속도 64/76/88s) · 벽돌 = 3줄 같은 방향 72s(2줄 반 칸 어긋남).
-             ?marquee=brick 쿼리 > localStorage > 교차(기본). 저장은 클릭할 때만(js/about.js) -->
-        <div class="ab-switch ab-switch--inline" role="group" aria-label="파트너 캐러셀 흐름 비교" data-ab-marquee-switch>
-          <button type="button" data-marquee="alt" aria-pressed="true">교차</button>
-          <button type="button" data-marquee="brick" aria-pressed="false">벽돌</button>
-        </div>
       </div>
       <div class="ab-mq" data-ab-marquee>
           <div class="ab-mq__row ab-mq__row--1" data-dir="left">
