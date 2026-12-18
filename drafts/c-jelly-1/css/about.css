@@ -1,0 +1,1072 @@
+/* About 전용 — 3차(스펙: _backup/ABOUT-SPEC-V3.md). 톤 = 웜(크림 · 피치 · 로즈 · 라벤더) 기본, ?tone=cool → html[data-tone=cool]이 토큰 값만 덮어쓴다(2차 라벤더·블루).
+   색은 전부 아래 토큰에서만 나온다(규칙 안 하드코딩 색 0개 — 투명도 변형은 color-mix). 마스크 그라데이션의 #000은 알파 채널이라 색이 아니다.
+   규칙은 전부 .ab-* 접두사(히어로는 .c-sub.ab-hero 확장)로 한정. 동작 js/about.js, 스크롤 연출 js/about-motion.js + css/about-motion.css(motion-engineer)
+
+   기본값 = 최종 상태
+   - 이 파일만으로(=html.ab-motion 없음: 동작 줄이기 · GSAP 실패 · JS 꺼짐) 모든 요소가 다 보이는 최종 모습이다.
+   - 초기 숨김은 about-motion.css가 html.ab-motion 아래에서만 준다. 여기서 ab-motion 분기는 레이아웃·상태 모양뿐
+     (연혁 미도달 노드 · 서비스 흐름 핀 레이아웃 · 흐름 진행바 시작값) */
+
+/* =================== 토큰(웜 기본) =================== */
+:root {
+  --ab-bg: #FFFDFB;
+  --ab-bg-alt: #FAF4EE;
+  --ab-ice: #FCEFE8;
+  --ab-lav: #F2EBF5;
+  --ab-surface: #FFFFFF;             /* 카드·칩·로고 칸 면 */
+  --ab-on-dark: #FFFFFF;             /* 진한 면 위 글자(잉크 버튼·그라데이션 버튼·사진 캡션) */
+  --ab-ink: #2A2220;
+  --ab-ink-sub: #6B5F5A;
+  --ab-ink-mute: #A0928E;            /* 장식만(본문 글자 금지) */
+  --ab-border: #EDE3DC;
+  --ab-rule: #E9DDE6;                /* 연혁선·구분선 전부(검정 금지) */
+  --ab-accent: #D1558A;              /* 면·점·선 전용 */
+  --ab-accent-ink: #A9355A;          /* 색 글자 전부(크림 위 5.8:1) */
+  --ab-accent-soft: #FCE9E4;
+  --ab-g1: #D96A45;                  /* 강조 그라데이션: 워드마크 · 연혁 진행선 · CTA 버튼 · 레일 활성만 */
+  --ab-g2: #D1558A;
+  --ab-g3: #8F72D0;
+  --ab-icon-stroke: #C4506F;
+  --ab-node-off: #DCC6D2;            /* 연혁 미도달 노드 테두리 */
+  --ab-year-off: #BFB2B4;            /* 연혁 미도달 연도 글자 */
+  --ab-shade: #965046;               /* 그림자 색(웜 브라운) */
+  --ab-blob-1: #F7B79A;              /* 배경 radial 블롭: 피치 · 로즈 · 라벤더(블러 필터 없이 그라데이션만) */
+  --ab-blob-2: #EFA3BE;
+  --ab-blob-3: #C7B2EC;
+  --ab-face-1: #FBE3D4;              /* 핵심가치 면: Passion 피치 · Proactive 라벤더 · Creative 버터 · Challenge 로즈(비슷한 피치·로즈는 대각) */
+  --ab-face-2: #E7DFF6;
+  --ab-face-3: #F5EACB;
+  --ab-face-4: #F8DCE3;
+  --ab-u1: #F7B59A;                  /* A안 젤리 U */
+  --ab-u2: #E58AAE;
+  --ab-u3: #A993E0;
+  --ab-u-shade: #6B2A3A;
+}
+/* ?tone=cool: 2차 값 그대로 */
+html[data-tone="cool"] {
+  --ab-bg: #FFFFFF;
+  --ab-bg-alt: #F7F6FB;
+  --ab-ice: #EEF3FA;
+  --ab-lav: #ECE8F8;
+  --ab-ink: #1F1B2E;
+  --ab-ink-sub: #5B5870;
+  --ab-ink-mute: #8A87A0;
+  --ab-border: #E6E2F2;
+  --ab-rule: #DDD6F3;
+  --ab-accent: #7B63D9;
+  --ab-accent-ink: #6B52CF;
+  --ab-accent-soft: #EFEBFC;
+  --ab-g1: #7B63D9;
+  --ab-g2: #6B79D9;
+  --ab-g3: #5B8FD9;
+  --ab-icon-stroke: #7B63D9;
+  --ab-node-off: #DDD6F3;
+  --ab-year-off: #B6B1CC;
+  --ab-shade: #50408C;
+  --ab-blob-1: #B9A8F0;
+  --ab-blob-2: #9FBDEB;
+  --ab-blob-3: #C9BEF2;
+  --ab-face-1: #E4DDFA;
+  --ab-face-2: #D9ECEA;
+  --ab-face-3: #D6E6F7;
+  --ab-face-4: #E6E0F5;
+  --ab-u1: #B9A8F0;
+  --ab-u2: #8F7BE3;
+  --ab-u3: #7FA6E6;
+  --ab-u-shade: #2E2470;
+}
+
+.ab {
+  --ab-grad: linear-gradient(90deg, var(--ab-g1), var(--ab-g2), var(--ab-g3));
+  --ab-pad-y: clamp(64px, 8.33vw, 128px);
+  --ab-pad-x: var(--s-pad-x);   /* 좌우 대칭. 레일이 보이는 ≥1024에선 양쪽 모두 56px 이상 */
+  --ab-max: 1200px;
+  --ab-r-card: 28px;
+  --ab-shadow: 0 1px 2px color-mix(in srgb, var(--ab-ink) 5%, transparent), 0 18px 40px -28px color-mix(in srgb, var(--ab-shade) 30%, transparent);
+  --ab-shadow-hi: 0 1px 2px color-mix(in srgb, var(--ab-ink) 5%, transparent), 0 26px 48px -28px color-mix(in srgb, var(--ab-shade) 40%, transparent);
+  color: var(--ab-ink);
+  background: var(--ab-bg);
+}
+@media (min-width: 1024px) { .ab { --ab-pad-x: max(var(--s-pad-x), 56px); } }   /* 사이드 레일(.sub-rail, ≥1024) 자리를 양쪽 같게 */
+
+/* 앵커 이동 시 고정 네비에 가리지 않게 */
+.ab [id] { scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 16px); }
+
+/* 그라데이션 정의만 담는 0×0 SVG(display:none이면 그라데이션 참조가 깨진다). 정지색 = 토큰 */
+.ab-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ab-st-u1 { stop-color: var(--ab-u1); }
+.ab-st-u2 { stop-color: var(--ab-u2); }
+.ab-st-u3 { stop-color: var(--ab-u3); }
+.ab-st-hi { stop-color: var(--ab-on-dark); }
+.ab-st-shade { stop-color: var(--ab-u-shade); }
+
+/* =================== 섹션 · 본문 폭 =================== */
+.ab-sec { position: relative; padding: var(--ab-pad-y) var(--ab-pad-x); background: var(--ab-bg); }
+.ab-sec--alt { background: var(--ab-bg-alt); }
+.ab-wrap { max-width: var(--ab-max); margin-inline: auto; }
+
+/* =================== 섹션 머리: eyebrow → h2 → lead =================== */
+.ab-head { margin-bottom: clamp(36px, 4vw, 64px); }
+.ab-head--center { text-align: center; }
+.ab-head--center .ab-lead { margin-inline: auto; }
+
+/* 16×1 선 + 대문자 이름 */
+.ab-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--ab-accent-ink);
+  font: 600 13px/1.2 var(--font-body);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.ab-eyebrow::before { content: ""; flex: none; width: 16px; height: 1px; background: var(--ab-node-off); }
+
+.ab-h2 {
+  margin: 0;
+  color: var(--ab-ink);
+  font: 700 clamp(28px, 3.2vw, 44px)/1.25 var(--font-body);
+  letter-spacing: -.03em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.ab-line { display: block; }
+
+.ab-lead {
+  max-width: 34em;
+  margin: 16px 0 0;
+  color: var(--ab-ink-sub);
+  font: 500 clamp(15px, 1.18vw, 18px)/1.7 var(--font-body);
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+/* =================== 칩 =================== */
+.ab-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ab-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ab-border);
+  border-radius: 999px;
+  background: var(--ab-surface);
+  color: var(--ab-ink-sub);
+  font: 600 15px/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform .4s var(--ease-flow), border-color .2s ease, color .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.ab-chip:hover { transform: translateY(-2px); border-color: var(--ab-node-off); color: var(--ab-accent-ink); }
+}
+a.ab-chip:active { transform: scale(.97); }
+a.ab-chip:focus-visible { outline: 2px solid var(--ab-accent); outline-offset: 2px; }
+
+/* =================== 카드 =================== */
+.ab-card {
+  position: relative;
+  border: 1px solid var(--ab-border);
+  border-radius: var(--ab-r-card);
+  background: var(--ab-surface);
+  box-shadow: var(--ab-shadow);
+  transition: transform .5s var(--ease-flow), box-shadow .3s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ab-card:hover { transform: translateY(-4px); box-shadow: var(--ab-shadow-hi); }
+}
+
+/* 카드 전체를 덮는 링크(제목 a 하나로 카드 클릭 → 탭 정지점은 하나) */
+.ab-stretch { color: inherit; text-decoration: none; }
+.ab-stretch::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ab-stretch:focus-visible { outline: none; box-shadow: none; }
+.ab-stretch:focus-visible::after { outline: 2px solid var(--ab-accent); outline-offset: 3px; }
+.ab-news__card .ab-stretch::after { border-radius: var(--ab-r-card); }
+
+/* =================== 0. 히어로 — B안(타이포) / A안(젤리 U, ?hero=u) =================== */
+.ab-heroes { position: relative; --ab-hero-g: 0; }   /* --ab-hero-g: 워드마크 그라데이션 위치 0→1(about-motion.js scrub) */
+html:not(.is-hero-u) .ab-hero--u,
+html.is-hero-u .ab-hero--type { display: none; }
+
+/* 흰 바탕 + 피치·라벤더 radial(.35, 블러 없음) */
+.ab-hero {
+  background:
+    radial-gradient(ellipse 58% 52% at 90% 6%, color-mix(in srgb, var(--ab-blob-1) 35%, transparent), transparent 70%),
+    radial-gradient(ellipse 46% 42% at 2% 64%, color-mix(in srgb, var(--ab-blob-3) 35%, transparent), transparent 70%),
+    var(--ab-bg);
+}
+.ab-hero::before { content: none; }   /* subpage.css의 U 실루엣 끔 */
+.ab-hero__inner { min-width: 0; }
+.ab-hero__eyebrow { margin: 0; }
+.ab-hero__eyebrow span { letter-spacing: inherit; }
+
+/* ---------- B안: 워드마크 ---------- */
+.ab-hero--type { min-height: max(600px, 92svh); padding-bottom: clamp(56px, 5.56vw, 96px); }
+.ab-hero--type .ab-hero__inner { width: 100%; }
+.ab-hero__mark {
+  margin: clamp(20px, 2.2vw, 36px) 0 0;
+  color: var(--ab-ink);
+  font: 800 clamp(72px, 14vw, 220px)/.9 var(--font-body);
+}
+/* 줄 = 단어(scrub x 대상). KOREA는 오른쪽 끝에 붙여 AHEAD와 엇갈린 대각 구도 → scrub 때 서로 반대로 벌어진다 */
+.ab-hero__line { display: block; width: fit-content; height: .9em; white-space: nowrap; }   /* 줄 높이 고정(= line-height): 웹폰트 swap 때 세로 CLS 없음 */
+.ab-hero__line--korea { margin-left: auto; }
+/* 마스크: 글자가 아래 → 위로 올라오는 창. 세로 여백은 글자(.ab-hero__ch) 패딩으로 잡아 오버슈트가 잘리지 않게, 그만큼 음수 마진으로 줄 높이 유지.
+   글자 사이 간격(-.04em)은 letter-spacing 대신 마스크 마진으로 준다(letter-spacing이면 마스크 폭이 줄어 글자 오른쪽이 잘린다) */
+.ab-hero__mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  margin: -.1em calc(-.04em - .04em) -.06em -.04em;
+}
+/* 그라데이션 글자: 글자마다 같은 큰 그라데이션을 잘라 붙인다.
+   배경 폭 = 글자 폭 × n(10글자) × 2(200%), 위치 = (k + g·n)/(2n−1) → 글자 k가 워드마크 안 자기 자리의 색을 보여준다(글자 폭 차이만큼 근사).
+   g(--ab-hero-g)가 0→1이면 그라데이션이 한 바퀴(g1→g3 → g3→g1) 흐른다 */
+.ab-hero__ch {
+  --n: 10;
+  display: inline-block;
+  padding: .1em .04em .06em;
+  letter-spacing: 0;
+  background-image: linear-gradient(90deg, var(--ab-g1), var(--ab-g2) 25%, var(--ab-g3) 50%, var(--ab-g2) 75%, var(--ab-g1));
+  background-size: calc(var(--n) * 200%) 100%;
+  background-position: calc((var(--k, 0) + var(--ab-hero-g, 0) * var(--n)) / (2 * var(--n) - 1) * 100%) 0;
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .ab-hero__ch { background: none; color: CanvasText; }
+}
+.ab-hero__sub {
+  display: block;
+  margin-top: clamp(24px, 2.5vw, 40px);
+  color: var(--ab-ink-sub);
+  font: 600 clamp(20px, 1.6vw, 26px)/1.4 var(--font-body);
+  letter-spacing: -.015em;
+  word-break: keep-all;
+}
+.ab-hero__toc { margin-top: clamp(20px, 2.2vw, 32px); }
+
+/* ---------- A안: 젤리 U · 글 7 / U 5 ---------- */
+.ab-hero--u {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  column-gap: calc(2.78 * var(--vw));
+  min-height: max(600px, 80svh);
+  padding-bottom: calc(4 * var(--vw));
+}
+.ab-hero__title {
+  margin: max(18px, calc(1.67 * var(--vw))) 0 0;
+  color: var(--ab-ink);
+  font: 700 clamp(40px, 4.6vw, 76px)/1.12 var(--font-body);
+  letter-spacing: -.035em;
+  word-break: keep-all;
+}
+.ab-w { display: inline-block; }
+.ab-w--g {
+  width: fit-content;
+  background-image: var(--ab-grad);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) { .ab-w--g { background: none; color: CanvasText; } }
+.ab-hero--u .ab-hero__toc { margin-top: max(28px, calc(3.06 * var(--vw))); }
+.ab-hero__u-wrap { justify-self: center; width: min(100%, 440px); }
+.ab-hero__u {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  rotate: 8deg;
+  filter: drop-shadow(0 calc(2.2 * var(--vw)) calc(2.4 * var(--vw)) color-mix(in srgb, var(--ab-u-shade) 22%, transparent));
+}
+.ab-hero__u-light { transform-box: view-box; }
+@media (prefers-reduced-motion: no-preference) {
+  /* A안 첫 화면(CSS만): 단어 팝 → 칩. U 본체 진입은 about-motion.js([data-ab-hero-u]) 소유라 여기선 점만 */
+  .ab-hero--u .ab-hero__eyebrow { animation: ab-rise .8s var(--ease-flow) both; }
+  .ab-w { animation: ab-pop .9s var(--ease-jelly) both; animation-delay: calc(.12s + var(--w, 0) * .07s); transform-origin: 50% 85%; }
+  .ab-hero--u .ab-hero__toc { animation: ab-rise .9s var(--ease-flow) .7s both; }
+  .ab-hero__u-dot { animation: ab-dot-in 1.1s var(--ease-jelly) .65s both; transform-box: fill-box; transform-origin: 50% 100%; }
+}
+@keyframes ab-rise { from { opacity: 0; translate: 0 24px; } }
+@keyframes ab-pop { from { opacity: 0; scale: .8; translate: 0 .18em; } 35% { opacity: 1; } }
+@keyframes ab-dot-in { from { opacity: 0; translate: 0 -40px; scale: .6; } 40% { opacity: 1; } }
+
+/* ---------- 비교 토글(시안 검토용): 히어로 안은 오른쪽 아래 고정 위치, .ab-switch--inline(파트너)은 흐름 배치 ---------- */
+.ab-switch {
+  display: flex;
+  width: fit-content;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--ab-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ab-surface) 80%, transparent);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--ab-shade) 10%, transparent);
+}
+.ab-heroes > .ab-switch { position: absolute; z-index: 2; right: calc(6.94 * var(--vw)); bottom: 20px; }
+.ab-switch--inline { margin: calc(-1 * clamp(12px, 2vw, 32px)) auto clamp(24px, 2.5vw, 40px); }
+.ab-switch button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ab-ink-sub);
+  font: 600 13px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+.ab-switch button[aria-pressed="true"] { background: var(--ab-ink); color: var(--ab-on-dark); }
+.ab-switch button:focus-visible { outline: 2px solid var(--ab-accent); outline-offset: 2px; }
+
+/* =================== A. 숫자 — 3열(세로 구분선) / ≤767 가로 행 =================== */
+.ab-stats__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px clamp(16px, 2.2vw, 40px);
+  text-align: center;
+}
+.ab-stat + .ab-stat { border-left: 1px solid var(--ab-rule); }
+.ab-stat__obj { width: clamp(88px, 8.3vw, 128px); height: auto; aspect-ratio: 1; }
+.ab-stat__body { display: grid; gap: 6px; justify-items: center; }
+.ab-stat__label { margin: 0; color: var(--ab-ink-sub); font: 600 15px/1.3 var(--font-body); }
+.ab-stat__num {
+  display: flex;
+  align-items: baseline;
+  gap: .08em;
+  margin: 0;
+  color: var(--ab-ink);
+  font: 800 clamp(40px, 3.9vw, 56px)/1 var(--font-body);
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ab-stat__unit { color: var(--ab-accent-ink); font-size: .5em; font-weight: 700; letter-spacing: -.01em; }
+.ab-stat__sub { margin: 0; color: var(--ab-ink-sub); font: 500 14px/1.4 var(--font-body); font-variant-numeric: tabular-nums; }
+
+/* =================== 1. 핵심가치 2×2 =================== */
+.ab-values__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.ab-value {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon no" "title title" "desc desc";
+  align-content: start;
+  padding: 40px 36px;
+  background: var(--face);
+}
+/* 2×2: 피치(좌상)·로즈(우하)가 대각, 라벤더(우상)·버터(좌하) → 이웃은 모두 다른 계열. 1열 순서 피치 · 라벤더 · 버터 · 로즈도 인접 구분.
+   글자 ink / ink-sub — 가장 어두운 면(라벤더)에서도 본문 4.7:1 이상 */
+.ab-value--passion { --face: var(--ab-face-1); }
+.ab-value--proactive { --face: var(--ab-face-2); }
+.ab-value--creative { --face: var(--ab-face-3); }
+.ab-value--challenge { --face: var(--ab-face-4); }
+
+/* 아이콘 칩 56px 원. SVG(28px, 선 2, 단색)는 motion-engineer가 [data-ab-icon] 안에 넣는다 — 아래는 그 SVG의 기본 모양 */
+.ab-value__icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ab-border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ab-surface) 60%, transparent);
+}
+.ab-value__icon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ab-icon-stroke);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ab-value__icon [data-ic-fill] { fill: var(--ab-surface); fill-opacity: .7; }
+.ab-value__no {
+  grid-area: no;
+  justify-self: end;
+  margin: 0;
+  color: var(--ab-ink-mute);
+  font: 600 13px/1 var(--font-body);
+  letter-spacing: .14em;
+  font-variant-numeric: tabular-nums;
+}
+.ab-value__title {
+  grid-area: title;
+  margin: clamp(28px, 2.78vw, 40px) 0 0;
+  color: var(--ab-ink);
+  font: 700 clamp(24px, 2.08vw, 32px)/1.15 var(--font-body);
+  letter-spacing: -.025em;
+}
+.ab-value__desc {
+  grid-area: desc;
+  margin: 10px 0 0;
+  color: var(--ab-ink-sub);
+  font: 500 clamp(16px, 1.18vw, 18px)/1.6 var(--font-body);
+  word-break: keep-all;
+}
+
+/* =================== 2. 회사연혁 — 단일 컬럼 타임라인 =================== */
+/* 트랙 = 레일·진행선·헤드 점(about-motion.js가 만듦)의 기준(position:relative).
+   선의 x = 노드 중심(--node/2), 선의 시작 y = 첫 연도 글자 중심(--yh/2). 아래 끝은 옅게 사라져 "지금 이후"로 열려 있다 */
+.ab-tl__track {
+  --yh: clamp(28px, 2.6vw, 40px);
+  --node: 12px;
+  --tl-gap: clamp(20px, 2.22vw, 32px);
+  position: relative;
+  max-width: 880px;
+}
+.ab-tl__rail,
+.ab-tl__line {
+  position: absolute;
+  top: calc(var(--yh) / 2);
+  bottom: 0;
+  left: calc(var(--node) / 2 - 1px);
+  width: 2px;
+  border-radius: 2px;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 96px), transparent);
+          mask-image: linear-gradient(180deg, #000 calc(100% - 96px), transparent);
+  pointer-events: none;
+}
+.ab-tl__rail { background: var(--ab-rule); }
+/* 진행선: 기본 = 꽉 참(최종 상태). html.ab-motion이면 about-motion.css가 scaleY(0)에서 시작해 scrub */
+.ab-tl__line { background: linear-gradient(180deg, var(--ab-g1), var(--ab-g2), var(--ab-g3)); transform-origin: top; }
+
+.ab-tl__years { margin: 0; padding: 0; list-style: none; }
+.ab-tl__year { position: relative; padding-left: calc(var(--node) + var(--tl-gap)); }
+.ab-tl__year:not(:last-child) { padding-bottom: clamp(40px, 4.44vw, 72px); }
+.ab-tl__year:last-child { padding-bottom: 32px; }
+
+/* 노드 점. [data-ab-tl-node]엔 about-motion.css가 position:relative를 줄 수 있어 한 단계 구체적인 선택자로 absolute를 지킨다.
+   상태: 기본(=최종) = 지남 모양 · .is-active = 활성 · html.ab-motion에서 클래스 없음 = 미도달 */
+.ab-tl__year > .ab-tl__node {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: calc(var(--yh) / 2 - var(--node) / 2);
+  width: var(--node);
+  height: var(--node);
+  box-sizing: border-box;
+  border: 2px solid var(--ab-accent);
+  border-radius: 50%;
+  background: var(--ab-accent);
+  transition: transform .4s var(--ease-flow), background-color .3s ease, border-color .3s ease, box-shadow .4s var(--ease-flow);
+}
+.ab-tl__year > .ab-tl__node.is-active { transform: scale(1.15); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ab-accent) 18%, transparent); }
+html.ab-motion .ab-tl__year > .ab-tl__node:not(.is-active, .is-past) { border-color: var(--ab-node-off); background: var(--ab-surface); }
+
+.ab-tl__yh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 clamp(12px, 1.11vw, 18px);
+  color: var(--ab-ink-sub);
+  font: 700 var(--yh)/1 var(--font-body);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  transition: color .3s ease;
+}
+.ab-tl__node.is-active ~ .ab-tl__yh { color: var(--ab-ink); }
+html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh { color: var(--ab-year-off); }
+
+/* NOW 알약(맥동은 about-motion.css, 동작 줄이기면 없음) */
+.ab-tl__now {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--ab-accent-soft);
+  color: var(--ab-accent-ink);
+  font: 700 12px/1 var(--font-body);
+  letter-spacing: .12em;
+}
+
+.ab-tl__list { margin: 0; padding: 0; list-style: none; }
+.ab-tl__item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ab-rule);
+}
+.ab-tl__item:last-child { border-bottom: 0; }
+.ab-tl__month { color: var(--ab-accent-ink); font: 600 clamp(14px, 1.04vw, 16px)/1.5 var(--font-body); font-variant-numeric: tabular-nums; }
+.ab-tl__text { margin: 0; color: var(--ab-ink); font: 500 clamp(16px, 1.25vw, 19px)/1.5 var(--font-body); word-break: keep-all; }
+
+/* =================== B. 서비스 흐름 =================== */
+/* 기본(=최종·정적): 단계마다 [글 | 목업] 한 줄. 래퍼 둘은 display:contents → 단계·목업이 같은 그리드의 칸이 되고 --r(줄 번호)로 짝을 맞춘다 */
+.ab-flow { background: linear-gradient(180deg, var(--ab-ice), var(--ab-lav)); }
+.ab-flow__nav { display: none; }   /* 상단 단계 라벨·진행바는 핀 모드에서만 */
+.ab-flow__body {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  column-gap: clamp(32px, 5vw, 96px);
+  row-gap: clamp(48px, 5vw, 88px);
+}
+.ab-flow__texts, .ab-flow__medias { display: contents; }
+.ab-flow__step { grid-column: 1; grid-row: var(--r); }
+.ab-flow__media { grid-column: 2; grid-row: var(--r); }
+
+/* 번호: 부모가 마스크(about-motion.js가 안쪽을 yPercent 100→0) */
+.ab-flow__num { display: block; width: fit-content; margin: 0 0 14px; overflow: hidden; }
+.ab-flow__num-in {
+  display: block;
+  color: var(--ab-accent);
+  font: 800 clamp(40px, 4vw, 64px)/1 var(--font-body);
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ab-flow__title { margin: 0; color: var(--ab-ink); font: 700 clamp(24px, 2.2vw, 32px)/1.2 var(--font-body); letter-spacing: -.025em; }
+.ab-flow__desc { margin: 10px 0 0; max-width: 24em; color: var(--ab-ink-sub); font: 500 clamp(16px, 1.25vw, 18px)/1.6 var(--font-body); word-break: keep-all; }
+
+/* 목업 무대: 같은 비율의 옅은 면 위에 폰 화면(세로) 또는 사진(가로)을 가운데 */
+.ab-flow__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ab-surface) 70%, transparent);
+  border-radius: var(--ab-r-card);
+  background: color-mix(in srgb, var(--ab-surface) 55%, transparent);
+  box-shadow: var(--ab-shadow);
+}
+.ab-flow__media img { display: block; box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--ab-shade) 45%, transparent); }
+/* 폰 화면 = 폭 기준(30% ≈ 4:3 무대 높이의 86%). % 높이는 auto 그리드 행에서 안 풀려 화면이 아래로 넘쳤다 */
+.ab-flow__media--phone img { width: 30%; height: auto; border-radius: 22px; }
+.ab-flow__media--wide img { width: 86%; height: auto; border-radius: 16px; }
+.ab-flow__chip {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px;
+  border: 1px solid var(--ab-border);
+  border-radius: 16px;
+  background: var(--ab-surface);
+  box-shadow: var(--ab-shadow);
+}
+.ab-flow__chip-label { color: var(--ab-ink-sub); font: 600 12px/1.3 var(--font-body); }
+.ab-flow__chip-val { color: var(--ab-ink); font: 800 18px/1.2 var(--font-body); font-variant-numeric: tabular-nums; }
+
+/* 핀 모드(≥1024 + html.ab-motion): 섹션 = 한 화면. 왼쪽 단계 글 4개(현재 .is-current 외엔 옅게) · 오른쪽 목업 4장 한 칸에 겹침 · 위 라벨 + 진행바.
+   about-motion.js가 [data-ab-flow]를 핀하고 목업 clip-path·번호·진행바·클래스를 움직인다 */
+@media (min-width: 1024px) {
+  html.ab-motion .ab-flow {
+    box-sizing: border-box;
+    display: flex;
+    min-height: 100svh;
+    padding-top: calc(var(--nav-top) + var(--nav-h) + 24px);
+    padding-bottom: 40px;
+  }
+  html.ab-motion .ab-flow__wrap { display: flex; flex-direction: column; width: 100%; }
+  html.ab-motion .ab-flow__head { margin-bottom: clamp(16px, 2.5vh, 28px); }
+  html.ab-motion .ab-flow__nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 clamp(20px, 3.5vh, 40px);
+    padding: 0;
+    list-style: none;
+  }
+  html.ab-motion .ab-flow__body { flex: 1; grid-template-rows: minmax(0, 1fr); row-gap: 0; }
+  html.ab-motion .ab-flow__texts {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(14px, 2.6vh, 28px);
+    grid-column: 1;
+    grid-row: 1;
+  }
+  html.ab-motion .ab-flow__medias { display: grid; grid-column: 2; grid-row: 1; align-self: center; height: min(56vh, 520px); }
+  html.ab-motion .ab-flow__step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 18px;
+    transition: opacity .4s ease;
+  }
+  html.ab-motion .ab-flow__step:not(.is-current) { opacity: .25; }
+  html.ab-motion .ab-flow__num { grid-row: 1 / 3; margin: 0; }
+  html.ab-motion .ab-flow__num-in { font-size: clamp(28px, 2.4vw, 36px); }
+  html.ab-motion .ab-flow__desc { margin-top: 4px; font-size: 16px; }
+  html.ab-motion .ab-flow__media { grid-area: 1 / 1; height: 100%; aspect-ratio: auto; }
+
+  /* 라벨: 기본 옅음 · 지남 ink-sub · 현재 accent-ink. 진행바 = 트랙(rule) 안 채움(grad, scaleX 0→1은 about-motion.js) */
+  .ab-flow__nav li { display: grid; gap: 10px; }
+  .ab-flow__label { color: var(--ab-ink-mute); font: 600 13px/1.2 var(--font-body); letter-spacing: .04em; transition: color .3s ease; }
+  .ab-flow__label.is-past { color: var(--ab-ink-sub); }
+  .ab-flow__label.is-active { color: var(--ab-accent-ink); }
+  .ab-flow__track { display: block; height: 2px; overflow: hidden; border-radius: 2px; background: var(--ab-rule); }
+  .ab-flow__bar { display: block; height: 100%; background: var(--ab-grad); transform-origin: left; }
+  html.ab-motion .ab-flow__bar { transform: scaleX(0); }
+}
+
+/* =================== C. 리워드 갤러리 — 가로 스크롤 스냅 트랙 =================== */
+.ab-gal { padding-bottom: calc(var(--ab-pad-y) * .5); }   /* 아래 언론(같은 흰 면) → 간격 한쪽만 */
+.ab-gal__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.ab-gal__head .ab-head { margin-bottom: clamp(28px, 3vw, 48px); }
+.ab-gal__ctrl { display: flex; flex: none; gap: 8px; margin-bottom: clamp(28px, 3vw, 48px); }
+.ab-gal__btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--ab-border);
+  border-radius: 50%;
+  background: var(--ab-surface);
+  color: var(--ab-ink);
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, opacity .2s ease, transform .3s var(--ease-flow);
+}
+.ab-gal__btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ab-gal__btn:disabled { opacity: .35; cursor: default; }
+.ab-gal__btn:focus-visible { outline: 2px solid var(--ab-accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .ab-gal__btn:not(:disabled):hover { background: var(--ab-ink); color: var(--ab-on-dark); }
+}
+.ab-gal__btn:not(:disabled):active { transform: scale(.94); }
+
+/* 무대 = 화면 끝까지(섹션 좌우 패딩 밖). 트랙 시작·스냅 기준은 본문 폭 왼쪽 선(--inset)과 맞춘다 */
+.ab-gal__stage { position: relative; margin-inline: calc(-1 * var(--ab-pad-x)); }
+.ab-gal__track {
+  --card: 320px;
+  --gap: 20px;
+  --inset: max(var(--ab-pad-x), (100% - var(--ab-max)) / 2);
+  position: relative;
+  display: flex;
+  gap: var(--gap);
+  margin: 0;
+  padding: 8px var(--inset) 28px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--inset);
+  scrollbar-width: none;
+  list-style: none;
+}
+.ab-gal__track::-webkit-scrollbar { display: none; }
+.ab-gal__track:focus-visible { outline: 2px solid var(--ab-accent); outline-offset: -2px; }
+/* 글래스 대표 카드 뒤 블롭: 코랄·로즈·라벤더 radial(.5, 블러 필터 없음) */
+.ab-gal__blobs {
+  position: absolute;
+  top: -40px;
+  bottom: -20px;
+  left: max(0px, calc(max(var(--ab-pad-x), (100% - var(--ab-max)) / 2) - 60px));
+  width: min(520px, 90%);
+  opacity: .5;
+  background:
+    radial-gradient(34% 30% at 36% 32%, var(--ab-blob-1), transparent),
+    radial-gradient(30% 28% at 62% 60%, var(--ab-blob-2), transparent),
+    radial-gradient(30% 24% at 40% 76%, var(--ab-blob-3), transparent);
+  pointer-events: none;
+}
+
+.ab-gal__glass,
+.ab-gal__card {
+  flex: 0 0 var(--card);
+  aspect-ratio: 4 / 5;
+  border-radius: var(--ab-r-card);
+  scroll-snap-align: start;
+}
+/* 대표 카드: 블러는 페이지에서 레일 다음 두 번째(이 한 장뿐) */
+.ab-gal__glass {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 28px;
+  border: 1px solid color-mix(in srgb, var(--ab-on-dark) 60%, transparent);
+  background: color-mix(in srgb, var(--ab-bg) 85%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ab-on-dark) 80%, transparent), var(--ab-shadow);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .ab-gal__glass {
+    background: color-mix(in srgb, var(--ab-bg) 55%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+  }
+}
+.ab-gal__glass p { margin: 0; }
+.ab-gal__glass-k { color: var(--ab-accent-ink); font: 600 13px/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+.ab-gal__glass-big { color: var(--ab-ink); font: 700 clamp(26px, 2.2vw, 32px)/1.1 var(--font-body); letter-spacing: -.02em; }
+.ab-gal__glass-num { margin-right: .08em; font-size: 2em; font-weight: 800; letter-spacing: -.04em; }
+.ab-gal__glass-txt { color: var(--ab-ink-sub); font: 500 15px/1.6 var(--font-body); word-break: keep-all; }
+
+/* 사진 카드: overflow:hidden(와이프·패럴랙스 창). 이미지·캡션은 한 칸에 겹침. 이미지엔 위치 규칙 없음(패럴랙스 폭은 about-motion.css) */
+.ab-gal__card { position: relative; overflow: hidden; background: var(--ab-lav); }
+.ab-gal__fig { display: grid; height: 100%; margin: 0; }
+.ab-gal__img { display: block; grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; }
+.ab-gal__cap {
+  grid-area: 1 / 1;
+  align-self: end;
+  padding: 64px 22px 20px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ab-ink) 66%, transparent));
+  color: var(--ab-on-dark);
+  font: 600 14px/1.4 var(--font-body);
+}
+.ab-gal__city { display: block; margin-bottom: 2px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+
+/* =================== 3. 언론보도 =================== */
+.ab-press { box-shadow: inset 0 1px 0 var(--ab-rule); }   /* 위 hairline(갤러리와 같은 흰 면 경계) */
+.ab-news {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: max(16px, calc(1.67 * var(--vw)));
+  margin: 0 0 clamp(40px, calc(4.44 * var(--vw)), 72px);
+  padding: 0;
+  list-style: none;
+}
+.ab-news > li { display: flex; }
+.ab-news__card { display: flex; flex-direction: column; width: 100%; overflow: hidden; }
+/* 썸네일 자리: 옅은 면 + 빛 한 방울 */
+.ab-news__thumb {
+  aspect-ratio: 16 / 10;
+  background:
+    radial-gradient(circle at 50% 54%, color-mix(in srgb, var(--ab-surface) 90%, transparent) 0 9%, transparent 9.5%),
+    radial-gradient(ellipse 70% 80% at 80% 10%, color-mix(in srgb, var(--ab-blob-3) 45%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 80% at 10% 100%, color-mix(in srgb, var(--ab-blob-1) 40%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--ab-lav), var(--ab-ice));
+  transition: transform .8s var(--ease-flow);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ab-news__card:hover .ab-news__thumb { transform: scale(1.04); }
+}
+.ab-news__body {
+  position: relative;
+  flex: 1;
+  padding: max(20px, calc(1.67 * var(--vw))) calc(max(20px, calc(1.81 * var(--vw))) + 44px) max(24px, calc(2.08 * var(--vw))) max(20px, calc(1.81 * var(--vw)));
+  background: var(--ab-surface);
+}
+.ab-news__meta,
+.ab-press__date,
+.ab-press__outlet { color: var(--ab-ink-sub); font: 600 14px/1.4 var(--font-body); font-variant-numeric: tabular-nums; }
+.ab-news__meta { display: flex; gap: 8px; margin: 0 0 10px; }
+.ab-news__meta span::after { content: "·"; margin-left: 8px; }
+.ab-news__title { margin: 0; color: var(--ab-ink); font: 700 clamp(17px, 1.32vw, 20px)/1.45 var(--font-body); word-break: keep-all; }
+.ab-news__arrow { position: absolute; right: 14px; bottom: 14px; }
+
+/* 구분선 = 요소(기본 다 그어짐, about-motion.js가 scaleX 0→1 왼→오) */
+.ab-press__rule { display: block; height: 1px; background: var(--ab-rule); transform-origin: left; pointer-events: none; }
+.ab-news__body > .ab-press__rule { position: absolute; top: 0; left: 0; right: 0; }
+.ab-press__list { margin: 0; padding: 0; list-style: none; }
+.ab-press__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto 44px;
+  gap: 24px;
+  align-items: center;
+  min-height: 76px;
+  padding: 12px max(8px, calc(.83 * var(--vw)));
+  transition: background-color .25s ease;
+}
+.ab-press__row > .ab-press__rule { position: absolute; left: 0; right: 0; bottom: 0; }
+.ab-press__outlet { margin: 0; }
+.ab-press__title { margin: 0; color: var(--ab-ink); font: 600 clamp(16px, 1.18vw, 19px)/1.45 var(--font-body); word-break: keep-all; }
+.ab-press__arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ab-ink-sub);
+  transition: transform .4s var(--ease-flow), background-color .25s ease, color .25s ease;
+}
+.ab-press__arrow svg { width: 20px; height: 20px; }
+@media (hover: hover) and (pointer: fine) {
+  .ab-press__row:hover { background: var(--ab-bg-alt); }
+  .ab-press__row:hover .ab-press__arrow,
+  .ab-news__card:hover .ab-press__arrow { transform: translateX(4px); background: var(--ab-accent); color: var(--ab-on-dark); }
+}
+
+/* =================== 4. 파트너십 — 3줄 지그재그 무한 캐러셀 =================== */
+.ab-partners { padding-bottom: calc(var(--ab-pad-y) * .8); }
+.ab-mq {
+  --h: clamp(64px, 6.4vw, 92px);   /* 칸 높이 */
+  --w: calc(var(--h) * 2.1);       /* 칸 폭 */
+  --gap: clamp(10px, .97vw, 14px);
+  --t: 1;                           /* 주기 배율(모바일 1.4) */
+  --fade: 8%;
+  display: grid;
+  margin-inline: calc(-1 * var(--ab-pad-x));   /* 화면 끝까지(섹션 좌우 패딩 밖으로) */
+}
+.ab-mq__row {
+  overflow: hidden;
+  contain: paint;
+  padding-block: calc(var(--gap) / 2);   /* 줄 간격 = 칸 간격, 칸 그림자 여유 */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+.ab-mq__track { display: flex; width: max-content; }
+/* 2줄: 반 칸 어긋남 → 위아래 칸이 엇갈리는 지그재그 배열 */
+.ab-mq__row--2 .ab-mq__track { margin-left: calc((var(--w) + var(--gap)) / -2); }
+/* 한 벌 오른쪽에도 gap을 둬야 두 벌 이음매 간격이 같고 -50%가 정확히 한 벌이 된다 */
+.ab-mq__set { display: flex; gap: var(--gap); margin: 0; padding: 0 var(--gap) 0 0; list-style: none; }
+
+.ab-logo {
+  flex: 0 0 var(--w);
+  display: flex;
+  align-items: center;
+  justify-content: center;   /* flex: 칸 높이가 확정이라 img의 % max-height가 풀린다(그리드 auto 행에선 안 풀려 JYP가 넘쳤다) */
+  height: var(--h);
+  box-sizing: border-box;
+  border: 1px solid var(--ab-border);
+  border-radius: 14px;
+  background: var(--ab-surface);
+  box-shadow: 0 6px 16px -12px color-mix(in srgb, var(--ab-shade) 20%, transparent);
+}
+/* 로고 크기 = 한 규칙. 정방형만 세로 여유를 더 준다.
+   --k = 개별 광학 보정(마크업 style, 기본 1): SM·JYP·YG .85(꽉 찬 마크라 커 보임) · 채널A·KMF·스포츠동아 1.15(성기거나 가늘어 작아 보임) */
+.ab-logo img { width: auto; height: auto; max-width: calc(72% * var(--k, 1)); max-height: calc(56% * var(--k, 1)); object-fit: contain; }
+.ab-logo[data-shape="square"] img { max-height: calc(68% * var(--k, 1)); }
+.ab-logo[data-shape="boxed"] img { border-radius: 4px; }   /* 검은 바탕 원본(골드메달리스트) */
+
+/* ?logos=mono: 흑백 + 옅게, 호버 시 원색 */
+html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition: filter .3s ease, opacity .3s ease; }
+html.is-logos-mono .ab-logo:hover img { filter: none; opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 기본 = 교차: 2줄만 반대 방향 · 줄마다 속도 64 / 76 / 88s */
+  .ab-mq__track { animation: ab-mq calc(var(--dur, 72s) * var(--t)) linear infinite; }
+  .ab-mq__row--1 { --dur: 64s; }
+  .ab-mq__row--2 { --dur: 76s; }
+  .ab-mq__row--2 .ab-mq__track { animation-direction: reverse; }
+  .ab-mq__row--3 { --dur: 88s; }
+  /* 벽돌(html.is-marquee-brick, ?marquee=brick): 3줄 모두 왼쪽 · 같은 72s → 2줄의 반 칸 어긋남이 유지된 채 통째로 흐른다 */
+  html.is-marquee-brick .ab-mq__row { --dur: 72s; }
+  html.is-marquee-brick .ab-mq__row--2 .ab-mq__track { animation-direction: normal; }
+  /* 멈춤: 캐러셀 호버 · 포커스 · 화면 밖(js/about.js → .is-paused). 줄 하나만 멈추면 벽돌 정렬이 어긋나므로 3줄 함께 */
+  .ab-mq:hover .ab-mq__track,
+  .ab-mq:focus-within .ab-mq__track,
+  .ab-mq.is-paused .ab-mq__track { animation-play-state: paused; }
+}
+@keyframes ab-mq { to { transform: translateX(-50%); } }
+
+/* 동작 줄이기: 움직임 없이 한 벌만 줄바꿈 그리드(복제본·2·3줄 숨김) */
+@media (prefers-reduced-motion: reduce) {
+  .ab-mq { margin-inline: 0; }
+  .ab-switch--inline { display: none; }   /* 흐름 비교 토글은 움직임이 없으면 의미 없음 */
+  .ab-mq__row--2, .ab-mq__row--3, .ab-mq__set[aria-hidden="true"] { display: none; }
+  .ab-mq__row { overflow: visible; contain: none; -webkit-mask-image: none; mask-image: none; }
+  .ab-mq__track { width: auto; }
+  .ab-mq__set { flex-wrap: wrap; justify-content: center; max-width: var(--ab-max); margin-inline: auto; padding: 0; }
+}
+
+/* =================== D. 회사정보 + 문의 =================== */
+/* 라벤더 → 아이스 띠, 끝은 푸터 하늘 첫 색(--s-sky)으로 이어진다 */
+.ab-cta {
+  padding-bottom: calc(var(--ab-pad-y) * .8);
+  background: linear-gradient(180deg, var(--ab-lav) 0%, var(--ab-ice) 72%, var(--s-sky) 100%);
+}
+.ab-cta__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 96px);
+}
+.ab-cta__title { font-size: clamp(36px, 4.4vw, 64px); line-height: 1.12; letter-spacing: -.035em; }
+.ab-cta__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: clamp(28px, 3vw, 40px) 0 0; padding: 0; list-style: none; }
+.ab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font: 700 16px/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .3s ease, scale .2s ease;
+}
+/* 강조 1개: 그라데이션 필. 흰 글자가 그라데이션 가장 밝은 끝에서도 3:1 이상이 되도록 큰 굵은 글자(19px 700) */
+.ab-btn--grad {
+  padding-inline: 28px;
+  background: var(--ab-grad);
+  color: var(--ab-on-dark);
+  font-size: 19px;
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--ab-g2) 70%, transparent);
+}
+.ab-btn--line { border: 1px solid var(--ab-ink-mute); background: color-mix(in srgb, var(--ab-surface) 60%, transparent); color: var(--ab-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .ab-btn--grad:hover { box-shadow: 0 18px 36px -16px color-mix(in srgb, var(--ab-g2) 80%, transparent); }
+  .ab-btn--line:hover { border-color: var(--ab-ink); background: var(--ab-surface); }
+}
+.ab-btn:active { scale: .97; }   /* 모바일 탭 피드백(transform은 마그네틱이 쓰므로 scale 속성) */
+.ab-btn:focus-visible { outline: 2px solid var(--ab-accent); outline-offset: 3px; }
+
+.ab-cta__info {
+  padding: clamp(24px, 2.5vw, 36px);
+  border: 1px solid var(--ab-border);
+  border-radius: var(--ab-r-card);
+  background: color-mix(in srgb, var(--ab-surface) 70%, transparent);
+}
+.ab-cta__info-title { margin: 0 0 16px; color: var(--ab-ink); font: 700 18px/1.3 var(--font-body); }
+.ab-cta__dl { display: grid; gap: 12px; margin: 0; }
+.ab-cta__dl div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+.ab-cta__dl dt { color: var(--ab-ink-sub); font: 600 13px/1.6 var(--font-body); }
+.ab-cta__dl dd { margin: 0; color: var(--ab-ink); font: 500 15px/1.6 var(--font-body); word-break: keep-all; }
+.ab-cta__dl a { color: var(--ab-accent-ink); text-underline-offset: .2em; }
+
+/* =================== 스크롤 등장(js/about.js가 html.ab-js + 컨테이너 .is-in) ===================
+   숨김은 JS가 켜졌고 동작 줄이기가 아닐 때만 → JS 꺼짐·동작 줄이기에서는 처음부터 다 보인다 */
+@media (prefers-reduced-motion: no-preference) {
+  .ab-js [data-ab-stagger] .ab-rv {
+    --ab-d: calc(var(--i, 0) * var(--ab-step, 80ms));
+    transition:
+      opacity .6s ease var(--ab-d),
+      translate .9s var(--ease-flow) var(--ab-d),
+      transform .5s var(--ease-flow),
+      box-shadow .3s ease;
+  }
+  .ab-js [data-ab-stagger]:not(.is-in) .ab-rv { opacity: 0; translate: 0 24px; }
+  .ab-js [data-ab-stagger]:not(.is-in) .ab-card.ab-rv,
+  .ab-js .ab-news:not(.is-in) > .ab-rv { translate: 0 40px; }
+}
+
+/* =================== 태블릿(768–1023) =================== */
+@media (max-width: 1023px) and (min-width: 768px) {
+  /* 히어로: 화면 높이를 채우지 않고 내용 높이만(빈 공간 제거) · 위쪽 정렬 · 위 nav+40 / 아래 56(토글은 아래 여백 안) */
+  .ab-hero { min-height: auto; align-items: flex-start; padding-top: calc(var(--nav-top) + var(--nav-h) + 40px); padding-bottom: 56px; }
+  .ab-heroes > .ab-switch { bottom: 6px; }
+  .ab-hero--u { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .ab-hero__u-wrap { order: -1; justify-self: end; width: calc(30 * var(--vw)); margin: 0 calc(2 * var(--vw)) calc(-4 * var(--vw)) 0; }
+
+  .ab-stat__num { font-size: 40px; }
+  .ab-flow__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ab-gal__track { --card: 280px; }
+
+  /* 언론: 2열 + 셋째 카드는 두 칸 가로형 */
+  .ab-news { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ab-news > li:nth-child(3) { grid-column: 1 / -1; }
+  .ab-news > li:nth-child(3) .ab-news__card { flex-direction: row; }
+  .ab-news > li:nth-child(3) .ab-news__thumb { flex: 0 0 44%; aspect-ratio: auto; }
+  .ab-press__row { grid-template-columns: 120px minmax(0, 1fr) 44px; }
+  .ab-press__date { display: none; }
+
+  .ab-cta__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* =================== 모바일(≤767) — 구조만 바꾸고 정보는 그대로 =================== */
+@media (max-width: 767px) {
+  .ab-head { margin-bottom: 32px; }
+
+  /* 히어로 공통: 내용 높이만 · 위쪽 정렬 · 상단 네비 + 24 · 하단 56 · 좌우 20 */
+  .ab-hero { padding: calc(var(--nav-top) + var(--nav-h) + 24px) 20px 56px; }
+  .ab-hero--type { min-height: auto; align-items: flex-start; }
+  .ab-hero__toc { margin-inline: -20px; }
+  /* 칩 = 가로 스크롤 한 줄 */
+  .ab-hero__toc .ab-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 20px 8px;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ab-hero__toc .ab-chips::-webkit-scrollbar { display: none; }
+  .ab-chip { padding: 0 16px; font-size: 14px; }
+  .ab-heroes > .ab-switch { right: 20px; bottom: 6px; }
+
+  /* A안 모바일: U는 오른쪽 위 작게(절대 배치), 글은 아래 */
+  .ab-hero--u { display: flex; align-items: flex-end; min-height: max(560px, 84svh); }
+  html:not(.is-hero-u) .ab-hero--u { display: none; }
+  .ab-hero__title { margin-top: 14px; font-size: clamp(34px, calc(10 * var(--vw)), 44px); line-height: 1.16; }
+  .ab-hero__u-wrap {
+    position: absolute;
+    z-index: -1;
+    top: calc(56px + 14 * var(--vw));
+    right: calc(6 * var(--vw));
+    width: calc(38 * var(--vw));
+  }
+  .ab-hero__u { filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--ab-u-shade) 20%, transparent)); }
+
+  /* 숫자: 1열 가로 행(오브제 왼쪽 · 숫자 오른쪽), 행 사이 가로선 */
+  .ab-stats__list { grid-template-columns: minmax(0, 1fr); }
+  .ab-stat { flex-direction: row; align-items: center; gap: 18px; padding: 18px 0; text-align: left; }
+  .ab-stat + .ab-stat { border-left: 0; border-top: 1px solid var(--ab-rule); }
+  .ab-stat__obj { flex: none; width: 76px; }
+  .ab-stat__body { justify-items: start; gap: 4px; }
+  .ab-stat__num { font-size: 36px; }
+
+  /* 핵심가치: 1열 */
+  .ab-values__list { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ab-value { padding: 28px 24px; border-radius: 24px; }
+  .ab-value__title { margin-top: 24px; }
+
+  /* 연혁 */
+  .ab-tl__track { --tl-gap: 18px; }
+  .ab-tl__item { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; padding: 12px 0; }
+
+  /* 서비스 흐름: 1열 — 단계 글(2r−1줄) 다음에 그 목업(2r줄) */
+  .ab-flow__body { grid-template-columns: minmax(0, 1fr); row-gap: 20px; }
+  .ab-flow__step { grid-column: 1; grid-row: calc(var(--r) * 2 - 1); }
+  .ab-flow__media { grid-column: 1; grid-row: calc(var(--r) * 2); margin-bottom: 28px; }
+  .ab-flow__num { margin-bottom: 10px; }
+
+  /* 갤러리: 카드 78vw(최대 300) · 버튼은 제목 아래 오른쪽 · 글래스 블러 8px */
+  .ab-gal__head { display: block; }
+  .ab-gal__head .ab-head { margin-bottom: 20px; }
+  .ab-gal__ctrl { justify-content: flex-end; margin-bottom: 16px; }
+  .ab-gal__track { --card: min(78vw, 300px); --gap: 14px; }
+  .ab-gal__glass { padding: 22px; }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .ab-gal__glass { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  }
+
+  /* 언론: 카드도 1열 리스트(작은 썸네일 왼쪽 · 글 오른쪽, 구분선은 행 전체 폭) */
+  .ab-news { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 40px; }
+  .ab-news__card { flex-direction: row; align-items: center; gap: 16px; padding: 16px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+  .ab-news__card .ab-stretch::after { border-radius: 12px; }
+  .ab-news__thumb { flex: 0 0 88px; aspect-ratio: 1; border-radius: 14px; }
+  .ab-news__body { position: static; padding: 0 44px 0 0; background: transparent; }
+  .ab-news__body > .ab-press__rule { top: 0; }
+  .ab-news__arrow { top: 50%; bottom: auto; right: -10px; translate: 0 -50%; }
+  .ab-press__row {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "outlet date ." "title title arrow";
+    gap: 6px 10px;
+    padding: 16px 0;
+  }
+  .ab-press__outlet { grid-area: outlet; }
+  .ab-press__date { grid-area: date; }
+  .ab-press__date::before { content: "·"; margin-right: 10px; }
+  .ab-press__title { grid-area: title; font-size: 16px; }
+  .ab-press__arrow { grid-area: arrow; justify-self: end; margin-right: -10px; }
+
+  /* 파트너: 칸 56×118, 주기 ×1.4, 페이드 6% */
+  .ab-mq { --h: 56px; --w: 118px; --t: 1.4; --fade: 6%; }
+  .ab-logo { border-radius: 12px; }
+
+  /* 문의: 1열 · 버튼 풀폭 52px */
+  .ab-cta__grid { grid-template-columns: minmax(0, 1fr); }
+  .ab-cta__actions { flex-direction: column; }
+  .ab-btn { width: 100%; }
+  .ab-cta__dl div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

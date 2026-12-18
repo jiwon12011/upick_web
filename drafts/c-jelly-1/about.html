@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About · upick 시안 C</title>
-  <!-- 서브페이지(내용 준비 중). 랜딩 전용 스크립트(인트로·GSAP·리본·폰)는 싣지 않는다: 내비 + 언어 선택 + 푸터만 -->
+  <!-- 서브페이지(About). 랜딩 전용 스크립트(인트로·GSAP·리본·폰)는 싣지 않는다: 내비 + 언어 선택 + 푸터 + About 전용(about.css · about.js)
+       sections.css = 섹션 토큰(--s-h2 · --s-sec-y · --s-max …)을 메인과 한 벌로 쓰려고 싣는다(규칙은 랜딩 섹션 클래스에만 걸려 여기선 토큰만 쓰임) -->
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -13,9 +14,40 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/lang.css">
   <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/subpage.css">
+  <link rel="stylesheet" href="css/subnav.css">
+  <link rel="stylesheet" href="css/about.css">
+  <link rel="stylesheet" href="css/about-motion.css">
+  <!-- 비교 토글 이른 적용(첫 페인트 전). 쿼리만으로는 저장하지 않는다(저장은 화면 토글 클릭 때만, js/about.js)
+       ?hero=u > localStorage > 타이포 · ?marquee=brick > localStorage > 교차(예전 저장값·쿼리 alt = 교차) · ?tone=cool(쿼리만, 기본 웜) · ?logos=mono(쿼리만) -->
+  <script>
+    try {
+      var d = document.documentElement, q = new URLSearchParams(location.search), h = q.get('hero');
+      if (!h) { try { h = localStorage.getItem('upick-about-hero'); } catch (e) {} }
+      if (h === 'u') d.classList.add('is-hero-u');
+      if (q.get('logos') === 'mono') d.classList.add('is-logos-mono');
+      var m = q.get('marquee');   // brick | alt(=교차, 예전 값)
+      if (!m) { try { m = localStorage.getItem('upick-about-marquee-v3'); } catch (e) {} }   // v3: 기본이 교차로 바뀌어 예전 키의 '한 방향' 저장값은 무시
+      if (m === 'brick') d.classList.add('is-marquee-brick');
+      if (q.get('tone') === 'cool') d.setAttribute('data-tone', 'cool');
+    } catch (e) {}
+  </script>
+  <!-- 모션 준비 게이트(첫 페인트 전): reduced-motion이 아니면 초기 숨김 상태를 켠다. about-motion.js 실패 시 스스로 제거 -->
+  <script>
+    try {
+      var d2 = document.documentElement;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        d2.classList.add('ab-motion');
+        // 안전 해제: about-motion.js가 안 떠도(CDN·스크립트 실패) 화면 밖 요소의 초기 숨김이 영구히 남지 않게
+        setTimeout(function () { if (!window.__abMo) d2.classList.remove('ab-motion'); }, 4000);
+      }
+    } catch (e) {}
+  </script>
   <script type="module" src="js/lang.js"></script>
   <script type="module" src="js/subpage.js"></script>
+  <script type="module" src="js/about.js"></script>
+  <script type="module" src="js/about-motion.js"></script>
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
@@ -86,14 +118,692 @@
     </li>
   </ul>
 
-  <main id="main">
-    <section class="c-sub" aria-labelledby="sub-title">
-      <div class="c-sub__inner">
-        <p class="c-sub__eyebrow"><b lang="en">04</b>소개</p>
-        <h1 class="c-sub__title" id="sub-title" lang="en">About</h1>
-        <div class="c-sub__meta">
-          <p class="c-sub__status">준비 중</p>
-          <a class="c-sub__back" href="index.html"><span aria-hidden="true">←</span>메인으로</a>
+  <!-- About 본문 — 스타일 css/about.css(.ab-*), 동작 js/about.js(스크롤 등장 1회 · 히어로 비교 토글 · 파트너 캐러셀 일시정지 · A안 U 기울기).
+       스크롤 연출(히어로 리빌·scrub, 아이콘 드로우, 연혁 진행선)은 js/about-motion.js + css/about-motion.css(motion-engineer).
+       html.ab-motion이 없으면(동작 줄이기·GSAP 실패·JS 꺼짐) 모든 요소가 최종 상태로 보인다 — about.css 기본값이 곧 최종 상태.
+       컴포넌트 문법(다른 서브페이지가 이어받을 기준):
+         섹션        section.ab-sec(흰) / .ab-sec--alt(옅은 라벤더 회색) > .ab-wrap(본문 폭)
+         섹션 머리    .ab-head > p.ab-eyebrow(선 + 이름) → h2.ab-h2(줄 = span.ab-line) → p.ab-lead
+         카드        .ab-card · 칩 .ab-chip
+         등장        [data-ab-stagger] 안의 .ab-rv가 순서대로(--i는 JS). GSAP 연출 대상(히어로 글자·아이콘·연혁 선/노드/월)엔 .ab-rv 금지
+         사이드 레일  [data-subnav][data-subnav-label] → js/subnav.js가 오른쪽 위치 표시를 만든다 -->
+  <svg class="ab-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- A안 젤리 U 전용 + 광택. 정지색은 클래스 → about.css 토큰(--ab-u1~3 · --ab-hi · --ab-u-shade)이 칠한다(웜/쿨 토글 공용) -->
+      <linearGradient id="ab-g-u" x1="0" y1="0" x2="1" y2="1">
+        <stop class="ab-st-u1" offset="0"/><stop class="ab-st-u2" offset=".55"/><stop class="ab-st-u3" offset="1"/>
+      </linearGradient>
+      <radialGradient id="ab-g-gloss" cx=".3" cy=".2" r=".8">
+        <stop class="ab-st-hi" offset="0" stop-opacity=".85"/><stop class="ab-st-hi" offset=".55" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="ab-g-light" cx=".5" cy=".5" r=".5">
+        <stop class="ab-st-hi" offset="0" stop-opacity=".8"/><stop class="ab-st-hi" offset="1" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="ab-g-shade" x1="0" y1="0" x2="0" y2="1">
+        <stop class="ab-st-shade" offset=".55" stop-opacity="0"/><stop class="ab-st-shade" offset="1" stop-opacity=".18"/>
+      </linearGradient>
+      <!-- 히어로 U 모양(면·광택이 같은 패스를 쓴다). 패스 = subpage.css .c-sub::before 마스크의 u 글리프 -->
+      <path id="ab-u-body" d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/>
+      <circle id="ab-u-dot" cx="116.5" cy="83" r="24.38"/>
+      <clipPath id="ab-u-clip"><use href="#ab-u-body"/><use href="#ab-u-dot"/></clipPath>
+    </defs>
+  </svg>
+
+  <main id="main" class="ab">
+    <!-- 0. 히어로 — B안(타이포, 기본) · A안(젤리 U, ?hero=u) 두 마크업 공존. html.is-hero-u면 B 숨김, 아니면 A 숨김(display:none → 낭독에서도 빠진다).
+         [data-ab-hero] = 두 안을 감싸는 루트(about-motion.js가 안을 보고 B면 글자 리빌·scrub, A면 [data-ab-hero-u] 진입만) -->
+    <div class="ab-heroes" id="ab-top" data-ab-hero data-subnav data-subnav-label="소개">
+      <!-- B안: 워드마크 AHEAD / KOREA. 글자 = span[data-ab-hero-word](부모 .ab-hero__mask가 overflow 마스크), 줄 = [data-ab-hero-line](scrub x 대상).
+           그라데이션은 글자마다 잘라 붙인다(--k 순번 · 줄 전체 폭 기준) → 위치는 루트의 --ab-hero-g(0→1)로 움직인다 -->
+      <section class="c-sub ab-hero ab-hero--type" aria-labelledby="ab-hero-title">
+        <div class="ab-hero__inner">
+          <p class="ab-eyebrow ab-hero__eyebrow"><span><span lang="en">About</span> · 소개</span></p>
+          <h1 class="ab-hero__mark" id="ab-hero-title">
+            <span class="sr-only" lang="en">AHEAD KOREA</span>
+            <span class="ab-hero__line ab-hero__line--ahead" data-ab-hero-line="ahead" aria-hidden="true" lang="en"><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:0">A</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:1">H</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:2">E</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:3">A</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:4">D</span></span></span>
+            <span class="ab-hero__line ab-hero__line--korea" data-ab-hero-line="korea" aria-hidden="true" lang="en"><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:5">K</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:6">O</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:7">R</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:8">E</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:9">A</span></span></span>
+            <span class="ab-hero__sub" data-ab-hero-sub>팬들을 위해, 팬들과 함께 성장하는</span>
+          </h1>
+          <nav class="ab-hero__toc" aria-label="페이지 내 바로가기" data-ab-hero-chips>
+            <ul class="ab-chips">
+              <li><a class="ab-chip" href="#ab-values">핵심가치</a></li>
+              <li><a class="ab-chip" href="#ab-history">회사연혁</a></li>
+              <li><a class="ab-chip" href="#ab-press">언론보도</a></li>
+              <li><a class="ab-chip" href="#ab-partners">파트너십</a></li>
+            </ul>
+          </nav>
+        </div>
+      </section>
+
+      <!-- A안(?hero=u): 기존 젤리 U 톤다운 · 글 7 / U 5 -->
+      <section class="c-sub ab-hero ab-hero--u" aria-labelledby="ab-hero-u-title">
+        <div class="ab-hero__inner">
+          <p class="ab-eyebrow ab-hero__eyebrow"><span><span lang="en">About</span> · 소개</span></p>
+          <!-- 단어 = span.ab-w(--w 순번) → 로드 때 단어 단위 팝(CSS만). 줄 = span.ab-line -->
+          <h1 class="ab-hero__title" id="ab-hero-u-title">
+            <span class="ab-line"><span class="ab-w" style="--w:0">팬들을</span> <span class="ab-w" style="--w:1">위해,</span></span>
+            <span class="ab-line"><span class="ab-w" style="--w:2">팬들과</span> <span class="ab-w" style="--w:3">함께</span> <span class="ab-w" style="--w:4">성장하는</span></span>
+            <span class="ab-line" lang="en"><span class="ab-w ab-w--g" style="--w:5">AHEAD KOREA</span></span>
+          </h1>
+          <nav class="ab-hero__toc" aria-label="페이지 내 바로가기">
+            <ul class="ab-chips">
+              <li><a class="ab-chip" href="#ab-values">핵심가치</a></li>
+              <li><a class="ab-chip" href="#ab-history">회사연혁</a></li>
+              <li><a class="ab-chip" href="#ab-press">언론보도</a></li>
+              <li><a class="ab-chip" href="#ab-partners">파트너십</a></li>
+            </ul>
+          </nav>
+        </div>
+        <!-- 젤리 U(장식). 진입은 about-motion.js([data-ab-hero-u]), 포인터 기울기는 about.js([data-ab-tilt]) — 서로 다른 요소라 겹치지 않는다 -->
+        <div class="ab-hero__u-wrap" aria-hidden="true" data-ab-hero-u>
+          <svg class="ab-hero__u" viewBox="-6 50 160 186" focusable="false" data-ab-tilt>
+            <g class="ab-hero__u-body">
+              <use href="#ab-u-body" fill="url(#ab-g-u)"/>
+              <use href="#ab-u-body" fill="url(#ab-g-shade)"/>
+              <use href="#ab-u-body" fill="url(#ab-g-gloss)"/>
+            </g>
+            <g class="ab-hero__u-dot">
+              <use href="#ab-u-dot" fill="url(#ab-g-u)"/>
+              <use href="#ab-u-dot" fill="url(#ab-g-shade)"/>
+              <use href="#ab-u-dot" fill="url(#ab-g-gloss)"/>
+            </g>
+            <g clip-path="url(#ab-u-clip)">
+              <circle class="ab-hero__u-light" cx="44" cy="96" r="46" fill="url(#ab-g-light)"/>
+            </g>
+            <path d="M23 104v38" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+            <path d="M104 130v12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+            <ellipse cx="107.5" cy="73" rx="7" ry="4.2" fill="#fff" opacity=".75" transform="rotate(-35 107.5 73)"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 히어로 비교 토글(시안 검토용). ?hero=u 쿼리 > localStorage > 타이포. 저장은 클릭할 때만(js/about.js) -->
+      <div class="ab-switch" role="group" aria-label="히어로 디자인 비교" data-ab-hero-switch>
+        <button type="button" data-hero="type" aria-pressed="true">타이포</button>
+        <button type="button" data-hero="u" aria-pressed="false">젤리 U</button>
+      </div>
+    </div>
+
+    <!-- A. 숫자: 메인 .c-stat과 같은 지표·문구(index.html). 스크린리더는 .sr-only 한 줄만, 보이는 라벨·숫자는 aria-hidden(메인 패턴).
+         [data-ab-stat] = 지표 하나, [data-ab-odo-value] = 실제 숫자 텍스트(자릿수 롤은 about-motion.js가 이 텍스트로 만든다. M+ 같은 단위는 밖에 정적으로), [data-ab-odo-obj] = 오브제.
+         JS·모션이 없으면 최종 숫자가 그대로 보인다 -->
+    <section class="ab-sec ab-sec--alt ab-stats" id="ab-stats" aria-labelledby="ab-stats-title" data-subnav data-subnav-label="숫자">
+      <div class="ab-wrap">
+        <header class="ab-head ab-head--center" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">Numbers</p>
+          <h2 class="ab-h2" id="ab-stats-title"><span class="ab-line ab-rv">숫자로 보는 UPICK</span></h2>
+        </header>
+        <ul class="ab-stats__list">
+          <li class="ab-stat" data-ab-stat>
+            <img class="ab-stat__obj" data-ab-odo-obj src="img/stats/lightstick.webp" alt="" width="640" height="640" loading="lazy" decoding="async">
+            <div class="ab-stat__body">
+              <p class="sr-only">누적 가입자 12,093,953명</p>
+              <p class="ab-stat__label" aria-hidden="true">누적 가입자</p>
+              <p class="ab-stat__num" aria-hidden="true"><span class="ab-stat__val" data-ab-odo-value="13">13</span><span class="ab-stat__unit" lang="en">M+</span></p>
+              <p class="ab-stat__sub" aria-hidden="true"><span data-ab-odo-value="12093953">12,093,953</span>명</p>
+            </div>
+          </li>
+          <li class="ab-stat" data-ab-stat>
+            <img class="ab-stat__obj" data-ab-odo-obj src="img/stats/heart.webp" alt="" width="640" height="640" loading="lazy" decoding="async">
+            <div class="ab-stat__body">
+              <p class="sr-only">평균 MAU 328,745명</p>
+              <p class="ab-stat__label" aria-hidden="true">평균 <span lang="en">MAU</span></p>
+              <p class="ab-stat__num" aria-hidden="true"><span class="ab-stat__val" data-ab-odo-value="328">328</span><span class="ab-stat__unit" lang="en">K+</span></p>
+              <p class="ab-stat__sub" aria-hidden="true"><span data-ab-odo-value="328745">328,745</span>명</p>
+            </div>
+          </li>
+          <li class="ab-stat" data-ab-stat>
+            <img class="ab-stat__obj" data-ab-odo-obj src="img/stats/globe.webp" alt="" width="640" height="640" loading="lazy" decoding="async">
+            <div class="ab-stat__body">
+              <p class="sr-only">유저 국가 147개국</p>
+              <p class="ab-stat__label" aria-hidden="true">유저 국가</p>
+              <p class="ab-stat__num" aria-hidden="true"><span class="ab-stat__val" data-ab-odo-value="147">147</span><span class="ab-stat__unit">개국</span></p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 1. 핵심가치: 가운데 제목 + 카드 2×2(≥768) / 1열. 카드 루트 [data-ab-card], 아이콘 칩 [data-ab-icon] 안 SVG는 motion-engineer가 채운다 -->
+    <section class="ab-sec ab-values" id="ab-values" aria-labelledby="ab-values-title" data-subnav data-subnav-label="핵심가치">
+      <div class="ab-wrap">
+        <header class="ab-head ab-head--center" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">Values</p>
+          <!-- 제목 문구 임시(PDF 원문 없음) -->
+          <h2 class="ab-h2" id="ab-values-title"><span class="ab-line ab-rv">네 가지 핵심가치로 일합니다</span></h2>
+        </header>
+
+        <ul class="ab-values__list" data-ab-stagger>
+          <li class="ab-card ab-value ab-value--passion ab-rv" data-ab-card>
+            <span class="ab-value__icon" data-ab-icon="passion" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><g data-ic-part="flame"><path data-ic-fill d="M16 3C16.5 9 26 11.5 26 18A10 10 0 0 1 6 18C6 13.5 9 11 10.5 9C10.5 12.5 12.5 14.5 14 15C15.5 11.5 15 7 16 3Z"/><path data-ic-stroke pathLength="1" d="M16 3C16.5 9 26 11.5 26 18A10 10 0 0 1 6 18C6 13.5 9 11 10.5 9C10.5 12.5 12.5 14.5 14 15C15.5 11.5 15 7 16 3Z"/></g><path data-ic-stroke pathLength="1" d="M16 25.5A3 3 0 0 1 13 22.5C13 20.5 16 18.5 16 18.5S19 20.5 19 22.5A3 3 0 0 1 16 25.5Z"/></svg></span>
+            <p class="ab-value__no" lang="en">01</p>
+            <h3 class="ab-value__title" lang="en">Passion</h3>
+            <p class="ab-value__desc">지독한 열정으로 최고를 찾는다.</p>
+          </li>
+          <li class="ab-card ab-value ab-value--proactive ab-rv" data-ab-card>
+            <span class="ab-value__icon" data-ab-icon="proactive" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><circle data-ic-fill cx="8" cy="24" r="4"/><circle data-ic-stroke pathLength="1" cx="8" cy="24" r="4"/><g data-ic-part="arrow"><path data-ic-stroke pathLength="1" d="M13 19L27 5"/><path data-ic-stroke pathLength="1" d="M17 5H27V15"/></g></svg></span>
+            <p class="ab-value__no" lang="en">02</p>
+            <h3 class="ab-value__title" lang="en">Proactive</h3>
+            <p class="ab-value__desc">이슈를 선점하여 판을 주도하다.</p>
+          </li>
+          <li class="ab-card ab-value ab-value--creative ab-rv" data-ab-card>
+            <span class="ab-value__icon" data-ab-icon="creative" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path data-ic-fill d="M12.5 19.5C10.5 18 9 16.5 9 14A7 7 0 0 1 23 14C23 16.5 21.5 18 19.5 19.5V21.5H12.5Z"/><path data-ic-stroke pathLength="1" d="M12.5 19.5C10.5 18 9 16.5 9 14A7 7 0 0 1 23 14C23 16.5 21.5 18 19.5 19.5V21.5H12.5Z"/><path data-ic-stroke pathLength="1" d="M13 24.5H19"/><path data-ic-stroke pathLength="1" d="M14.5 27.5H17.5"/><path data-ic-part="ray" data-ic-stroke pathLength="1" d="M16 2.5V4.5"/><path data-ic-part="ray" data-ic-stroke pathLength="1" d="M6 6L8.5 8.5"/><path data-ic-part="ray" data-ic-stroke pathLength="1" d="M26 6L23.5 8.5"/></svg></span>
+            <p class="ab-value__no" lang="en">03</p>
+            <h3 class="ab-value__title" lang="en">Creative</h3>
+            <p class="ab-value__desc">창의적인 접근으로 혜안을 갖다.</p>
+          </li>
+          <li class="ab-card ab-value ab-value--challenge ab-rv" data-ab-card>
+            <span class="ab-value__icon" data-ab-icon="challenge" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path data-ic-fill d="M4 27L12 11L18.5 23.5L21.5 18L28 27Z"/><path data-ic-stroke pathLength="1" d="M4 27L12 11L18.5 23.5L21.5 18L28 27Z"/><path data-ic-stroke pathLength="1" d="M12 11V3.5"/><path data-ic-part="flag" data-ic-stroke pathLength="1" d="M12 3.5H19L17 6L19 8.5H12"/></svg></span>
+            <p class="ab-value__no" lang="en">04</p>
+            <h3 class="ab-value__title" lang="en">Challenge</h3>
+            <p class="ab-value__desc">도전과 경쟁을 유연하게 즐기다.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. 회사연혁: 단일 컬럼 타임라인(오래된 해 → 지금). 트랙(.ab-tl__track, position:relative) 안에
+         회색 레일 + 진행선 [data-ab-tl-line](기본 = 꽉 참, about-motion.js가 scaleY scrub) + 연도마다 노드 점 [data-ab-tl-node](is-active/is-past).
+         연도 블록 [data-ab-tl-year] · 월 항목 [data-ab-tl-month] · NOW 알약 [data-ab-now].
+         ⚠ 임시 데이터: 연혁 내용 미정(PDF "임의 추가"). 연도 하나 = li.ab-tl__year 블록 복사 · 한 항목 = li.ab-tl__item 블록 복사 -->
+    <section class="ab-sec ab-sec--alt ab-tl" id="ab-history" aria-labelledby="ab-history-title" data-subnav data-subnav-label="회사연혁">
+      <div class="ab-wrap">
+        <header class="ab-head" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">History</p>
+          <h2 class="ab-h2" id="ab-history-title"><span class="ab-line ab-rv">어헤드코리아가 걸어온 길</span></h2>
+        </header>
+
+        <div class="ab-tl__track">
+          <span class="ab-tl__rail" aria-hidden="true"></span>
+          <span class="ab-tl__line" data-ab-tl-line aria-hidden="true"></span>
+          <ol class="ab-tl__years">
+            <li class="ab-tl__year" id="ab-y2022" data-ab-tl-year>
+              <span class="ab-tl__node" data-ab-tl-node aria-hidden="true"></span>
+              <h3 class="ab-tl__yh"><span lang="en">2022</span></h3>
+              <ol class="ab-tl__list">
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2022-03">3월</time><p class="ab-tl__text">(주)어헤드코리아 법인 설립(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2022-10">10월</time><p class="ab-tl__text">upick 앱 출시(예시)</p></li>
+              </ol>
+            </li>
+            <li class="ab-tl__year" id="ab-y2023" data-ab-tl-year>
+              <span class="ab-tl__node" data-ab-tl-node aria-hidden="true"></span>
+              <h3 class="ab-tl__yh"><span lang="en">2023</span></h3>
+              <ol class="ab-tl__list">
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2023-03">3월</time><p class="ab-tl__text">글로벌 서비스 오픈(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2023-07">7월</time><p class="ab-tl__text">전광판 광고 리워드 첫 집행(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2023-12">12월</time><p class="ab-tl__text">첫 연간 팬 어워드 투표 운영(예시)</p></li>
+              </ol>
+            </li>
+            <li class="ab-tl__year" id="ab-y2024" data-ab-tl-year>
+              <span class="ab-tl__node" data-ab-tl-node aria-hidden="true"></span>
+              <h3 class="ab-tl__yh"><span lang="en">2024</span></h3>
+              <ol class="ab-tl__list">
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2024-03">3월</time><p class="ab-tl__text">언론사 제휴 투표 시작(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2024-06">6월</time><p class="ab-tl__text">투표 결과 리포트 서비스 시작(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2024-10">10월</time><p class="ab-tl__text">엔터테인먼트사 파트너십 확대(예시)</p></li>
+              </ol>
+            </li>
+            <li class="ab-tl__year" id="ab-y2025" data-ab-tl-year>
+              <span class="ab-tl__node" data-ab-tl-node aria-hidden="true"></span>
+              <h3 class="ab-tl__yh"><span lang="en">2025</span></h3>
+              <ol class="ab-tl__list">
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2025-01">1월</time><p class="ab-tl__text">다국어 지원 언어 추가(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2025-04">4월</time><p class="ab-tl__text">방송사 협업 프로그램 확대(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2025-08">8월</time><p class="ab-tl__text">해외 옥외광고 리워드 확대(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2025-11">11월</time><p class="ab-tl__text">연말 시상 시즌 팬 투표 운영(예시)</p></li>
+              </ol>
+            </li>
+            <li class="ab-tl__year ab-tl__year--now" id="ab-y2026" data-ab-tl-year>
+              <span class="ab-tl__node" data-ab-tl-node aria-hidden="true"></span>
+              <h3 class="ab-tl__yh"><span lang="en">2026</span> <span class="ab-tl__now" data-ab-now lang="en"><span class="sr-only">현재, </span>NOW</span></h3>
+              <ol class="ab-tl__list">
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-02">2월</time><p class="ab-tl__text">신규 투표 리워드 프로그램 도입(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-05">5월</time><p class="ab-tl__text">upick 앱 리뉴얼(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-09">9월</time><p class="ab-tl__text">글로벌 팬 커뮤니티 기능 확장(예시)</p></li>
+              </ol>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- B. 서비스 흐름(4단계, 페이지 유일한 핀 — ≥1024 + html.ab-motion에서 about-motion.js가 [data-ab-flow]를 핀).
+         기본(=JS 없음·동작 줄이기·≤1023) = 단계마다 [글 | 목업] 한 줄씩 세로 나열(.ab-flow__texts/.ab-flow__medias는 display:contents, --r = 줄 번호).
+         핀 모드(≥1024 + html.ab-motion) = 왼쪽 단계 글 4개 세로 · 오른쪽 목업 4장 한 칸에 겹침(DOM 순서 = 쌓임 순서) · 위 단계 라벨 + 진행바.
+         훅: [data-ab-flow] 섹션 · [data-ab-flow-label] 라벨(.is-active/.is-past) · [data-ab-flow-bar] 진행바 채움(scaleX) · [data-ab-flow-step] 단계(.is-current) ·
+             [data-ab-flow-num] 번호(부모 .ab-flow__num이 마스크) · [data-ab-flow-media] 목업(step과 같은 인덱스).
+         ⚠ 단계 문구는 임시(예시) -->
+    <section class="ab-sec ab-flow" id="ab-flow" aria-labelledby="ab-flow-title" data-ab-flow data-subnav data-subnav-label="서비스 흐름">
+      <div class="ab-wrap ab-flow__wrap">
+        <header class="ab-head ab-flow__head" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">How it works</p>
+          <h2 class="ab-h2" id="ab-flow-title"><span class="ab-line ab-rv">한 표가 전광판이 되기까지</span></h2>
+        </header>
+
+        <!-- 상단 단계 라벨 + 진행바(장식: 같은 내용을 아래 h3가 읽는다). 핀 모드에서만 보인다 -->
+        <ol class="ab-flow__nav" aria-hidden="true">
+          <li><span class="ab-flow__label" data-ab-flow-label>투표</span><span class="ab-flow__track"><span class="ab-flow__bar" data-ab-flow-bar></span></span></li>
+          <li><span class="ab-flow__label" data-ab-flow-label>집계</span><span class="ab-flow__track"><span class="ab-flow__bar" data-ab-flow-bar></span></span></li>
+          <li><span class="ab-flow__label" data-ab-flow-label>리워드</span><span class="ab-flow__track"><span class="ab-flow__bar" data-ab-flow-bar></span></span></li>
+          <li><span class="ab-flow__label" data-ab-flow-label>팬 인증</span><span class="ab-flow__track"><span class="ab-flow__bar" data-ab-flow-bar></span></span></li>
+        </ol>
+
+        <div class="ab-flow__body">
+          <div class="ab-flow__texts">
+            <div class="ab-flow__step" style="--r:1" data-ab-flow-step>
+              <p class="ab-flow__num" aria-hidden="true"><span class="ab-flow__num-in" data-ab-flow-num lang="en">01</span></p>
+              <h3 class="ab-flow__title">투표</h3>
+              <p class="ab-flow__desc">좋아하는 아티스트에게 한 표를 보냅니다.(예시)</p>
+            </div>
+            <div class="ab-flow__step" style="--r:2" data-ab-flow-step>
+              <p class="ab-flow__num" aria-hidden="true"><span class="ab-flow__num-in" data-ab-flow-num lang="en">02</span></p>
+              <h3 class="ab-flow__title">집계</h3>
+              <p class="ab-flow__desc">전 세계 팬들의 표가 실시간으로 쌓입니다.(예시)</p>
+            </div>
+            <div class="ab-flow__step" style="--r:3" data-ab-flow-step>
+              <p class="ab-flow__num" aria-hidden="true"><span class="ab-flow__num-in" data-ab-flow-num lang="en">03</span></p>
+              <h3 class="ab-flow__title">리워드</h3>
+              <p class="ab-flow__desc">1위의 응원이 도심 전광판 광고로 돌아옵니다.(예시)</p>
+            </div>
+            <div class="ab-flow__step" style="--r:4" data-ab-flow-step>
+              <p class="ab-flow__num" aria-hidden="true"><span class="ab-flow__num-in" data-ab-flow-num lang="en">04</span></p>
+              <h3 class="ab-flow__title">팬 인증</h3>
+              <p class="ab-flow__desc">내 한 표가 걸린 순간을 인증합니다.(예시)</p>
+            </div>
+          </div>
+          <div class="ab-flow__medias">
+            <figure class="ab-flow__media ab-flow__media--phone" style="--r:1" data-ab-flow-media>
+              <img src="assets/img/screen-vote.webp" srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w" sizes="(max-width: 767px) 46vw, 260px" alt="upick 앱 투표 화면" width="600" height="1300" loading="lazy" decoding="async">
+            </figure>
+            <figure class="ab-flow__media ab-flow__media--phone" style="--r:2" data-ab-flow-media>
+              <img src="assets/img/screen-win.webp" srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w" sizes="(max-width: 767px) 46vw, 260px" alt="upick 앱 투표 결과 순위 화면" width="600" height="1300" loading="lazy" decoding="async">
+              <!-- 집계 숫자: 메인 투표 순위(.ps-row__count) 1위 값 -->
+              <figcaption class="ab-flow__chip"><span class="ab-flow__chip-label">누적 득표(예시)</span><span class="ab-flow__chip-val">54,705,678표</span></figcaption>
+            </figure>
+            <figure class="ab-flow__media ab-flow__media--wide" style="--r:3" data-ab-flow-media>
+              <img src="assets/img/billboard-900.webp" alt="도심 전광판에 걸린 아티스트 응원 광고" width="900" height="434" loading="lazy" decoding="async">
+            </figure>
+            <figure class="ab-flow__media ab-flow__media--wide" style="--r:4" data-ab-flow-media>
+              <img src="assets/reel/seoul-yeongdeungpo.webp" alt="서울 영등포 타임스퀘어 전광판 광고 현장" width="640" height="360" loading="lazy" decoding="async">
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C. 리워드 갤러리: 모든 폭 가로 스크롤 스냅 트랙(핀 아님). 맨 앞 = 글래스 대표 카드 1장(뒤에 radial 블롭, 블러 필터 없음).
+         이전/다음 버튼·키보드는 js/about.js, 진입 와이프·이미지 패럴랙스는 about-motion.js.
+         훅: [data-ab-gal-track] 트랙(scroll-snap) · [data-ab-gal-glass] 대표 카드 · [data-ab-gal-card] 사진 카드(overflow:hidden) · [data-ab-gal-img] 카드 안 이미지(레이아웃 규칙 없음 — 패럴랙스 폭은 about-motion.css).
+         ⚠ 캡션은 파일명 기반 추정(예시) -->
+    <section class="ab-sec ab-gal" id="ab-rewards" aria-labelledby="ab-rewards-title" data-subnav data-subnav-label="리워드">
+      <div class="ab-wrap ab-gal__head">
+        <header class="ab-head" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">Rewards</p>
+          <h2 class="ab-h2" id="ab-rewards-title"><span class="ab-line ab-rv">팬들의 한 표가 도시를 밝힙니다</span></h2>
+          <p class="ab-lead ab-rv">서울에서 뉴욕까지, 투표가 광고로 걸렸습니다.</p>
+        </header>
+        <div class="ab-gal__ctrl">
+          <button class="ab-gal__btn" type="button" aria-label="이전 사진" aria-controls="ab-gal-track" data-ab-gal-prev><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M15 10H5m4-4-4 4 4 4"/></svg></button>
+          <button class="ab-gal__btn" type="button" aria-label="다음 사진" aria-controls="ab-gal-track" data-ab-gal-next><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></button>
+        </div>
+      </div>
+      <div class="ab-gal__stage">
+        <span class="ab-gal__blobs" aria-hidden="true"></span>
+        <!-- 트랙 = 포커스 가능한 스크롤 영역(←/→ 키로 넘김). 사진 카드 한 장 = li 블록 복사 -->
+        <ul class="ab-gal__track" id="ab-gal-track" tabindex="0" aria-label="리워드 광고 사진, 좌우로 넘겨 보기" data-ab-gal-track>
+          <li class="ab-gal__glass" data-ab-gal-glass>
+            <p class="ab-gal__glass-k" lang="en">Billboards</p>
+            <p class="ab-gal__glass-big"><span class="ab-gal__glass-num">7</span>개 도시</p>
+            <p class="ab-gal__glass-txt">서울 · 뉴욕 · 도쿄 · 파리 · 상하이 · 자카르타 · 필리핀의 전광판에 팬들의 응원이 걸렸어요.(예시)</p>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/seoul-yeongdeungpo.webp" alt="서울 영등포 타임스퀘어 전광판 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">서울</span>영등포 타임스퀘어(예시)</figcaption>
+            </figure>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/nyc-times-square.webp" alt="뉴욕 타임스스퀘어 전광판 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">뉴욕</span>타임스스퀘어(예시)</figcaption>
+            </figure>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/tokyo-unica.webp" alt="도쿄 유니카 비전 전광판 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">도쿄</span>유니카 비전(예시)</figcaption>
+            </figure>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/paris-citadium.webp" alt="파리 시타디움 보부르 전광판 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">파리</span>시타디움 보부르(예시)</figcaption>
+            </figure>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/shanghai-nanjing.webp" alt="상하이 난징동루 전광판 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">상하이</span>난징동루(예시)</figcaption>
+            </figure>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/jakarta-meta.webp" alt="자카르타 META LED 전광판 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">자카르타</span>META LED(예시)</figcaption>
+            </figure>
+          </li>
+          <li class="ab-gal__card" data-ab-gal-card>
+            <figure class="ab-gal__fig">
+              <img class="ab-gal__img" data-ab-gal-img src="assets/reel/ph-gcc.webp" alt="필리핀 GCC 빌보드 광고" width="640" height="360" loading="lazy" decoding="async">
+              <figcaption class="ab-gal__cap"><span class="ab-gal__city">필리핀</span>GCC 빌보드(예시)</figcaption>
+            </figure>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 언론보도: 대표 카드 3(≥1024 3열 · 768 2열 + 셋째 카드 가로 · ≤767 1열 리스트) + 기사 리스트.
+         구분선 = span[data-ab-press-rule](기본 = 다 그어진 상태, about-motion.js가 왼→오 draw). 호버 화살표 4px은 CSS.
+         ⚠ 기사 내용 미정(PDF "내일 추가") → 구조만, 문구·링크·날짜 모두 임시 -->
+    <section class="ab-sec ab-press" id="ab-press" aria-labelledby="ab-press-title" data-subnav data-subnav-label="언론보도">
+      <div class="ab-wrap">
+        <header class="ab-head" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">Newsroom</p>
+          <h2 class="ab-h2" id="ab-press-title"><span class="ab-line ab-rv">언론보도</span></h2>
+          <p class="ab-lead ab-rv">upick과 어헤드코리아의 소식을 전합니다.</p>
+        </header>
+
+        <!-- 대표 기사 카드: 한 장 = li 블록 복사. 썸네일은 실제 이미지가 오면 .ab-news__thumb 안에 img로 교체 -->
+        <ul class="ab-news" data-ab-stagger>
+          <li class="ab-rv">
+            <article class="ab-card ab-news__card">
+              <div class="ab-news__thumb" aria-hidden="true"></div>
+              <div class="ab-news__body">
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+                <p class="ab-news__meta"><span>매체명</span><time datetime="2026-01-01">2026.01.01</time></p>
+                <!-- 임시: href="#" → 기사 주소 -->
+                <h3 class="ab-news__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <span class="ab-press__arrow ab-news__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </div>
+            </article>
+          </li>
+          <li class="ab-rv">
+            <article class="ab-card ab-news__card">
+              <div class="ab-news__thumb" aria-hidden="true"></div>
+              <div class="ab-news__body">
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+                <p class="ab-news__meta"><span>매체명</span><time datetime="2026-01-01">2026.01.01</time></p>
+                <!-- 임시: href="#" → 기사 주소 -->
+                <h3 class="ab-news__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <span class="ab-press__arrow ab-news__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </div>
+            </article>
+          </li>
+          <li class="ab-rv">
+            <article class="ab-card ab-news__card">
+              <div class="ab-news__thumb" aria-hidden="true"></div>
+              <div class="ab-news__body">
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+                <p class="ab-news__meta"><span>매체명</span><time datetime="2026-01-01">2026.01.01</time></p>
+                <!-- 임시: href="#" → 기사 주소 -->
+                <h3 class="ab-news__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <span class="ab-press__arrow ab-news__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </div>
+            </article>
+          </li>
+        </ul>
+
+        <!-- 기사 리스트: 맨 위 구분선 1개 + 한 행 = li 블록 복사(매체 · 제목 · 날짜 · 화살표 · 아래 구분선) -->
+        <div class="ab-press__wrap">
+          <span class="ab-press__rule ab-press__rule--top" data-ab-press-rule aria-hidden="true"></span>
+          <ul class="ab-press__list" data-ab-stagger>
+            <li class="ab-rv">
+              <article class="ab-press__row">
+                <p class="ab-press__outlet">매체명</p>
+                <!-- 임시 -->
+                <h3 class="ab-press__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <time class="ab-press__date" datetime="2026-01-01">2026.01.01</time>
+                <span class="ab-press__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+              </article>
+            </li>
+            <li class="ab-rv">
+              <article class="ab-press__row">
+                <p class="ab-press__outlet">매체명</p>
+                <!-- 임시 -->
+                <h3 class="ab-press__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <time class="ab-press__date" datetime="2026-01-01">2026.01.01</time>
+                <span class="ab-press__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+              </article>
+            </li>
+            <li class="ab-rv">
+              <article class="ab-press__row">
+                <p class="ab-press__outlet">매체명</p>
+                <!-- 임시 -->
+                <h3 class="ab-press__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <time class="ab-press__date" datetime="2026-01-01">2026.01.01</time>
+                <span class="ab-press__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+              </article>
+            </li>
+            <li class="ab-rv">
+              <article class="ab-press__row">
+                <p class="ab-press__outlet">매체명</p>
+                <!-- 임시 -->
+                <h3 class="ab-press__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <time class="ab-press__date" datetime="2026-01-01">2026.01.01</time>
+                <span class="ab-press__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+              </article>
+            </li>
+            <li class="ab-rv">
+              <article class="ab-press__row">
+                <p class="ab-press__outlet">매체명</p>
+                <!-- 임시 -->
+                <h3 class="ab-press__title"><a class="ab-stretch" href="#">기사 제목이 들어갑니다</a></h3>
+                <time class="ab-press__date" datetime="2026-01-01">2026.01.01</time>
+                <span class="ab-press__arrow" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M5 10h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="ab-press__rule" data-ab-press-rule aria-hidden="true"></span>
+              </article>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 파트너십: 카테고리 없이 로고 20종 × 3줄 지그재그 무한 캐러셀(CSS keyframes, GSAP 없음).
+         줄마다 시작 순서만 다르다(0 / 7 / 14번째부터). 트랙 = 같은 한 벌 ×2 → translateX(0 → -50%)로 이음매 없이 돈다.
+         2줄은 반대 방향 + 반 칸 어긋남(지그재그). 화면 밖·호버·포커스면 멈춤(js/about.js가 화면 밖일 때 .is-paused).
+         로고 크기 = 한 규칙(max-height 56% · max-width 72%). 정방형만 data-shape="square"(68%), 검은 바탕 원본은 data-shape="boxed".
+         ?logos=mono → 흑백 + 옅게, 호버 시 원색 -->
+    <section class="ab-sec ab-sec--alt ab-partners" id="ab-partners" aria-labelledby="ab-partners-title" data-subnav data-subnav-label="파트너십">
+      <div class="ab-wrap">
+        <header class="ab-head ab-head--center" data-ab-stagger>
+          <p class="ab-eyebrow ab-rv" lang="en">Partnership</p>
+          <!-- 헤드라인 문구(PDF 원문 없음, 임시) -->
+          <h2 class="ab-h2" id="ab-partners-title"><span class="ab-line ab-rv">K-POP을 만드는 사람들과 함께합니다</span></h2>
+        </header>
+        <!-- 캐러셀 흐름 비교 토글(시안 검토용). 기본 = 교차(2줄만 반대 방향 · 속도 64/76/88s) · 벽돌 = 3줄 같은 방향 72s(2줄 반 칸 어긋남).
+             ?marquee=brick 쿼리 > localStorage > 교차(기본). 저장은 클릭할 때만(js/about.js) -->
+        <div class="ab-switch ab-switch--inline" role="group" aria-label="파트너 캐러셀 흐름 비교" data-ab-marquee-switch>
+          <button type="button" data-marquee="alt" aria-pressed="true">교차</button>
+          <button type="button" data-marquee="brick" aria-pressed="false">벽돌</button>
+        </div>
+      </div>
+      <div class="ab-mq" data-ab-marquee>
+          <div class="ab-mq__row ab-mq__row--1" data-dir="left">
+            <div class="ab-mq__track">
+              <!-- 원본 한 벌 = 스크린리더가 읽는 유일한 목록. 나머지 5벌(복제·2·3줄)은 aria-hidden + inert -->
+              <ul class="ab-mq__set" aria-label="파트너사 20곳">
+                <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="KBS" width="317" height="100" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="MBC" width="348" height="100" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="JTBC" width="320" height="164" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="tvN" width="300" height="121" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="MBN" width="340" height="100" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/channela.svg" alt="채널A" width="147" height="100" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="TV조선" width="540" height="208" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/hybe.svg" alt="하이브" width="143" height="100" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/sm.svg" alt="SM엔터테인먼트" width="144" height="100" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/jyp.svg" alt="JYP엔터테인먼트" width="92" height="100" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="YG엔터테인먼트" width="320" height="160" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/cube.svg" alt="큐브엔터테인먼트" width="326" height="100" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="FNC엔터테인먼트" width="320" height="109" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="더블랙레이블" width="622" height="58" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/iok.png" alt="IOK컴퍼니" width="320" height="125" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="KMF" width="152" height="68" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="골드메달리스트" width="320" height="69" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/osen.png" alt="OSEN" width="239" height="48" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="스포츠동아" width="320" height="75" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/edaily.png" alt="이데일리" width="320" height="92" decoding="async"></li>
+              </ul>
+              <ul class="ab-mq__set" aria-hidden="true" inert>
+                <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async"></li>
+              </ul>
+            </div>
+          </div>
+          <div class="ab-mq__row ab-mq__row--2" data-dir="right">
+            <div class="ab-mq__track">
+              <ul class="ab-mq__set" aria-hidden="true" inert>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async"></li>
+              </ul>
+              <ul class="ab-mq__set" aria-hidden="true" inert>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async"></li>
+              </ul>
+            </div>
+          </div>
+          <div class="ab-mq__row ab-mq__row--3" data-dir="left">
+            <div class="ab-mq__track">
+              <ul class="ab-mq__set" aria-hidden="true" inert>
+                <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async"></li>
+              </ul>
+              <ul class="ab-mq__set" aria-hidden="true" inert>
+                <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo" data-shape="square"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async"></li>
+              </ul>
+            </div>
+          </div>
+      </div>
+    </section>
+
+    <!-- D. 회사정보 + 문의: 1440 7:5 · 768 2열 · 390 1열(버튼 풀폭 52px). 강조는 그라데이션 버튼 하나.
+         훅: [data-ab-cta-title] 글자만 든 h2(마스크 리빌) · [data-ab-magnet] 마그네틱 버튼 · [data-ab-swap] 글자 스왑(링크 안엔 글자만 — JS가 글자를 aria-label로 옮긴다).
+         회사 정보 = 메인 푸터 사업자 정보 요약 -->
+    <section class="ab-sec ab-cta" id="ab-contact" aria-labelledby="ab-contact-title" data-subnav data-subnav-label="문의">
+      <div class="ab-wrap ab-cta__grid">
+        <div class="ab-cta__main">
+          <p class="ab-eyebrow" lang="en">Contact</p>
+          <h2 class="ab-h2 ab-cta__title" id="ab-contact-title" data-ab-cta-title>함께 판을 만들어요</h2>
+          <p class="ab-lead">제휴·광고 문의는 메일로, 팬이라면 앱에서 만나요.</p>
+          <ul class="ab-cta__actions">
+            <li><a class="ab-btn ab-btn--grad" href="mailto:help.upick@gmail.com" data-ab-magnet data-ab-swap>제휴·광고 문의</a></li>
+            <li><a class="ab-btn ab-btn--line" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick" target="_blank" rel="noopener" data-ab-magnet data-ab-swap>Google Play에서 받기</a></li>
+            <li><a class="ab-btn ab-btn--line" href="https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271" target="_blank" rel="noopener" data-ab-magnet data-ab-swap>App Store에서 받기</a></li>
+          </ul>
+        </div>
+        <div class="ab-cta__info">
+          <h3 class="ab-cta__info-title">회사 정보</h3>
+          <dl class="ab-cta__dl">
+            <div><dt>상호</dt><dd>(주) 어헤드 코리아</dd></div>
+            <div><dt>주소</dt><dd>서울특별시 강남구 테헤란로20길 16 금정빌딩 9층</dd></div>
+            <div><dt>사업자등록번호</dt><dd>784-88-02180</dd></div>
+            <div><dt>통신판매업신고</dt><dd>제 2022-서울강남-05684 호</dd></div>
+            <div><dt>이메일</dt><dd><a href="mailto:help.upick@gmail.com">help.upick@gmail.com</a></dd></div>
+          </dl>
         </div>
       </div>
     </section>

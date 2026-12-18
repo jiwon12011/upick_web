@@ -1,0 +1,66 @@
+/* 모바일(≤767) 하단 고정 다운로드 CTA — js/mcta.js가 html.is-mcta-on을 토글한다.
+   한 줄 잉크 알약: 앱 아이콘 | "UPICK 앱 다운로드" | 분홍 원 화살표. 하단 안전 영역(홈 인디케이터) 위에 뜬다.
+   z 45 = 젤리 U(30) 위, 내비·시트·스크림(49~50) 아래. 움직임은 transform/opacity만, reduced-motion은 슬라이드 없이 페이드 */
+.m-cta { display: none; }
+
+@media (max-width: 767px) {
+  .m-cta {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: block;
+    max-width: 420px;
+    margin: 0 auto;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(100% + 24px));
+    transition: opacity .2s ease, transform .35s var(--ease-flow), visibility 0s linear .35s;
+    pointer-events: none;
+  }
+  html.is-mcta-on:not(.is-nav-open) .m-cta {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity .25s ease, transform .6s var(--ease-jelly), visibility 0s;
+    pointer-events: auto;
+  }
+
+  .m-cta__btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 8px 0 12px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    text-decoration: none;
+    /* 바닥 그림자 + 윗변 하이라이트: 밝은 크림 섹션 위에서도 떠 보이게 */
+    box-shadow: 0 16px 32px -12px rgba(27, 16, 48, .55), 0 2px 6px rgba(27, 16, 48, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
+    -webkit-tap-highlight-color: transparent;
+    transition: scale .32s var(--ease-jelly), background-color .2s ease;
+  }
+  .m-cta__btn:active { scale: .97; background-color: #2E1F4A; transition-duration: .1s, .15s; }   /* 누름 감: style.css 공통 press 규칙과 같은 값 */
+  .m-cta__btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+  .m-cta__icon { flex: none; width: 32px; height: 32px; border-radius: 9px; }
+  .m-cta__label { flex: 1; min-width: 0; font: 700 16px/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-cta__go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #FF6F8E, #E96AB4);
+  }
+  .m-cta__go svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+}
+
+/* 작은 폰: 바를 조금 낮춰 화면을 덜 가린다 */
+@media (max-width: 380px) { .m-cta__btn { height: 48px; } .m-cta__icon { width: 28px; height: 28px; } }
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .m-cta, html.is-mcta-on:not(.is-nav-open) .m-cta { transform: none; }
+  .m-cta__btn:active { scale: none; }   /* 누름은 색만 */
+}

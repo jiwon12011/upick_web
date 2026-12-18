@@ -1,0 +1,178 @@
+/* 폰 — CSS 3D 적층(정지 자세). M3에서 JS가 --rx/--ry/--rz/--gx만 바꾼다.
+   구조: .c-phone(배치·컨테이너) > .phone__shadow(3D 밖) + .phone-wrap(원근) > .phone(preserve-3d)
+   주의: .phone과 슬래브에 overflow·opacity<1·filter·clip-path·blend·backdrop을 걸면 3D가 평탄화된다.
+         그런 효과는 .phone__front 안의 평면 자식에서만 쓴다. */
+
+/* 스크롤 자세(phone.js setPose): 비상속(inherits:false) 변수를 소비하는 잎 요소에만 쓴다.
+   상속 변수(--rx…)를 상자에 매 프레임 쓰면 폰 서브트리 전체가 스타일 재계산된다.
+   '*' 문법이라 초기값이 없어(=미설정) 아래 var(--prx, var(--rx))가 상자의 정지 자세로 폴백한다. */
+@property --prx { syntax: '*'; inherits: false; }
+@property --pry { syntax: '*'; inherits: false; }
+@property --prz { syntax: '*'; inherits: false; }
+@property --pgx { syntax: '*'; inherits: false; }
+
+/* 배치 상자. 폰 외곽 = 화면(393:852, 원본 스크린샷 1179×2556과 동일 비율) + 베젤 10×2
+   → 340 × (320×852/393 + 20) = 340 × 713.74 */
+.c-phone {
+  --rx: 0deg;
+  --ry: 0deg;
+  --rz: 0deg;
+  --gx: 30%;
+  --slab-count: 12; /* phone.js SLABS와 맞춘다 */
+  z-index: 2;
+  aspect-ratio: 340 / 713.74;
+  container-type: inline-size; /* 자식의 cqw = 폰 폭 기준 */
+}
+/* 목업 자세: 투표폰 +12°, 1위폰 −8° (rz). ry는 측면 두께가 보일 만큼만 */
+.c-phone--vote { --rx: 4deg; --ry: -18deg; --rz: 12deg; --po: 100%; }  /* 오른쪽 측면이 보인다 */
+.c-phone--win  { --rx: 4deg; --ry: 18deg; --rz: -8deg; --po: 0%; }   /* 왼쪽 측면이 보인다 */
+
+/* 폰 340 기준 1px. 모든 치수가 폰 폭에 비례해 768·모바일에서도 같은 비율로 줄어든다 */
+.c-phone > * {
+  --u: calc(100cqw / 340);
+  --depth: calc(34 * var(--u)); /* 폰 폭 340px에서 34px. 모바일도 같은 비율의 두께 */
+}
+
+.phone-wrap {
+  position: absolute;
+  inset: 0;
+  perspective: calc(1600 * var(--u));
+  /* 시점을 폰 중앙에 두면 원근 때문에 측면이 회전각보다 덜 보여 두께가 묻힌다.
+     시점 x를 측면 쪽 모서리로 옮겨 측면이 제 각도로 보이게 한다 */
+  perspective-origin: var(--po, 50%) 50%;
+  /* M3 등장 페이드(opacity)는 여기에만. .phone에 걸면 3D가 깨진다 */
+}
+
+.phone {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--prx, var(--rx))) rotateY(var(--pry, var(--ry))) rotateZ(var(--prz, var(--rz)));
+}
+
+/* ---------- 적층 슬래브: 폭에 비례한 총깊이를 12장(모바일 6장)으로 나눈다 ---------- */
+.phone__slab {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(52 * var(--u));
+  /* 앞쪽의 쿨 티타늄 → 뒤쪽의 차콜. 세로로 긴 반사는 면 안의 그라디언트만 사용한다. */
+  background:
+    linear-gradient(90deg, rgba(225, 232, 245, .12), transparent 6%, transparent 94%, rgba(225, 232, 245, .12)),
+    linear-gradient(180deg, rgba(239, 243, 251, .03), rgba(239, 243, 251, .16) 19%, transparent 43%, rgba(239, 243, 251, .055) 72%, transparent),
+    color-mix(in srgb, #14171d calc(var(--i) / var(--slab-count) * 100%), #717782);
+  box-shadow:
+    inset 0 0 0 calc(.7 * var(--u)) rgba(225, 232, 245, calc(.28 - var(--i) / var(--slab-count) * .2)),
+    inset 0 calc(1.2 * var(--u)) 0 rgba(246, 249, 255, .13);
+  transform: translateZ(calc(var(--i) * var(--depth) / var(--slab-count) * -1));
+}
+
+/* ---------- 측면 버튼: 측면과 평행한 막대(rotateY 90deg)를 바깥으로 살짝 띄운다 ---------- */
+.phone__btn {
+  position: absolute;
+  width: calc(var(--depth) * .5); /* 측면 깊이(z) 중앙의 절반 폭 */
+  border-radius: calc(3 * var(--u));
+  background: linear-gradient(90deg, #79808a, #464c57 28%, #282d35 80%, #1c2027);
+  box-shadow: inset 0 0 0 calc(.65 * var(--u)) rgba(231, 237, 248, .24);
+  transform-origin: 0 50%;
+}
+.phone__btn--power {
+  left: 100%;
+  top: 27%;
+  height: 14%;
+  transform: translateX(calc(1.8 * var(--u))) translateZ(calc(var(--depth) * -.25)) rotateY(90deg);
+}
+.phone__btn--vol-up,
+.phone__btn--vol-down {
+  left: 0;
+  height: 9%;
+  transform: translateX(calc(-1.8 * var(--u))) translateZ(calc(var(--depth) * -.25)) rotateY(90deg);
+}
+.phone__btn--vol-up   { top: 24%; }
+.phone__btn--vol-down { top: 35%; }
+/* JS가 꺼져 슬래브가 없으면 버튼만 허공에 뜨므로 숨긴다 (앞판만 있는 2.5D 폴백) */
+.phone:not(.is-3d) .phone__btn { display: none; }
+
+/* ---------- 앞판 (평면. 여기 안에서만 overflow·반투명 효과 사용) ---------- */
+.phone__front {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(52 * var(--u));
+  background: #1A1A1D; /* 블랙 티타늄 */
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--u)) rgba(255, 255, 255, .18),  /* 앞면 하이라이트 */
+    0 0 0 calc(.8 * var(--u)) rgba(255, 255, 255, .3);         /* 외곽 밝은 림 */
+  transform: translateZ(var(--u));
+  /* 사파리: 앞판 뒷면 깜빡임·계단 현상 방지 */
+  backface-visibility: hidden;
+  outline: 1px solid transparent;
+}
+
+.phone__screen {
+  position: absolute;
+  inset: calc(10 * var(--u));           /* 베젤 */
+  border-radius: calc(42 * var(--u));
+  overflow: hidden;
+  background: #000;
+}
+.phone__screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 화면과 이미지 비율이 같아 실제로는 크롭 없음 */
+}
+
+/* 다이나믹 아일랜드: 상태바(시계·5G) 사이 가운데 */
+.phone__island {
+  position: absolute;
+  top: calc(12 * var(--u));
+  left: 50%;
+  width: calc(96 * var(--u));
+  height: calc(28 * var(--u));
+  border-radius: calc(14 * var(--u));
+  background: #000;
+  transform: translateX(-50%);
+}
+
+.phone__home {
+  position: absolute;
+  bottom: calc(8 * var(--u));
+  left: 50%;
+  width: 35%;
+  height: calc(5 * var(--u));
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .85);
+  transform: translateX(-50%);
+}
+
+/* 글레어: --gx로 띠 위치를 옮긴다 (M3에서 회전과 연동) */
+.phone__glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .14) 48%, transparent 60%);
+  background-size: 250% 250%;
+  background-position: var(--pgx, var(--gx)) 0;
+  pointer-events: none;
+}
+
+/* ---------- 접지 그림자 (3D 밖, filter 없이 radial 두 겹) ---------- */
+/* 총깊이의 절반만큼 무게중심을 뒤로 옮긴 접지 그림자. 회전과 함께 가까운 측면 쪽으로 이동한다. */
+.phone__shadow {
+  position: absolute;
+  left: 1%;
+  width: 98%;
+  top: calc(100% - 4 * var(--u));
+  height: calc(68 * var(--u));
+  background:
+    radial-gradient(closest-side, rgba(48, 23, 72, .34), rgba(48, 23, 72, 0)) center / 68% 45% no-repeat,
+    radial-gradient(closest-side, rgba(255, 79, 168, .14), rgba(255, 79, 168, 0)) center / 100% 100% no-repeat;
+  transform:
+    translateX(calc(sin(var(--pry, var(--ry))) * (-40 * var(--u) - var(--depth) * .5)))
+    scaleX(calc(.55 + .45 * cos(var(--pry, var(--ry)))));
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .c-flow .c-phone { --slab-count: 6; } /* 폭은 style.css --phone-w(62vw, 200~280px) */
+  /* 모바일은 정면에 가깝게: 화면 글자·하트가 읽히도록 기울기를 1/3로(측면 두께는 ry로 살짝 남긴다). 스크롤 자세 진폭도 줄였다(js/scroll.js) */
+  .c-phone--vote { --rx: 2deg; --ry: -12deg; --rz: 4deg; }
+  .c-phone--win  { --rx: 2deg; --ry: 12deg; --rz: -3deg; }
+}
