@@ -1,0 +1,149 @@
+/* 시안 C — X 알림(Always Connected). 레퍼런스 「트위터 알림 스크롤.html」 이식.
+   - 모든 셀렉터는 #alerts 범위: 사이트의 .phone(phone.css 3D 폰) 등과 섞이지 않게 한다.
+   - 레퍼런스의 세로 줄무늬(.promo-panel::before)는 의도한 게 아니어서 뺐다(모바일 background-size 덮어쓰기 포함).
+   - 카드 등장은 js/alert.js (.is-shown 토글). 값은 레퍼런스와 1:1, 순서도 그대로(뒤 블록이 앞 블록을 덮는다). */
+
+/* ---------- 메인 노출 토글 ---------- */
+/* 메인에서 제외(2026-12-08): html.alert-on(?alert=1, index.html head 스크립트)일 때만 보인다.
+   display:none이라 자리·포커스 순서·낭독에서 모두 빠지고, main.js는 mountAlert를 부르지 않는다(scroll.js pin·게이트 등록 없음) */
+html:not(.alert-on) #alerts { display: none; }
+
+/* ---------- 바깥 스타일 차단 ---------- */
+/* 레퍼런스는 body에 폰트·색·line-height(normal)를 두므로 섹션에 옮겨 둔다 */
+#alerts { font-family: 'Inter', 'Pretendard', Arial, 'Malgun Gothic', sans-serif; color: #211d20; line-height: normal; }
+#alerts a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+/* phone.css 전역 .phone / .phone__front / .phone__screen 에서 새어 들어오는 속성 되돌리기
+   (inset:0이 남으면 height:auto + aspect-ratio 폰이 위아래로 늘어난다) */
+#alerts .phone { right: auto; bottom: auto; transform-style: flat; }
+#alerts .phone__front { transform: none; backface-visibility: visible; outline: 0; }
+#alerts .phone__screen { inset: auto; }
+
+/* ---------- 런웨이 + sticky 패널 ---------- */
+#alerts { --travel: 1000px; position: relative; height: calc(100vh + var(--travel)); height: calc(100svh + var(--travel)); }
+#alerts .promo-panel { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; background: linear-gradient(120deg, #faf1f4 0%, #f5eaf1 58%, #f1e7f3 100%); }
+#alerts .promo-wave { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#alerts .promo-inner { position: relative; max-width: 1440px; height: 100%; margin: auto; }
+
+/* ---------- 카피 ---------- */
+/* 왼쪽 기준선 = 다른 섹션의 max(--s-max) 칼럼(.c-sec__head) 왼쪽. .promo-inner는 화면 가운데 정렬이라
+   (100% - --s-max)/2 가 곧 화면 기준 칼럼 왼쪽과 같다(1440 → 150, 1920 → 300). 좁으면 --s-pad-x */
+#alerts .promo-copy { position: absolute; left: max(var(--s-pad-x), (100% - var(--s-max)) / 2); top: 50%; transform: translateY(-50%); width: 42%; z-index: 3; }
+/* 타이틀 묶음은 영상 캐러셀(.c-sec__eyebrow/title/lead, css/sections.css)과 같은 토큰·서체로 통일한다. 정렬만 2단 배치에 맞춰 왼쪽 */
+#alerts .promo-copy :is(.eyebrow, h2, .subtitle) { font-family: var(--font-body, 'Pretendard Variable', Pretendard, system-ui, sans-serif); }
+#alerts .eyebrow { margin: 0 0 max(12px, calc(.83 * var(--vw))); font-size: clamp(13px, calc(.9 * var(--vw)), 18px); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); }
+#alerts .promo-copy h2 { margin: 0; font-size: var(--s-h2); font-weight: 800; line-height: 1.08; letter-spacing: var(--s-h2-track); color: var(--s-ink); }
+#alerts .subtitle { max-width: max(560px, calc(38.9 * var(--vw))); margin: max(16px, calc(1.1 * var(--vw))) 0 0; font-size: clamp(16px, calc(1.25 * var(--vw)), 20px); font-weight: 500; line-height: 1.6; color: var(--s-ink-sub); word-break: keep-all; }
+/* 버튼 크기·색은 다운로드 버튼(.c-get__btn, 1440 = 52px/15px, 잉크 #1B1030)과 맞춘다 */
+#alerts .follow { margin-top: clamp(24px, calc(3 * var(--vw)), 46px); display: inline-flex; align-items: center; gap: max(12px, calc(1.18 * var(--vw))); background: var(--s-ink); color: white; border-radius: 999px; padding: 0 max(18px, calc(1.74 * var(--vw))); height: clamp(44px, calc(3.6 * var(--vw)), 60px); font-size: clamp(14px, calc(1.04 * var(--vw)), 17px); font-weight: 700; box-shadow: 0 8px 20px -10px rgba(27, 16, 48, .55); transition: background .2s, transform .2s; white-space: nowrap; }
+#alerts .follow:hover { background: #2E1F4A; transform: translateY(-2px); }
+#alerts .follow svg { width: 22px; height: 22px; }
+/* 터치 히트 ≥ 44px: 보이는 크기는 그대로, 투명 ::before로만 넓힌다(모바일 43px·낮은 화면 36px 버튼, 320의 x 배지 33px) */
+#alerts .follow { position: relative; }
+#alerts .follow::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); translate: 0 -50%; }
+#alerts .x-badge::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 48px); height: max(100%, 48px); translate: -50% -50%; }
+#alerts .follow .separator { width: 1px; height: 21px; background: #ffffff38; }
+#alerts .follow .arrow { font-size: 1.1em; margin-left: -11px; }
+
+/* ---------- 무대 · 폰 (1차 값: 아래 '전체 기기 목업' 블록이 덮는다) ---------- */
+#alerts .stage { position: absolute; right: 2.5%; top: 0; bottom: 0; width: 56%; container-type: inline-size; perspective: 1500px; }
+#alerts .phone { position: absolute; left: 25%; top: 12%; width: 43%; height: 78%; border-radius: 9cqw; background: linear-gradient(100deg, #161317 0%, #4b444c 1%, #171418 3%, #262126 96%, #898087 98%, #393139 100%); padding: 1.05cqw; transform: skewX(-5.8deg) rotateY(-6deg); transform-origin: 50% 50%; box-shadow: 1.1cqw .5cqw 0 #958b94, 1.65cqw .6cqw 0 #d1c6ce, 2.2cqw 1.4cqw 3cqw #43334b24; z-index: 1; }
+#alerts .phone::before { content: ""; position: absolute; left: -.95cqw; top: 21%; width: .55cqw; height: 6.5%; border-radius: 4px 0 0 4px; background: linear-gradient(90deg, #8e8590, #c7bcc7, #706672); }
+#alerts .phone::after { content: ""; position: absolute; right: -1.05cqw; top: 25%; height: 8.5%; width: .65cqw; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #8f8592, #c0b4c0, #6c626d); }
+#alerts .phone__screen { position: relative; height: 100%; width: 100%; border-radius: 7.8cqw; overflow: hidden; background: radial-gradient(ellipse at 88% 12%, #e2d6f2 0%, transparent 44%), linear-gradient(157deg, #f4ebf7 0%, #e8dcf2 45%, #d8c9ed 75%, #eadff3 100%); box-shadow: inset 0 0 0 1px #fff6; }
+#alerts .phone__screen::after { content: ""; position: absolute; left: -30%; top: 44%; width: 160%; height: 37%; background: linear-gradient(145deg, #fbf4ff66, #d0b9ef44); border-radius: 55%; transform: rotate(-24deg); }
+#alerts .status { position: relative; height: 7cqw; display: flex; align-items: center; justify-content: space-between; padding: 1.5cqw 4.5cqw 0; font-size: 1.55cqw; font-weight: 600; z-index: 1; transform: skewX(5.8deg); }
+#alerts .phone__island { position: absolute; left: 50%; top: 2cqw; transform: translateX(-50%); width: 11.2cqw; height: 3.2cqw; background: #151217; border-radius: 999px; }
+#alerts .status-icons { display: flex; align-items: center; gap: .5cqw; }
+#alerts .status-icons svg { width: 2.15cqw; height: 1.55cqw; }
+#alerts .battery { width: 2.75cqw; height: 1.35cqw; border: 1px solid #443d46; border-radius: .35cqw; padding: .18cqw; position: relative; }
+#alerts .battery::before { content: ""; display: block; width: 90%; height: 100%; border-radius: 1px; background: #211d20; }
+#alerts .battery::after { content: ""; position: absolute; right: -.4cqw; top: 25%; height: 50%; width: .2cqw; background: #514651; }
+#alerts .clock { position: relative; z-index: 1; text-align: center; margin-top: 2.6cqw; color: #5b5260; font-size: 7.4cqw; line-height: 1; font-weight: 300; letter-spacing: -.055em; transform: skewX(5.8deg); }
+#alerts .x-badge { position: absolute; left: 78.5%; top: 30%; width: 13%; aspect-ratio: 1; display: grid; place-items: center; z-index: 3; border-radius: 28%; background: linear-gradient(150deg, #4b454b, #211e22 76%); transform: skewX(-9deg) rotate(-6deg) rotateY(-9deg); box-shadow: .9cqw .9cqw 0 -.3cqw #62576c, 1.4cqw 2cqw 2cqw #7d62ad45, inset 0 1px 1px #ffffff36; transition: filter .2s; }
+#alerts .x-badge:hover { filter: brightness(1.2); }
+#alerts .x-badge svg { width: 53%; height: 53%; color: #fff; transform: skewX(9deg); }
+
+/* ---------- 알림 카드: 고정 슬롯이라 하나가 떠도 다음 카드가 밀리지 않는다 ---------- */
+#alerts .notification-stack { position: absolute; left: 17%; top: 40.5%; width: 50%; display: flex; flex-direction: column; gap: 1.65cqw; z-index: 4; pointer-events: none; }
+#alerts .notif-card { min-height: 11.8cqw; display: flex; align-items: center; gap: 2.15cqw; padding: 1.55cqw 2.6cqw; border-radius: 2.65cqw; background: linear-gradient(115deg, #fffaf9f0, #faf5fbeb); border: 1px solid #ffffff95; box-shadow: 0 1.2cqw 2.8cqw #4f38501a, inset 0 1px 0 #fff9; opacity: 0; transform: translate3d(var(--offset), -6cqw, 0) rotate(var(--rot, -2deg)) scale(1.06); transition: opacity .16s linear, transform .24s cubic-bezier(.4, 0, 1, 1); }
+#alerts .notif-card:nth-child(even) { --rot: 2deg; }
+/* 등장 = 위에서 스프링으로 떨어져 안착(520ms, 오버슈트 1.56·기울기 ±2° 교대). opacity는 120ms만 → 반투명한 채 폰 베젤 선이 글자 위로 비치는 구간이 없다.
+   되감기(.is-shown 해제)는 위 기본 규칙: opacity 160ms + 작은 위 이동. transform/opacity(컴포지터)만 쓴다. 첫 카드의 시작 높이는 폰 시계 아래(스택 top 31cqw - 6cqw)라 시계를 가리지 않는다 */
+/* 배경이 ~93% 불투명이라 backdrop-filter(blur)는 눈에 거의 안 보이면서 카드마다 블러 패스 비용만 컸다 → 제거.
+   상시 will-change도 뺐다: 트랜지션은 그 자체로 합성 레이어를 잠깐 올리므로 충분하다. */
+#alerts .notif-card.is-shown { opacity: 1; transform: translate3d(var(--offset), 0, 0) rotate(0deg) scale(1); transition: opacity .12s linear, transform .52s var(--ease-jelly); }
+/* 마지막(3번째) 카드가 안착할 때 X 배지가 통통: 개별 scale 속성만(기존 skew/rotate transform은 건드리지 않는다) */
+#alerts .x-badge.is-pop { animation: x-badge-pop .52s var(--ease-flow) both; }
+@keyframes x-badge-pop { 0% { scale: 1; } 40% { scale: 1.12; } 72% { scale: .97; } 100% { scale: 1; } }
+#alerts .notif-icon { width: 4.8cqw; height: 4.8cqw; flex: none; display: grid; place-items: center; border-radius: 1.25cqw; background: #211d21; color: #fff; align-self: flex-start; margin-top: .35cqw; }
+#alerts .notif-icon svg { width: 63%; height: 63%; }
+#alerts .notif-copy { flex: 1; min-width: 0; }
+#alerts .notif-meta { display: flex; justify-content: space-between; gap: 4px; align-items: center; font-size: 1.65cqw; color: #716872; line-height: 1.2; font-weight: 600; } /* 대비 ≥4.5:1(카드 바탕 기준 ≈4.9~5.3) */
+#alerts .notif-meta time { font-size: 1.48cqw; font-weight: 400; white-space: nowrap; }
+#alerts .notif-copy h3 { font-size: 2.45cqw; letter-spacing: -.045em; line-height: 1.18; margin: .35cqw 0 .2cqw; font-weight: 800; white-space: nowrap; }
+#alerts .notif-copy p { font-size: 1.94cqw; line-height: 1.2; margin: 0; color: #675e68; letter-spacing: -.035em; white-space: nowrap; } /* 대비 ≈5.5:1 */
+
+@media (max-width: 767px) {
+  #alerts { --travel: 800px; }
+  #alerts .promo-copy { top: 100px; width: calc(100% - 2 * var(--s-pad-x)); transform: none; } /* 고정 UI(한 줄 ≈ 72px) 아래로. left는 기본(= --s-pad-x) */
+  #alerts .follow { margin-top: 19px; height: 43px; padding: 0 18px; gap: 12px; }
+  #alerts .follow svg { width: 18px; height: 18px; }
+  #alerts .follow .arrow { margin-left: -7px; }
+  #alerts .stage { width: min(97%, 570px); height: 63%; top: auto; bottom: 0; right: 50%; transform: translateX(50%); }
+  #alerts .phone { top: 14%; left: 23%; width: 50%; height: 72%; }
+  #alerts .x-badge { top: 22%; left: 79%; }
+  #alerts .notification-stack { top: 38%; left: 16%; width: 60%; gap: 1.55cqw; }
+  #alerts .notif-card { min-height: 13.5cqw; }
+  #alerts .notif-copy h3 { font-size: 3.05cqw; }
+  #alerts .notif-copy p { font-size: 2.5cqw; }
+  #alerts .notif-meta { font-size: 2.25cqw; }
+  #alerts .notif-meta time { font-size: 2cqw; }
+  #alerts .notif-icon { width: 5.8cqw; height: 5.8cqw; }
+}
+@media (max-width: 767px) and (max-height: 650px) {
+  #alerts .promo-copy { top: 88px; } /* 레퍼런스 4% → 고정 UI 아래로 */
+  #alerts .subtitle { margin-top: 10px; }
+  #alerts .follow { margin-top: 12px; height: 36px; }
+  #alerts .stage { height: 49%; }
+}
+
+/* ---------- 전체 기기 목업: 600 × 1300 화면 비율 기준 (위 1차 값을 덮는다) ---------- */
+#alerts .stage { right: 2.5%; top: 50%; bottom: auto; width: min(56%, 88svh); height: auto; aspect-ratio: 1; transform: translateY(-50%); perspective: 1500px; }
+#alerts .phone { left: 29%; top: 50%; width: 43%; height: auto; aspect-ratio: 600 / 1300; border-radius: 5.9cqw; padding: .48cqw; background: linear-gradient(125deg, #b5aeb8 0%, #514a53 15%, #1c191e 42%, #706871 70%, #bdb4be 100%); transform: translateY(-50%) rotate(5deg) rotateY(-8deg); transform-origin: 50% 50%; box-shadow: .7cqw .2cqw 0 #6d6570, 1.12cqw .3cqw 0 #a79ea9, 1.6cqw 2.4cqw 4.8cqw #38293f29; isolation: isolate; }
+#alerts .phone__front { position: absolute; inset: .48cqw; border-radius: 5.45cqw; background: #141216; padding: .72cqw; box-shadow: inset 0 0 0 .15cqw #ffffff26; }
+#alerts .phone__screen { border-radius: 4.75cqw; box-shadow: inset 0 0 0 1px #fff4; }
+#alerts .phone::before { left: -.35cqw; top: 22%; height: 7%; width: .45cqw; background: linear-gradient(90deg, #8b838d, #c1b9c3, #56505a); }
+#alerts .phone::after { right: -.83cqw; top: 25%; height: 8%; width: .49cqw; }
+#alerts .status { height: 6.1cqw; padding: .9cqw 3.8cqw 0; font-size: 1.45cqw; transform: none; }
+#alerts .phone__island { top: 1.55cqw; width: 10.1cqw; height: 3.05cqw; z-index: 3; }
+#alerts .clock { margin-top: 2.2cqw; font-size: 7.1cqw; transform: none; }
+#alerts .phone__home { position: absolute; z-index: 4; bottom: 1.1cqw; left: 50%; width: 32%; height: .55cqw; min-height: 2px; border-radius: 99px; background: #221d27; transform: translateX(-50%); }
+#alerts .phone__glare { position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: linear-gradient(145deg, #ffffff25 0%, #ffffff08 28%, transparent 50%); pointer-events: none; }
+#alerts .x-badge { left: 80%; top: 23%; width: 12%; }
+#alerts .notification-stack { left: 20%; top: 31%; width: 51%; gap: 1.65cqw; }
+@media (max-width: 767px) {
+  #alerts .stage { width: min(97%, 570px, 50svh); height: auto; aspect-ratio: .9; top: auto; bottom: 3%; right: 50%; transform: translateX(50%); }
+  #alerts .phone { width: 48%; left: 27%; top: 50%; height: auto; aspect-ratio: 600 / 1300; }
+  #alerts .x-badge { top: 21%; left: 81%; width: 13%; }
+  #alerts .notification-stack { top: 33%; left: 17%; width: 61%; gap: 1.55cqw; }
+}
+@media (max-width: 767px) and (max-height: 650px) {
+  #alerts .stage { width: min(96%, 42svh); bottom: 2%; }
+}
+
+/* ---------- 넓은 화면(≥1600): 레퍼런스(≤1440)는 그대로 두고, 1440 상자 안에 갇혀 양옆이 비던 걸 푼다 ----------
+   상자를 넓히고 카피를 한 단계 키운 뒤, 무대를 안쪽으로 당겨 카피~카드 간격을 1440 화면과 비슷한 비율로 맞춘다 */
+@media (min-width: 1600px) {
+  #alerts .promo-inner { max-width: 1680px; }
+  /* eyebrow·subtitle(폭·글자)·follow(높이·글자·여백)는 기본 --vw 식이 비례 */
+  #alerts .stage { right: 6%; }
+}
+
+/* ---------- reduced-motion: 런웨이 없이 카드 전부 보인 정지 화면 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #alerts { height: auto; }
+  #alerts .promo-panel { position: relative; }
+  #alerts .notif-card, #alerts .notif-card.is-shown { opacity: 1; transform: translateX(var(--offset)); transition: none; }
+  #alerts .x-badge.is-pop { animation: none; }
+  #alerts .follow { transition: none; }
+}

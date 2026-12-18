@@ -1,0 +1,7 @@
+/* 시안 C 모션 CSS — 모션 본체는 js/motion.js(GSAP). 여기는 초기 상태·변수 연결만 둔다.
+   (히어로 칩·로고·전환 원판 스타일은 젤리 U 개편으로 제거 — 히어로는 css/hero.css + js/jelly-hero.js.
+    정거장 점 팝[data-stop]·빌보드 점등[data-billboard-glow]은 마크업이 없어져 규칙도 제거) */
+
+/* 리워드 진입: 배치 transform과 충돌하지 않게 변수 -> 개별 속성 (기본값 = 완성 자세) */
+[data-reward-frame] { scale: var(--rs, 1); translate: 0 var(--ry, 0px); }
+[data-reward-phone] { translate: 0 var(--py, 0px); }
