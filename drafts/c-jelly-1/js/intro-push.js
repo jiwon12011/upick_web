@@ -51,7 +51,9 @@ const track = (keys) => (t) => {
 // 0–.15 잉크에서 u가 벽을 밀고 들어옴 · 박자1 .15 예비 → .27–.60 밀기 · .12 쉼 · 박자2 .72 예비 → .82–1.17 · .12 쉼
 // 박자3 1.29–1.49 최대로 버팀(카운터 60→100, 떨림) → 1.49–2.05 벽 가속 퇴장(u x 고정, 4vw 비틀) → 2.00 뒤돌기 → 2.08–2.46 점프 → 착지
 // 2.72–3.34 위 가장자리 와이프 → 3.4 end()
-const T = { freeze: 1.49, hop0: 2.08, hop1: 2.46, wipe0: 2.72, wipe1: 3.34 };
+// 끝(이어지는 전환): 착지 → 윙크 → 들썩(lift) → 슬롯에서 히어로 U 홈 자리·크기로 날아간다(fly0–swap) → 같은 포즈의 3D U로 교체(swap)
+const T = { freeze: 1.49, hop0: 2.08, hop1: 2.46, wink: 2.56, lift: 2.72, fly0: 2.80, swap: 3.26 };
+const U_FIT = { k: 0.93, x: -0.009, cx: 76.85, h: 165.65 };   // js/intro.js와 같은 실측 보정: 3D U = 2D 글리프 높이 × .93(바닥 기준), x −.9%
 const P = track([[0, 0], [0.27, 0], [0.60, 0.3, ez.effort], [0.82, 0.3], [1.17, 0.6, ez.effort], [1.29, 0.6], [1.49, 0.63, ez.sine], [2.05, 1.2, ez.burst]]);
 const ENTER = track([[0, 0], [0.15, 1, ez.out]]);
 const ROT = track([
@@ -74,7 +76,7 @@ function turn(t, a, b, from) { const s = clamp((t - a) / (b - a)); return s < 0.
 const FLIP = (t) => (t < 2.0 ? 1 : t <= 2.08 ? turn(t, 2.0, 2.08, 1) : t < 2.22 ? -1 : t <= 2.32 ? turn(t, 2.22, 2.32, -1) : 1);
 // 표정: 밀기 −.05s부터 힘줌(><) · 판이 빠지는 순간 놀람 · 착지부터 행복(^^) · 나머지 기본(ω)
 const STRAIN = [[0.22, 0.60], [0.77, 1.17], [1.24, 2.05]];
-const exprAt = (t) => (t >= 2.45 ? 'happy' : t >= 2.05 && t < 2.2 ? 'wow' : STRAIN.some(([a, b]) => t >= a && t < b) ? 'strain' : 'base');
+const exprAt = (t) => (t >= T.wink && t < T.lift + 0.06 ? 'wink' : t >= 2.45 ? 'happy' : t >= 2.05 && t < 2.2 ? 'wow' : STRAIN.some(([a, b]) => t >= a && t < b) ? 'strain' : 'base');
 const BLINKS = [0.1, 0.66, 1.18, 2.28];
 const blinkAt = (t) => { for (const b of BLINKS) { const d = (t - b) / 0.09; if (d >= 0 && d <= 1) return 1 - 0.88 * (1 - Math.abs(2 * d - 1)); } return 1; };
 const DOT_SY = track([[1.29, 1], [1.34, 0.75, ez.out], [1.49, 0.78, ez.lin], [1.60, 1.12, ez.out], [1.74, 1]]);
@@ -99,6 +101,7 @@ export function run(shell) {
   const uD = document.querySelector('#lg-u path')?.getAttribute('d') || U_D_FB;
 
   // ---------- DOM(아래 → 위: 종이 · 바닥 · 그림자 · u · 워드마크 · 판 · 카운터 · 땀/퍼프/✦) + 오버레이에 구름 가장자리 ----------
+  const paper = el('i', 'ip-paper', root);   // 종이(점 격자) — 끝에서 이것만 걷혀 히어로 하늘이 드러난다(u는 그 위에 남아 계속 간다)
   const stage = el('div', 'ip-stage', root);
   const wm = el('div', 'ip-wm');
   const letters = LETTERS.map(([ch, cx]) => {
@@ -137,14 +140,16 @@ export function run(shell) {
     `<path class="ip-w" d="M68 196q4 5 8 0q4 5 8 0" fill="none" stroke-width="2.6"/><circle class="ip-o" cx="76" cy="197" r="3.5" stroke="none" opacity="0"/></g>` +
     `<g data-f="strain" opacity="0">${cheeks(0.85, 9)}<path d="M54 179L63 184L54 189M98 179L89 184L98 189" fill="none" stroke-width="3.2"/><ellipse cx="76" cy="197" rx="5" ry="3" stroke="none"/></g>` +
     `<g data-f="happy" opacity="0">${cheeks(0.7, 8)}<path d="M54 186Q60 178 66 186M86 186Q92 178 98 186" fill="none" stroke-width="3.2"/>` +
-    `<path d="M67 193Q76 204 85 193Z" stroke-width="1"/><ellipse cx="76" cy="199" rx="4" ry="2.5" fill="#FF6F8E" stroke="none"/></g></g></svg>` +
+    `<path d="M67 193Q76 204 85 193Z" stroke-width="1"/><ellipse cx="76" cy="199" rx="4" ry="2.5" fill="#FF6F8E" stroke="none"/></g>` +
+    `<g data-f="wink" opacity="0">${cheeks(0.8, 8.5)}<circle cx="60" cy="184" r="5.5" stroke="none"/><circle cx="61.6" cy="182.3" r="1.8" fill="#fff" stroke="none"/>` +
+    `<path d="M86 183L97 186L86 189" fill="none" stroke-width="3.2"/><path d="M67 193Q76 204 85 193Z" stroke-width="1"/><ellipse cx="76" cy="199" rx="4" ry="2.5" fill="#FF6F8E" stroke="none"/></g></g></svg>` +
     `<div class="ip-u__dot"><svg viewBox="${vb}" focusable="false">` +
     `<g clip-path="url(#ip-jd)"><rect x="90" y="50" width="56" height="56" fill="${SHADE}"/>` +
     `<g clip-path="url(#ip-jd2)"><rect x="80" y="40" width="66" height="66" fill="${RIM}"/><circle ${dc} transform="translate(-3 -4)" fill="url(#ip-jf)"/></g></g>` +
     `<ellipse cx="110" cy="69" rx="7" ry="4.2" fill="${HI}"/><circle cx="121" cy="67" r="2" fill="${HI}"/></svg></div>`;
   const dot = u.querySelector('.ip-u__dot');
   const faces = Object.fromEntries([...u.querySelectorAll('[data-f]')].map((g) => [g.dataset.f, g]));
-  const eyes = u.querySelector('.ip-eyes'), mouthW = u.querySelector('.ip-w'), mouthO = u.querySelector('.ip-o');
+  const faceG = u.querySelector('.ip-face'), eyes = u.querySelector('.ip-eyes'), mouthW = u.querySelector('.ip-w'), mouthO = u.querySelector('.ip-o');
   stage.append(wm);   // 워드마크는 u 위: 점프에서 솟을 때 글자 뒤로 지나간다. 밀기·착지 때는 겹침 0
   const wallW = el('div', 'ip-wallw', stage);          // 판 위치(translateX) — 보잉(scaleX)은 안쪽 요소에
   const wall = el('div', 'ip-wall', wallW);
@@ -168,7 +173,6 @@ export function run(shell) {
     st.innerHTML = `<svg viewBox="${-a - 3} ${-a - 3} ${2 * a + 6} ${2 * a + 6}" style="width:${(2 * a + 6) * k}px;height:${(2 * a + 6) * k}px;left:${(-a - 3) * k}px;top:${(-a - 3) * k}px" focusable="false"><path d="${STAR(a)}" fill="${c}"/></svg>`;
     return { st, x, y };
   });
-  const cloud = el('i', 'ip-cloud', overlay);   // 와이프 구름 가장자리: 무대(clip) 밖 = 오버레이 직속이라 잘리지 않고 위로 볼록
 
   // ---------- 레이아웃(px). ResizeObserver가 크기를 줄 때 ----------
   const L = {};
@@ -248,8 +252,25 @@ export function run(shell) {
       fx = lerp(L.fxA, L.fx1, xs * xs * (3 - 2 * xs));
       fy = s < 0.4 ? lerp(L.floor, L.peak, ez.out(s / 0.4)) : lerp(L.peak, L.fy1, ((s - 0.4) / 0.6) ** 2);
       S = lerp(1, L.S1, ez.io(s));
-    } else { fx = L.fx1; fy = L.fy1; S = L.S1; }
+    } else if (t < T.fly0) {
+      fx = L.fx1; fy = L.fy1; S = L.S1;
+      if (t > T.lift) q *= 1 + 0.12 * Math.sin(Math.PI * (t - T.lift) / (T.fly0 - T.lift));   // 출발 예비: 납작
+    } else {
+      // 슬롯 → 히어로 U 홈(끝 속도 0, 위로 볼록한 호). 날며 세로로 늘었다 도착에서 정확히 1
+      const G = home(), s = clamp((t - T.fly0) / (T.swap - T.fly0)), e = ez.io(s), b = Math.sin(Math.PI * s);
+      fx = lerp(L.fx1, G.fx, e); fy = lerp(L.fy1, G.fy, e) - b * 0.07 * L.H; S = lerp(L.S1, G.S, e);
+      q *= 1 - 0.1 * b;
+      return { fx, fy, rot: 7 * b * Math.sign(G.fx - L.fx1), sx: q * S, sy: (1 / q) * S, S };
+    }
     return { fx, fy, rot: ROT(t), sx: q * FLIP(t) * S, sy: (1 / q) * S, S };
+  }
+  // 히어로 3D U 홈 포즈 → 같은 자리·크기의 2D u(기준점 = 글리프 바닥 가운데 x 76). 젤리가 아직 없으면 근사값
+  function home() {
+    const J = shell.heroU?.(), h = J?.home(), mt = J?.metrics();
+    const ok = h && mt?.Ubase && mt.W;
+    const gx = ok ? h.gx : L.W / 2, gy = ok ? h.gy : L.H * (m ? 0.65 : 0.73), hU = ok ? h.k * mt.Ubase : L.H * (m ? 0.32 : 0.54);
+    const uh = hU / U_FIT.k;   // 2D 글리프 높이(px)
+    return { fx: gx - U_FIT.x * uh - (U_FIT.cx - UB.ox) * (uh / U_FIT.h), fy: gy, S: uh / (U_FIT.h * L.k) };
   }
   // 요소 안 점(px) ↔ 화면(px)
   const toWorld = (ps, x, y) => {
@@ -309,9 +330,12 @@ export function run(shell) {
     u.style.transform = `translate3d(${(ps.fx - L.ox).toFixed(1)}px,${(ps.fy - L.oy).toFixed(1)}px,0) rotate(${ps.rot.toFixed(2)}deg) scale(${ps.sx.toFixed(4)},${ps.sy.toFixed(4)})`;
     const [DX, DY] = dotAt(t);
     const [lx, ly] = toLocal(ps, DX, DY);
-    const dx = clamp(lx - L.ax, -lim(), lim()), dy = clamp(ly - L.ay + DOT_KICK(t) * L.uH, -lim() * 1.6, lim());
+    const dz = clamp((T.swap - 0.04 - t) / 0.22);   // 교체 직전엔 점이 제자리(3D U와 같은 모양)
+    const dx = clamp(lx - L.ax, -lim(), lim()) * dz, dy = clamp(ly - L.ay + DOT_KICK(t) * L.uH, -lim() * 1.6, lim()) * dz;
     const dsy = DOT_SY(t), dsx = 1 + (1 - dsy) * 0.6;
-    dot.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${dsx.toFixed(3)},${dsy.toFixed(3)})`;
+    // 도착하며 점을 3D U의 점 자리·크기로(실측: 글리프 단위 −5.7, +6.3, ×.85) → 교체 프레임에서 점이 튀지 않는다
+    const dm = 1 - dz, dk = 1 - 0.15 * dm;
+    dot.style.transform = `translate(${(dx - 5.7 * L.k * dm).toFixed(1)}px,${(dy + 6.3 * L.k * dm).toFixed(1)}px) scale(${(dsx * dk).toFixed(3)},${(dsy * dk).toFixed(3)})`;
 
     // 얼굴: 상태가 바뀔 때만 DOM을 건드린다
     const ex = exprAt(t), bl = blinkAt(t);
@@ -324,6 +348,8 @@ export function run(shell) {
     }
     const key = `${ex}${bl.toFixed(2)}`;
     if (key !== faceKey) { faceKey = key; eyes.style.transform = ex === 'wow' ? 'scale(1.35)' : bl < 1 ? `scaleY(${bl.toFixed(2)})` : ''; }
+    const fo = clamp((T.swap - 0.03 - t) / 0.2).toFixed(2);   // 얼굴은 도착하며 스르르(3D U엔 얼굴이 없다)
+    if (fo !== faceG.style.opacity) faceG.style.opacity = fo;
 
     // 바닥 그림자: 밀 때 옆으로 퍼지고, 점프하면 줄며 사라진다
     const hs = clamp((t - T.hop0) / 0.2);
@@ -393,13 +419,25 @@ export function run(shell) {
       { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.7 }, { transform: 'scale(.6) rotate(15deg)', opacity: 0 },
     ], { at: T.hop1 + 0.02 + i * 0.06, dur: 0.6, easing: 'ease-out' }));
     shell.animate(floorLine, [{ opacity: 1 }, { opacity: 0 }], { at: T.hop0, dur: 0.25, easing: 'ease-out' });
-    // 와이프: 무대 위 가장자리가 내려가고(clip-path inset) 구름 가장자리가 같은 줄을 타고 내려간다 → 히어로 하늘 공개. 워드마크 −2vh
-    const wipeDur = T.wipe1 - T.wipe0, ch = m ? 20 : 28;
-    shell.animate(root, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(100% 0 0 0)' }], { at: T.wipe0, dur: wipeDur, easing: E_WIPE });
-    shell.animate(cloud, [{ transform: `translateY(${-ch}px)` }, { transform: `translateY(${L.H - ch}px)` }], { at: T.wipe0, dur: wipeDur, easing: E_WIPE });
-    shell.animate(cloud, [{ opacity: 1 }, { opacity: 0 }], { at: T.wipe1 - 0.04, dur: 0.04, easing: 'linear' });   // 끝에 바닥에 남는 구름 줄 정리
-    shell.animate(stage, [{ transform: 'none' }, { transform: 'translateY(-2vh)' }], { at: T.wipe0, dur: wipeDur, easing: E_WIPE });
-    if (typeof shell.handoff === 'function') shell.handoff(T.wipe0 - 0.35);   // 3D U·헤드라인이 패널이 걷히기 직전부터 등장
+    // 이어지는 전환: 글자·카운터는 위로 흩어지며 사라지고 종이가 걷혀 히어로 하늘이 드러난다. u는 그 위를 날아 히어로 U 자리로
+    // 글자는 반투명(회색)으로 남지 않게 불투명 그대로 통 부풀었다가 0으로 쏙(왼쪽부터)
+    letters.forEach(({ s }, i) => shell.animate(s, [{ transform: 'none' }, { transform: `translateY(${m ? -4 : -8}px) scale(1.12)`, offset: 0.35, easing: 'cubic-bezier(.55,0,.8,.3)' },
+      { transform: `translateY(${m ? -18 : -30}px) rotate(${i % 2 ? 10 : -10}deg) scale(0)` }], { at: T.lift - 0.04 + i * 0.04, dur: 0.3, easing: 'linear', fill: 'forwards' }));
+    shell.animate(counter, [{ opacity: 1 }, { opacity: 0 }], { at: T.lift - 0.1, dur: 0.25, easing: 'ease-in', fill: 'forwards' });
+    shell.animate(paper, [{ opacity: 1 }, { opacity: 0 }], { at: T.fly0 - 0.04, dur: 0.42, easing: 'cubic-bezier(.45,0,.4,1)', fill: 'forwards' });
+    // 교체: swap에 셸이 3D U를 같은 정지 포즈로 그리고(같은 프레임), 2D u는 3프레임 불투명으로 덮은 뒤 한 번에 빠진다(반투명 겹침 없음)
+    shell.animate(u, [{ opacity: 1 }, { opacity: 0 }], { at: T.swap + 0.05, dur: 0.001, easing: 'steps(1, start)' });
+    if (typeof shell.handoff === 'function') {
+      // 3D U 포즈: 홈에 정지(교체) → 그 자리에서 idle·틸트·그림자만 0.75s에 켜진다 + 착지 출렁임 1번
+      let t0 = 0;
+      const poseAt = (now, J) => {
+        const h = J.home();
+        if (!t0) { t0 = now; setTimeout(() => J.kick?.(0.45), 60); }
+        const e = ez.io(clamp((now - t0) / 750));
+        return { gx: h.gx, gy: h.gy, k: h.k, sx: 1, sy: 1, rot: 0, tiltZ: -0.12 * e, idleW: e, shadow: 0.9 * e };
+      };
+      shell.handoff(T.fly0, { uAt: T.swap, poseAt, uDur: 0.75 });   // 제목·오브·내비는 u가 날아오는 동안 들어온다
+    }
   };
 
   cNum.textContent = '0';

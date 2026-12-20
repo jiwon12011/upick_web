@@ -22,6 +22,7 @@
 //                 탭 숨김 일시정지·?introt 고정·end 때 cancel을 셸이 처리한다 → 장면은 el.animate를 직접 쓰지 말 것
 //     handoff(t)  장면 t초에 히어로 핸드오프: 오버레이 아래에서 3D 젤리 U 등장(0.8s 스프링, 홈 자리)과 제목·오브·내비·스토어 등장을 시작한다.
 //                 패널이 걷히기 시작하기 ~0.3~0.4s 전에 부른다(걷힐 때 U가 이미 렌더·등장 중). 안 부르면 end()가 걷는 순간 대신 부른다
+//     handoff(t, { uAt, poseAt(now, J), uDur })  (선택) 3D U 등장만 장면 uAt초로 미루고 장면 포즈로 — 2D→3D 이어지는 교체용. heroU() = jelly.intro(home·metrics) 또는 null
 //     end()       정상 종료(마지막 연출이 끝난 프레임에 at(DURATION, shell.end)로 부른다). 오버레이를 지우고 히어로로 넘긴다
 //     signal      AbortSignal: 장면이 붙인 리스너는 { signal: shell.signal }로 → end 때 자동 해제
 //     ended       종료 여부
