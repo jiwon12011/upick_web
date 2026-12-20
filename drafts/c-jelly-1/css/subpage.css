@@ -1,5 +1,5 @@
 /* 서브페이지(vote · portfolio · projects · about) 공용 — 내용이 오기 전까지의 단정한 히어로 한 블록.
-   네비·토큰(--vw · --ink · --pink · --font-body · --nav-*)은 style.css, 푸터는 css/footer.css 그대로.
+   네비·토큰(--vw · --ink · --pink · --font-body · --nav-*)은 style.css, 푸터는 css/footer-b.css 그대로.
    배경 = 랜딩 히어로의 새벽빛(위 라벤더-블루 → 크림)을 옅게 따르고, 하단은 푸터 하늘 첫 색(#FFEEE3)으로 끝나 이음매가 없다 */
 
 /* 현재 페이지 탭: 데스크톱은 밑줄 고정, 모바일 시트는 옅은 핑크 바탕 + 부제 핑크 */
@@ -10,7 +10,7 @@
 }
 
 .c-sub {
-  --sub-sky: #FFEEE3;   /* = 푸터 하늘 첫 색(css/footer.css .upf-stage) */
+  --sub-sky: #FFEEE3;   /* = 푸터 하늘 첫 색(css/footer-b.css .upf2 배경 첫 색) */
   position: relative;
   isolation: isolate;
   display: flex;

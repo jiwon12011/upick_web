@@ -18,7 +18,7 @@ import { mountDecor } from './decor.js'; // 플로 꾸밈: 왕관·소품(scroll
 import { mountGetMotion } from './get-motion.js';   // 다운로드 U 마감: OS 버튼 순서(평가 시) + 진입 모션
 import { mountMeter } from './meter.js'; // 02 CHECK 5칸 미터(scroll.js onSection)
 import { mountCursor } from './cursor.js';
-import './footer.js'; // 클라우드 푸터 모션·모바일 사업자 정보 토글
+import './footer.js'; // 푸터 UPICK 더미(잼·아이템) 물리
 import './focus.js'; // 키보드 포커스가 화면 밖으로 나가지 않게(Tab 중 즉시 스크롤 + 보정)
 import { mountNav } from './nav.js';   // 모바일 내비 메뉴 시트·스크롤 숨김(틱 훅은 아래 hero.onScroll)
 import { mountMobileCta } from './mcta.js';   // 모바일 하단 다운로드 CTA(IntersectionObserver)

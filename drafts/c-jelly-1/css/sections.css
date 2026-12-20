@@ -1,4 +1,4 @@
-/* 시안 C 하단 섹션 — 영상 마퀴(c-reel) · 벤토 iframe 프레임(c-bento-frame) · 다운로드(c-get). 푸터는 css/footer.css(.upf)
+/* 시안 C 하단 섹션 — 영상 마퀴(c-reel) · 벤토 iframe 프레임(c-bento-frame) · 다운로드(c-get). 푸터는 css/footer-b.css(.upf2)
    값은 designer 스펙 v3 §7. 토큰은 --s-* 로 묶어 값만 바꾸면 되게 했다. 동작은 js/sections.js · js/reel.js */
 
 :root {

@@ -50,8 +50,8 @@ function mount(list) {
   }, { rootMargin: '-45% 0px -50% 0px' });
   list.forEach((el) => io.observe(el));
 
-  // 푸터(.upf)가 한 픽셀이라도 보이면 레일을 감춘다(푸터 카드·SNS 위에 겹치지 않게). visibility로 숨겨 탭 순서에서도 빠진다
-  const footer = document.querySelector('.upf');
+  // 푸터([data-upf])가 한 픽셀이라도 보이면 레일을 감춘다(푸터 카드·SNS 위에 겹치지 않게). visibility로 숨겨 탭 순서에서도 빠진다
+  const footer = document.querySelector('[data-upf]');   // 푸터(.upf2) 훅
   if (footer) {
     new IntersectionObserver(([entry]) => nav.classList.toggle('is-away', entry.isIntersecting)).observe(footer);
   }
