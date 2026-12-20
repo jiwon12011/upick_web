@@ -66,7 +66,7 @@ export function createShell({ kind }) {
   const frames = new Set();
   let PACE = 1, cap = CAP, t0 = 0, started = false, ended = false, settled = false, forced = false, raf = 0, hiddenAt = 0, held = [], cleanup = null, skipBtn = null;
   let jelly = null;   // attach 전이면 null(main.js 부트 전). 붙을 때 이미 끝났으면 그때 일반 모드로
-  let th = 0, tu = 0, hand = {}, uDone = false, heroAnims = [];   // tu = 3D U 등장 시작(performance.now), hand = handoff 옵션   // 핸드오프 실제 시각(performance.now, 0 = 아직), U 등장 종료, 히어로 등장 애니메이션(오버레이 밖: end 뒤에도 끝까지 돈다)
+  let th = 0, tu = 0, tuScene = null, hand = {}, uDone = false, heroAnims = [];   // tu = 3D U 등장 시작(performance.now), hand = handoff 옵션   // 핸드오프 실제 시각(performance.now, 0 = 아직), U 등장 종료, 히어로 등장 애니메이션(오버레이 밖: end 뒤에도 끝까지 돈다)
 
   // 장면 시계(초, PACE 나눈 값). 시작 전 0, ?introt면 고정
   const clock = (now = performance.now()) => (freezeAt !== null ? freezeAt : started ? Math.max(0, (now - t0) / 1000 / PACE) : 0);
@@ -99,6 +99,13 @@ export function createShell({ kind }) {
     handoff: (t, o = {}) => { hand = o || {}; shell.at(t, handoff); if (hand.uAt != null) shell.at(hand.uAt, playU); },
     // 히어로 U의 홈 포즈·배율 기준(jelly.intro) — 2D를 3D 자리에 맞출 때. 젤리가 아직 없으면 null
     heroU: () => jelly?.intro || null,
+    // 첫 프레임(3D 또는 같은 포즈의 SVG 폴백) 이후에만 위의 2D를 걷는다.
+    // 고정 프레임 검수는 예약된 시각, 늦은 마운트는 실제 첫 렌더 시각을 사용한다.
+    uBlend(t, span = .13) {
+      if (tuScene === null) return 0;
+      const p = clamp((t - tuScene) / span);
+      return p * p * (3 - 2 * p);
+    },
   };
 
   // 새 애니메이션을 현재 시계 상태에 맞춘다(시작 전·숨김·고정이면 멈춘 채 현재 시각으로)
@@ -182,6 +189,7 @@ export function createShell({ kind }) {
     tu = performance.now();
     const pf = hand.poseAt ? (now) => hand.poseAt(now, jelly.intro) : poseAt;
     jelly.intro.play(pf);                  // 오버레이 아래에서 3D(또는 폴백) U 첫 렌더(같은 프레임)
+    tuScene = freezeAt === null ? clock(tu) : (hand.uAt ?? freezeAt);
     jelly.intro.pauseGL?.(false);
     if (!hand.poseAt) setTimeout(() => !forced && jelly.intro.kick?.(0.55), ENTER * 450);
     setTimeout(releaseU, uDur() * 1000 + 20);
@@ -199,6 +207,11 @@ export function createShell({ kind }) {
     title?.parentElement.classList.add('is-pop');
     add(stage?.querySelector('.c-hero__orb'), [{ scale: '0' }, { scale: '1' }], { duration: ms(HERO.orbDur), delay: ms(HERO.orb), easing: E_SOFT });
     units.forEach((el, i) => {
+      if (hand.quiet) {
+        const delay = ms(.17 + Math.min(i * (mobile ? .031 : .009), .14));
+        add(el, [{ transform: 'translateY(.15em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay, easing: E_SOFT });
+        return;
+      }
       const d = ms(HERO.h1 + i * gap);
       add(el, [{ transform: 'translate3d(0, .15em, 0) scaleY(.6)' }, { transform: 'none' }], { duration: 550, delay: d, easing: E_POP });
       add(el, [{ scale: '.6 1' }, { scale: '1 1' }], { duration: 550, delay: d, easing: P3OUT });

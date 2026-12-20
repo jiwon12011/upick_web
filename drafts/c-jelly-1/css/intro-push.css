@@ -1,9 +1,12 @@
 /* 인트로 변형 B ?intro=push — 연출은 js/intro-push.js. 첫 페인트 = 히어로 하늘색 젤리 판(JS 없이). transform/opacity/clip-path만 움직인다.
    색은 메인 히어로에서 가져온다: 하늘 #CCD4F6 → #E2E2F8, 라벤더 오브, 잉크는 글자에만, 종이 #FFFBE3, 브랜드 4색 */
-html[data-intro="push"] .c-intro { background: linear-gradient(180deg, #CCD4F6 0%, #D9DBF8 50%, #E7E1F8 100%); }
+html[data-intro="push"] .c-intro { background: var(--hero-bg, linear-gradient(#CCD4F6, #F7F3F6, #FFF6E6)); }
 
 /* 종이(판 뒤): 크림 + 연한 점 그리드. 끝에서 이 층만 걷혀 히어로 하늘이 드러난다 */
-.c-intro__v--push .ip-paper { position: absolute; inset: 0; will-change: opacity; background: radial-gradient(circle, #F1E6CC 1.2px, transparent 1.4px) 0 0 / 28px 28px, #FFFBE3; }
+.c-intro__v--push .ip-paper { position: absolute; inset: 0; will-change: opacity;
+  background: radial-gradient(circle, #F1E6CC 1.2px, transparent 1.4px) 0 0 / 28px 28px, #FFFBE3;
+  mask-image: linear-gradient(90deg, transparent 46%, #0008 49%, #000 51%);
+  mask-size: 215% 100%; mask-position: 100% 0%; mask-repeat: no-repeat; }
 .c-intro__v--push * { pointer-events: none; }
 .c-intro__v--push .ip-stage { position: absolute; inset: 0; }
 .c-intro__v--push :is(.ip-u, .ip-wallw, .ip-floorline, .ip-floorband, .ip-count, .ip-fx, .ip-shadow, .ip-star) { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -52,8 +55,8 @@ html[data-intro="push"] .c-intro { background: linear-gradient(180deg, #CCD4F6 0
 /* 카운터(판 위): 숫자 잉크(= 히어로 헤드라인), % 브랜드 그라데이션 */
 .c-intro__v--push .ip-count {
   top: auto; bottom: 9svh;
-  font: 800 clamp(96px, 14vw, 220px)/1 var(--font-body, 'Pretendard Variable', Pretendard, system-ui, sans-serif);
-  font-variant-numeric: tabular-nums; letter-spacing: -.04em; color: #1B1030;
+  font: 800 var(--ip-counter-size, clamp(82px, 11.8vw, 183px))/1 var(--font-body, 'Pretendard Variable', Pretendard, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums; letter-spacing: -.04em; color: #49385e;
   white-space: nowrap;
   width: 2.56em; text-align: right;   /* 고정 폭(js C_EM과 같은 값): 측정 리플로 없이 위치 계산 */
 }
@@ -62,7 +65,7 @@ html[data-intro="push"] .c-intro { background: linear-gradient(180deg, #CCD4F6 0
 .ip-count__pc { font-size: .56em; font-weight: 800; margin-left: .04em; letter-spacing: 0;
   background: linear-gradient(135deg, #FF9B63, #FF6F8E 40%, #E96AB4 70%, #B99BF2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* 게이지: 흰 트랙(.6) + 1px #B4BBF0, 젤리 채움 + 끝 하이라이트 캡슐 */
-.ip-gauge { position: relative; display: block; height: 10px; margin-top: 14px; border-radius: 5px; overflow: hidden; box-sizing: border-box;
+.ip-gauge { position: relative; display: block; height: 7px; margin-top: 12px; border-radius: 5px; overflow: hidden; box-sizing: border-box;
   background: rgb(255 255 255 / .6); border: 1px solid #B4BBF0; }
 .ip-gauge__fill { position: absolute; inset: 0; border-radius: 5px; background: linear-gradient(90deg, #FF9B63, #FF6F8E 40%, #E96AB4 70%, #B99BF2); transform: scaleX(0); transform-origin: 0 50%; }
 .ip-gauge__cap { position: absolute; left: 0; top: 2px; width: 10px; height: 3px; border-radius: 2px; background: #fff; opacity: 0; }
@@ -83,7 +86,7 @@ html[data-intro="push"] .c-intro { background: linear-gradient(180deg, #CCD4F6 0
 @media (max-width: 767px) {
   .c-intro__v--push .ip-paper { background-size: 22px 22px, auto; }
   .ip-wall__edge { background: linear-gradient(90deg, rgb(255 255 255 / .9) 0 2px, #B4BBF0 2px 10px, #C2C8F3 10px); }
-  .c-intro__v--push .ip-count { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); font-size: 44px; }
+  .c-intro__v--push .ip-count { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); font-size: var(--ip-counter-size, 38px); }
   .ip-gauge, .ip-gauge__fill { height: 6px; border-radius: 3px; }
   .ip-gauge { margin-top: 8px; }
   .ip-gauge__cap { top: 1px; width: 6px; height: 2px; }
