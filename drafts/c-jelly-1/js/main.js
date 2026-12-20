@@ -27,6 +27,8 @@ const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
 const root = document.documentElement;
 const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+const kind = root.dataset.intro;
+const IV = kind && await import('./intro-variant.js').then((m) => Promise.race([m.start(kind), timeout(400)]).then(() => m, () => m), () => root.removeAttribute('data-intro') || root.classList.remove('intro-on'));
 
 if (dev.get('cursor') !== '0') mountCursor();   // 커스텀 커서: 마우스 기기에서만 스스로 켠다(?cursor=0: 개발용 끄기). 인트로부터 보여야 해서 즉시
 const ribbon = mountRibbon(document.querySelector('[data-ribbon]'));
@@ -39,7 +41,7 @@ mountMobileCta();
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
 const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;
 // 인트로(sky안): html.intro-on일 때만 재생, 스킵 없음. 끝나면 done이 풀린다. 스크롤바 드래그로 y가 바뀌어도 인트로는 계속(젤리 U 포즈는 인트로가 소유)
-const intro = mountIntro({ jelly });
+const intro = IV ? IV.mountIntroVariant({ jelly, kind }) : mountIntro({ jelly });
 let flushOnScroll = null;   // 지연 마운트 훅(아래). mountScroll의 첫 render가 부를 때는 아직 null
 const scroll = mountScroll({
   flow: document.querySelector('.c-flow'), ribbon, phones,

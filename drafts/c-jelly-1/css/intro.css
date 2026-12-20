@@ -98,6 +98,10 @@ html.intro-on body { color-scheme: light; }
 .c-intro.is-covered .c-intro__ch:not(.c-intro__ch--u),
 .c-intro.is-covered .c-intro__lg-glow { visibility: hidden; }
 
+:where(html[data-intro]) .c-intro > :not([data-intro-v]) { display: none; }
+:where(html[data-intro="city"] .c-intro) { background: linear-gradient(#5A86EA, #BFD5F8 55%, #FFEFE3 71%); }
+:where(html[data-intro="push"] .c-intro) { background: #1B1030; }
+
 /* ---------- 모바일(≤767): 로고·링 크게(세로 화면) ---------- */
 @media (max-width: 767px) {
   .c-intro__logo { width: 74vw; }
