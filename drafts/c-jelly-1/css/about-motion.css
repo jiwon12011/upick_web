@@ -23,7 +23,7 @@ html.ab-motion [data-ab-tl-month] { opacity: 0; transform: translate3d(16px, 0, 
   background: var(--ab-accent); pointer-events: none; z-index: 2;
 }
 .ab-tl__ring {
-  position: absolute; inset: 0; border-radius: 50%; background: var(--ab-accent);
+  position: absolute; inset: 0; border-radius: 50%; background: var(--yd, var(--ab-accent));
   opacity: 0; pointer-events: none; z-index: -1;
 }
 
@@ -41,7 +41,6 @@ html.ab-motion [data-ab-tl-month] { opacity: 0; transform: translate3d(16px, 0, 
 
 /* ---- 아이콘 호버 마이크로 모션(fine pointer만, transform/opacity만) ---- */
 [data-ab-icon] [data-ic-fill] { stroke: none; }
-.ab-value__icon svg { width: 32px; height: 32px; }   /* about.css의 28px를 덮어쓴다(칩 56px 유지) */
 [data-ab-icon] [data-ic-part] { transform-box: fill-box; transform-origin: center; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   [data-ab-card]:hover [data-ic-part="flame"] { transform-origin: 50% 100%; animation: ab-flame .9s ease-in-out infinite; }
@@ -56,5 +55,5 @@ html.ab-motion [data-ab-tl-month] { opacity: 0; transform: translate3d(16px, 0, 
 @keyframes ab-ray { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes ab-flag { 0%, 100% { transform: scale(1, 1) skewY(0); } 50% { transform: scale(.88, 1) skewY(-6deg); } }
 
-/* 언론 구분선 draw (기본은 그어진 상태, 모션 준비 시 0에서 시작) */
-html.ab-motion [data-ab-press-rule] { transform: scaleX(0); transform-origin: 0 50%; }
+/* 언론: 구분선 draw — 기본은 다 그어진 최종 상태, 모션 준비 시 0에서 시작(about-motion.js가 데려간다) */
+html.ab-motion [data-ab-rule] { transform: scaleX(0); }

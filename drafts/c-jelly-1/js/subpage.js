@@ -3,6 +3,11 @@
 import { mountNav } from './nav.js';
 import './footer.js';
 import './subnav.js';   // 오른쪽 사이드 레일([data-subnav] 대상 2개 이상일 때만 생성)
+import { mountCursor } from './cursor.js';
+import { dev } from './dev.js';
+
+// 커스텀 커서: 랜딩(main.js)과 같은 모듈. 마우스 기기에서만 스스로 켠다(?cursor=0: 개발용 끄기)
+if (dev.get('cursor') !== '0') mountCursor();
 
 const nav = mountNav();
 

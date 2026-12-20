@@ -1,11 +1,16 @@
 // About 모션 — GSAP + ScrollTrigger 3.12.7 (메인과 같은 jsdelivr ESM). Lenis 없음.
-// 소유: motion-engineer. 마크업 훅은 _backup/ABOUT-RENEWAL-SPEC.md 훅 계약 + 아래 보조 훅.
+// 소유: motion-engineer. 마크업 훅:
 //   히어로  [data-ab-hero] / [data-ab-hero-word] / [data-ab-hero-line="ahead|korea"] / [data-ab-hero-grad](선택)
 //           [data-ab-hero-sub] / [data-ab-hero-chips]
+//   카드    [data-ab-card](핵심가치 ±6deg) · [data-ab-tilt="2"](언론 카드) — 포인터 틸트 --rx/--ry + 빛 위치 --mx/--my(GSAP 없음, fine pointer만)
 //   아이콘  [data-ab-icon] 안의 svg: [data-ic-stroke](pathLength=1) / [data-ic-fill]
 //   연혁    [data-ab-tl-line] (부모=트랙, position:relative) / [data-ab-tl-node] / [data-ab-tl-year] / [data-ab-tl-month]
-// 타임라인 소유자 구분: 히어로 진입(words) ≠ 히어로 scrub(lines/grad) ≠ 아이콘 ≠ 연혁. 같은 요소를 두 번 건드리지 않는다.
-// .ab-rv 는 GSAP로 연출하는 요소에 붙이지 않는다.
+//   언론    [data-ab-rule] 구분선 scaleX draw(카드 본문 윗선 + 리스트 행 아랫선)
+// 타임라인 소유자 구분(같은 요소를 둘이 건드리지 않는다):
+//   히어로 진입(words, CSS keyframes) ≠ 히어로 scrub(lines/grad) ≠ 카드 틸트·빛(li/article의 CSS 변수 → transform, 이 파일 · GSAP 없음) ≠ 아이콘 드로우 ≠ 연혁 ≠ 구분선.
+//   호버 상승·그림자·테두리 진하기·썸네일 확대·화살표 밀림 = CSS(transition) 소유. 파트너 캐러셀 = CSS keyframes + js/about.js(.is-paused).
+//   .ab-rv 등장(opacity + translate/scale 속성)은 js/about.js + CSS 소유 → GSAP 대상엔 .ab-rv를 붙이지 않는다(틸트는 transform 속성이라 등장과 충돌 없음).
+// ?hero=constellation이면 히어로 scrub은 js/about-hero-constellation.js 소유(mountHero 건너뜀).
 
 const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
 const ST_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/ScrollTrigger/+esm';
@@ -23,7 +28,7 @@ const onceBatch = (fn) => {
 // (init 호출은 파일 맨 아래)
 
 // 히어로 진입(B안 글자 마스크 리빌, A안 U 등장)은 about-motion.css keyframes가 소유한다 — JS/CDN을 기다리지 않는다.
-// 이 파일(GSAP)은 화면 밖 연출만: 히어로 scrub, 아이콘 드로우, 연혁.
+// 이 파일(GSAP)은 화면 밖 연출만: 히어로 scrub, 아이콘 드로우, 연혁, 언론 구분선.
 const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 200));
 
 async function init() {
@@ -50,7 +55,7 @@ async function load() {
     mountHero(gsap);
     mountIcons(gsap, ST);
     mountTimeline(gsap, ST);
-    mountPress(gsap, ST);
+    mountRules(gsap, ST);
 
     // 이미지·폰트 로드 후 위치 재계산 — 1회만
     const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }));
@@ -71,7 +76,8 @@ function pauseNowOffscreen() {
 /* ---------- 히어로 scrub: AHEAD ←, KOREA → (모바일 ±4vw) ---------- */
 function mountHero(gsap) {
   const hero = $('[data-ab-hero]');
-  if (!hero) return;
+  // ?hero=constellation: 히어로 scrub 소유자는 js/about-hero-constellation.js(지도 줌/페이드) → 여기선 손대지 않는다
+  if (!hero || root.dataset.hero === 'constellation') return;
   const ahead = $('[data-ab-hero-line="ahead"]', hero);
   const korea = $('[data-ab-hero-line="korea"]', hero);
   const mm = gsap.matchMedia();
@@ -89,29 +95,32 @@ function mountHero(gsap) {
   });
 }
 
-/* ---------- 핵심가치 카드 틸트: pointermove -> rAF로 묶어 --rx/--ry (±7deg). fine pointer + 동작 줄이기 아님에서만 ---------- */
+/* ---------- 카드 틸트 + 빛: pointermove -> rAF로 묶어 --rx/--ry · --mx/--my(빛 위치 %). fine pointer에서만(동작 줄이기면 init 자체가 없음)
+   핵심가치 카드 [data-ab-card] = ±6deg · 언론 카드 [data-ab-tilt="2"] = 값만큼(같은 재질의 더 잔잔한 버전) ---------- */
 function mountCardTilt() {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  const MAX = 7;
-  $$('.ab-values__list .ab-value').forEach((el) => {
-    let raf = 0, nx = 0, ny = 0;
+  $$('[data-ab-card], [data-ab-tilt]').forEach((el) => {
+    const MAX = +el.dataset.abTilt || 6;
+    let raf = 0, px = 0.5, py = 0.5;
     const paint = () => {
       raf = 0;
-      el.style.setProperty('--ry', (nx * MAX).toFixed(2) + 'deg');
-      el.style.setProperty('--rx', (-ny * MAX).toFixed(2) + 'deg');
+      el.style.setProperty('--ry', ((px - 0.5) * 2 * MAX).toFixed(2) + 'deg');
+      el.style.setProperty('--rx', (-(py - 0.5) * 2 * MAX).toFixed(2) + 'deg');
+      el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
     };
     el.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       const r = el.getBoundingClientRect();
-      nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
-      ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
       el.classList.add('is-tracking');
       if (!raf) raf = requestAnimationFrame(paint);
     });
     el.addEventListener('pointerleave', () => {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
-      el.classList.remove('is-tracking');   // 느린 이징으로 0 복귀
+      el.classList.remove('is-tracking');   // 느린 이징으로 0 복귀(빛은 opacity로 꺼지므로 위치는 그대로 둔다)
       el.style.removeProperty('--rx');
       el.style.removeProperty('--ry');
     });
@@ -241,15 +250,14 @@ function mountTimeline(gsap, ST) {
   });
 }
 
-/* ---------- 언론 구분선 draw ---------- */
-function mountPress(gsap, ST) {
-  const rules = $$('[data-ab-press-rule]');
+/* ---------- 언론 구분선 draw: 왼→오 ---------- */
+function mountRules(gsap, ST) {
+  const rules = $$('[data-ab-rule]');
   if (!rules.length) return;
   ST.batch(rules, {
-    start: 'top 90%', interval: 0.1,
-    ...onceBatch((b) => gsap.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 1, ease: "power3.out", stagger: 0.1 })),
+    start: 'top 92%', interval: 0.1,
+    ...onceBatch((b) => gsap.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: 'power3.out', stagger: 0.08 })),
   });
 }
-
 
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) init();
