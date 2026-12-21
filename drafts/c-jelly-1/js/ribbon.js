@@ -26,12 +26,12 @@ const DESKTOP_POINTS = [
   //  - VOTE 폰 무릎 [.26,.21] -> [.29,.205]: 직선 끝에서 -0.49로 꺾이던 턴이 -0.35(반폭 배수 곡률)로, 폭은 더 넓게
   //  - 카드 U턴 [.80,.295][.87,.36] -> [.77,.29][.835,.35]: 진입 계단·출구 급락 완화. 정점(apex) x는 이전과 ±10px
   [-0.07, 0.015], [0.095, 0.07], [0.17, 0.13], [0.305, 0.198],
-  [0.64, 0.26], [0.79, 0.29], [0.855, 0.35],
+  [0.64, 0.26], [0.75, 0.30], [0.77, 0.37],
   // 꼬리(카드 스트립 아래 → 1위 폰 왼쪽): CHECK → YOUR PICK 단축으로 0.40W 당긴 1위 폰에 맞춰 압축(이전 [.70,.45] [.36,.55] [.17,.67]).
   // 방향(오른쪽 턴 → 왼쪽 아래로 쓸고 → 1위 폰·03 설명 왼쪽을 세로로)은 그대로, 띠 오른쪽 가장자리가 폰 왼쪽 위 모서리에 닿지 않게 x를 조금 왼쪽으로
   // 03 설명(.c-step--win)과 띠 가장자리 간격 >= 48px(1440 약 51 / 1920 약 75, 계산값)
   // 끝점 [.145,.5493] -> [.14,.525] + 리워드 앞 점(desktopGeometry)을 한 호 위에: 예전엔 -0.34 -> 0 -> -0.35 이중 무릎, 지금은 -0.33 한 호
-  [0.62, 0.3972], [0.25, 0.4562], [0.124, 0.525],
+  [0.58, 0.45], [0.35, 0.56], [0.26, 0.65],
 ];
 
 const FLOW_RATIO0 = 3.2222;
@@ -317,12 +317,9 @@ function desktopGeometry(root, origin, W, H) {
   // 그다음 '같은 x(.03) + 세로 접선' 레인은 -0.43 꺾임 -> 600px 완전 직선 -> -0.44 꺾임의 'ㄷ'자였다.
   // 지금: 레인 위·아래 점을 살짝 안쪽/바깥으로 엇갈려(.15 -> .02 -> .08) 레인 전체가 같은 방향으로 완만히 휘는 한 호(곡률 >= 0.2)로,
   // 두 모서리는 0.35~0.42로 낮춘다. 03 본문과의 간격은 예전과 같다(측정 확인).
-  if (compact) {
-    pts[pts.length - 2] = [W * .15, .45 * FLOW_RATIO0 * W];
-    pts[pts.length - 1] = [W * .02, .53 * FLOW_RATIO0 * W];
-  }
+
   // 리워드 앞 점: 넓은 화면은 꼬리 끝점과 같은 호 위(.21, 리워드 위 0.6·굵기)에 둬 무릎이 두 번 생기지 않게
-  pts.push(compact ? [W * .08, reward.y - stroke * 0.6] : [W * .21, reward.y - stroke * 0.6]);
+  pts.push([W * .40, reward.y - stroke * 0.6]);
   pts.push([reward.x + reward.w * .5, reward.y + reward.h * .55]);
   return finish(pts, smoothSegments(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
@@ -334,7 +331,7 @@ function mobileGeometry(root, origin, W, H) {
   const phones = root.querySelectorAll('[data-phone]');
   const vote = boxOf(phones[0], origin, true);
   const cards = boxOf(root.querySelector('[data-cards]'), origin, true);
-  const stop2 = boxOf(phones[1], origin, true);   // 두 번째 정지점 = 두 번째 폰(정거장 [data-stop] 마크업은 없어졌다)
+  const stop2 = boxOf(root.querySelector('.c-phone--win') || phones[1], origin, true);   // 두 번째 정지점 = 두 번째 폰(정거장 [data-stop] 마크업은 없어졌다)
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin, true);
   if (![vote, cards, reward].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
@@ -609,6 +606,10 @@ export function mountRibbon(container) {
       const x = round(b.x), y = round(b.y), w = round(b.w), h = round(b.h), q = round(r);
       return `M${x + q} ${y}H${round(x + w - q)}A${q} ${q} 0 0 1 ${x + w} ${y + q}V${round(y + h - q)}A${q} ${q} 0 0 1 ${round(x + w - q)} ${y + h}H${x + q}A${q} ${q} 0 0 1 ${x} ${round(y + h - q)}V${y + q}A${q} ${q} 0 0 1 ${x + q} ${y}Z`;
     };
+    if (strip.matches('.c-phone')) {
+      d += hole(panel, panel.w * 0.14);
+      return { x0, x1, y0, y1, d };
+    }
     const lpad = Math.max(5, geo.stroke * 0.02);
     strip.querySelectorAll('[data-card]').forEach((card) => {
       const post = card.querySelector('.c-card__post');

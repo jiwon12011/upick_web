@@ -18,6 +18,7 @@ import { mountDecor } from './decor.js'; // 플로 꾸밈: 왕관·소품(scroll
 import { mountGetMotion } from './get-motion.js';   // 다운로드 U 마감: OS 버튼 순서(평가 시) + 진입 모션
 import { mountMeter } from './meter.js'; // 02 CHECK 5칸 미터(scroll.js onSection)
 import { mountCursor } from './cursor.js';
+import { mountUplayDemo } from './uplay-demo.js';
 import './footer.js'; // 푸터 UPICK 더미(잼·아이템) 물리
 import './focus.js'; // 키보드 포커스가 화면 밖으로 나가지 않게(Tab 중 즉시 스크롤 + 보정)
 import { mountNav } from './nav.js';   // 모바일 내비 메뉴 시트·스크롤 숨김(틱 훅은 아래 hero.onScroll)
@@ -37,6 +38,7 @@ const heroWrap = document.querySelector('[data-hero]');
 const heroStage = document.querySelector('[data-hero-stage]');
 const nav = mountNav();
 mountMobileCta();
+mountUplayDemo();
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
 const jelly = heroStage ? mountJellyHero({ stage: heroStage, ribbon }) : null;

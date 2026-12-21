@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="css/hero-theme-motion.css">
   <link rel="stylesheet" href="css/phone.css">
   <link rel="stylesheet" href="css/phone-screen.css">
+  <link rel="stylesheet" href="css/uplay-demo.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/dock.css">
@@ -439,59 +440,58 @@
             <h2 class="c-step__title" id="check" lang="en">U play</h2>
             <p class="c-step__desc">같은 아티스트를 향한 마음을 모아 서포트 해보세요!</p>
             <!-- 5칸 미터(장식): 02 구간에 들어오면 칸이 1칸씩 차오른다(js/meter.js). JS 없음·reduced = 4칸 채운 최종 상태 -->
-            <div class="c-meter" data-meter role="img" aria-label="실시간 순위 진행도 5칸 모두 채움">
-              <span class="c-meter__label" lang="en" aria-hidden="true">LIVE RANK</span>
-              <span class="c-meter__segs" aria-hidden="true"><i class="is-on" style="--i:0"></i><i class="is-on" style="--i:1"></i><i class="is-on" style="--i:2"></i><i class="is-on" style="--i:3"></i><i class="is-on" style="--i:4"></i></span>
-            </div>
           </div>
 
-          <!-- X 카드 스트립: 투표 공지 3단계. 정지 상태는 제자리, 슬라이드는 scroll.js -->
-          <ul class="c-cards" data-cards aria-label="UPICK 공식 X 투표 공지">
-            <li class="c-card" data-card>
-              <article class="c-card__post">
-                <header class="c-card__head">
-                  <span class="c-card__icon" aria-hidden="true">U</span>
-                  <span class="c-card__who">@UPICK_twt</span>
-                  <svg class="c-card__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7 4.2H5Z"/></svg>
-                </header>
-                <img class="c-card__img" src="assets/img/screen-vote-360.webp"
-                     srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w"
-                     sizes="(max-width: 767px) 78vw, 20vw"
-                     width="360" height="780" loading="lazy" decoding="async"
-                     alt="투표 오픈 공지 이미지(임시)">
-              </article>
-              <p class="c-card__meta"><span class="c-card__pill" lang="en">OPEN</span> <span class="c-card__cap">투표 오픈</span></p>
-            </li>
-            <li class="c-card" data-card>
-              <article class="c-card__post">
-                <header class="c-card__head">
-                  <span class="c-card__icon" aria-hidden="true">U</span>
-                  <span class="c-card__who">@UPICK_twt</span>
-                  <svg class="c-card__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7 4.2H5Z"/></svg>
-                </header>
-                <img class="c-card__img c-card__img--mid" src="assets/img/screen-win-360.webp"
-                     srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w"
-                     sizes="(max-width: 767px) 78vw, 20vw"
-                     width="360" height="780" loading="lazy" decoding="async"
-                     alt="투표 중간현황 공지 이미지(임시)">
-              </article>
-              <p class="c-card__meta"><span class="c-card__pill" lang="en">MID</span> <span class="c-card__cap">중간현황</span></p>
-            </li>
-            <li class="c-card" data-card>
-              <article class="c-card__post">
-                <header class="c-card__head">
-                  <span class="c-card__icon" aria-hidden="true">U</span>
-                  <span class="c-card__who">@UPICK_twt</span>
-                  <svg class="c-card__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7 4.2H5Z"/></svg>
-                </header>
-                <img class="c-card__img c-card__img--final" src="assets/img/main-reward-new-york-times-square.jpg"
-                     width="2560" height="1440" loading="lazy" decoding="async"
-                     alt="뉴욕 타임스퀘어 유픽 광고">
-              </article>
-              <p class="c-card__meta"><span class="c-card__pill" lang="en">FINAL</span> <span class="c-card__cap">마감</span></p>
-            </li>
-          </ul>
-
+          <!-- U play 앱 미리보기 -->
+          <figure class="c-phone c-phone--check" data-cards aria-label="U play 참여 화면 미리보기">
+            <span class="phone__shadow" aria-hidden="true"></span>
+            <div class="phone-wrap">
+              <div class="phone" data-phone>
+                <span class="phone__btn phone__btn--power" aria-hidden="true"></span>
+                <span class="phone__btn phone__btn--vol-up" aria-hidden="true"></span>
+                <span class="phone__btn phone__btn--vol-down" aria-hidden="true"></span>
+                <div class="phone__front">
+                  <div class="phone__screen">
+                    <div class="updemo" data-updemo data-balance="1200">
+                      <div class="ps__status" aria-hidden="true">
+                        <span class="ps__time">4:19</span><i class="ps__ico ps__mute"></i>
+                        <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
+                      </div>
+                      <header class="updemo__header"><span>U play</span><span class="updemo__store">● STORE</span></header>
+                      <div class="updemo__poster" aria-hidden="true">
+                        <span class="updemo__poster-mark">U</span>
+                        <span class="updemo__poster-name">FAN<br>SUPPORT</span>
+                      </div>
+                      <div class="updemo__meta"><span>ON</span><span>D-12</span></div>
+                      <p class="updemo__title">상원 생일 기념 서포트</p>
+                      <div class="updemo__progress" role="progressbar" aria-label="서포트 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="73" data-updemo-progress>
+                        <span class="updemo__bar"><i></i></span><span data-updemo-percent>73%</span>
+                      </div>
+                      <div class="updemo__details"><div><span>Artist</span><b>상원</b></div><div><span>AD location</span><b>Seoul</b></div></div>
+                      <button class="updemo__join" type="button" data-updemo-join>Join</button>
+                      <div class="updemo__sheet" hidden>
+                        <div class="updemo__sheet-head">핑크잼 입력</div>
+                        <div class="updemo__entry">
+                          <span class="updemo__balance" aria-label="보유 핑크잼 1,200개"><i aria-hidden="true">♥</i> 1,200</span>
+                          <input type="number" min="0" max="1200" step="1" value="0" aria-label="참여 핑크잼 수" data-updemo-amount>
+                          <button type="button" data-updemo-all>ALL</button>
+                        </div>
+                        <div class="updemo__total">Total <output data-updemo-total>0</output></div>
+                        <div class="updemo__actions">
+                          <button type="button" data-updemo-cancel>Cancel</button>
+                          <button type="button" data-updemo-confirm>Confirm</button>
+                        </div>
+                      </div>
+                      <span data-updemo-status class="sr-only" aria-live="polite"></span>
+                    </div>
+                    <span class="phone__island" aria-hidden="true"></span>
+                    <span class="phone__home" aria-hidden="true"></span>
+                    <span class="phone__glare" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </figure>
         </section>
 
         <!-- 3 YOUR PICK (id="win"은 네비 Win 앵커라 유지) -->

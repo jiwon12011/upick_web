@@ -418,10 +418,10 @@ html.no-upattern .c-flow {
      vote·cards는 절대 위치(W 배수) 그대로 → %만 새 비율로 환산. 리본 꼬리 점(ribbon.js DESKTOP_POINTS)도 같은 만큼 압축 */
   /* 꼬리 단축(2.14 → 2.0, QA 빈 화면): 1위 폰 그림자 아래 0.24W가 리본만 보이는 빈 화면이었다 → 0.14W 당김.
      모든 목업·소품은 절대 위치(W 배수) 그대로 %만 환산(×1.07). 리본은 DESKTOP_POINTS가 절대 위치라 마지막 하강만 짧아진다 */
-  --flow-ratio: 2.0;
+  --flow-ratio: 2.12;
   --a-vote-x: 23%;  --a-vote-y: 22.61%; /* 투표폰 중심(= 0.452W, 이전과 같음) */
-  --a-cards-x: 40%; --a-cards-y: 48.39%; /* 카드 스트립 왼쪽 위(= 0.968W, 이전과 같음) */
-  --a-win-x: 77%;   --a-win-y: 82.74%;  /* 1위폰 중심 = 1.655W(이전 2.055W). 스트립 아래 약 0.2W 띄움 */
+  --a-cards-x: 40%; --a-cards-y: 35%; /* 카드 스트립을 첫 구간 쪽으로 당겨 스텝 간격을 조정 */
+  --a-win-x: 77%;   --a-win-y: 70%;   /* 03을 위로 당기고 마지막 광고까지의 여백은 아래에 확보 */
   /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
   /* 목업 ↔ 설명 간격은 폰 크기에 비례(12-10: 폰을 키운 1920에서 글이 붙어 보임). 1440 ≈ 51px, 1920 ≈ 76px */
   --step-gap: max(44px, calc(var(--phone-w) * .2));
@@ -881,3 +881,16 @@ html.no-upattern .c-flow {
 .c-step__link:hover, .c-step__link:focus-visible { background: #a72f6b; color: white; }
 @media (min-width: 768px) and (max-width: 923px) { .c-flow__box { --step-w: clamp(220px, 26vw, 240px); } }
 @media (max-width: 767px) { .c-step { grid-template-columns: auto minmax(0, 1fr); } }
+
+/* U play와 우승 화면의 리본 배치 */
+@media (min-width: 768px) {
+  .c-flow__box {
+    --flow-ratio: 2.42;
+    --a-vote-y: 19.66%;
+    --a-cards-x: calc(76% - var(--phone-w) * .5);
+    --a-cards-y: 31.5%;
+    --a-win-x: 32%;
+    --a-win-y: 70%;
+    --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);
+  }
+}
