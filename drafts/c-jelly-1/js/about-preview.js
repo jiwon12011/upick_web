@@ -30,4 +30,4 @@ function show(v,initial=false){
 nav.addEventListener('click',e=>{
   if(e.target.matches('button')) show(e.target.dataset.choice||hero.dataset.v);
 });
-show(new URLSearchParams(location.search).get('v')==='F'?'F':'E',true);
+show(new URLSearchParams(location.search).get('v')==='E'?'E':'F',true);
