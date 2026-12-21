@@ -876,7 +876,8 @@ html.no-upattern .c-flow {
 }
 
 /* Main flow links and long titles */
-.c-step--vote .c-step__title { white-space: normal; font-size: clamp(24px, 2.35vw, 46px); }
+.c-step--vote .c-step__title { white-space: normal; }
 .c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: 48px; padding: .65em 1.2em; border: 1px solid #ce4686; border-radius: 999px; color: #a72f6b; font-size: clamp(14px, 1.05vw, 20px); font-weight: 700; text-decoration: none; background: #fff8; transition: background .2s, color .2s; }
 .c-step__link:hover, .c-step__link:focus-visible { background: #a72f6b; color: white; }
-@media (max-width: 767px) { .c-step--vote .c-step__title { font-size: 24px; } }
+@media (min-width: 768px) and (max-width: 923px) { .c-flow__box { --step-w: clamp(220px, 26vw, 240px); } }
+@media (max-width: 767px) { .c-step { grid-template-columns: auto minmax(0, 1fr); } }

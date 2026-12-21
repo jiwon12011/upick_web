@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UPICK — If You're a K-POP lover TRY UPICK</title>
+  <title>UPICK — Let's UPICK</title>
   <!-- Google Fonts: Plus Jakarta Sans & Pretendard -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -397,6 +397,22 @@
       .bento-item .corner-pill:active { scale: none; }
     }
 
+      /* 메인 하단 섹션과 같은 표제, 설명 크기와 간격 */
+    .sec-head__eyebrow {
+      margin: 0 0 clamp(12px, 1.2vw, 24px);
+      font-size: clamp(13px, 1.12vw, 21px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: .14em;
+      color: #c22a68;
+    }
+    .sec-head__lead {
+      margin: clamp(12px, 1.2vw, 24px) auto 0;
+      font-size: clamp(16px, 1.46vw, 28px);
+      font-weight: 550;
+      line-height: 1.55;
+      letter-spacing: -.04em;
+    }
   </style>
   <!-- Tailwind: Play CDN(런타임 JIT, 로드 시 long task 100~200ms) 대신 이 파일에서 쓰는 클래스만 미리 빌드한 정적 CSS.
        빌드: tailwindcss v3.4 · darkMode 'class' · fontFamily.sans = "Plus Jakarta Sans", Pretendard, …  · content = 이 파일.
@@ -412,8 +428,8 @@
     <header class="sec-head-wrap">
       <div class="sec-head">
         <p class="sec-head__eyebrow">UPICK Global Fandom Platform</p>
-        <h1 class="sec-head__title">If You're a K-POP lover TRY UPICK</h1>
-        <p class="sec-head__lead">공식 채널에서 내 아티스트를 응원하고 실제 광고를 선물하세요.</p>
+        <h1 class="sec-head__title">Let's UPICK</h1>
+        <p class="sec-head__lead">다양한 채널에서 UPICK의 소식을 확인해보세요.</p>
       </div>
 
       <!-- Minimal Pill Controls -->
