@@ -15,9 +15,17 @@ if(!award){
  back.className='ab-chip';
  const title=node('h1',award.name);
  const period=node('p',award.year+'년 · 투표 기간 '+award.period);
- const image=document.createElement('img');
- image.src=award.poster;
- image.alt=award.name+' 포스터';
+ const image=document.createElement('div');
+ image.className='award-poster detail-poster';
+ if(award.poster){
+   const photo=document.createElement('img');
+   photo.src=award.poster;
+   photo.alt=award.name+' 포스터';
+   image.append(photo);
+ }else{
+   image.setAttribute('role','img');
+   image.setAttribute('aria-label',award.name+' 포스터 이미지 자리');
+ }
  const heading=node('h2','부문별 수상자');
  const list=document.createElement('dl');
  for(const [category,winner] of award.winners){

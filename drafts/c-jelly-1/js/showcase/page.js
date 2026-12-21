@@ -1,3 +1,4 @@
+import {thanksVideos} from './thanks-videos.js';
 import {externalAwards} from './award-data.js';
 import {enableHoverPreview} from './hover-preview.js';
 import {youtubeAds} from './youtube-ads.js';
@@ -44,7 +45,7 @@ function media(item,cls,preview=false){
   photo.draggable=false;
   photo.loading='lazy';
   button.append(photo);
-  button.setAttribute('aria-label',(item.title||item.artist)+' · '+item.location+' 영상 보기');
+  button.setAttribute('aria-label',(item.title||item.artist)+(item.location?' · '+item.location:'')+' 영상 보기');
   if(item.watch){
     button.href=item.watch;
     button.target='_blank';
@@ -94,12 +95,13 @@ function portfolio(){
     },{threshold:.5});
     titleObserver.observe(featureTitle);
   }
-  const featured=cases[0];
+  const featured={id:'dnXXkReib34',artist:'유픽 대표 광고 영상',location:'',poster:'https://i.ytimg.com/vi/dnXXkReib34/maxresdefault.jpg'};
   if(featured){
     const screen=$('#feature-screen');
     const image=element('img');
     image.src=featured.poster;
-    image.alt=featured.artist+' · '+featured.location;
+    image.onerror=()=>{image.onerror=null;image.src='https://i.ytimg.com/vi/dnXXkReib34/hqdefault.jpg'};
+    image.alt=featured.artist;
     const frame=element('iframe');
     frame.title=featured.artist+' 대표 영상';
     frame.allow='autoplay; encrypted-media; fullscreen';
@@ -117,6 +119,10 @@ function portfolio(){
       }
     },{threshold:.35});
     screen.append(image);
+    const watch=element('a','feature-watch','YouTube에서 보기 ↗');
+    watch.href='https://www.youtube.com/watch?v=dnXXkReib34';
+    watch.target='_blank';watch.rel='noopener noreferrer';
+    screen.after(watch);
     observer.observe(screen);
   }
   const countries=['전체',...new Set(cases.map(item=>item.country))];
@@ -179,36 +185,145 @@ function portfolio(){
 }
 
 function projects(){
+  import('./project-mix.js').then(({mountMix})=>mountMix());
   const awardGrid=$('#award-projects');
-  for(const award of externalAwards){
-    const card=element('a','award-project');
-    card.href='award-detail.html?id='+encodeURIComponent(award.id);
-    const poster=element('img');
-    poster.src=award.poster;
-    poster.alt=award.name+' 포스터';
-    poster.loading='lazy';
-    const info=element('div','award-project-info');
-    info.append(element('small',null,award.year+'년'),element('h3',null,award.name),
-      element('p',null,award.period),element('span','ab-chip','프로젝트 자세히 보기 ↗'));
-    card.append(poster,info);
-    awardGrid.append(card);
-  }
-  const track=$('#messages');
-  for(const item of thanks){
-    const card=media(item,'sc-message');
-    card.append(element('strong',null,item.artist));
-    track.append(card);
-  }
-  const [prev,next]=arrows($('#thanks-nav'),'감사 인사',dir=>{
-    const gap=track.children[1].offsetLeft-track.children[0].offsetLeft;
-    track.scrollBy({left:dir*gap,behavior:motion.matches?'instant':'smooth'});
+  const feature=element('div','award-feature');
+  const choices=element('div','award-choices');
+  choices.setAttribute('role','group');
+  choices.setAttribute('aria-label','시상식 선택');
+  awardGrid.append(feature,choices);
+  const buttons=externalAwards.map(award=>{
+    const button=element('button','award-choice');
+    button.type='button';
+    button.append(element('small',null,award.year+'년 · '+award.period),element('strong',null,award.name));
+    button.onclick=()=>selectAward(award);
+    const row=element('div','award-choice-row');
+    const detail=element('a','ab-chip award-detail-link','프로젝트 자세히 보기 ↗');
+    detail.href='award-detail.html?id='+encodeURIComponent(award.id);
+    row.append(button,detail);
+    choices.append(row);
+    return button;
   });
-  function sync(){
-    prev.disabled=track.scrollLeft<2;
-    next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;
+  function selectAward(award){
+    const rows=[...choices.children];
+    const previous=rows.map(row=>row.getBoundingClientRect());
+    const previousPoster=feature.firstElementChild;
+    rows.forEach(row=>row.getAnimations().forEach(animation=>animation.cancel()));
+    buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(externalAwards[index]===award)));
+    const poster=element('div','award-poster');
+    if(award.poster){
+      const image=element('img');
+      image.src=award.poster;
+      image.alt=award.name+' 포스터';
+      poster.append(image);
+    }else{
+      poster.setAttribute('aria-label',award.name+' 포스터 이미지 자리');
+      poster.setAttribute('role','img');
+    }
+    feature.replaceChildren(poster);
+    if(motion.matches)return;
+    rows.forEach((row,index)=>{
+      const delta=previous[index].top-row.getBoundingClientRect().top;
+      if(Math.abs(delta)>1)row.animate(
+        [{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],
+        {duration:520,easing:'cubic-bezier(.22,.8,.22,1)'}
+      );
+    });
+    if(previousPoster)poster.animate(
+      [{opacity:.25,transform:'translateY(10px) scale(.98)'},{opacity:1,transform:'none'}],
+      {duration:600,easing:'cubic-bezier(.16,1,.3,1)'}
+    );
+    const activeLink=buttons[externalAwards.indexOf(award)]?.parentElement.querySelector('.award-detail-link');
+    activeLink?.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],
+      {duration:420,delay:120,fill:'backwards',easing:'ease-out'});
   }
-  track.onscroll=sync;
-  new ResizeObserver(sync).observe(track);
+  selectAward(externalAwards[0]);
+  const track=$('#messages');
+  const cards=[];
+  let active=thanksVideos.length;
+  let scrollTimer;
+  let autoTimer;
+  let preview;
+  let inView=false;
+  let hovering=false;
+  let focused=false;
+  const reduced=motion.matches;
+  for(let copy=0;copy<3;copy++){
+    for(const item of thanksVideos){
+      const card=media(item,'sc-message');
+      card.append(element('strong',null,item.title));
+      if(copy!==1)card.tabIndex=-1;
+      track.append(card);
+      cards.push(card);
+    }
+  }
+  function centerLeft(index){
+    const card=cards[index];
+    return card.offsetLeft+card.offsetWidth/2-track.offsetWidth/2;
+  }
+  function update(){
+    const midpoint=track.scrollLeft+track.clientWidth/2;
+    let nearest=0;
+    let distance=Infinity;
+    cards.forEach((card,i)=>{
+      const d=Math.abs(card.offsetLeft+card.offsetWidth/2-midpoint);
+      if(d<distance){distance=d;nearest=i}
+    });
+    if(nearest!==active){
+      active=nearest;
+      preview?.remove();
+      preview=null;
+    }
+    cards.forEach((card,i)=>card.classList.toggle('is-center',i===active));
+  }
+  function settle(){
+    update();
+    const n=thanksVideos.length;
+    if(active<n||active>=2*n){
+      active=n+(active%n);
+      track.scrollTo({left:centerLeft(active),behavior:'instant'});
+      update();
+    }
+    if(!reduced&&inView&&!preview){
+      const item=thanksVideos[active%n];
+      preview=element('iframe','thanks-preview');
+      preview.title=item.title+' 미리보기';
+      preview.allow='autoplay; encrypted-media';
+      preview.referrerPolicy='strict-origin-when-cross-origin';
+      preview.src='https://www.youtube.com/embed/'+item.id+'?autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1';
+      cards[active].append(preview);
+    }
+  }
+  function move(dir){
+    update();
+    track.scrollTo({left:centerLeft(active+dir),behavior:reduced?'instant':'smooth'});
+  }
+  const [prev,next]=arrows($('#thanks-nav'),'감사 인사',move);
+  track.onscroll=()=>{
+    update();
+    clearTimeout(scrollTimer);
+    scrollTimer=setTimeout(settle,180);
+  };
+  track.addEventListener('pointerenter',()=>{hovering=true});
+  track.addEventListener('pointerleave',()=>{hovering=false});
+  track.addEventListener('focusin',()=>{focused=true});
+  track.addEventListener('focusout',event=>{focused=track.contains(event.relatedTarget)});
+  const visibility=new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting;
+    clearInterval(autoTimer);
+    if(inView){
+      settle();
+      if(!reduced)autoTimer=setInterval(()=>{
+        if(!hovering&&!focused&&!document.hidden)move(1);
+      },7000);
+    }else{
+      preview?.remove();
+      preview=null;
+    }
+  },{threshold:.25});
+  track.scrollLeft=centerLeft(active);
+  update();
+  visibility.observe(track);
   for(const item of collaborations){
     const row=element('article','sc-story');
     const copy=element('div');
@@ -237,18 +352,7 @@ function projects(){
     row.append(media(item,'sc-story-art'),copy,detail);
     $('#collaborations').append(row);
   }
-  const mix=$('.sc-mix');
-  const links=$('.sc-links');
-  function theme(index){
-    mix.dataset.track=index;
-    mix.querySelector('.sleeve span').textContent='VOL. 0'+(index+1);
-    mix.querySelector('strong').textContent=index<0?'ALL ACCESS':links.children[index].textContent;
-    if(index<0)mix.querySelector('.sleeve span').textContent='VOL. 01';
-  }
-  [...links.children].forEach((link,i)=>{
-    link.onpointerenter=link.onfocus=()=>theme(i);
-    link.onpointerleave=link.onblur=()=>theme(-1);
-  });
+
 
 }
 
@@ -283,7 +387,6 @@ if(!motion.matches){
   }).observe($('#cases'),{childList:true});
   function split(){
     const p=Math.min(1,scrollY/hero.offsetHeight);
-    if(isProject)hero.style.setProperty('--open',Math.min(1,p*2.2));
     hero.style.setProperty('--split',Math.min(155,innerWidth*.08)*p+'px');
   }
   addEventListener('scroll',split,{passive:true});

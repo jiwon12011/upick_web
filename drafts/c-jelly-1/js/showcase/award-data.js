@@ -4,7 +4,7 @@ export const externalAwards = [
     "name": "KM차트 어워즈",
     "year": "2026",
     "period": "5월 6일 ~ 7월 6일",
-    "poster": "https://i.namu.wiki/i/7cKOmEY0d5e6qizlBb0N51G0TJUrH-OX2E0EEBhXhQk0P3Ot6MvfTTignR43m5b0bwWryX8c7w4cdSxAY_A01sWlA05gSBfsECI4U89oPnp2Ny0dlLo62tdl5W511Z7ba_cgdXkHzphaciWSHZ8uEw.webp",
+    "poster": "",
     "source": "https://namu.wiki/w/KM차트%20어워즈",
     "winners": [
       [
@@ -42,7 +42,7 @@ export const externalAwards = [
     "name": "D Awards · 제2회",
     "year": "2026",
     "period": "12월 26일 ~ 1월 29일",
-    "poster": "https://i.namu.wiki/i/LaDRyv8CxlxC0cGcsEJ0dYWIoTa21KqphfnDbu-6rII-04Oss3Kr43rTQBgvFntTe-bu-Kr_3Pa_AoWjobiUas7Y1AzMAWrhawGy0LkynD-S3N_AEieIwWFgoAb03nKoS30gk3qCh3NHT10dZzDVJw.webp",
+    "poster": "",
     "source": "https://namu.wiki/w/디%20어워즈",
     "winners": [
       [
@@ -84,7 +84,7 @@ export const externalAwards = [
     "name": "D Awards · 제1회",
     "year": "2025",
     "period": "1월 13일 ~ 2월 13일",
-    "poster": "https://i.namu.wiki/i/FlgObLFw8gBC3y2wFWAv-ipAmPk98eWNMiH8_f5aKOA1oTDnP60lbmXS-IN-cT5nVU9yIY1sV9pYUZq5L88zYWc4c8bBB_vJgEhU8--XbpxH2LmcW4thCURMA3UDr1lh7tdLuizAoRFS0gA40BYeXw.webp",
+    "poster": "",
     "source": "https://namu.wiki/w/디%20어워즈",
     "winners": [
       [
@@ -118,7 +118,7 @@ export const externalAwards = [
     "name": "K-WORLD DREAM AWARDS",
     "year": "2024",
     "period": "7월 10일 ~ 8월 12일",
-    "poster": "https://i.namu.wiki/i/ob7hw2r11g2SfITonTKbZA7sHYaC3EVOJmAZEfDIDzWVvqm5mLtPJJAZKm65o_PrC7H-_qdVsIDOm8Zc_yatWc0bwUsyMCx4cEu7LvSR3qVa_YdXNlEufr9A5n-OhiastPhSUbP5hdU2E1ifQi3TRw.webp",
+    "poster": "",
     "source": "https://namu.wiki/w/케이%20월드%20드림%20어워즈",
     "winners": [
       [
