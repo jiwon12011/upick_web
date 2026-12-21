@@ -167,13 +167,26 @@ function portfolio(){
     prev.disabled=currentPage===1;
     prev.onclick=()=>go(currentPage-1);
     nav.append(prev);
-    for(let n=1;n<=pageCount;n++){
+    const visiblePages=new Set([1,pageCount,currentPage-1,currentPage,currentPage+1]);
+    if(currentPage<=3)for(let n=2;n<=4;n++)visiblePages.add(n);
+    if(currentPage>=pageCount-2)for(let n=pageCount-3;n<pageCount;n++)visiblePages.add(n);
+    const pages=[...visiblePages].filter(n=>n>=1&&n<=pageCount).sort((a,b)=>a-b);
+    let previous=0;
+    for(const n of pages){
+      if(previous&&n-previous>1){
+        const gap=element('span','page-gap','…');
+        gap.setAttribute('aria-hidden','true');
+        nav.append(gap);
+      }
       const button=element('button',null,String(n));
       button.setAttribute('aria-label',n+'페이지');
       if(n===currentPage)button.setAttribute('aria-current','page');
+      if(Math.abs(n-currentPage)>1)button.classList.add('page-boundary');
       button.onclick=()=>go(n);
       nav.append(button);
+      previous=n;
     }
+
     const next=element('button',null,'›');
     next.setAttribute('aria-label','다음 페이지');
     next.disabled=currentPage>=pageCount;
@@ -390,19 +403,24 @@ if(!motion.matches){
       }else if(node.matches('.sc-story')){
         reveal(node.querySelector('img'),{clipPath:'inset(12% 0 88%)',transform:'scale(.96)'});
         reveal(node.children[1],{opacity:0,transform:'translateY(24px)'},130);
-      }else if(node.matches('#messages')){
-        node.querySelectorAll('.sc-message').forEach((card,i)=>{
-          reveal(card,{clipPath:'inset(49% 0 49% 0)'},i*95);
-          card.querySelector('img').animate([{transform:'scale(1.22)'},{transform:'scale(1)'}],
-            {duration:1250,delay:i*95,easing:'ease-out',fill:'backwards'});
-        });
+      }else if(node.matches('.sc-message')){
+        const track=node.parentElement;
+        const x=node.getBoundingClientRect().left-track.getBoundingClientRect().left;
+        const delay=Math.min(120,Math.max(0,Math.round(x/Math.max(1,node.offsetWidth))*55));
+        node.animate([{translate:'18px 0'},{translate:'0 0'}],
+          {duration:650,delay,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'});
+        node.querySelector('img')?.animate([{opacity:.7},{opacity:1}],
+          {duration:540,delay,fill:'backwards',easing:'ease-out'});
+        node.querySelector('strong')?.animate([{opacity:0,translate:'8px 0'},{opacity:1,translate:'0 0'}],
+          {duration:450,delay:delay+100,fill:'backwards',easing:'ease-out'});
+
       }else if(node.matches('.sc-feature')){
         node.querySelectorAll('#award-nav button').forEach((card,i)=>
           reveal(card,{opacity:0,transform:'translate(36px,22px) rotate(4deg)'},i*85));
       }else reveal(node,{opacity:0,transform:'translateY(32px)'});
     }
   },{threshold:.07});
-  document.querySelectorAll('.sc-story,.sc-feature,#messages,.ab-head,.sc-case').forEach(el=>observer.observe(el));
+  document.querySelectorAll('.sc-story,.sc-feature,.sc-message,.ab-head,.sc-case').forEach(el=>observer.observe(el));
   if(!isProject)new MutationObserver(records=>{
     for(const record of records)record.addedNodes.forEach(el=>observer.observe(el));
   }).observe($('#cases'),{childList:true});

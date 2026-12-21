@@ -8,5 +8,4 @@
  position:absolute;top:-45%;left:0;width:42%;height:190%;
  background:linear-gradient(90deg,transparent,#fff0 8%,#fff9 47%,#ffe6d377 57%,transparent 90%);
 }
-.sc-message .card-entry-light{inset:0 0 auto;aspect-ratio:16/9;border-radius:var(--ab-r-card)}
 @media(prefers-reduced-motion:reduce){.card-entry-light{display:none}}

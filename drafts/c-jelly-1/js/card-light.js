@@ -1,5 +1,5 @@
 // A single light sweep when a card enters the viewport.
-const selector='.ab-value,.ab-news__thumb,.poll-banner,.place-photo,.award-poster,.sc-message,.sc-story-art';
+const selector='.ab-value,.ab-news__thumb,.poll-banner,.place-photo,.award-poster,.sc-story-art';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const seen=new WeakSet();
 

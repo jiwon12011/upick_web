@@ -27,7 +27,7 @@ function makeBands(images){
 
 export async function mountArt(){
   const stage=document.querySelector('#constellation');
-  const images=(await Promise.all(youtubeAds.map(async item=>{
+  const images=(await Promise.all(youtubeAds.slice(0,24).map(async item=>{
     const image=new Image();
     image.crossOrigin="anonymous";
     image.src=item.poster;
