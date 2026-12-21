@@ -223,10 +223,3 @@
 /* JOIN과 입력 창은 앱 화면 하단에 고정한다. */
 .updemo [data-updemo-join]{position:absolute;bottom:7%;left:12%;width:76%;margin:0}
 .updemo__sheet{top:auto;bottom:5%;left:3%;right:3%}
-@media(min-width:1024px){
- .c-flow__box{--a-win-x:30%}
- .c-flow .c-step--win{--sx:calc(var(--a-win-x) + var(--phone-w) * .69 + var(--step-gap));width:min(var(--step-w),calc(100% - var(--a-win-x) - var(--phone-w) * .69 - var(--step-gap) - 5vw))}
-}
-@media(min-width:1024px){
- .c-flow .c-step--win{--sx:70%;width:27%}
-}
