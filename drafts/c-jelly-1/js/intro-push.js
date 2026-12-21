@@ -92,7 +92,6 @@ const C_EM = 2.56;   // 카운터 박스 폭(em) — css/intro-push.css .ip-coun
 const STOPS = '<stop offset="0" stop-color="#FF9B63"/><stop offset=".38" stop-color="#FF6F8E"/><stop offset=".72" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/>';
 const DROP = 'M8 1C8 1 15 10.5 15 15.5A7 7 0 0 1 1 15.5C1 10.5 8 1 8 1Z';
 const HEART = 'M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4A5.5 5.5 0 0 1 23 6.5C23 11 19 15 12 21Z';
-const STAR = (a, c = a * 0.18) => `M0,${-a}Q${c},${-c} ${a},0Q${c},${c} 0,${a}Q${-c},${c} ${-a},0Q${-c},${-c} 0,${-a}Z`;
 
 const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
 
@@ -167,12 +166,6 @@ export function run(shell) {
     d.innerHTML = `<svg viewBox="0 0 16 23" focusable="false"><g clip-path="url(#ip-dp)"><rect width="16" height="23" fill="#AFC3F5"/><path d="${DROP}" transform="translate(-2 -3)" fill="#DCE6FF"/></g><circle cx="5.6" cy="13.6" r="2.2" fill="#fff"/></svg>`;
     return { d, t, o: i % 2 ? [-24, 4] : [-14, -8] };
   });
-  const stars = [[40, -30, 22, '#FF6F8E'], [66, 4, 12, '#B99BF2']].map(([x, y, a, c]) => {   // 착지 ✦(불투명 + 잉크 2px 외곽)
-    const st = el('i', 'ip-star', stage);
-    const k = m ? 0.6 : 1;
-    st.innerHTML = `<svg viewBox="${-a - 3} ${-a - 3} ${2 * a + 6} ${2 * a + 6}" style="width:${(2 * a + 6) * k}px;height:${(2 * a + 6) * k}px;left:${(-a - 3) * k}px;top:${(-a - 3) * k}px" focusable="false"><path d="${STAR(a)}" fill="${c}"/></svg>`;
-    return { st, x, y };
-  });
 
   // ---------- 레이아웃(px). ResizeObserver가 크기를 줄 때 ----------
   const L = {};
@@ -207,7 +200,7 @@ export function run(shell) {
     // 워드마크(A-06과 같은 크기)
     L.wmW = m ? 77 * vw : Math.min(47 * vw, 75 * vh);
     L.wk = L.wmW / 626; L.wmH = 308 * L.wk;
-    L.wmL = (W - L.wmW) / 2; L.wmT = (m ? 0.40 : 0.37) * H - L.wmH / 2;
+    L.wmL = (W - L.wmW) / 2; L.wmT = (H - L.wmH) / 2;   // 화면 정중앙(박스 중심 y159 ≈ 글자 몸통 중심 y154)
     L.fx1 = L.wmL + (UB.ox - 11) * L.wk; L.fy1 = L.wmT + (UB.oy - 5) * L.wk; L.S1 = L.wk / L.k;
     L.fxF = contactX(T.freeze);
     L.fxA = L.fxF + STUMBLE(T.hop0) * W;
@@ -222,7 +215,6 @@ export function run(shell) {
     root.style.setProperty('--ip-sh', `${L.sh}px`);
     const sw = L.uW * 1.1;   // rx = u폭 × .55
     Object.assign(shadow.style, { width: `${sw}px`, height: `${m ? 14 : 20}px`, marginLeft: `${-sw / 2}px` });
-    stars.forEach(({ st, x, y }) => { st.style.transform = `translate(${L.wmL + (DOT.cx + x - 11) * L.wk}px, ${L.wmT + (DOT.cy + y - 5) * L.wk}px)`; });
     floorLine.style.top = `${L.floor - 1}px`;
     puffs.slice(-1).forEach(({ pf, t }) => { pf.style.left = `${(pose(t).fx - L.uW * 0.42).toFixed(1)}px`; pf.style.top = `${L.floor.toFixed(1)}px`; });
     sim.t = -1;   // 점 스프링 다시 적분
@@ -417,11 +409,6 @@ export function run(shell) {
       { transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.2 }, { transform: 'scale(1)', opacity: 1, offset: 0.38 },
       { transform: 'translateY(-36px) scale(1)', opacity: 0 },
     ], { at: T.freeze + (i ? 0.06 : 0), dur: 0.8, easing: 'ease-out' }));
-    // 착지 ✦
-    stars.forEach(({ st }, i) => shell.animate(st.firstChild, [
-      { transform: 'scale(0) rotate(0deg)', opacity: 1 }, { transform: 'scale(1.2) rotate(0deg)', opacity: 1, offset: 0.3 },
-      { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.7 }, { transform: 'scale(.6) rotate(15deg)', opacity: 0 },
-    ], { at: T.hop1 + 0.02 + i * 0.06, dur: 0.6, easing: 'ease-out' }));
     shell.animate(floorLine, [{ opacity: 1 }, { opacity: 0 }], { at: T.hop0, dur: 0.25, easing: 'ease-out' });
     // 이어지는 전환: 글자·카운터는 위로 흩어지며 사라지고 종이가 걷혀 히어로 하늘이 드러난다. u는 그 위를 날아 히어로 U 자리로
     // 글자는 반투명(회색)으로 남지 않게 불투명 그대로 통 부풀었다가 0으로 쏙(왼쪽부터)

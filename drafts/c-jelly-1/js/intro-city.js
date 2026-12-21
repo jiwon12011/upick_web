@@ -3,7 +3,7 @@
 //  예외 3가지: ① 비행 꼬리(슬랫 스미어·트레일) 삭제 ② u = B와 같은 젤리 u + 얼굴(신남 / >< / ^^) ③ 끝 = B와 같은 UPICK 장면 + 구름 가장자리 와이프 + shell.handoff.
 // 계약: js/intro-variant.js 머리말(run(shell) / PACE / DURATION). 시계·일시정지·?introt 고정·cancel은 shell.animate가 맡는다.
 //
-// 그림체 v2(designer-polish): "크림 종이 + 잉크 선화 + 젤리 u". u를 뺀 입체에는 잉크 외곽선(최전경 3px / 중경 2px / 원경 없음, 390은 2 / 1.5 / 0),
+// 그림체 v2(designer-polish): "크림 종이 + 잉크 선화 + 젤리 u". u를 뺀 입체에는 잉크 외곽선(최전경 2.1px / 중경 1.4px / 원경 없음, 폭 <768은 1.4 / 1 / 0 — lines() 참고),
 // u만 선 없는 반짝이 젤리(공용 u v2 = B와 같은 구조). 보라는 그늘·화면에만, 빌딩 면은 크림·블러시·하늘·민트(라벤더는 4동 중 1동).
 // 겹침은 불투명 단색 단계로(opacity 섞기 금지 — glow-spill·창빛만 예외).
 //
@@ -32,19 +32,21 @@ const INK = '#1B1030', CREAM = '#FFFBE3';
 const LINE = '#9A8FC4', LINE2 = '#7A6FA8';
 // v5: 메인 히어로 팔레트로 재매핑(구름 = .c-hero__row 앞줄 #FFFBF4 / 뒷줄 #F6F3FE, 그늘 라벤더 · 산 = 라벤더 언덕 · 전광판 = 크림 프레임 + #DCD8EE 화면)
 const C = {
-  cloudHi: '#FFFBF4', cloudMid: '#F6F3FE', cloudLo: '#D5D2E9', cloudWarm: '#FFF1E0',
-  far: '#C6CEE6', ground: '#D5D2E9',
-  front: '#C0BCD9', frontSh: '#AEBBDD', frontRim: '#D5D2E9',
+  cloudHi: '#FFFBF4', cloudMid: '#F6F3FE', cloudLo: '#C4BEE6', cloudWarm: '#FFF1E0',
+  far: '#D2D8F0', ground: '#CBC7E6',
+  front: '#B5B0D6', frontSh: '#AEBBDD', frontRim: '#D5D2E9',
   san: '#DCDDF7', sanSh: '#C9C9F0',
   tw: '#F6F3FE', twSh: '#C0BCD9', twRed: '#FF6F8E', twBand: '#FF6F8E', twBandSh: '#E96AB4',
-  steel: '#FFFBE3', steelHi: '#FFFFFF', lip: '#EADFC0', off: '#DCD8EE', offSh: '#CFCBE8', glare: '#ECEAF7', scrTop: '#C0BCD9',
+  steel: '#FFFBE3', steelHi: '#FFFFFF', lip: '#EADFC0', off: '#D0CCEA', offSh: '#C0BBE0', glare: '#E6E3F5', scrTop: '#B4AED8',
   winW: '#FFFFFF', winB: '#C9D0F4', lit: '#F4CDD7',
   tank: '#B8BCF4', tankSh: '#A3A8EE', door: '#DCC5D3',
 };
 // 빌딩 면/그늘면: 크림 · 블러시 · 하늘 · 라벤더(4동 중 1동만) · 민트(근경 아파트) · 베이지(근경 상가)
 // v5: 파스텔 4톤(라벤더 · 페리윙클 · 블러시 · 크림). 민트 → 라벤더, 베이지 → 크림
-const BC = { cream: ['#FFF1E0', '#F1DCC8'], blush: ['#EEDDE4', '#DCC5D3'], sky: ['#C6CEE6', '#AEBBDD'], lav: ['#D5D2E9', '#C0BCD9'], mint: ['#D5D2E9', '#C0BCD9'], beige: ['#FFF1E0', '#F1DCC8'] };
-const SIGNS = ['#E8B29B', '#ABB6D6', '#F6EADB', '#DCA6BB'];
+const BC = { cream: ['#FFF1E0', '#F1DCC8'], blush: ['#EEDDE4', '#DCC5D3'], sky: ['#C6CEE6', '#AEBBDD'], lav: ['#DDD8F2', '#C6C0E6'], mint: ['#E1DCF3', '#C9C3E6'], beige: ['#FFF1E0', '#F1DCC8'] };
+// off 커튼월 스트라이프 / 사선 반사 단색(벽색별, opacity 섞기 대체)
+const OFF_TINT = { sky: ['#DCE2F4', '#D3DAF1'], lav: ['#E8E5F6', '#E1DEF2'], mint: ['#E9E5F6', '#E3DFF3'], cream: ['#FFFBF4', '#FFF7EC'], blush: ['#F6ECF1', '#F2E5EB'], beige: ['#FFFBF4', '#FFF7EC'] };
+const SIGNS = ['#F7B48F', '#B4BFE9', '#CDBDF2', '#F5A3BC'];
 
 // ---------- 젤리 u (로고 lg-u와 같은 도형) ----------
 const U_BODY = 'M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z';
@@ -182,7 +184,7 @@ function defsMarkup() {
   const ck = (op, rx) => `<ellipse cx="46" cy="195" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/><ellipse cx="106" cy="195" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/>`;
   const FG = (id, inner) => `<g id="${id}" fill="${INK}" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
   return `<svg class="ci-defs" width="0" height="0" focusable="false" aria-hidden="true"><defs>
-  <linearGradient id="ci-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="760"><stop offset="0" stop-color="#BAC7E7"/><stop offset=".24" stop-color="#D9DEEF"/><stop offset=".52" stop-color="#F7F3F6"/><stop offset=".8" stop-color="#FFF3E8"/><stop offset="1" stop-color="#FFF4E8"/></linearGradient>
+  <linearGradient id="ci-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="760"><stop offset="0" stop-color="#CCD4F6"/><stop offset=".24" stop-color="#DDE0F7"/><stop offset=".52" stop-color="#F2EEF8"/><stop offset=".8" stop-color="#FFF3E8"/><stop offset="1" stop-color="#FFF4E8"/></linearGradient>
   <radialGradient id="ci-orb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#B8BCF4" stop-opacity=".85"/><stop offset=".5" stop-color="#B8BCF4" stop-opacity=".32"/><stop offset="1" stop-color="#B8BCF4" stop-opacity="0"/></radialGradient>
   <linearGradient id="ci-uf" gradientUnits="userSpaceOnUse" x1="24.4" y1="54.4" x2="129.3" y2="220.1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".38" stop-color="#FF6F8E"/><stop offset=".72" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
   <path id="ci-ubp" d="${U_BODY}"/>
@@ -203,6 +205,7 @@ function defsMarkup() {
 // ---------- 빌딩: 동마다 창 유형 1개(apt 발코니 띠 / off 커튼월 / shop 간판 띠) ----------
 function building({ x, w, top, type, col, crown, no }, bottom, lw, R) {
   const [fc, sc] = BC[col];
+  const warm = col === 'cream' || col === 'blush';   // 따뜻한 벽엔 흰 창이 묻힌다 → 하늘색 창 + 진한 발코니 띠
   const sw = Math.max(10, Math.round(w * 0.22)), fw = w - sw, xr = x + fw;
   let sil = `M${x},${bottom}V${top}H${x + w}V${bottom}Z`, cf = '', cs = '';
   if (crown) {
@@ -212,6 +215,8 @@ function building({ x, w, top, type, col, crown, no }, bottom, lw, R) {
     cs = `M${x + dx + cw - csw},${top}V${top - ch}H${x + dx + cw}V${top}Z`;
   }
   let o = ol(sil, lw) + `<path d="M${x},${bottom}V${top}H${xr}V${bottom}Z${cf}" fill="${fc}"/><path d="M${xr},${bottom}V${top}H${x + w}V${bottom}Z${cs}" fill="${sc}"/>`;
+  // 지붕 캡 4px(크라운 있으면 크라운 위에도)
+  o += `<path d="M${x},${top}H${x + w}V${top + 4}H${x}Z${crown ? `M${x + crown[0]},${top - crown[2]}H${x + crown[0] + crown[1]}V${top - crown[2] + 4}H${x + crown[0]}Z` : ''}" fill="#FFFBF4"/>`;
   const end = Math.min(bottom, top + 340);
   if (type === 'apt') {
     let wb = '', bb = '', lt = '';
@@ -220,12 +225,16 @@ function building({ x, w, top, type, col, crown, no }, bottom, lw, R) {
       bb += `M${x + 6},${y + 10}h${fw - 12}v4h${-(fw - 12)}Z`;
       if (R() < 0.12) lt += `M${f1(x + 8 + R() * (fw - 34))},${y}h18v8h-18Z`;
     }
-    o += `<path d="${wb}" fill="${C.winW}"/><path d="${bb}" fill="${C.winB}"/>${lt ? `<path d="${lt}" fill="${C.lit}"/>` : ''}`;
-    if (no) o += `<text x="${f1(xr + sw / 2)}" y="${top + 40}" text-anchor="middle" font-family="Pretendard Variable, Pretendard, system-ui, sans-serif" font-weight="800" font-size="${sw > 50 ? 28 : 16}" fill="${LINE}" opacity=".22">${no}</text>`;
+    o += `<path d="${wb}" fill="${warm ? C.winB : C.winW}"/><path d="${bb}" fill="${warm ? '#AEBBDD' : C.winB}"/>${lt ? `<path d="${lt}" fill="${C.lit}"/>` : ''}`;
+    if (no) o += `<text x="${f1(xr + sw / 2)}" y="${top + 40}" text-anchor="middle" font-family="Pretendard Variable, Pretendard, system-ui, sans-serif" font-weight="800" font-size="${sw > 50 ? 28 : 16}" fill="#B4AED4">${no}</text>`;
   } else if (type === 'off') {
     let st = '';
-    for (let sx = x + 8; sx + 6 <= xr - 4; sx += 16) st += `M${sx},${top + 8}h6V${end}h-6Z`;
-    o += `<path d="${st}" fill="#FFFFFF" opacity=".55"/><path d="M${x + 4},${top + 70}L${xr - 4},${top + 22}V${top + 56}L${x + 4},${top + 104}Z" fill="#FFFFFF" opacity=".35"/>`;
+    // 스트라이프(피치 16·폭 6)를 면 가운데 정렬
+    const n = Math.floor((fw - 14) / 16) + 1, sx0 = x + (fw - ((n - 1) * 16 + 6)) / 2;
+    for (let i = 0; i < n; i++) st += `M${f1(sx0 + i * 16)},${top + 8}h6V${end}h-6Z`;
+    // opacity 섞기 대신 벽색별 불투명 단색(스트라이프 / 사선 반사)
+    const [stc, rfc] = OFF_TINT[col];
+    o += `<path d="${st}" fill="${stc}"/><path d="M${x + 4},${top + 70}L${xr - 4},${top + 22}V${top + 56}L${x + 4},${top + 104}Z" fill="${rfc}"/>`;
   } else {
     let sg = '', bars = '', wn = '';
     const sgs = SIGNS.map(() => '');
@@ -235,7 +244,7 @@ function building({ x, w, top, type, col, crown, no }, bottom, lw, R) {
       bars += `M${x + 12},${y + 5.5}h${Math.round((fw - 30) * 0.4)}v3h${-Math.round((fw - 30) * 0.4)}Z M${x + 18 + Math.round((fw - 30) * 0.45)},${y + 5.5}h${Math.round((fw - 30) * 0.3)}v3h${-Math.round((fw - 30) * 0.3)}Z`;
       wn += `M${x + 9},${y + 20}h12v12h-12ZM${xr - 21},${y + 20}h12v12h-12Z`;
     }
-    o += `<path d="${sg}" fill="none" stroke="${LINE}" stroke-width="${f1(lw * 0.8 * 10) / 10}"/>` + sgs.map((d, i) => (d ? `<path d="${d}" fill="${SIGNS[i]}"/>` : '')).join('') + `<path d="${bars}" fill="${LINE2}"/><path d="${wn}" fill="${C.winW}"/>`;
+    o += `<path d="${sg}" fill="none" stroke="${LINE}" stroke-width="${f1(lw * 0.8 * 10) / 10}"/>` + sgs.map((d, i) => (d ? `<path d="${d}" fill="${SIGNS[i]}"/>` : '')).join('') + `<path d="${bars}" fill="${LINE2}"/><path d="${wn}" fill="${warm ? C.winB : C.winW}"/>`;
   }
   return o;
 }
@@ -248,7 +257,7 @@ function art01(m, L) {
   // 원경 스카이라인(선 없음 = 공기원근) + 롯데타워 바늘
   let far = 'M-240,760V600';
   for (let x = -240; x < 1700;) { const w = 36 + Math.round(R() * 60), top = 610 - 26 - Math.round(R() * 62); far += `V${top}H${x + w}`; x += w; }
-  far += 'V760Z M1318,612C1322,540 1330,488 1339,430L1343,430C1352,488 1360,540 1364,612Z';
+  far += 'V760Z M1318,612C1322,540 1330,488 1339,430L1341,420L1343,430C1352,488 1360,540 1364,612Z';
   // 남산: 능선을 나무 둥치(원)로, 꼭대기 x352. 외곽선 2px(중경)
   const hill = [];
   for (let i = 0, x = 60; x <= 650; i++, x += 25) { const r = [27, 21, 31, 23, 29, 25][i % 6]; const top = 486 + 170 * ((x - 352) / 292) ** 2; hill.push({ x, y: top + r, r }); }
@@ -261,7 +270,7 @@ function art01(m, L) {
   const towerG = `<defs>${tower}</defs>${olUse('ci-tw', L.M)}<use href="#ci-tw" fill="${C.tw}"/><clipPath id="ci-twc"><rect x="356" y="180" width="40" height="330"/></clipPath>
     <use href="#ci-tw" fill="${C.twSh}" clip-path="url(#ci-twc)"/>
     <rect x="326" y="323" width="52" height="7" fill="${C.twBand}"/><rect x="356" y="323" width="22" height="7" fill="${C.twBandSh}"/>
-    <rect x="347.6" y="262" width="8.8" height="7" fill="${C.twRed}"/><rect x="347.6" y="248" width="8.8" height="5" fill="${C.twRed}"/><rect x="350.4" y="198" width="3.2" height="16" fill="${C.twRed}"/><circle cx="352" cy="198" r="2.6" fill="${C.twRed}"/>`;
+    <rect x="347.6" y="247" width="8.8" height="6" fill="${C.twRed}"/><rect x="347.6" y="260" width="8.8" height="6" fill="${C.twRed}"/><rect x="347.6" y="273" width="8.8" height="6" fill="${C.twRed}"/><rect x="350.4" y="198" width="3.2" height="16" fill="${C.twRed}"/><circle cx="352" cy="198" r="2.6" fill="${C.twRed}"/>`;
   const namsan = `${towerG}${ol(hillBase, L.M)}<path d="${hillBase}" fill="${C.sanSh}"/><clipPath id="ci-hc"><path d="${hillBase}"/></clipPath>
     <g clip-path="url(#ci-hc)"><path d="${hillLit}" fill="${C.san}"/><path d="M402,470C426,548 472,628 540,730H760V380Z" fill="${C.sanSh}"/></g>`;
   // 중경 9동: 낮-높-낮-중간 리듬, 폭 60–180, 색 4종 순환(라벤더는 1동)
@@ -273,7 +282,7 @@ function art01(m, L) {
     { x: 1362, w: 160, top: 592, type: 'apt', col: 'blush' },
   ];
   const midG = `<path d="M-240,1100V660H1700V1100Z" fill="${C.ground}"/>${mids.map((b) => building(b, 1100, L.M, R)).join('')}
-    <path d="M668,494V470M760,576V538M1296,510V486" stroke="${LINE}" stroke-width="${f1(L.M * 10) / 10}"/>`;
+    <path d="M664,494V470M760,576V538M1296,510V486" stroke="${LINE}" stroke-width="${f1(L.M * 10) / 10}"/>`;
   // 근경 아파트 + 옥상 스틸 전광판(주인공): 모서리 rx4·베젤 8·H빔 다리 2개 + X브레이스, 하단 크림 명판
   const bbB = building({ x: 920, w: 320, top: 560, type: 'apt', col: 'mint', no: '101' }, 1100, L.F, R);
   const bb = `${bbB}
@@ -289,11 +298,11 @@ function art01(m, L) {
   const F = L.F;
   const tank = (x, y, w, h) => `${ol(`M${x},${y + h}V${y + 6}Q${x},${y} ${x + 6},${y}H${x + w - 6}Q${x + w},${y} ${x + w},${y + 6}V${y + h}Z`, F)}<path d="M${x},${y + h}V${y + 6}Q${x},${y} ${x + 6},${y}H${x + w - 6}Q${x + w},${y} ${x + w},${y + 6}V${y + h}Z" fill="${C.tank}"/><path d="M${x + w * 0.66},${y + h}V${y}H${x + w - 6}Q${x + w},${y} ${x + w},${y + 6}V${y + h}Z" fill="${C.tankSh}"/><path d="M${x + 4},${y + h * 0.35}H${x + w - 4}M${x + 4},${y + h * 0.7}H${x + w - 4}" stroke="${LINE}" stroke-width="${f1(F * 0.5 * 10) / 10}"/>`;
   const nearL = `${ol('M-240,1100V820H120V804H300V826H430V1100Z', F)}<path d="M-240,1100V820H120V804H300V826H430V1100Z" fill="${C.front}"/><path d="M-240,820H120V826H-240ZM120,804H300V810H120ZM300,826H430V832H300Z" fill="${C.frontRim}"/>
-    ${ol('M14,766H118V774H112V820H22V774H14Z', F)}<path d="M22,774H112V820H22Z" fill="${CREAM}"/><path d="M88,774H112V820H88Z" fill="${C.lip}"/><path d="M14,766H118V774H14Z" fill="${C.lip}"/><path d="M34,786H52V820H34Z" fill="${C.door}" stroke="${LINE}" stroke-width="${f1(F * 0.6 * 10) / 10}"/><path d="M62,784H82V798H62Z" fill="${C.winB}" stroke="${LINE}" stroke-width="${f1(F * 0.6 * 10) / 10}"/>
-    <path d="M164,804V794M200,804V794" stroke="${LINE}" stroke-width="${f1(F * 10) / 10}"/>${tank(150, 744, 62, 50)}
+    ${ol('M16,766H118V774H112V820H22V774H16Z', F)}<path d="M22,774H112V820H22Z" fill="${CREAM}"/><path d="M88,774H112V820H88Z" fill="${C.lip}"/><path d="M16,766H118V774H16Z" fill="${C.lip}"/><path d="M34,786H52V820H34Z" fill="${C.door}" stroke="${LINE}" stroke-width="${f1(F * 0.6 * 10) / 10}"/><path d="M62,784H82V798H62Z" fill="${C.winB}" stroke="${LINE}" stroke-width="${f1(F * 0.6 * 10) / 10}"/>
+    <path d="M163,804V794M199,804V794" stroke="${LINE}" stroke-width="${f1(F * 10) / 10}"/>${tank(150, 744, 62, 50)}
     ${ol('M368,826V700H373V826Z', F * 0.7)}<path d="M368,826V700H373V826Z" fill="#FFFFFF"/><path d="M368,700H373V716H368ZM368,736H373V752H368ZM368,772H373V788H368Z" fill="${C.twRed}"/><path d="M356,720H385M360,748H381" stroke="${LINE}" stroke-width="${f1(F * 0.8 * 10) / 10}"/>`;
   const nearR = `${ol('M1252,1100V836H1320V816H1700V1100Z', F)}<path d="M1252,1100V836H1320V816H1700V1100Z" fill="${C.front}"/><path d="M1252,836H1320V842H1252ZM1320,816H1700V822H1320Z" fill="${C.frontRim}"/>
-    <path d="M1300,836V812" stroke="${LINE}" stroke-width="${f1(F * 10) / 10}"/>${ol('M1278,812A26,18 -25 0 1 1326,790Z', F * 0.8)}<path d="M1278,812A26,18 -25 0 1 1326,790Z" fill="${C.cloudMid}"/>${tank(1392, 772, 50, 44)}`;
+    <path d="M1300,836V802" stroke="${LINE}" stroke-width="${f1(F * 10) / 10}"/>${ol('M1278,812A26,18 -25 0 1 1326,790Z', F * 0.8)}<path d="M1278,812A26,18 -25 0 1 1326,790Z" fill="${C.cloudMid}"/>${tank(1392, 772, 50, 44)}`;
   const big = circ([[604, 292, 62], [700, 236, 86], [820, 214, 96], [938, 270, 66]]);
   const small = circ([[1210, 168, 60], [1290, 136, 70], [1372, 168, 60]]);
   const front = circ([[87, 122, 39], [133, 105, 50], [191, 125, 37]]);
@@ -358,7 +367,7 @@ function cut02(shell, S) {
   const cx = vx + vw / 2, cy = vy + vh / 2;
   const ang = m ? -38 : 0;                  // 진행 방향(도). 390은 왼쪽 아래 → 오른쪽 위 대각선
   // 집중선 대신 멀리 있는 층과 앞 난간이 서로 다른 속도로 지나간다.
-  S.cut.style.background = 'linear-gradient(180deg, #BAC7E7, #D9DEEF 56%, #F7F3F6)';
+  S.cut.style.background = 'linear-gradient(180deg, #CCD4F6, #DDE0F7 56%, #F2EEF8)';
   const [x0, y0] = [vx - vw*.20, vy + vh], mS = m ? .75 : 1;
   const tile = m ? 520 : 1440;
   const R = rng(21);
@@ -366,7 +375,7 @@ function cut02(shell, S) {
   for (let bx = x0 - tile; bx < x0 + 3 * tile;) {
     const bw = (44 + Math.floor(R()*75)) * mS;
     const y = y0 - vh * (.14 + R()*.09);
-    const color = R() > .36 ? '#C9D0F0' : '#D5D9F3';
+    const color = R() > .36 ? '#D2D8F0' : '#DDE1F5';
     skyTown += `<path d="M${f1(bx)},${f1(y0+22)}V${f1(y)}h${f1(bw)}V${f1(y0+22)}Z" fill="${color}"/>`;
     for (let i=1; i<=3; i++) for (let j=1;j<=2;j++) {
       skyTown += `<rect x="${f1(bx+bw*j/3-4*mS)}" y="${f1(y+i*12*mS)}" width="${8*mS}" height="${4*mS}" fill="#E8E7F8"/>`;
@@ -377,10 +386,10 @@ function cut02(shell, S) {
   shell.animate(farSvg, [{ transform: 'translateX(0)' }, { transform: `translateX(${-tile*.32}px)` }],
     { at: T.c2, dur: T.c3 - T.c2, easing: 'cubic-bezier(.35,.2,.75,.8)' });
   const yRail = y0 - vh * .108;
-  let rail = `<path d="M${x0-tile},${y0+30}H${x0+3*tile}V${yRail+18}H${x0-tile}Z" fill="#C3BBE8"/>`;
-  rail += `<path d="M${x0-tile},${yRail}H${x0+3*tile}v${8*mS}H${x0-tile}Z" fill="#EAE4F9"/>`;
+  let rail = `<path d="M${x0-tile},${y0+30}H${x0+3*tile}V${yRail+18}H${x0-tile}Z" fill="#B5B0D6"/>`;
+  rail += `<path d="M${x0-tile},${yRail}H${x0+3*tile}v${8*mS}H${x0-tile}Z" fill="#D5D2E9"/>`;
   for(let bx=x0-tile;bx<x0+3*tile;bx+=m?49:96) {
-    rail+=`<path d="M${f1(bx)},${yRail+8*mS}h${7*mS}v${14*mS}h-${7*mS}Z" fill="#AFA7D9"/>`;
+    rail+=`<path d="M${f1(bx)},${yRail+8*mS}h${7*mS}v${14*mS}h-${7*mS}Z" fill="#9E98C8"/>`;
   }
   const nearSvg = S.svg(rail, 'ci-rooftop-near');
   shell.animate(nearSvg, [{ transform: 'translateX(0)' }, { transform: `translateX(${-tile*.84}px)` }],
@@ -431,14 +440,14 @@ function cut03(shell, S) {
   const inkL = [0, 2, 3, 5].map(seg).join(''), whiteL = [1, 4].map(seg).join('');
   // 임팩트 프레임 u 실루엣: 두 장 모두 크림(전광판은 잉크) → 무엇이 무엇에 부딪혔는지 읽힌다. 외곽 st 색으로 배경과 분리
   const uSil = (a, b, st, w = 2) => `<g style="transform:${sq(a, b)}"><g transform="${pose}" fill="${CREAM}" stroke="${st}" stroke-width="${f1(L.F * w / 7.2 * 10) / 10}" paint-order="stroke"><use href="#ci-ubp"/><circle cx="118" cy="78.78" r="24.38"/></g></g>`;
-  const art = `<rect x="-600" y="-600" width="3000" height="2600" fill="#C2CEE8"/>
+  const art = `<rect x="-600" y="-600" width="3000" height="2600" fill="#CCD4F6"/>
     <g class="ci-f3">
       <rect x="980" y="420" width="900" height="900" fill="${C.off}"/>
       <clipPath id="ci-scr3"><rect x="980" y="420" width="900" height="900"/></clipPath>
       <g clip-path="url(#ci-scr3)"><path d="M980,420H1900V430H990V1300H980Z" fill="${C.scrTop}"/><path d="M1180,420H1300L1040,1100H920Z" fill="${C.glare}"/><path d="M1340,420H1380L1120,1100H1080Z" fill="${C.glare}"/></g>
       ${ol(frame, L.F)}<path d="${frame}" fill="${C.steel}"/>
       <path d="M980,420H1800V452H1012V1300H980Z" fill="${C.lip}"/>
-      <path d="M866,1300V331Q866,306 891,306H1800" stroke="${C.steelHi}" stroke-width="6" fill="none"/>
+      <path d="M866,1300V330Q866,306 890,306H1800" stroke="${C.steelHi}" stroke-width="6" fill="none"/>
       <g fill="${C.lip}"><circle cx="920" cy="520" r="6"/><circle cx="920" cy="680" r="6"/><circle cx="920" cy="840" r="6"/><circle cx="1080" cy="360" r="6"/><circle cx="1240" cy="360" r="6"/><circle cx="1400" cy="360" r="6"/></g>
       <path d="M860,600H980M1160,300V420" stroke="${LINE}" stroke-width="${f1(L.M * 10) / 10}"/>
     </g>
@@ -446,7 +455,7 @@ function cut03(shell, S) {
     <g class="ci-hitl" stroke-linecap="round" fill="none"><path d="${inkL}" stroke="${LINE2}" stroke-width="${f1(L.F * 10) / 10}"/><path d="${whiteL}" stroke="#fff" stroke-width="${f1(L.F * 1.4 * 10) / 10}"/></g>
     <g class="ci-sp3">${spark(0, 0, 78, '#fff', L.M)}<circle r="11" fill="#F4CDD7"/></g>
     <g class="ci-sp3b">${spark(-70, -58, 26, '#fff', L.M)}${spark(58, -84, 16, '#fff', L.M)}</g>
-    <g class="ci-imp ci-imp--a"><rect x="-600" y="-600" width="3000" height="2600" fill="#DF96AE"/><path d="${rays}" fill="#CD88AC"/><path d="${frame}" fill="#B99BF2" stroke="${CREAM}" stroke-width="${f1(L.F * 2 * 10) / 10}"/>${uSil(0.8, 1.16, '#E96AB4')}<g transform="translate(${Cx},${Cy})">${spark(0, 0, 120, CREAM)}</g></g>
+    <g class="ci-imp ci-imp--a"><rect x="-600" y="-600" width="3000" height="2600" fill="#FF6F8E"/><path d="${rays}" fill="#E96AB4"/><path d="${frame}" fill="#7A6FA8" stroke="${CREAM}" stroke-width="${f1(L.F * 2 * 10) / 10}"/>${uSil(0.8, 1.16, '#E96AB4')}<g transform="translate(${Cx},${Cy})">${spark(0, 0, 120, CREAM)}</g></g>
     <g class="ci-imp ci-imp--b"><rect x="-600" y="-600" width="3000" height="2600" fill="${CREAM}"/><path d="${rays}" fill="#EEDDE4"/><path d="${frame}" fill="#B8BCF4"/>${uSil(0.84, 1.12, '#FF6F8E', 4)}<g transform="translate(${Cx},${Cy})">${spark(0, 0, 100, '#FF6F8E')}</g></g>`;
   const svg = S.svg(art);
   const $ = (s) => svg.querySelector(s);
@@ -557,15 +566,15 @@ function cut04(shell, S) {
   const sgStroke = (d) => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="${f1(L.M * 10) / 10}" stroke-linejoin="round"/>`;
   const [ccs, cyb] = P.clouds;
   const [lx, ly0, ly1, lax, lay] = P.lamp;
-  const art = `<linearGradient id="ci-sky4" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${P.vb[3]}"><stop offset="0" stop-color="#BAC7E7"/><stop offset=".45" stop-color="#D9DEEF"/><stop offset=".8" stop-color="#F7F3F6"/><stop offset="1" stop-color="#FFF3E8"/></linearGradient>
+  const art = `<linearGradient id="ci-sky4" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${P.vb[3]}"><stop offset="0" stop-color="#CCD4F6"/><stop offset=".45" stop-color="#DDE0F7"/><stop offset=".8" stop-color="#F2EEF8"/><stop offset="1" stop-color="#FFF3E8"/></linearGradient>
     <radialGradient id="ci-orb4" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#B8BCF4" stop-opacity=".85"/><stop offset=".5" stop-color="#B8BCF4" stop-opacity=".3"/><stop offset="1" stop-color="#B8BCF4" stop-opacity="0"/></radialGradient>
     <rect x="-400" y="-400" width="2400" height="1800" fill="url(#ci-sky4)"/>
     <circle cx="${P.vb[2] * 0.5}" cy="${P.vb[3] * 0.3}" r="${P.vb[2] * 0.42}" fill="url(#ci-orb4)"/>
     ${cloud('ci-c4', circ(ccs), cyb, m ? 0.4 : 0.6)}
     ${ol(P.lFace + P.lSide, L.M)}<path d="${P.lFace}" fill="${BC.blush[0]}"/><path d="${P.lSide}" fill="${BC.blush[1]}"/>
     ${lSigns.map((d, i) => (d ? `<path d="${d}" fill="${SIGNS[i]}"/>` : '')).join('')}${sgStroke(lSigns.join(''))}<path d="${lWin.join('')}" fill="${C.winW}"/>
-    ${ol(P.rFace + P.rSide, L.M)}<path d="${P.rFace}" fill="${BC.mint[0]}"/><path d="${P.rSide}" fill="#F6F3FE"/><path d="${rBal}" fill="${C.winB}"/><path d="${rRef}" fill="${C.winW}" opacity=".54"/><path d="${rSill}" fill="${C.cloudHi}"/>
-    ${P.no ? `<text x="${P.noXY[0]}" y="${P.noXY[1]}" text-anchor="middle" font-family="Pretendard Variable, Pretendard, system-ui, sans-serif" font-weight="800" font-size="40" fill="${LINE}" opacity=".22">${P.no}</text>` : ''}
+    ${ol(P.rFace + P.rSide, L.M)}<path d="${P.rFace}" fill="${BC.mint[0]}"/><path d="${P.rSide}" fill="#F6F3FE"/><path d="${rBal}" fill="${C.winB}"/><path d="${rRef}" fill="#E6E9FA"/><path d="${rSill}" fill="${C.cloudHi}"/>
+    ${P.no ? `<text x="${P.noXY[0]}" y="${P.noXY[1]}" text-anchor="middle" font-family="Pretendard Variable, Pretendard, system-ui, sans-serif" font-weight="800" font-size="40" fill="#C8C3E1">${P.no}</text>` : ''}
     ${ol(P.cBody, L.M)}<path d="${P.cBody}" fill="${BC.beige[0]}"/><path d="${P.cRoof}" fill="${BC.beige[1]}"/>
     ${cSigns.map((d, i) => (d ? `<path d="${d}" fill="${SIGNS[i]}"/>` : '')).join('')}${sgStroke(cSigns.join(''))}<path d="${signShine.join('')}" fill="${CREAM}" opacity=".48" data-ci-facade-reflect=""/><path d="${cWin.join('')}" fill="${C.winB}" stroke="${LINE}" stroke-width="${f1(L.M * 0.75 * 10) / 10}"/>
 `;
