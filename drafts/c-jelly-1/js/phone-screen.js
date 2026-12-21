@@ -166,49 +166,56 @@ function mountVoteDemo(root, api) {
   });
 }
 
-// 자동 시연(페이지당 1회): 투표 폰이 충분히 보이고 사용자가 아직 안 눌렀으면, 하위권 하트에 '탭' 큐를 보여 준 뒤
-// 실제 탭과 똑같은 vote()를 한 번 실행한다 → 카운트업·순위 스왑이 그대로 재생돼 '눌러 볼 수 있다'는 걸 알려 준다.
-// · 관찰은 IO 하나(스크롤 리스너 없음). 큐 도중 화면을 벗어나면 큐만 걷고 다음 진입 때 다시 시도한다(아직 아무 상태도 안 바뀜).
-//   투표가 실행된 뒤엔 되돌리지 않고 진행 중인 애니메이션이 자연스럽게 끝나게 둔다(상태 일관).
-// · phone.js 프리웜(3프레임 동안 화면 안으로 옮김)에 속지 않게 진입 후 지연을 두고, 그 사이 이탈하면 취소된다.
-// · 동작 줄이기 사용자는 시연 자체를 건너뛴다(모션 없이 숫자만 바뀌면 오히려 혼란).
-const DEMO_DELAY = 700;    // 화면에 자리 잡은 뒤 큐 시작까지
-const DEMO_CUE = 1100;     // 탭 큐(링 두 번) 길이 → 끝에 투표 실행
-// rowIndex = 시연할 행(.ps__list 안 순서). 투표 폰은 4위 행, 결과 폰은 2위 행(→ 1위 등극·아바타 이동·축하까지 보인다)
+// 화면 안에서만 시연한다. 사용자가 투표하면 이 폰의 시연은 종료한다.
 function mountAutoDemo(root, vote, reduced, rowIndex) {
-  let done = false, timer = 0, cue = null;
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver(onSeen, { threshold: 0.7 }) : null;
-  const clear = () => {
-    clearTimeout(timer); timer = 0;
-    cue?.remove(); cue = null;
-  };
-  const finish = () => { done = true; clear(); io?.disconnect(); };
-  const pickTarget = () => root.querySelectorAll('.ps__list [data-row]')[rowIndex]?.querySelector('[data-vote]:not(:disabled):not([inert])');
-  function play() {
-    const button = pickTarget();
-    if (!button) return finish();
-    cue = document.createElement('span');
-    cue.className = 'ps-tapcue';
-    cue.setAttribute('aria-hidden', 'true');
+  if (!('IntersectionObserver' in window)) return { cancel() {} };
+  let seen=false, stopped=false, timer=0, cue=null, turn=0;
+  const steps=rowIndex===0 ? [0,1,0,2,1,0] : [3,2,1,4,3,2,1,5];
+  function clear(){
+    clearTimeout(timer);
+    cue?.remove();
+    cue=null;
+  }
+  const active=()=>!stopped && seen && !document.hidden && !reduced.matches;
+  function play(){
+    if(!active())return;
+    const rows=root.querySelectorAll('.ps__list [data-row]');
+    const row=rows[Math.min(rows.length-1,steps[turn%steps.length])];
+    const button=row?.querySelector('[data-vote]:not(:disabled):not([inert])');
+    if(!button){timer=setTimeout(play,1500);return}
+    cue=document.createElement('span');
+    cue.className='ps-tapcue';
+    cue.setAttribute('aria-hidden','true');
     button.append(cue);
-    timer = setTimeout(() => {
-      if (done) return;
-      finish();
-      vote(button, { auto: true });
-    }, DEMO_CUE);
+    timer=setTimeout(()=>{
+      clear();
+      if(!active())return;
+      if(root.contains(button)){
+        vote(button,{auto:true});
+        turn++;
+      }
+      timer=setTimeout(play,2200);
+    },1100);
   }
-  function onSeen(entries) {
-    const entry = entries[entries.length - 1];   // 한 번에 여러 건이 오면 최신 상태만
-    if (done) return;
-    if (entry.isIntersecting && !reduced.matches) {
-      if (!timer) timer = setTimeout(play, DEMO_DELAY);
-    } else clear();   // 큐 도중 이탈: 상태는 그대로라 걷기만 한다
+  function sync(){
+    clear();
+    if(active())timer=setTimeout(play,700);
   }
-  if (io && !reduced.matches) io.observe(root);
-  else done = true;
-  return { cancel: finish };
+  const io=new IntersectionObserver(entries=>{
+    seen=entries.at(-1).intersectionRatio>=.55;
+    sync();
+  },{threshold:.55});
+  io.observe(root);
+  document.addEventListener('visibilitychange',sync);
+  reduced.addEventListener('change',sync);
+  return {cancel(){
+    stopped=true;
+    clear();
+    io.disconnect();
+    document.removeEventListener('visibilitychange',sync);
+    reduced.removeEventListener('change',sync);
+  }};
 }
-
 // 결과 화면도 미리보기처럼 독립적으로 작동한다. 현재 1위와 순위 행을 재배치하지만,
 // 다른 폰이나 별도 축하 화면으로 전환하지 않는다.
 function mountWinnerDemo(root, api) {
@@ -363,7 +370,7 @@ function mountWinnerDemo(root, api) {
     if (status && !auto) status.textContent = `${item.name} · ${oldRank}위 → ${newRank}위${newRank < oldRank ? ' 상승' : ''}`;
   };
 
-  // 자동 시연 1회: 2위 행 하트 → 1위 등극(투표 폰과 같은 탭 큐·타이밍). 사용자가 먼저 누르면 취소
+  // 자동 시연: 첫 회는 2위 행 하트 → 1위 등극(투표 폰과 같은 탭 큐·타이밍). 사용자가 먼저 누르면 취소
   const autoDemo = mountAutoDemo(root, vote, reduced, 0);
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-vote]');

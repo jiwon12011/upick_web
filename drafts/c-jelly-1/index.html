@@ -9,7 +9,7 @@
   <script>
   (function () {
     try {
-      var d = document.documentElement, p = new URLSearchParams(location.search), q = p.get('intro'), v = q === 'city' ? q : q === 'push' || q === 'huyml' ? 'push' : '', play;
+      var d = document.documentElement, p = new URLSearchParams(location.search), q = p.get('intro'), v = q === 'city' || q === 'flight' ? q : q === 'push' || q === 'huyml' ? 'push' : '', play;
       if (q === '0') play = false;
       else if (q === '1' || v) play = true;
       else play = !location.hash;
