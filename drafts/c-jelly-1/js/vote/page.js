@@ -76,12 +76,12 @@ function card(poll) {
   top.append(banner,badge);
   const info = node('span','poll-info');
   const summary = node('span','poll-summary');
-  summary.append(node('strong',null,poll.title),node('span',null,period(poll)));
+  summary.append(node('strong',null,poll.title),node('span',null,(poll.status==='open'?'마감 ':'종료 ')+date(poll.end)));
   info.append(summary);
   if (poll.leader) {
     const lead = node('span','poll-lead');
     lead.append(node('span',null,poll.status==='open'?'현재 1위':'최종 1위'),node('b',null,poll.leader.name));
-    top.append(face);
+
     info.append(lead);
   }
   link.append(top,info);
@@ -112,6 +112,7 @@ async function catalogue() {
     }
     buttons.forEach(b => { b.onclick=()=>filter(b.dataset.status); });
     filter('all');
+    document.querySelector('.vote-jump').onclick=()=>filter('open');
   } catch { retry(list,catalogue); }
 }
 
@@ -141,8 +142,8 @@ function rankingList(ranking) {
     const share = total ? votes/total*100 : 0;
     const line = node('div','vote-bar');
     line.style.setProperty('--share',share+'%');
-    row.append(node('strong',null,rank+'위'),media('vote-thumb',artist.image,artist.color),
-      node('b',null,artist.name),node('span',null,number.format(votes)+'표 · '+share.toFixed(1)+'%'),line);
+    row.append(node('strong',null,rank+'위'),node('b',null,artist.name),
+      node('span',null,number.format(votes)+'표'),line);
     list.append(row);
   }
   return list;
@@ -167,7 +168,7 @@ async function route() {
     body.replaceChildren(node('small',null,statusLabel(poll)+' · '+period(poll)),title,
       node('p',null,poll.description),node('h3',null,heading),
       poll.ranking.length ? rankingList(poll.ranking) : node('p',null,'아직 투표 결과가 없습니다.'),
-      node('small',null,isDemo?'시안용 예시 데이터 · 실제 투표는 유픽 앱에서 진행됩니다.':date(poll.updatedAt)+' 기준'));
+      node('small',null,isDemo?'시안용 예시 데이터 · 실제 투표는 유픽 앱에서 진행됩니다.':poll.updatedAt?'최근 갱신 '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(poll.updatedAt)) : ''));
   } catch {
     if (request===token) { retry(body,route); body.prepend(title); }
   }

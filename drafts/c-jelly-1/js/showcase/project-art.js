@@ -1,4 +1,4 @@
-import {campaigns} from './data.js';
+import {youtubeAds} from './youtube-ads.js';
 
 // Bake latitude bands once. Each band wraps at its own circumference.
 function makeBands(images){
@@ -27,8 +27,9 @@ function makeBands(images){
 
 export async function mountArt(){
   const stage=document.querySelector('#constellation');
-  const images=(await Promise.all(campaigns.map(async item=>{
+  const images=(await Promise.all(youtubeAds.map(async item=>{
     const image=new Image();
+    image.crossOrigin="anonymous";
     image.src=item.poster;
     try{await image.decode();return image}catch{return null}
   }))).filter(Boolean);

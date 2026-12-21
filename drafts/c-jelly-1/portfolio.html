@@ -102,6 +102,22 @@
         <nav class="sc-links" aria-label="페이지 내 바로가기"><a class="ab-chip" href="#archive">광고 사례 보기 ↓</a></nav>
       </div>
     </section>
+
+    <section id="portfolio-feature" class="ab-sec" data-subnav data-subnav-label="유픽 전광판" aria-labelledby="feature-title">
+      <div class="ab-wrap portfolio-feature">
+        <div class="feature-caption">
+
+          <h2 id="feature-title"><span data-text="U의 선택으로 만들어지는 새로운 세상">U의 선택으로 만들어지는 새로운 세상</span></h2>
+          <p>유픽은 팬들이 함께 고른 아티스트를 전 세계 전광판에 소개해요.<br>생일과 기념일, 팬들의 마음을 더 멀리 전하는 광고를 만나 보세요.</p>
+          <p><strong>다음 응원에도 유픽 앱에서 함께해요.</strong></p>
+          <div class="feature-stores">
+            <a class="ab-chip" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick" target="_blank" rel="noopener">Google Play ↗</a>
+            <a class="ab-chip" href="https://apps.apple.com/kr/app/id6443780271" target="_blank" rel="noopener">App Store ↗</a>
+          </div>
+        </div>
+        <div class="feature-screen" id="feature-screen"></div>
+      </div>
+    </section>
     <section id="archive" class="ab-sec" data-subnav data-subnav-label="광고 사례" aria-labelledby="archive-heading">
       <div class="ab-wrap">
         <header class="ab-head ab-head--center">
@@ -113,7 +129,9 @@
           <label class="sc-search"><span class="sr-only">아티스트 또는 장소 검색</span><input type="search" placeholder="아티스트, 장소 검색"></label>
         </div>
         <p id="count" aria-live="polite"></p>
+
         <div class="sc-grid" id="cases"></div>
+        <nav id="case-pagination" class="case-pagination" aria-label="광고 사례 페이지" hidden></nav>
       </div>
     </section>
     <dialog id="sc-player" aria-labelledby="sc-caption">

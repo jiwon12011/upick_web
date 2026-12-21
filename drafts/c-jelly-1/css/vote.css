@@ -231,3 +231,70 @@ html.has-cursor #poll-detail button {cursor:pointer!important}
   .place-photo:hover {--lift:-7px;transition-duration:.16s,.35s}
 }
 @media(prefers-reduced-motion:reduce){.place-photo{transition:none}}
+
+.result-period{font-weight:750;letter-spacing:-.03em;color:var(--ab-accent-ink);margin:0 0 2.6em}
+.vote-jump.ab-chip{display:inline-flex;align-items:center;gap:1.5em;background:#32203e;color:#fff;padding:.9em 1.4em;font-weight:750}
+.vote-jump.ab-chip:hover{background:#a82f68}
+.poll-info{display:flex;flex-direction:column;gap:.55em}
+.poll-summary{display:flex;flex-direction:column;gap:.3em}
+.poll-lead{padding:0;text-align:left;flex-direction:row;align-items:center;gap:.55em}
+.poll-lead b{font-size:1.08em}
+.vote-standings li{grid-template-columns:3em minmax(0,1fr) auto;gap:.55em}
+.vote-standings li>b{overflow-wrap:anywhere}
+.vote-bar{grid-column:2/-1}
+@media(max-width:767px){
+ .vote-jump.ab-chip{display:inline-flex;margin-top:1em}
+ .result-period{margin-bottom:2.8em}
+ .vote-standings li{grid-template-columns:2.8em minmax(0,1fr) auto}
+}
+
+
+/* Reserve space above the podium for the crown and its glint. */
+#podium{container-type:inline-size}
+.result-period{margin:0}
+.podium-list{padding-top:17cqw}
+@media(prefers-reduced-motion:no-preference){
+ .place-photo{animation:podium-arrive .8s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--delay,0s)}
+ .place-1::before{animation:vote-crown .82s .3s both,crown-breathe 3s 1.3s ease-in-out infinite}
+ .poll-card:hover .poll-banner{animation:vote-card-glow .7s ease-out}
+}
+@keyframes podium-arrive{from{opacity:0;translate:0 18px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+@keyframes crown-breathe{50%{translate:0 -3px}}
+@keyframes vote-card-glow{50%{filter:brightness(1.12)}}
+
+.vote-jump.ab-chip{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:transparent;color:var(--ab-ink);border:1.5px solid #b34479;
+ padding:1.05em 1.65em;min-height:58px;font-size:clamp(16px,1.45vw,27px);
+ box-shadow:none;transition:color .32s,border-color .32s;
+}
+.vote-jump.ab-chip::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(105deg,#ff9b63,#f56492 52%,#a483ed);
+ transform:translateX(-102%);transition:transform .55s cubic-bezier(.16,1,.3,1);
+}
+.vote-jump.ab-chip:is(:hover,:focus-visible,:active){color:white;background:transparent;border-color:transparent}
+.vote-jump.ab-chip:is(:hover,:focus-visible,:active)::before{transform:translateX(0)}
+.vote-jump.ab-chip span{transition:transform .4s}
+.vote-jump.ab-chip:hover span{transform:translateX(5px)}
+@media(prefers-reduced-motion:reduce){
+ .vote-jump.ab-chip,.vote-jump.ab-chip::before,.vote-jump.ab-chip span{transition:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .place-1 .place-photo .glass-sweep{
+   position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:linear-gradient(115deg,transparent 38%,#fff9 50%,transparent 62%) 120% 0/300% 100%;
+   animation:podium-shine 2.8s 1s ease-in-out infinite;
+ }
+ .place-1::after{animation:crown-glint 2.8s 1s ease-in-out infinite}
+ .place-2 .place-photo{animation-delay:.08s}
+ .place-3 .place-photo{animation-delay:.18s}
+}
+
+.vote-jump.ab-chip span{display:inline-block}
+
+@media(min-width:768px){
+ .vote-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);align-items:center;gap:3%}
+ .vote-stage{position:relative;top:auto;right:auto;width:100%;padding-top:0;transform:none;animation:none;translate:none}
+ .vote-intro{min-width:0}
+}

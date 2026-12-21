@@ -1,3 +1,6 @@
+import {externalAwards} from './award-data.js';
+import {enableHoverPreview} from './hover-preview.js';
+import {youtubeAds} from './youtube-ads.js';
 import {campaigns, awards, thanks, collaborations} from './data.js';
 
 const $ = selector => document.querySelector(selector);
@@ -28,16 +31,26 @@ player.onclose=()=>{video.pause();video.removeAttribute('src');video.load()};
 player.onclick=e=>{if(e.target===player)player.close()};
 
 function media(item,cls,preview=false){
-  const button=element('button',cls);
+  const button=element(item.watch?'a':'button',cls);
   const photo=element('img');
   photo.alt='';
+  if(item.watch){
+    photo.onerror=()=>{
+      photo.onerror=null;
+      photo.src='https://i.ytimg.com/vi/'+item.id+'/hqdefault.jpg';
+    };
+  }
   photo.src=item.poster;
   photo.draggable=false;
   photo.loading='lazy';
   button.append(photo);
   button.setAttribute('aria-label',(item.title||item.artist)+' · '+item.location+' 영상 보기');
-  button.onclick=()=>play(item);
-  if(preview && matchMedia('(hover:hover)').matches && !motion.matches){
+  if(item.watch){
+    button.href=item.watch;
+    button.target='_blank';
+    button.rel='noopener noreferrer';
+  }else button.onclick=()=>play(item);
+  if(preview && !item.watch && item.video && matchMedia('(hover:hover)').matches && !motion.matches){
     const clip=element('video');
     clip.muted=true;
     clip.loop=true;
@@ -70,7 +83,43 @@ function arrows(root,label,step) {
 
 function portfolio(){
   import('./project-art.js').then(m=>m.mountArt());
-  const countries=['전체',...new Set(campaigns.map(item=>item.country))];
+
+  const cases=youtubeAds;
+  const featureTitle=document.querySelector("#feature-title");
+  if(featureTitle && !motion.matches){
+    const titleObserver=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return;
+      featureTitle.classList.add("is-revealed");
+      titleObserver.disconnect();
+    },{threshold:.5});
+    titleObserver.observe(featureTitle);
+  }
+  const featured=cases[0];
+  if(featured){
+    const screen=$('#feature-screen');
+    const image=element('img');
+    image.src=featured.poster;
+    image.alt=featured.artist+' · '+featured.location;
+    const frame=element('iframe');
+    frame.title=featured.artist+' 대표 영상';
+    frame.allow='autoplay; encrypted-media; fullscreen';
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting){
+        if(!frame.isConnected){
+          frame.src='https://www.youtube.com/embed/'+encodeURIComponent(featured.id)+
+            '?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+encodeURIComponent(featured.id);
+          screen.append(frame);
+        }
+      }else if(frame.isConnected){
+        frame.remove();
+        frame.removeAttribute('src');
+      }
+    },{threshold:.35});
+    screen.append(image);
+    observer.observe(screen);
+  }
+  const countries=['전체',...new Set(cases.map(item=>item.country))];
   const search=$('.sc-search input');
   let selected='전체';
   const buttons=countries.map(country=>{
@@ -79,40 +128,71 @@ function portfolio(){
     return button;
   });
   $('#countries').append(...buttons);
-  function filter(){
+  const pageSize=8;
+  let currentPage=1;
+  function filter(page=1){
+    currentPage=page;
     const term=search.value.trim().toLowerCase();
-    const items=campaigns.filter(item=>(selected==='전체'||item.country===selected)
-      && [item.artist,item.country,item.location].join(' ').toLowerCase().includes(term));
+    const items=cases.filter(item=>(selected==='전체'||item.country===selected)
+      && [item.title,item.artist,item.country,item.location].join(' ').toLowerCase().includes(term));
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)));
     $('#count').textContent=items.length?'총 '+items.length+'건':'검색 결과가 없습니다. 다른 검색어나 국가를 선택해 주세요.';
-    $('#cases').replaceChildren(...items.map(item=>{
+    const start=(currentPage-1)*pageSize;
+    $('#cases').replaceChildren(...items.slice(start,start+pageSize).map(item=>{
       const card=media(item,'sc-case',true);
+      enableHoverPreview(card,item);
       const info=element('span','sc-info');
-      info.append(element('strong',null,item.artist),element('span',null,item.country+' · '+item.location));
+      info.append(element('strong',null,item.title || item.artist),element('span',null,item.country+' · '+item.location));
       card.append(info);
       return card;
     }));
+    const nav=$('#case-pagination');
+    const pageCount=Math.ceil(items.length/pageSize);
+    nav.replaceChildren();
+    nav.hidden=pageCount<2;
+    function go(nextPage){
+      if(nextPage<1||nextPage>pageCount)return;
+      filter(nextPage);
+      $('#count').scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'});
+      nav.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+    }
+    const prev=element('button',null,'‹');
+    prev.setAttribute('aria-label','이전 페이지');
+    prev.disabled=currentPage===1;
+    prev.onclick=()=>go(currentPage-1);
+    nav.append(prev);
+    for(let n=1;n<=pageCount;n++){
+      const button=element('button',null,String(n));
+      button.setAttribute('aria-label',n+'페이지');
+      if(n===currentPage)button.setAttribute('aria-current','page');
+      button.onclick=()=>go(n);
+      nav.append(button);
+    }
+    const next=element('button',null,'›');
+    next.setAttribute('aria-label','다음 페이지');
+    next.disabled=currentPage>=pageCount;
+    next.onclick=()=>go(currentPage+1);
+    nav.append(next);
   }
-  search.oninput=filter;
+  search.oninput=()=>filter();
   filter();
 }
 
 function projects(){
-  const choices=awards.map((item,i)=>{
-    const button=element('button');
-    button.append(element('small',null,String(i+1).padStart(2,'0')+'  /  '+item.text),
-      element('strong',null,item.title));
-    button.onclick=()=>selectAward(i);
-    return button;
-  });
-  function selectAward(i){
-    choices.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
-    const slide=media(awards[i],'sc-slide');
-    slide.append(element('span','award-caption',awards[i].title));
-    $('#feature').replaceChildren(slide);
+  const awardGrid=$('#award-projects');
+  for(const award of externalAwards){
+    const card=element('a','award-project');
+    card.href='award-detail.html?id='+encodeURIComponent(award.id);
+    const poster=element('img');
+    poster.src=award.poster;
+    poster.alt=award.name+' 포스터';
+    poster.loading='lazy';
+    const info=element('div','award-project-info');
+    info.append(element('small',null,award.year+'년'),element('h3',null,award.name),
+      element('p',null,award.period),element('span','ab-chip','프로젝트 자세히 보기 ↗'));
+    card.append(poster,info);
+    awardGrid.append(card);
   }
-  $('#award-nav').append(...choices);
-  selectAward(0);
   const track=$('#messages');
   for(const item of thanks){
     const card=media(item,'sc-message');
