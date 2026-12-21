@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Projects · upick 시안 C</title>
-  <!-- 서브페이지(내용 준비 중). 랜딩 전용 스크립트(인트로·GSAP·리본·폰)는 싣지 않는다: 내비 + 언어 선택 + 푸터만 -->
+  <title>프로젝트 | UPICK</title>
+
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -18,6 +18,10 @@
   <link rel="stylesheet" href="css/cursor.css">
   <script type="module" src="js/lang.js"></script>
   <script type="module" src="js/subpage.js"></script>
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/about.css">
+  <link rel="stylesheet" href="css/showcase.css">
+  <script type="module" src="js/showcase/page.js"></script>
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
@@ -88,17 +92,57 @@
     </li>
   </ul>
 
-  <main id="main">
-    <section class="c-sub" aria-labelledby="sub-title">
-      <div class="c-sub__inner">
-        <p class="c-sub__eyebrow"><b lang="en">03</b>프로젝트</p>
-        <h1 class="c-sub__title" id="sub-title" lang="en">Projects</h1>
-        <div class="c-sub__meta">
-          <p class="c-sub__status">준비 중</p>
-          <a class="c-sub__back" href="index.html"><span aria-hidden="true">←</span>메인으로</a>
+  <main id="main" class="ab showcase" data-page="projects">
+    <section id="show-top" class="sc-hero" data-subnav data-subnav-label="프로젝트" aria-labelledby="sc-title">
+      <div class="ab-wrap">
+        <h1 class="ab-hero__eyebrow" id="sc-title">프로젝트 <span lang="en">Projects</span></h1>
+        <div class="sc-mark" lang="en"><span><b>TOGETHER</b></span> <span><b>WITH U</b></span></div>
+        <p class="sc-copy"><b>팬과 아티스트</b>가 함께 만든 순간</p>
+        <div class="sc-art">
+          <div class="sc-mix" aria-hidden="true">
+            <div class="disc"><div>UPICK</div></div>
+            <div class="sleeve"><small>UPICK　✦　PROJECTS</small><b>Fan<br>Mix</b><span>VOL. 01</span></div>
+            <div class="pass"><strong>ALL ACCESS</strong><i></i></div>
+          </div></div>
+        <nav class="sc-links" aria-label="페이지 내 바로가기"><a class="ab-chip" href="#awards">시상식 협업</a><a class="ab-chip" href="#thanks">감사 인사</a><a class="ab-chip" href="#collab">콜라보</a></nav>
+      </div>
+    </section>
+    <section id="awards" class="ab-sec" data-subnav data-subnav-label="시상식 협업" aria-labelledby="award-heading">
+      <div class="ab-wrap">
+        <header class="ab-head ab-head--center">
+          <p class="ab-eyebrow" lang="en">Awards</p>
+          <h2 class="ab-h2" id="award-heading">시상식 협업</h2>
+          <p class="ab-lead">프로젝트 소개와 영상은 시안용 예시입니다.</p>
+        </header>
+        <div class="sc-feature">
+          <div id="feature" aria-live="polite"></div>
+          <div id="award-nav" role="group" aria-label="시상식 영상 선택"></div>
         </div>
       </div>
     </section>
+    <section id="thanks" class="ab-sec ab-sec--alt" data-subnav data-subnav-label="감사 인사" aria-labelledby="thanks-heading">
+      <div class="ab-wrap">
+        <header class="ab-head">
+          <p class="ab-eyebrow" lang="en">Thank You</p>
+          <div class="sc-between"><h2 class="ab-h2" id="thanks-heading">아티스트 감사 인사</h2><div id="thanks-nav" class="sc-arrows"></div></div>
+        </header>
+        <div id="messages" aria-label="감사 인사 영상"></div>
+      </div>
+    </section>
+    <section id="collab" class="ab-sec" data-subnav data-subnav-label="콜라보" aria-labelledby="collab-heading">
+      <div class="ab-wrap">
+        <header class="ab-head ab-head--center">
+          <p class="ab-eyebrow" lang="en">Collaboration</p>
+          <h2 class="ab-h2" id="collab-heading">아티스트 콜라보</h2>
+        </header>
+        <div id="collaborations"></div>
+      </div>
+    </section>
+    <dialog id="sc-player" aria-labelledby="sc-caption">
+      <button class="sc-close" aria-label="닫기" autofocus>×</button>
+      <video controls playsinline preload="none"></video>
+      <div id="sc-caption"></div>
+    </dialog>
   </main>
 
 <footer class="upf2" data-upf aria-label="UPICK 푸터">

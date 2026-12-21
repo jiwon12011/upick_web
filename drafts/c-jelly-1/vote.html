@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vote · upick 시안 C</title>
-  <!-- 서브페이지(내용 준비 중). 랜딩 전용 스크립트(인트로·GSAP·리본·폰)는 싣지 않는다: 내비 + 언어 선택 + 푸터만 -->
+  <title>투표 | UPICK</title>
+
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -18,6 +18,10 @@
   <link rel="stylesheet" href="css/cursor.css">
   <script type="module" src="js/lang.js"></script>
   <script type="module" src="js/subpage.js"></script>
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/about.css">
+  <link rel="stylesheet" href="css/vote.css">
+  <script type="module" src="js/vote/page.js"></script>
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
@@ -88,17 +92,53 @@
     </li>
   </ul>
 
-  <main id="main">
-    <section class="c-sub" aria-labelledby="sub-title">
-      <div class="c-sub__inner">
-        <p class="c-sub__eyebrow"><b lang="en">01</b>투표</p>
-        <h1 class="c-sub__title" id="sub-title" lang="en">Vote</h1>
-        <div class="c-sub__meta">
-          <p class="c-sub__status">준비 중</p>
-          <a class="c-sub__back" href="index.html"><span aria-hidden="true">←</span>메인으로</a>
+  <main id="main" class="ab vote-page">
+    <section class="vote-hero" id="monthly" data-subnav data-subnav-label="이달의 픽" aria-labelledby="monthly-title">
+      <div class="ab-wrap vote-layout">
+        <div class="vote-intro">
+          <h1 class="ab-hero__eyebrow">투표 <span lang="en">Vote</span></h1>
+          <h2 id="monthly-title" lang="en"><span>MONTHLY</span><span>PICK</span></h2>
+          <p>팬들이 직접 뽑은 <strong>이달의 픽</strong></p>
+          <a href="#polls" class="ab-chip vote-jump">투표 목록 보기 <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="vote-stage">
+          <div id="podium" aria-live="polite" aria-atomic="true">결과를 불러오는 중입니다.</div>
+          <div class="vote-month" hidden>
+            <button id="older" aria-label="이전 결과" type="button">‹</button>
+            <button id="months" type="button" aria-expanded="false" aria-controls="month-panel"></button>
+            <div id="month-panel" role="group" aria-label="결과 월 선택" hidden>
+              <div class="year-row">
+                <button id="past-year" type="button" aria-label="이전 연도">‹</button>
+                <strong id="result-year"></strong>
+                <button id="next-year" type="button" aria-label="다음 연도">›</button>
+              </div>
+              <div id="month-options"></div>
+            </div>
+            <button id="newer" aria-label="다음 결과" type="button">›</button>
+          </div>
+          <small class="vote-demo" hidden>시안용 예시 데이터</small>
         </div>
       </div>
     </section>
+    <section class="ab-sec" id="polls" data-subnav data-subnav-label="투표 목록" aria-labelledby="poll-title">
+      <div class="ab-wrap">
+        <header class="vote-head">
+          <p class="ab-eyebrow" lang="en">Vote</p>
+          <h2 class="ab-h2" id="poll-title">투표 목록</h2>
+          <div class="vote-filter" role="group" aria-label="투표 상태">
+            <button data-status="all" aria-pressed="true">전체</button>
+            <button data-status="open" aria-pressed="false">진행 중</button>
+            <button data-status="closed" aria-pressed="false">지난 투표</button>
+          </div>
+        </header>
+        <div id="poll-list" class="vote-grid" aria-live="polite"></div>
+        <noscript>투표 현황은 자바스크립트를 켜면 볼 수 있습니다.</noscript>
+      </div>
+    </section>
+    <dialog id="poll-detail" aria-labelledby="detail-title">
+      <button type="button" class="vote-close" aria-label="상세 닫기" autofocus>×</button>
+      <div id="detail-body"></div>
+    </dialog>
   </main>
 
 <footer class="upf2" data-upf aria-label="UPICK 푸터">

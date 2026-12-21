@@ -1,0 +1,233 @@
+/* About owns the shared section widths, typography and palette. */
+.vote-page { --v:clamp(14px,1.25vw,22px); font-size:var(--v); }
+.vote-page :is(button) {font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.vote-page button:disabled {opacity:.28;cursor:default}
+.vote-page :focus-visible {outline:3px solid var(--ab-g3);outline-offset:4px}
+.vote-page a {color:inherit;text-decoration:none}
+.vote-page [hidden]{display:none}
+.vote-hero {
+  padding:calc(var(--nav-top) + var(--nav-h) + clamp(72px,6vw,112px)) 6.94vw clamp(56px,5.56vw,96px);
+  display:grid;align-content:start;min-height:94svh;
+  background:radial-gradient(ellipse at 78% 42%,#ffe0eb,transparent 49%),
+    radial-gradient(ellipse at 89% 88%,#eee5ff,transparent 45%),linear-gradient(130deg,#fffdf7,#fff5ea);
+  overflow:clip;
+}
+.vote-layout {position:relative;width:100%}
+#monthly-title {font:800 min(10vw,183px,20vh)/.9 var(--font-body);letter-spacing:-.056em;margin:clamp(20px,2.2vw,36px) 0 0}
+#monthly-title span {display:block;width:fit-content;padding-right:.055em;overflow:hidden;padding-block:.08em;margin-block:0;height:.9em;box-sizing:border-box;padding-block:0;transform-origin:left center}
+#monthly-title span+span {margin-left:.38em}
+.vote-intro p {font:600 clamp(20px,1.95vw,37px)/1.4 var(--font-body);letter-spacing:-.04em;margin:clamp(24px,2.5vw,40px) 0 0}
+.vote-intro strong {color:#c52e68}
+.vote-jump {gap:1em;margin-top:clamp(20px,2.2vw,32px)}
+.vote-jump span {color:var(--ab-accent-ink);font-size:1.22em}
+.vote-stage {text-align:center;padding-top:4em;position:absolute;width:46%;right:-1%;top:53%;transform:translateY(-50%)}
+.podium-list {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:3%;align-items:end}
+.place {position:relative;display:grid;grid-template-columns:100%;justify-items:center;gap:.32em;min-width:0}
+.place-1 {grid-column:2;grid-row:1;bottom:0}
+.place-2 {grid-column:1;grid-row:1}
+.place-3 {grid-column:3;grid-row:1}
+.place-photo {display:block;position:relative;width:100%;aspect-ratio:.83;border-radius:1.55em;isolation:isolate}
+.place-1 .place-photo {aspect-ratio:.78}
+.place-1::before {content:'';position:absolute;bottom:calc(100% + .42em);width:32%;aspect-ratio:1.25;
+  background:linear-gradient(150deg,#ffda58,#ff962d);
+  clip-path:polygon(0 18%,29% 42%,50% 0,71% 42%,100% 18%,88% 84%,12% 84%,12% 91%,88% 91%,88% 100%,12% 100%,12% 84%)}
+.place-rank {z-index:3;position:absolute;bottom:0;left:50%;translate:-50% 50%;background:#fff;border-radius:99px;font-weight:800;white-space:nowrap;padding:.38em 1.07em;font-size:.86em;box-shadow:0 4px 12px #48203d12}
+.place-1 .place-rank {background:#ffcc5e;color:#533302}
+.place strong {margin-top:1em;font-size:1.12em;letter-spacing:-.035em}
+.place-total,.vote-demo {font-size:.81em;color:var(--ab-ink-sub);font-variant-numeric:tabular-nums}
+.vote-month {margin:2.2em auto .8em;display:flex;align-items:center;justify-content:center;border:1px solid #ffffffb8;border-radius:99px;background:#ffffffcd;width:fit-content;padding:.2em;box-shadow:var(--ab-shadow)}
+.vote-page .vote-month :where(#older,#newer,#past-year,#next-year) {border-radius:50%;width:1.6em;height:1.6em;font:500 1.6em/1 sans-serif}
+
+.vote-demo {display:block;font-size:max(12px,.72em)}
+.vote-head {text-align:center}
+.vote-filter {display:inline-flex;gap:.4em;border-radius:99px;margin:2.1em auto 3.3em;background:#f5efed;padding:.36em}
+.vote-filter button,.vote-retry {font-weight:680;border-radius:99px;padding:.85em 2.3em;transition:background .25s,color .25s}
+.vote-filter button[aria-pressed=true],.vote-retry {background:#281c36;color:white}
+.vote-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(44px,5vw,88px) 3.4%}
+.poll-card {display:block;border-radius:var(--ab-r-card);transition:transform .35s ease}
+.poll-art,.poll-banner,.poll-avatar,.vote-thumb {display:block;position:relative}
+.poll-banner {aspect-ratio:1.67;overflow:hidden;border-radius:var(--ab-r-card);display:grid;place-items:center}
+.vote-art-label {font-size:clamp(28px,4.2vw,78px);font-weight:850;letter-spacing:-.055em;color:#271739b8}
+.poll-state {position:absolute;top:1.25em;left:1.25em;background:#fffc;border-radius:99px;font-weight:720;font-size:.82em;padding:.54em 1em}
+.poll-state[data-status=open]::before {content:'';display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#e3377d;margin-right:.5em;vertical-align:.09em}
+.poll-avatar {position:absolute;right:5%;bottom:-8%;width:19%;aspect-ratio:1;border-radius:50%;border:5px solid var(--ab-bg);box-shadow:0 9px 16px -10px #46294644}
+.vote-page :is(.place-photo,.poll-avatar,.vote-thumb,.poll-banner) img {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.poll-info,.poll-lead,.poll-summary {display:flex}
+.poll-info {justify-content:space-between;gap:.4em;padding:1.2em .3em 0}
+.poll-lead,.poll-summary {flex-direction:column;gap:.38em}
+.poll-summary strong {font-size:1.44em;letter-spacing:-.04em}
+.poll-summary span,.poll-lead span {font-size:.84em;color:var(--ab-ink-sub)}
+.poll-lead {padding-top:.9em;text-align:center;min-width:28%;font-size:.93em}
+.poll-lead span {color:var(--ab-accent-ink);font-weight:700}
+@media(hover:hover){
+ .poll-card:hover {transform:translateY(-7px)}
+ .vote-month button:enabled:hover,.vote-jump:hover,.vote-filter button[aria-pressed=false]:hover {background:var(--ab-accent-soft)}
+}
+html:has(#poll-detail[open]) {overflow:hidden}
+#poll-detail {width:min(640px,93vw);max-height:86svh;padding:0;border:0;border-radius:28px;color:var(--ab-ink);background:var(--ab-bg);font-size:clamp(15px,1.12vw,18px);margin:auto;overscroll-behavior:contain}
+#poll-detail::backdrop {background:#21162c88}
+html.has-cursor #poll-detail,html.has-cursor #poll-detail * {cursor:auto!important}
+html.has-cursor #poll-detail button {cursor:pointer!important}
+.vote-close {position:absolute;right:14px;top:14px;width:42px;height:42px;border-radius:50%;background:var(--ab-lav)!important;font-size:26px!important}
+#detail-body {padding:clamp(22px,3vw,42px)}
+#detail-body small {display:block;color:var(--ab-ink-sub);line-height:1.6}
+#detail-body small:first-child{padding-right:38px}
+#detail-body h2 {font-size:2em;letter-spacing:-.045em;margin:.5em 0}
+#detail-body h3 {margin:1.8em 0 0}
+#detail-body p {line-height:1.6;word-break:keep-all}
+.vote-standings {list-style:none;padding:0}
+.vote-standings li {display:grid;align-items:center;gap:.6em;grid-template-columns:2em 2.2em 1fr auto;padding:.68em 0;font-size:.93em}
+.vote-standings li>span:not(.vote-thumb){font-size:.87em;font-variant-numeric:tabular-nums}
+.vote-thumb {aspect-ratio:1;border-radius:50%}
+.vote-bar {grid-column:3/-1;background:var(--ab-rule);border-radius:8px;overflow:hidden}
+.vote-bar::after {display:block;content:'';height:6px;width:var(--share);background:var(--ab-grad);border-radius:8px}
+@media(min-width:768px) and (max-width:1023px){
+ .vote-page {--v:13px}
+ .place strong {font-size:1em}
+ .place-photo {border-radius:16px}
+ .poll-summary strong {font-size:1.32em}
+}
+@media(max-width:767px){
+ .vote-hero {padding:95px 6vw 74px;min-height:auto}
+ .vote-layout {display:flex;flex-direction:column;gap:1.6em}
+ #monthly-title span+span {margin:0}
+ .vote-intro p {font-size:clamp(16px,4.4vw,20px)}
+ .vote-jump.ab-chip {display:none}
+ .vote-stage {max-width:490px;width:100%;margin:auto}
+ .place-photo {border-radius:16px}
+ .place strong {font-size:clamp(12px,3.55vw,18px)}
+ .place-total {font-size:clamp(10px,2.86vw,14px)}
+ .vote-month {margin-top:1.6em}
+ .vote-page .vote-month :where(#older,#newer,#past-year,#next-year) {min-width:44px;height:44px}
+ #months{font-size:16px}
+ .vote-filter {margin:1.8em auto 2.6em}
+ .vote-filter button {padding:.85em 1.34em}
+ .vote-grid {grid-template-columns:1fr;row-gap:36px}
+ .poll-lead {padding-top:.52em}
+ .poll-avatar {border-width:4px}
+ .vote-art-label {font-size:9vw}
+ .vote-standings li {font-size:13px;gap:.36em}
+}
+@media(prefers-reduced-motion:no-preference){
+ #monthly-title b,.place,#poll-detail[open],.vote-bar::after {animation:vote-rise .85s cubic-bezier(.16,1,.3,1) both}
+ #monthly-title span+span b,.place-3 {animation-delay:.1s}
+ .place-1 {animation-delay:.18s}
+ .place-1::before {animation:vote-crown .82s .28s both}
+ #poll-detail[open] {animation-duration:.35s}
+ .vote-bar::after {animation-name:vote-fill;transform-origin:left}
+ @supports(animation-timeline:view()){
+   .vote-stage {animation:vote-drift linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+ }
+}
+@keyframes vote-rise {from{opacity:0;translate:0 26px}}
+
+@keyframes vote-fill {from{transform:scaleX(0)}}
+@keyframes vote-drift {to{translate:0 6%}}
+@media(prefers-reduced-motion:reduce){.poll-card,.vote-filter button{transition:none}}
+
+/* Hero word masks and podium */
+#monthly-title span:first-child {translate:calc(-1 * var(--split,0px)) 0}
+#monthly-title span:last-child {translate:var(--split,0px) 0}
+#monthly-title b {
+  display:block;font-weight:inherit;padding:.08em .06em;margin:-.08em -.06em;
+  background:linear-gradient(105deg,var(--ab-g1),var(--ab-g2) 25%,var(--ab-g3) 50%,var(--ab-g2) 75%,var(--ab-g1));
+  background-size:200% 100%;background-position:var(--sweep,0%) center;
+  background-clip:text;color:transparent;
+}
+.place-1::before {
+  width:29%;bottom:calc(100% + .55em);transform-origin:50% 95%;
+  background:linear-gradient(120deg,#ff981e,#ffcf43 48%,#ffac20 73%,#ff8424);
+  clip-path:polygon(1% 18%,28% 42%,50% 2%,72% 42%,99% 18%,88% 82%,12% 82%,12% 90%,88% 90%,88% 100%,12% 100%,12% 82%);
+}
+.place-1::after {
+  content:"";position:absolute;bottom:calc(100% + 1.75em);left:21%;width:.78em;aspect-ratio:1;
+  background:#ffac32;clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);
+}
+
+.place strong {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vote-month {position:relative;gap:.25em;padding:.3em;box-shadow:0 6px 22px #76457112;z-index:1}
+#months {display:flex;align-items:center;justify-content:center;gap:.8em;font-weight:750;letter-spacing:-.02em;padding:.6em .75em;border-radius:99px;min-width:9em}
+#months::after {content:'';width:.42em;height:.42em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s;margin-bottom:.18em}
+#months[aria-expanded=true]::after {transform:rotate(225deg);margin-bottom:-.18em}
+#months[aria-expanded=true] {background:#fce8f0;color:#9a265d}
+#month-panel {
+  position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);
+  width:min(19em,85vw);padding:1em;border:1px solid #f6e6ee;border-radius:1.4em;
+  background:#fffcfd;box-shadow:0 16px 46px -8px #4d244441;text-align:center;
+}
+.year-row {display:flex;align-items:center;justify-content:space-between;margin-bottom:.65em}
+.year-row strong {font-size:1.12em}
+#month-options {display:grid;grid-template-columns:repeat(4,1fr);gap:.32em}
+#month-options button {width:100%;height:2.68em;min-height:40px;white-space:nowrap;font:650 .95em/1 var(--font-body);border-radius:.85em;padding:0}
+#month-options button[aria-pressed=true] {color:white;background:#352449}
+#month-options button:focus:not(:focus-visible) {outline:0}
+@media(prefers-reduced-motion:no-preference){
+ #monthly-title b {animation-name:word-in;animation-duration:1s}
+ #month-panel:not([hidden]) {animation:month-in .25s ease-out}
+ .place-1::after {animation:crown-glint .65s .82s both}
+ .place-photo .glass-sweep {
+   content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:linear-gradient(112deg,transparent 38%,#fff6 50%,transparent 62%) 120% 0/300% 100%;
+   animation:podium-shine 1.15s var(--delay,.5s) both;
+ }
+}
+@keyframes word-in {from{transform:translateY(110%)}}
+@keyframes vote-crown {
+  0%{opacity:0;transform:translateY(-45%) scale(.83)}
+  53%{opacity:1;transform:translateY(4%) scale(1.04,.94)}
+  76%{transform:translateY(-4%) scale(.99,1.02)}
+  100%{opacity:1;transform:none}
+}
+@keyframes crown-glint {0%,100%{opacity:0;scale:0}45%{opacity:1;scale:1.2}}
+@keyframes podium-shine {from{background-position:115% 0}to{background-position:-15% 0}}
+@keyframes month-in {from{opacity:0;translate:0 9px}}
+@media(max-width:767px){
+ #monthly-title {display:block;font-size:15vw;margin:20px 0 0}
+ #monthly-title span+span {margin-left:auto}
+ .vote-stage {position:relative;right:auto;top:auto;transform:none;padding-top:min(12vw,64px)}
+ .vote-intro {width:100%}
+}
+@media(forced-colors:active){#monthly-title b {color:CanvasText}}
+
+/* Keep both title lines on the About baseline. MONTHLY spans seven letters. */
+@media(min-width:768px){
+  #monthly-title span:first-child {transform:scaleX(.86)}
+  .vote-intro {padding-bottom:0}
+  .vote-stage {font-size:clamp(13px,1.14vw,21px)}
+}
+@media(max-width:767px){
+  #monthly-title span:first-child {transform:scaleX(.96)}
+  .vote-stage {align-self:center}
+}
+.place-2 {--delay:.15s}
+.place-3 {--delay:.85s}
+.place-photo {
+  --face:color-mix(in srgb,var(--tint) 74%,white);
+  background:
+    radial-gradient(120% 68% at 0 0,#ffffffc4,transparent 65%),
+    linear-gradient(165deg,color-mix(in srgb,var(--face) 74%,white),var(--face) 48%,color-mix(in srgb,var(--face) 92%,var(--ab-shade)));
+  box-shadow:inset 0 2px 1px #fffe,inset 0 -3px 7px #fff6,0 1px 2px #29182c0d,0 24px 42px -24px #94577a66;
+  transform:perspective(900px) translateY(var(--lift,0px)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .35s;
+}
+.place-photo::before,.place-photo::after {
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+}
+.place-photo::before {
+  padding:1.5px;
+  background:linear-gradient(145deg,white 5%,#fff6 40%,var(--ab-b1) 62%,var(--ab-b2) 78%,var(--ab-b4));
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;opacity:.62;transition:opacity .35s;
+}
+.place-photo::after {
+  background:radial-gradient(circle clamp(100px,12vw,220px) at var(--mx,30%) var(--my,10%),#fffb,transparent 72%);
+  opacity:0;transition:opacity .35s;
+}
+@media(hover:hover) and (pointer:fine){
+  .place-photo:hover {box-shadow:inset 0 2px 1px #fff,0 30px 45px -20px color-mix(in srgb,var(--tint) 75%,#72415d)}
+  .place-photo:hover::before,.place-photo:hover::after {opacity:1}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .place-photo:hover {--lift:-7px;transition-duration:.16s,.35s}
+}
+@media(prefers-reduced-motion:reduce){.place-photo{transition:none}}
