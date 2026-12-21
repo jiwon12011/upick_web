@@ -2,6 +2,7 @@
 // 필요한 것만: 모바일 내비(메뉴 시트·스크롤 숨김) + 푸터(모션·사업자 정보 토글). 언어 선택은 js/lang.js를 따로 싣는다.
 import { mountNav } from './nav.js';
 import './footer.js';
+import './card-light.js';
 import './subnav.js';   // 오른쪽 사이드 레일([data-subnav] 대상 2개 이상일 때만 생성)
 import { mountCursor } from './cursor.js';
 import { dev } from './dev.js';

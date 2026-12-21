@@ -39,8 +39,8 @@
 .vote-page .vote-month :where(#older,#newer,#past-year,#next-year) {border-radius:50%;width:1.6em;height:1.6em;font:500 1.6em/1 sans-serif}
 
 .vote-demo {display:block;font-size:max(12px,.72em)}
-.vote-head {text-align:left}
-.vote-filter {display:flex;width:fit-content;gap:.4em;border-radius:99px;margin:2.1em 0 3.3em;background:#f5efed;padding:.36em}
+.vote-head {text-align:center}
+.vote-filter {display:flex;width:fit-content;gap:.4em;border-radius:99px;margin:2.1em auto 3.3em;background:#f5efed;padding:.36em}
 .vote-filter button,.vote-retry {font-weight:680;border-radius:99px;padding:.85em 2.3em;transition:background .25s,color .25s}
 .vote-filter button[aria-pressed=true],.vote-retry {background:#281c36;color:white}
 .vote-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(44px,5vw,88px) 3.4%}
@@ -100,7 +100,7 @@ html.has-cursor #poll-detail button {cursor:pointer!important}
  .vote-month {margin-top:1.6em}
  .vote-page .vote-month :where(#older,#newer,#past-year,#next-year) {min-width:44px;height:44px}
  #months{font-size:16px}
- .vote-filter {margin:1.8em 0 2.6em}
+ .vote-filter {margin:1.8em auto 2.6em}
  .vote-filter button {padding:.85em 1.34em}
  .vote-grid {grid-template-columns:1fr;row-gap:36px}
  .poll-lead {padding-top:.52em}

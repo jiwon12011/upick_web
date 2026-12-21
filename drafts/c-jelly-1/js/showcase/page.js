@@ -366,7 +366,28 @@ if(!motion.matches){
       const node=entry.target;
       const reveal=(el,from,delay=0)=>el.animate([from,{opacity:1,transform:'none',clipPath:'inset(0%)'}],
         {duration:900,delay,fill:'backwards',easing:'cubic-bezier(.18,.8,.2,1)'});
-      if(node.matches('.sc-case,.sc-story')){
+      if(node.matches('.sc-case')){
+        const delay=matchMedia('(min-width:768px)').matches
+          ? ([...node.parentElement.children].indexOf(node)%2)*90 : 0;
+        node.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:620,delay,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'});
+        node.querySelector('img')?.animate(
+          [{opacity:.72,transform:'scale(.99)'},{opacity:1,transform:'scale(1)'}],
+          {duration:650,delay,fill:'backwards',easing:'ease-out'}
+        );
+        const glint=element('span','case-light');
+        glint.setAttribute('aria-hidden','true');
+        const sweep=element('span','case-light-sweep');
+        glint.append(sweep);
+        node.append(glint);
+        const flash=sweep.animate(
+          [{transform:'translateX(-180%) rotate(-16deg)',opacity:0},
+           {opacity:.55,offset:.35},
+           {transform:'translateX(230%) rotate(-16deg)',opacity:0}],
+          {duration:850,delay:delay+90,easing:'cubic-bezier(.25,.65,.3,1)'}
+        );
+        flash.onfinish=()=>glint.remove();
+      }else if(node.matches('.sc-story')){
         reveal(node.querySelector('img'),{clipPath:'inset(12% 0 88%)',transform:'scale(.96)'});
         reveal(node.children[1],{opacity:0,transform:'translateY(24px)'},130);
       }else if(node.matches('#messages')){

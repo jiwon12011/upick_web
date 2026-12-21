@@ -483,3 +483,18 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .showcase[data-page=projects] .sc-mix[data-track="1"] button.sleeve{background:linear-gradient(135deg,#64c8ff,#7764ed 55%,#fb84ce)}
 .showcase[data-page=projects] .sc-mix[data-track="2"] button.sleeve{background:linear-gradient(135deg,#ffdb6c,#ff7a53 55%,#e04189)}
 .showcase[data-page=projects] .sc-mix button.sleeve:focus-visible{outline:3px solid #4b285c;outline-offset:5px}
+/* Center section headings while keeping carousel controls accessible. */
+.showcase .ab-head--center .sc-between{position:relative;justify-content:center}
+.showcase .ab-head--center .sc-between .sc-arrows{position:absolute;right:0;top:50%;translate:0 -50%}
+@media(max-width:767px){
+ .showcase .ab-head--center .sc-between .sc-arrows{position:static;translate:none;margin:12px auto 0}
+}
+/* A single light sweep across each campaign image on entry. */
+.sc-case .case-light{
+ position:absolute;top:0;left:0;width:100%;aspect-ratio:16/9;
+ overflow:hidden;border-radius:var(--ab-r-card);pointer-events:none;
+}
+.case-light-sweep{
+ position:absolute;top:-45%;left:0;width:42%;height:190%;
+ background:linear-gradient(90deg,transparent,#fff0 8%,#fff9 47%,#ffe6d377 57%,transparent 90%);
+}

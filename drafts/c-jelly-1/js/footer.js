@@ -208,8 +208,8 @@ function mountWorld(footer, logo) {
   // 더미 구성: 잼이 주인공(약 절반, 크기 3종) + 유픽 아이템(왕관·투표권·응원봉·트로피) + 로고 글자 몇 개 + 칩 조금
   const make = () => {
     seed = 20221004;
-    scale = Math.max(.3, Math.min(.62, W / 1440 * .62));
-    unit = Math.max(.5, Math.min(1, W / 1440));
+    scale = Math.max(.3, Math.min(.62 * 1.25, W / 1440 * .62));
+    unit = Math.max(.5, Math.min(1.25, W / 1440));
     const u = unit, wide = W >= 1024, mid = W >= 600;
     const nJam = wide ? 18 : mid ? 10 : 8;
     const letters = wide ? 'upick' : 'upk';
