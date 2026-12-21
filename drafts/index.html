@@ -23,6 +23,11 @@
     [data-film] button {cursor:pointer;color:#fff;background:#292929;border:1px solid #555;border-radius:20px;padding:6px 12px}
     iframe {box-sizing:border-box}
     #now figure {min-width:0}
+    .films {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:20px 12px;overflow-x:auto;min-width:0}
+    #now.mobile .films {grid-template-columns:repeat(4,minmax(390px,1fr))}
+    #now .films iframe {height:clamp(360px,32vw,72svh)}
+    #now.mobile .films iframe {height:80svh}
+    @media(max-width:850px){.films{grid-template-columns:repeat(4,min(85vw,390px))}#now .films iframe{height:65svh}}
     @media(max-width:850px){#now{grid-template-columns:1fr} #now iframe{max-width:100%;height:70svh}}
   </style>
 </head>
@@ -40,11 +45,13 @@
   <section class="grid" id="now" style="--n:2">
     <figure><figcaption>인트로X, 유픽 숫자형 소개 · <a href="c-jelly/" target="_blank">새 탭</a></figcaption><iframe src="c-jelly/" title="인트로X, 유픽 숫자형 소개"></iframe></figure>
     <figure><figcaption>인트로, 유픽 원판형 소개 · <a href="c-jelly-1/" target="_blank">새 탭</a></figcaption><iframe src="c-jelly-1/" title="인트로, 유픽 원판형 소개"></iframe></figure>
-    <figure data-film><figcaption>인트로 A안 · 픽이 도시를 켜는 순간 <a href="c-jelly-1/?intro=city" target="_blank">새 탭</a></figcaption><iframe title="인트로 A안, 픽이 도시를 켜는 순간"></iframe></figure>
-    <figure data-film><figcaption>인트로 B안 · U가 벽 밀기 <a href="c-jelly-1/?intro=push" target="_blank">새 탭</a></figcaption><iframe title="인트로 B안, U가 벽 밀기"></iframe></figure>
-    <figure data-film><figcaption>인트로 C안 · 지구 한 바퀴, 서울로 <a href="c-jelly-1/?intro=flight" target="_blank">새 탭</a></figcaption><iframe title="인트로 C안, 지구 한 바퀴 서울로"></iframe></figure>
-    <figure data-film><figcaption>인트로 D안 · 별빛을 따라 서울로 <a href="c-jelly-1/?intro=flight&amp;cut=comet" target="_blank">새 탭</a></figcaption><iframe title="인트로 D안, 별빛을 따라 서울로"></iframe></figure>
-    <figure data-film><figcaption>인트로 E안 · 지구 U (원본 GIF) <a href="c-jelly-1/?intro=gif" target="_blank">새 탭</a></figcaption><iframe title="인트로 E안, 지구 U 원본 GIF"></iframe></figure>
+    <div class="films">
+    <figure data-film><figcaption>A <a href="c-jelly-1/?intro=city" target="_blank">새 탭</a></figcaption><iframe title="A"></iframe></figure>
+    <figure data-film><figcaption>B <a href="c-jelly-1/?intro=push" target="_blank">새 탭</a></figcaption><iframe title="B"></iframe></figure>
+    <figure data-film><figcaption>C <a href="c-jelly-1/?intro=flight" target="_blank">새 탭</a></figcaption><iframe title="C"></iframe></figure>
+    <figure data-film><figcaption>D <a href="c-jelly-1/?intro=flight&amp;cut=comet" target="_blank">새 탭</a></figcaption><iframe title="D"></iframe></figure>
+    <figure data-film><figcaption>E <a href="c-jelly-1/?intro=gif" target="_blank">새 탭</a></figcaption><iframe title="E"></iframe></figure>
+    </div>
   </section>
 
   <!-- 이전 시안: 탭을 열 때만 iframe을 불러온다(data-src → src) -->
