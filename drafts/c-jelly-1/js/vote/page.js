@@ -111,7 +111,8 @@ async function catalogue() {
       for (const link of list.children) reveal.observe(link);
     }
     buttons.forEach(b => { b.onclick=()=>filter(b.dataset.status); });
-    filter('all');
+    const initialStatus = new URLSearchParams(location.search).get('status');
+    filter(['all', 'open', 'closed'].includes(initialStatus) ? initialStatus : 'all');
     document.querySelector('.vote-jump').onclick=()=>filter('open');
   } catch { retry(list,catalogue); }
 }
