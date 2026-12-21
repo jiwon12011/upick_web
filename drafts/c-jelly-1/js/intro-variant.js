@@ -33,6 +33,7 @@
 import { createShell } from './intro-shell.js';
 
 const SCENES = {
+  gif: () => import("./intro-gif.js"),
   flight: () => import("./intro-flight.js"),
   city: () => import('./intro-city.js'),
   push: () => import('./intro-push.js'),
