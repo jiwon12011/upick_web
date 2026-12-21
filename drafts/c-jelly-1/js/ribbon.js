@@ -314,7 +314,10 @@ function desktopGeometry(root, origin, W, H) {
   const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => {
     const originalY = y * FLOW_RATIO0;
     const compressedY = originalY <= .95 ? originalY : .95 + (originalY - .95) * .8;
-    return [x * W, compressedY * W];
+    // 02 뒤부터는 리본을 오른쪽에 남겨, 왼쪽에 묶은 03과 분리한다.
+    const clear03 = Math.min(1, Math.max(0, (originalY - 1.20) / .46));
+    const laneX = x + (Math.max(x, .70) - x) * clear03;
+    return [laneX * W, compressedY * W];
   }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.
   const compact = innerWidth >= 768 && innerWidth < 1280;
@@ -324,7 +327,7 @@ function desktopGeometry(root, origin, W, H) {
   // 두 모서리는 0.35~0.42로 낮춘다. 03 본문과의 간격은 예전과 같다(측정 확인).
 
   // 리워드 앞 점: 넓은 화면은 꼬리 끝점과 같은 호 위(.21, 리워드 위 0.6·굵기)에 둬 무릎이 두 번 생기지 않게
-  pts.push([W * .40, reward.y - stroke * 0.6]);
+  pts.push([W * .60, reward.y - stroke * 0.6]);
   pts.push([reward.x + reward.w * .5, reward.y + reward.h * .55]);
   return finish(pts, smoothSegments(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }

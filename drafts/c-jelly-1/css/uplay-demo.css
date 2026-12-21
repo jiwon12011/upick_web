@@ -223,3 +223,13 @@
 /* JOIN과 입력 창은 앱 화면 하단에 고정한다. */
 .updemo [data-updemo-join]{position:absolute;bottom:7%;left:12%;width:76%;margin:0}
 .updemo__sheet{top:auto;bottom:5%;left:3%;right:3%}
+
+/* 03은 설명과 목업을 왼쪽 한 그룹으로 배치한다. 모바일 스택은 유지한다. */
+@media (min-width: 768px) {
+  .c-flow__box { --a-win-x: 41%; }
+  .c-flow .c-step--win {
+    --sx: 6%;
+    width: min(var(--step-w), 21%);
+  }
+  .c-flow .c-step--win .c-step__title { white-space: normal; }
+}
