@@ -15,7 +15,7 @@ export function mountUplayDemo() {
   if (!join || !sheet || !amount || !all || !cancel || !confirm || !total) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const balance = Number(root.dataset.balance) || 1200;
-  let visible = false, manual = false, timer = 0;
+  let visible = false, manual = false, timer = 0, saved = 0;
   const stop = () => { clearTimeout(timer); timer = 0; root.classList.remove('is-joining'); };
   const schedule = (fn, delay) => { timer = setTimeout(fn, delay); };
   const announce = text => { if (status) status.textContent = text; };
@@ -24,7 +24,7 @@ export function mountUplayDemo() {
     const n = sanitize(value);
     amount.value = String(n);
     total.textContent = n.toLocaleString('ko-KR');
-    const rate = Math.min(100, (7300 + n) / 100);
+    const rate = Math.min(100, (7300 + saved + n) / 100);
     root.style.setProperty('--progress', `${rate}%`);
     progress?.setAttribute('aria-valuenow', String(Math.round(rate)));
     if (percent) percent.textContent = `${Math.round(rate)}%`;
@@ -56,11 +56,27 @@ export function mountUplayDemo() {
         const type = () => {
           update(digits.slice(0, ++i));
           if (i < digits.length) schedule(type, 260);
-          else schedule(() => { announce('데모 입력 완료'); schedule(play, 1800); }, 1700);
+          else schedule(() => { saved = 500; close(); burst(); schedule(() => { saved = 250; update(0); schedule(play, 2200); }, 3000); }, 900);
         };
         type();
       }, 650);
     }, 1700);
+  }
+  function burst() {
+    announce('데모 입력 완료');
+    if (reduced.matches) return;
+    const effect = document.createElement('span');
+    effect.className = 'updemo__burst';
+    effect.setAttribute('aria-hidden', 'true');
+    for (let i=0; i<7; i++) {
+      const heart = document.createElement('i');
+      heart.textContent = '♥';
+      heart.style.setProperty('--dx', `${(i-3)*13}px`);
+      heart.style.setProperty('--delay', `${i*45}ms`);
+      effect.append(heart);
+    }
+    root.append(effect);
+    setTimeout(() => effect.remove(), 1500);
   }
   function takeOver() { manual = true; stop(); }
   root.addEventListener('pointerdown', takeOver);
@@ -72,7 +88,9 @@ export function mountUplayDemo() {
   confirm.addEventListener('click', () => {
     takeOver();
     if (!update(amount.value)) return;
+    saved = Math.min(2700, saved + Number(amount.value));
     close();
+    burst();
     join.focus({ preventScroll: true });
     announce('데모 입력 완료');
   });

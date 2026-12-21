@@ -310,7 +310,15 @@ function desktopGeometry(root, origin, W, H) {
   const flow = boxOf(root.querySelector('.c-flow__box'), origin);
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin);   // 씬 기준(프레임은 진입 변형이 걸려 측정 부적합)
   if (!flow || !reward) return null;
-  const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => [x * W, y * FLOW_RATIO0 * W]), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
+  // CSS의 카드 이후 앵커 압축과 동일한 좌표 변환.
+  const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => {
+    const originalY = y * FLOW_RATIO0;
+    const compressedY = originalY <= .95 ? originalY : .95 + (originalY - .95) * .8;
+    // 03 폰이 왼쪽일 때 리본은 폰 오른쪽의 중앙 여백으로 내려온다.
+    const laneX = innerWidth >= 1024 && originalY >= 1.45
+      ? x + Math.min(1, (originalY - 1.45) / .65) * .27 : x;
+    return [laneX * W, compressedY * W];
+  }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.
   const compact = innerWidth >= 768 && innerWidth < 1280;
   // compact 꼬리: 예전 .12 -> .02 -> .05 는 가운데 점이 양옆보다 바깥이라 화면 끝에서 S자로 출렁였고(곡률 부호 2회 반전),
