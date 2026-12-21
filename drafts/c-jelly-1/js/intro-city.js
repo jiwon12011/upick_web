@@ -181,23 +181,23 @@ function uSvg(part = 'all', face = '') {
 // 그늘 #C24E94(오른쪽·아래 크레센트 5~7u) → 림 라이트 #FFD9CC(왼쪽·위 2~3u) → 면(브랜드 4스톱). 하이라이트 #FFF7F2. 점은 같은 3층을 circle로
 function defsMarkup() {
   const DOT = 'cx="118" cy="78.78" r="24.38"';
-  const ck = (op, rx) => `<ellipse cx="46" cy="195" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/><ellipse cx="106" cy="195" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/>`;
-  const FG = (id, inner) => `<g id="${id}" fill="${INK}" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+  const ck = (op, rx) => `<ellipse cx="51" cy="196" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/><ellipse cx="101" cy="196" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/>`;
+  const FG = (id, inner) => `<g id="${id}" transform="translate(0 5)" fill="${INK}" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
   return `<svg class="ci-defs" width="0" height="0" focusable="false" aria-hidden="true"><defs>
   <linearGradient id="ci-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="760"><stop offset="0" stop-color="#CCD4F6"/><stop offset=".24" stop-color="#DDE0F7"/><stop offset=".52" stop-color="#F2EEF8"/><stop offset=".8" stop-color="#FFF3E8"/><stop offset="1" stop-color="#FFF4E8"/></linearGradient>
   <radialGradient id="ci-orb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#B8BCF4" stop-opacity=".85"/><stop offset=".5" stop-color="#B8BCF4" stop-opacity=".32"/><stop offset="1" stop-color="#B8BCF4" stop-opacity="0"/></radialGradient>
   <linearGradient id="ci-uf" gradientUnits="userSpaceOnUse" x1="24.4" y1="54.4" x2="129.3" y2="220.1"><stop offset="0" stop-color="#FF9B63"/><stop offset=".38" stop-color="#FF6F8E"/><stop offset=".72" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient>
   <path id="ci-ubp" d="${U_BODY}"/>
   <clipPath id="ci-ubc"><use href="#ci-ubp"/></clipPath>
-  <clipPath id="ci-ubc2"><use href="#ci-ubp" transform="translate(-5,-7)"/></clipPath>
+  <clipPath id="ci-ubc2"><use href="#ci-ubp" transform="translate(-2,-3)"/></clipPath>
   <clipPath id="ci-udc"><circle ${DOT}/></clipPath>
-  <clipPath id="ci-udc2"><circle ${DOT} transform="translate(-5,-7)"/></clipPath>
-  ${FG('ci-fex', `${ck(0.7, 8)}<circle cx="60" cy="184" r="6" stroke="none"/><circle cx="92" cy="184" r="6" stroke="none"/><circle cx="62" cy="181.8" r="2.2" fill="#fff" stroke="none"/><circle cx="94" cy="181.8" r="2.2" fill="#fff" stroke="none"/><circle cx="58.3" cy="186.4" r="1" fill="#fff" stroke="none"/><circle cx="90.3" cy="186.4" r="1" fill="#fff" stroke="none"/><path d="M67 192Q76 205 85 192Z" stroke-width="1"/><ellipse cx="76" cy="197.6" rx="4" ry="2.2" fill="#FF6F8E" stroke="none"/>`)}
+  <clipPath id="ci-udc2"><circle ${DOT} transform="translate(-2,-3)"/></clipPath>
+  ${FG('ci-fex', `${ck(0.7, 8)}<circle cx="60" cy="184" r="6.5" stroke="none"/><circle cx="92" cy="184" r="6.5" stroke="none"/><circle cx="62" cy="181.8" r="2.2" fill="#fff" stroke="none"/><circle cx="94" cy="181.8" r="2.2" fill="#fff" stroke="none"/><circle cx="58.3" cy="186.4" r="1" fill="#fff" stroke="none"/><circle cx="90.3" cy="186.4" r="1" fill="#fff" stroke="none"/><path d="M67 192Q76 205 85 192Z" stroke-width="1"/><ellipse cx="76" cy="197.6" rx="4" ry="2.2" fill="#FF6F8E" stroke="none"/>`)}
   ${FG('ci-fst', `${ck(0.85, 9)}<path d="M54 179L63 184L54 189M98 179L89 184L98 189" fill="none" stroke-width="3.2"/><ellipse cx="76" cy="197" rx="5" ry="3" stroke="none"/>`)}
   ${FG('ci-fhp', `${ck(0.7, 8)}<path d="M54 186Q60 178 66 186M86 186Q92 178 98 186" fill="none" stroke-width="3.2"/><path d="M67 193Q76 204 85 193Z" stroke-width="1"/><ellipse cx="76" cy="199" rx="4" ry="2.5" fill="#FF6F8E" stroke="none"/>`)}
-  <g id="ci-ubody"><g clip-path="url(#ci-ubc)"><rect x="8" y="80" width="140" height="150" fill="#C24E94"/><g clip-path="url(#ci-ubc2)"><rect x="0" y="70" width="150" height="160" fill="#FFD9CC"/><use href="#ci-ubp" fill="url(#ci-uf)" transform="translate(2,3)"/></g></g>
+  <g id="ci-ubody"><g clip-path="url(#ci-ubc)"><rect x="8" y="80" width="140" height="150" fill="#C24E94"/><g clip-path="url(#ci-ubc2)"><rect x="0" y="70" width="150" height="160" fill="#FFD9CC"/><use href="#ci-ubp" fill="url(#ci-uf)" transform="translate(1,1.5)"/></g></g>
     <rect x="24" y="120" width="9" height="30" rx="4.5" fill="#FFF7F2" style="opacity:var(--ci-shine, 1)" transform="rotate(-8 28.5 135)"/><ellipse cx="117" cy="121" rx="7.5" ry="4.5" fill="#FFF7F2" style="opacity:var(--ci-shine, 1)"/></g>
-  <g id="ci-udot"><g clip-path="url(#ci-udc)"><rect x="90" y="50" width="60" height="60" fill="#C24E94"/><g clip-path="url(#ci-udc2)"><rect x="80" y="40" width="70" height="70" fill="#FFD9CC"/><circle ${DOT} fill="url(#ci-uf)" transform="translate(2,3)"/></g></g>
+  <g id="ci-udot"><g clip-path="url(#ci-udc)"><rect x="90" y="50" width="60" height="60" fill="#C24E94"/><g clip-path="url(#ci-udc2)"><rect x="80" y="40" width="70" height="70" fill="#FFD9CC"/><circle ${DOT} fill="url(#ci-uf)" transform="translate(1,1.5)"/></g></g>
     <ellipse cx="110" cy="69" rx="7" ry="4.2" fill="#FFF7F2" style="opacity:var(--ci-shine, 1)"/><circle cx="121" cy="67" r="2" fill="#FFF7F2" style="opacity:var(--ci-shine, 1)"/></g>
 </defs></svg>`;
 }

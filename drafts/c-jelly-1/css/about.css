@@ -187,8 +187,20 @@ a.ab-chip:focus-visible { outline: 2px solid var(--ab-accent); outline-offset: 2
 }
 .ab-hero::before { content: none; }   /* subpage.css의 U 실루엣 끔 */
 .ab-hero__inner { min-width: 0; }
-.ab-hero__eyebrow { margin: 0; }
-.ab-hero__eyebrow span { letter-spacing: inherit; }
+.ab-hero__eyebrow {
+  display:flex; align-items:center; gap:.55em; margin:0;
+  color:var(--ab-ink); font:800 clamp(30px,3vw,56px)/1.2 var(--font-body);
+  letter-spacing:-.055em;
+}
+.ab-hero__eyebrow span {
+  color:var(--ab-accent-ink); font-size:.55em; letter-spacing:.08em;
+  text-transform:uppercase;
+}
+html:not([data-hero]) .ab-hero--type .ab-hero__inner { max-width:var(--ab-max); margin-inline:auto; }
+.ab-hero__service {color:var(--ab-ink)}
+@media(max-width:767px) {
+  html:not([data-hero]) .ab-hero__sub {font-size:clamp(16px,4.4vw,20px);text-wrap:balance}
+}
 
 /* ---------- 워드마크 ---------- */
 .ab-hero--type { min-height: max(600px, 92svh); padding-bottom: clamp(56px, 5.56vw, 96px); }
@@ -863,4 +875,56 @@ html.is-logos-mono .ab-logo:hover img { filter: none; opacity: 1; }
   /* 파트너: 칸 56×118, 주기 ×1.4, 페이드 6% */
   .ab-mq { --h: 56px; --w: 118px; --t: 1.4; --fade: 8%; }
   .ab-logo { border-radius: 14px; }
+}
+
+/* 1440–1920: grow the 1200px content column and its components together to 1500px. */
+@media (min-width: 1441px) {
+  .ab {
+    --ab-unit: min(1.25px, calc(.25px + 100vw / 1920));
+    --ab-max: calc(1200 * var(--ab-unit));
+    --ab-r-card: calc(28 * var(--ab-unit));
+  }
+  .ab-sec { --ab-sec-y: calc(160 * var(--ab-unit)); }
+  .ab-head { margin-bottom: calc(80 * var(--ab-unit)); }
+  .ab-sec .ab-eyebrow, .ab-value__desc { font-size: calc(16 * var(--ab-unit)); }
+  .ab-h2 { font-size: calc(56 * var(--ab-unit)); }
+  .ab-lead, .ab-tl__text { font-size: calc(18 * var(--ab-unit)); }
+
+  .ab-values__list, .ab-news { gap: calc(24 * var(--ab-unit)); }
+  .ab-value {
+    min-height: calc(380 * var(--ab-unit));
+    padding: calc(32 * var(--ab-unit));
+    border-radius: calc(32 * var(--ab-unit));
+  }
+  .ab-value__no { font-size: calc(120 * var(--ab-unit)); }
+  .ab-value__icon { width: calc(56 * var(--ab-unit)); height: calc(56 * var(--ab-unit)); }
+  .ab-value__icon svg { width: calc(28 * var(--ab-unit)); height: calc(28 * var(--ab-unit)); }
+  .ab-value__title { font-size: calc(38 * var(--ab-unit)); }
+
+  .ab-tl__track {
+    --yh: calc(44 * var(--ab-unit));
+    --node: calc(12 * var(--ab-unit));
+    --tl-gap: calc(32 * var(--ab-unit));
+    max-width: calc(880 * var(--ab-unit));
+  }
+  .ab-tl__year:not(:last-child) { padding-bottom: calc(64 * var(--ab-unit)); }
+  .ab-tl__list { padding-inline: calc(24 * var(--ab-unit)); }
+  .ab-tl__item {
+    grid-template-columns: calc(68 * var(--ab-unit)) minmax(0, 1fr);
+    padding-block: calc(16 * var(--ab-unit));
+  }
+  .ab-tl__month, .ab-news__meta, .ab-press__date, .ab-press__outlet { font-size: calc(14 * var(--ab-unit)); }
+
+  .ab-news { margin-bottom: calc(64 * var(--ab-unit)); }
+  .ab-news__title { font-size: calc(19 * var(--ab-unit)); }
+  .ab-press__row {
+    grid-template-columns: calc(160 * var(--ab-unit)) minmax(0, 1fr) auto 44px;
+    min-height: calc(80 * var(--ab-unit));
+    gap: calc(24 * var(--ab-unit));
+  }
+  .ab-press__title { font-size: calc(17 * var(--ab-unit)); }
+  .ab-mq {
+    --h: calc(92 * var(--ab-unit));
+    --gap: calc(14 * var(--ab-unit));
+  }
 }

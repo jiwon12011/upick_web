@@ -120,31 +120,31 @@ export function run(shell) {
   const u = el('div', 'ip-u', stage);
   // 공용 젤리 u v2(그늘 #C24E94 · 림 #FFD9CC · 면 + 하이라이트 #FFF7F2) + 얼굴(몸통 svg 안 → 린·squash·뒤돌기를 같이 따른다)
   const vb = `${UB.vx} ${UB.vy} ${UB.vw} ${UB.vh}`, dc = `cx="${DOT.cx}" cy="${DOT.cy}" r="${DOT.r}"`;
-  const cheeks = (op, rx) => `<ellipse cx="46" cy="195" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/><ellipse cx="106" cy="195" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/>`;
+  const cheeks = (op, rx) => `<ellipse cx="51" cy="196" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/><ellipse cx="101" cy="196" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/>`;
   u.innerHTML =
     `<svg class="ip-u__body" viewBox="${vb}" focusable="false"><defs>` +
     `<linearGradient id="ip-jf" gradientUnits="userSpaceOnUse" x1="21.4" y1="50.4" x2="126.3" y2="216.05">${STOPS}</linearGradient>` +
     `<linearGradient id="ip-hf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6F8E"/><stop offset="1" stop-color="#E96AB4"/></linearGradient>` +
-    `<clipPath id="ip-jc"><path d="${uD}"/></clipPath><clipPath id="ip-jc2"><path d="${uD}" transform="translate(-5 -7)"/></clipPath>` +
-    `<clipPath id="ip-jd"><circle ${dc}/></clipPath><clipPath id="ip-jd2"><circle ${dc} transform="translate(-5 -7)"/></clipPath>` +
+    `<clipPath id="ip-jc"><path d="${uD}"/></clipPath><clipPath id="ip-jc2"><path d="${uD}" transform="translate(-2 -3)"/></clipPath>` +
+    `<clipPath id="ip-jd"><circle ${dc}/></clipPath><clipPath id="ip-jd2"><circle ${dc} transform="translate(-2 -3)"/></clipPath>` +
     `<clipPath id="ip-dp"><path d="${DROP}"/></clipPath><clipPath id="ip-hp"><path d="${HEART}"/></clipPath></defs>` +
     `<g clip-path="url(#ip-jc)"><rect x="8" y="50" width="138" height="188" fill="${SHADE}"/>` +
-    `<g clip-path="url(#ip-jc2)"><rect x="8" y="50" width="138" height="188" fill="${RIM}"/><path d="${uD}" transform="translate(-3 -4)" fill="url(#ip-jf)"/></g></g>` +
+    `<g clip-path="url(#ip-jc2)"><rect x="8" y="50" width="138" height="188" fill="${RIM}"/><path d="${uD}" transform="translate(1 1.5)" fill="url(#ip-jf)"/></g></g>` +
     `<rect x="24" y="120" width="9" height="30" rx="4.5" fill="${HI}" style="opacity:var(--ip-shine, 1)" transform="rotate(-8 28.5 135)"/>` +
     `<ellipse cx="117" cy="121" rx="7.5" ry="4.5" fill="${HI}" style="opacity:var(--ip-shine, 1)"/>` +
     // 얼굴 3세트(+놀람은 기본의 변형). opacity 0/1 즉시 교체
-    `<g class="ip-face" fill="${INK}" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round">` +
-    `<g data-f="base">${cheeks(0.55, 8)}<g class="ip-eyes" stroke="none"><circle cx="60" cy="184" r="5"/><circle cx="92" cy="184" r="5"/>` +
+    `<g class="ip-face" transform="translate(0 5)" fill="${INK}" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round">` +
+    `<g data-f="base">${cheeks(0.55, 8)}<g class="ip-eyes" stroke="none"><circle cx="60" cy="184" r="6.5"/><circle cx="92" cy="184" r="6.5"/>` +
     `<circle cx="61.5" cy="182.5" r="1.6" fill="#fff"/><circle cx="93.5" cy="182.5" r="1.6" fill="#fff"/></g>` +
     `<path class="ip-w" d="M68 196q4 5 8 0q4 5 8 0" fill="none" stroke-width="2.6"/><circle class="ip-o" cx="76" cy="197" r="3.5" stroke="none" opacity="0"/></g>` +
     `<g data-f="strain" opacity="0">${cheeks(0.85, 9)}<path d="M54 179L63 184L54 189M98 179L89 184L98 189" fill="none" stroke-width="3.2"/><ellipse cx="76" cy="197" rx="5" ry="3" stroke="none"/></g>` +
     `<g data-f="happy" opacity="0">${cheeks(0.7, 8)}<path d="M54 186Q60 178 66 186M86 186Q92 178 98 186" fill="none" stroke-width="3.2"/>` +
     `<path d="M67 193Q76 204 85 193Z" stroke-width="1"/><ellipse cx="76" cy="199" rx="4" ry="2.5" fill="#FF6F8E" stroke="none"/></g>` +
-    `<g data-f="wink" opacity="0">${cheeks(0.8, 8.5)}<circle cx="60" cy="184" r="5.5" stroke="none"/><circle cx="61.6" cy="182.3" r="1.8" fill="#fff" stroke="none"/>` +
+    `<g data-f="wink" opacity="0">${cheeks(0.8, 8.5)}<circle cx="60" cy="184" r="6.5" stroke="none"/><circle cx="61.6" cy="182.3" r="1.8" fill="#fff" stroke="none"/>` +
     `<path d="M86 183L97 186L86 189" fill="none" stroke-width="3.2"/><path d="M67 193Q76 204 85 193Z" stroke-width="1"/><ellipse cx="76" cy="199" rx="4" ry="2.5" fill="#FF6F8E" stroke="none"/></g></g></svg>` +
     `<div class="ip-u__dot"><svg viewBox="${vb}" focusable="false">` +
     `<g clip-path="url(#ip-jd)"><rect x="90" y="50" width="56" height="56" fill="${SHADE}"/>` +
-    `<g clip-path="url(#ip-jd2)"><rect x="80" y="40" width="66" height="66" fill="${RIM}"/><circle ${dc} transform="translate(-3 -4)" fill="url(#ip-jf)"/></g></g>` +
+    `<g clip-path="url(#ip-jd2)"><rect x="80" y="40" width="66" height="66" fill="${RIM}"/><circle ${dc} transform="translate(1 1.5)" fill="url(#ip-jf)"/></g></g>` +
     `<ellipse cx="110" cy="69" rx="7" ry="4.2" fill="${HI}" style="opacity:var(--ip-shine, 1)"/><circle cx="121" cy="67" r="2" fill="${HI}" style="opacity:var(--ip-shine, 1)"/></svg></div>`;
   const dot = u.querySelector('.ip-u__dot');
   const faces = Object.fromEntries([...u.querySelectorAll('[data-f]')].map((g) => [g.dataset.f, g]));
@@ -326,11 +326,11 @@ export function run(shell) {
     u.style.transform = `translate3d(${(ps.fx - L.ox).toFixed(1)}px,${(ps.fy - L.oy).toFixed(1)}px,0) rotate(${ps.rot.toFixed(2)}deg) scale(${ps.sx.toFixed(4)},${ps.sy.toFixed(4)})`;
     const [DX, DY] = dotAt(t);
     const [lx, ly] = toLocal(ps, DX, DY);
-    const dz = clamp((T.swap - 0.04 - t) / 0.22);   // 교체 직전엔 점이 제자리(3D U와 같은 모양)
+    const dz = ez.io(clamp((T.hop1 - t) / 0.12)); // Settle into the logo before landing.
     const dx = clamp(lx - L.ax, -lim(), lim()) * dz, dy = clamp(ly - L.ay + DOT_KICK(t) * L.uH, -lim() * 1.6, lim()) * dz;
     const dsy = DOT_SY(t), dsx = 1 + (1 - dsy) * 0.6;
     // 도착하며 점을 3D U의 점 자리·크기로(실측: 글리프 단위 −5.7, +6.3, ×.85) → 교체 프레임에서 점이 튀지 않는다
-    const dm = 1 - dz, dk = 1 - 0.15 * dm;
+    const dm = ez.io(clamp((t - T.swap + 0.26) / 0.22)), dk = 1 - 0.15 * dm;
     dot.style.transform = `translate(${(dx - 5.7 * L.k * dm).toFixed(1)}px,${(dy + 6.3 * L.k * dm).toFixed(1)}px) scale(${(dsx * dk).toFixed(3)},${(dsy * dk).toFixed(3)})`;
 
     // 얼굴: 상태가 바뀔 때만 DOM을 건드린다

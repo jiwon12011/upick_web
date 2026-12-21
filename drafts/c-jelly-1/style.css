@@ -868,3 +868,9 @@ html.no-upattern .c-flow {
 
 /* 리본 끝 hand-off: 쐐기(깔때기)·블롭 둘레 테두리 선은 쓰지 않는다(마크업·규칙 제거).
    리본은 끝까지 원래 굵기 + round cap으로 접점에 닿고, 블롭은 접점에서 원형 clip으로 열린다. */
+
+/* Wide desktop navigation, continuous from the 1440 layout. */
+@media(min-width:1441px){
+  :root {--nav-h:clamp(52px,calc(4.16667vw - 8px),76px)}
+  .c-nav {--vw: min(1vw,20px)}
+}

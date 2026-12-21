@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About · upick 시안 C</title>
+  <title>회사 소개 | 어헤드코리아 · UPICK</title>
   <!-- 서브페이지(About). 랜딩 전용 스크립트(인트로·GSAP·리본·폰)는 싣지 않는다: 내비 + 언어 선택 + 푸터 + About 전용(about.css · about.js)
        sections.css = 섹션 토큰(--s-h2 · --s-sec-y · --s-max …)을 메인과 한 벌로 쓰려고 싣는다(규칙은 랜딩 섹션 클래스에만 걸려 여기선 토큰만 쓰임) -->
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
@@ -54,7 +54,9 @@
   <script type="module" src="js/lang.js"></script>
   <script type="module" src="js/subpage.js"></script>
   <script type="module" src="js/about.js"></script>
+  <script type="module" src="js/about-preview.js"></script>
   <script type="module" src="js/about-motion.js"></script>
+  <link rel="stylesheet" href="css/about-preview.css">
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
@@ -142,13 +144,13 @@
            그라데이션은 글자마다 잘라 붙인다(--k 순번 · 줄 전체 폭 기준) → 위치는 루트의 --ab-hero-g(0→1)로 움직인다 -->
       <section class="c-sub ab-hero ab-hero--type" aria-labelledby="ab-hero-title">
         <div class="ab-hero__inner">
-          <p class="ab-eyebrow ab-hero__eyebrow"><span><span lang="en">About</span> · 소개</span></p>
-          <h1 class="ab-hero__mark" id="ab-hero-title">
+          <h1 class="ab-hero__eyebrow" id="ab-hero-title">회사 소개 <span lang="en">About Us</span></h1>
+          <div class="ab-hero__mark">
             <span class="sr-only" lang="en">AHEAD KOREA</span>
             <span class="ab-hero__line ab-hero__line--ahead" data-ab-hero-line="ahead" aria-hidden="true" lang="en"><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:0">A</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:1">H</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:2">E</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:3">A</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:4">D</span></span></span>
             <span class="ab-hero__line ab-hero__line--korea" data-ab-hero-line="korea" aria-hidden="true" lang="en"><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:5">K</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:6">O</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:7">R</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:8">E</span></span><span class="ab-hero__mask"><span class="ab-hero__ch" data-ab-hero-word style="--k:9">A</span></span></span>
-            <span class="ab-hero__sub" data-ab-hero-sub>팬들을 위해, 팬들과 함께 성장하는</span>
-          </h1>
+            <span class="ab-hero__sub" data-ab-hero-sub>어헤드코리아는 <span class="ab-hero__service">글로벌 팬 투표 플랫폼 유픽(UPICK)</span>을 운영합니다.</span>
+          </div>
           <nav class="ab-hero__toc" aria-label="페이지 내 바로가기" data-ab-hero-chips>
             <ul class="ab-chips">
               <li><a class="ab-chip" href="#ab-values">핵심가치</a></li>

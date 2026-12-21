@@ -110,3 +110,25 @@
   .upf2-pit { height: 210px; }
 }
 @media (forced-colors: active) { .upf2-logo g { fill: CanvasText; } .upf2-world { display: none; } }
+
+/* 1440 → 1920: 본문과 같은 1200 → 1500 그리드 */
+@media (min-width:1441px) {
+  .upf2 {
+    --fu:clamp(1px,calc(.25px + .05208333vw),1.25px);
+    --pad:calc((100% - 1200 * var(--fu)) / 2);
+  }
+  .upf2-inner {column-gap:calc(81 * var(--fu));padding-top:calc(112 * var(--fu))}
+  .upf2-logo {max-width:calc(620 * var(--fu))}
+  .upf2-tag {font-size:calc(19 * var(--fu));margin-top:calc(18 * var(--fu))}
+  .upf2-side {gap:calc(18 * var(--fu))}
+  .upf2-mail {font-size:calc(42 * var(--fu))}
+  .upf2-sns {gap:calc(8 * var(--fu))}
+  .upf2-sns a {width:calc(42 * var(--fu));height:calc(42 * var(--fu))}
+  .upf2-sns .upf2-sns-glyph {width:50%;height:50%}
+  .upf2-nav,.upf2-nav ul {column-gap:calc(20 * var(--fu))}
+  .upf2-nav .upf2-policy {padding-left:calc(20 * var(--fu))}
+  .upf2-nav a {font-size:calc(15 * var(--fu))}
+  .upf2-legal {font-size:calc(12.5 * var(--fu))}
+  .upf2-biz {column-gap:calc(14 * var(--fu))}
+  .upf2-pit {height:calc(331 * var(--fu))}
+}
