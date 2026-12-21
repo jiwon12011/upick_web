@@ -1,8 +1,70 @@
 import {youtubeAds} from './youtube-ads.js';
 
+const TILE_COUNTS=[3,7,10,12,12,10,7,3];
+const TILE_TOTAL=TILE_COUNTS.reduce((sum,n)=>sum+n,0);
+
+// Prefer different artists and locations across neighboring tiles.
+function selectThumbnails(){
+  const ids=new Set(),artists=new Map(),locations=new Map(),countries=new Map();
+  const pool=youtubeAds.filter(item=>{
+    if(ids.has(item.id))return false;
+    ids.add(item.id);
+    return true;
+  }).map((item,index)=>({
+    item,index,
+    artist:(item.artist||item.id).replace(/^.*?\]\s*/,'').toLowerCase().trim(),
+    location:(item.location||'').toLowerCase().trim()
+  }));
+  const selected=[];
+  let lastLocation='';
+  while(pool.length&&selected.length<TILE_TOTAL+24){
+    let best=0,bestScore=Infinity;
+    for(let i=0;i<pool.length;i++){
+      const p=pool[i];
+      const score=p.index*.015+(artists.get(p.artist)||0)*300+
+        (locations.get(p.location)||0)*18+(countries.get(p.item.country)||0)*2+
+        (p.location===lastLocation?90:0);
+      if(score<bestScore){best=i;bestScore=score}
+    }
+    const p=pool.splice(best,1)[0];
+    selected.push(p.item);
+    artists.set(p.artist,(artists.get(p.artist)||0)+1);
+    locations.set(p.location,(locations.get(p.location)||0)+1);
+    countries.set(p.item.country,(countries.get(p.item.country)||0)+1);
+    lastLocation=p.location;
+  }
+  return selected;
+}
+
+async function loadThumbnails(){
+  const candidates=selectThumbnails(),images=[];
+  async function load(item){
+    for(const size of ['mqdefault','hqdefault']){
+      const image=new Image();
+      image.crossOrigin='anonymous';
+      image.src='https://i.ytimg.com/vi/'+item.id+'/'+size+'.jpg';
+      let timer;
+      try{
+        await Promise.race([image.decode(),new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('Thumbnail timeout')),5000);
+        })]);
+        return image;
+      }catch{}finally{clearTimeout(timer)}
+    }
+    return null;
+  }
+  for(let i=0;i<candidates.length&&images.length<TILE_TOTAL;i+=16){
+    const batch=await Promise.all(candidates.slice(i,i+16).map(load));
+    images.push(...batch.filter(Boolean));
+  }
+  return images.slice(0,TILE_TOTAL);
+}
+
+
 // Bake latitude bands once. Each band wraps at its own circumference.
 function makeBands(images){
-  return [3,7,10,12,12,10,7,3].map((count,row)=>{
+  let imageIndex=0;
+  return TILE_COUNTS.map((count,row)=>{
     const strip=document.createElement('canvas');
     const w=320,h=216;
     strip.width=count*w;
@@ -11,7 +73,8 @@ function makeBands(images){
     ctx.fillStyle='#fff4f6';
     ctx.fillRect(0,0,strip.width,h);
     for(let i=0;i<count;i++){
-      const image=images[(i+row*3)%images.length];
+      const image=images[imageIndex++];
+      if(!image)continue;
       const scale=Math.max(w/image.width,h/image.height);
       const dw=image.width*scale, dh=image.height*scale;
       ctx.save();
@@ -27,12 +90,7 @@ function makeBands(images){
 
 export async function mountArt(){
   const stage=document.querySelector('#constellation');
-  const images=(await Promise.all(youtubeAds.slice(0,24).map(async item=>{
-    const image=new Image();
-    image.crossOrigin="anonymous";
-    image.src=item.poster;
-    try{await image.decode();return image}catch{return null}
-  }))).filter(Boolean);
+  const images=await loadThumbnails();
   if(!images.length)return;
   const bands=makeBands(images);
   const canvas=document.createElement('canvas');
