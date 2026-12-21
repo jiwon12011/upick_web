@@ -219,3 +219,32 @@
   .c-get__btn:active, .c-reel__tile:active { transform: none; scale: none; }
   .c-reel__tile { transition: none; }
 }
+
+/* 다운로드 리본 */
+.c-get {background:radial-gradient(ellipse at 78% 48%,#ffe0ee,transparent 47%),linear-gradient(var(--s-soft),var(--s-sky));text-align:left}
+.c-get__inner {display:grid;grid-template-columns:55% 45%;width:min(83vw,1500px);max-width:none}
+.get-label {font-size:clamp(13px,1.12vw,21px);letter-spacing:.14em;font-weight:800;color:#c22a68}
+.c-get__title {font-size:min(6.25vw,116px);line-height:1.11;letter-spacing:-.065em;margin:.35em 0;font-weight:850}
+.c-get__title b {color:#e33781}
+.get-copy p {font-size:clamp(16px,1.46vw,28px);font-weight:550;letter-spacing:-.04em;margin:0;word-break:keep-all}
+.c-get__stores {justify-content:flex-start;margin-top:clamp(28px,3vw,54px)}
+.c-get__btn {height:clamp(54px,4.5vw,84px);font-size:clamp(16px,1.25vw,23px);padding:0 2em}
+.get-art {position:relative;margin:0;aspect-ratio:1;display:grid;place-items:center;pointer-events:none}
+.get-art img {position:relative;width:54%;aspect-ratio:1;rotate:10deg;border-radius:23%;box-shadow:0 10px #e84d90,0 32px 42px #a3287740}
+.get-art .trail {position:absolute;width:150%;max-width:none;overflow:visible}
+.get-art i {position:absolute;color:#fd669d;font:normal 5vw serif;left:8%;top:11%}
+.get-art i+i {left:85%;top:66%;color:#ae7bf7;font-size:3vw}
+@media(min-width:768px) and (max-width:980px){.c-get__btn{padding:0 1em}.c-get__stores{gap:8px}}
+@media(max-width:767px){
+ .c-get__inner{display:flex;flex-direction:column-reverse;text-align:center;width:90vw}
+ .get-art{width:min(52vw,230px);margin-bottom:20px}
+ .c-get__title{font-size:10.4vw}
+ .get-copy p{font-size:4vw}
+ .c-get__stores{margin:24px auto 0;gap:10px;max-width:300px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .get-art img{animation:get-float 3.6s ease-in-out infinite alternate}
+ .c-get.trail-ready .trail path{stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0}
+ .c-get.trail-visible .trail path{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1.85s cubic-bezier(.36,.05,.25,1)}
+}
+@keyframes get-float{to{transform:translateY(-4%) rotate(-5deg)}}

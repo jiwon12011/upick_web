@@ -25,13 +25,13 @@ const DESKTOP_POINTS = [
   // 2026-12-08 곡률 다듬기(디자이너 감사): 직선 뒤 급꺾임 → 턴을 길게 펴서 꺾임 정점을 낮춘다
   //  - VOTE 폰 무릎 [.26,.21] -> [.29,.205]: 직선 끝에서 -0.49로 꺾이던 턴이 -0.35(반폭 배수 곡률)로, 폭은 더 넓게
   //  - 카드 U턴 [.80,.295][.87,.36] -> [.77,.29][.835,.35]: 진입 계단·출구 급락 완화. 정점(apex) x는 이전과 ±10px
-  [-0.07, 0.015], [0.12, 0.07], [0.18, 0.13], [0.29, 0.205],
-  [0.64, 0.26], [0.77, 0.29], [0.835, 0.35],
+  [-0.07, 0.015], [0.095, 0.07], [0.17, 0.13], [0.305, 0.198],
+  [0.64, 0.26], [0.79, 0.29], [0.855, 0.35],
   // 꼬리(카드 스트립 아래 → 1위 폰 왼쪽): CHECK → YOUR PICK 단축으로 0.40W 당긴 1위 폰에 맞춰 압축(이전 [.70,.45] [.36,.55] [.17,.67]).
   // 방향(오른쪽 턴 → 왼쪽 아래로 쓸고 → 1위 폰·03 설명 왼쪽을 세로로)은 그대로, 띠 오른쪽 가장자리가 폰 왼쪽 위 모서리에 닿지 않게 x를 조금 왼쪽으로
   // 03 설명(.c-step--win)과 띠 가장자리 간격 >= 48px(1440 약 51 / 1920 약 75, 계산값)
   // 끝점 [.145,.5493] -> [.14,.525] + 리워드 앞 점(desktopGeometry)을 한 호 위에: 예전엔 -0.34 -> 0 -> -0.35 이중 무릎, 지금은 -0.33 한 호
-  [0.62, 0.3972], [0.25, 0.4562], [0.14, 0.525],
+  [0.62, 0.3972], [0.25, 0.4562], [0.124, 0.525],
 ];
 
 const FLOW_RATIO0 = 3.2222;
@@ -113,10 +113,10 @@ function smoothSegments(points, tension = 0.5, lean = {}) {
 //  - 좌표 소수 둘째 자리(0.1px 반올림 자체가 곡률 잡음 ±.05·반폭을 만들었다)
 // resize/geometry 변경 때만 돈다(1440 기준 수 ms).
 const FAIR_STEP = 6;        // 샘플 간격(px)
-const FAIR_SIGMA = 0.35;    // ① 평활 폭(반폭 배수)
+const FAIR_SIGMA = 0.64;    // ① 평활 폭(반폭 배수)
 const FAIR_RATIO = 1.75;    // ② 목표 최소 곡률반경(반폭 배수). 요구 1.3 + 여유
 const FAIR_TAPER = 1.5;     // ② 가중 창 반폭(반폭 배수) — 코사인으로 0까지
-const FAIR_POST = 0.3;      // ③ 마무리 평활 폭(반폭 배수)
+const FAIR_POST = 0.52;      // ③ 마무리 평활 폭(반폭 배수)
 const FAIR_KNOT = 40;       // 출력 매듭 간격 목표(px). 실제 간격 = 전체 길이 / round(길이 / FAIR_KNOT)
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -330,7 +330,7 @@ function desktopGeometry(root, origin, W, H) {
 // 모바일: 같은 S를 투표폰 -> 카드 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
 function mobileGeometry(root, origin, W, H) {
   const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일(12-10: 26vw는 짧아진 세로 스택에서 화면을 덮었다)
-  const right = W * 0.88, left = W * 0.12;
+  const right = W * 0.88, left = W * 0.115;
   const phones = root.querySelectorAll('[data-phone]');
   const vote = boxOf(phones[0], origin, true);
   const cards = boxOf(root.querySelector('[data-cards]'), origin, true);
@@ -342,7 +342,7 @@ function mobileGeometry(root, origin, W, H) {
     [-W * 0.1, cy(vote) * 0.12],                  // 왼쪽 위에서만 진입
     [Math.max(cx(vote), W * 0.36), cy(vote) * 1.05],
     [right, cy(cards)],
-    stop2 ? [left, stop2.y + stop2.h * 0.5] : [left, cy(cards) + stroke * 3],
+    stop2 ? [left, stop2.y + stop2.h * 0.38] : [left, cy(cards) + stroke * 3],
   ];
   // y가 거꾸로 가면 선이 접힌다. 최소 간격을 강제해 단조 증가로 보정한다.
   const points = [];
@@ -351,7 +351,7 @@ function mobileGeometry(root, origin, W, H) {
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
   // 12-15 A안: 카드(둥근 사각) 상단 중앙으로 수직 진입 — 접근점이 위 중앙에 있어 리본이 윗변을 곧게 뚫고 들어간다
-  points.push([cx(reward), reward.y - stroke * 0.9]);
+  points.push([cx(reward), reward.y - stroke * 0.48]);
   points.push([cx(reward), reward.y + reward.h * .45]);
   const entered = withEntry(points, W, stroke);
   return finish(entered, smoothSegments(entered), { stroke, mobile: true, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });

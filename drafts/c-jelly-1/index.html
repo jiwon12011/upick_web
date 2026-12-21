@@ -690,15 +690,14 @@
       </div>
     </div></section>
 
-    <!-- 7 다운로드 "It starts with U" 마감: 큰 그라데이션 U + 제목 + 스토어 알약. 스타일 css/sections.css 4 · 진입 모션·OS 버튼 순서 js/get-motion.js
+    <!-- 7 다운로드 리본과 앱 아이콘 + 제목 + 스토어 알약. 스타일 css/sections.css 4 · 진입 모션·OS 버튼 순서 js/get-motion.js
          보이는 동안 html.is-download-visible(고정 .c-store 숨김은 style.css) · 모바일 하단 CTA도 여기서 숨는다(js/mcta.js) -->
     <section class="c-sec c-get" id="download" aria-labelledby="get-title" data-get>
       <div class="c-get__inner">
-        <div class="c-get__mark" aria-hidden="true">
-          <i class="c-get__glow"></i>
-          <svg class="c-get__u" viewBox="8 52 138 172" focusable="false"><defs><linearGradient id="c-get-ufill" gradientUnits="userSpaceOnUse" x1="8" y1="52" x2="146" y2="224"><stop offset="0" stop-color="#FF9B63"/><stop offset=".4" stop-color="#FF6F8E"/><stop offset=".7" stop-color="#E96AB4"/><stop offset="1" stop-color="#B99BF2"/></linearGradient></defs><g fill="url(#c-get-ufill)"><path d="M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"/><circle cx="118" cy="78.78" r="24.38"/></g></svg>
-        </div>
-        <h2 class="c-get__title" id="get-title" lang="en"><span class="c-get__mask"><span class="c-get__rise">It starts with U</span></span></h2>
+        <div class="get-copy">
+          <span class="get-label" lang="en">UPICK DOWNLOAD</span>
+          <h2 class="c-get__title" id="get-title"><span class="c-get__mask"><span class="c-get__rise">나의 한 표로<br><b>최애를 1위로</b></span></span></h2>
+          <p>지금 유픽에서 응원하는 아티스트에게 투표하세요</p>
         <ul class="c-get__stores" aria-label="앱 다운로드">
           <li>
             <a class="c-get__btn" aria-label="Google Play에서 UPICK 받기 (새 창)" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick" target="_blank" rel="noopener">
@@ -713,6 +712,10 @@
             </a>
           </li>
         </ul>
+        </div>
+        <figure class="get-art" aria-hidden="true">
+<svg class="trail" viewBox="0 0 800 600"><defs><linearGradient id="get-ribbon"><stop stop-color="#ffab62"/><stop offset=".4" stop-color="#fa528f"/><stop offset="1" stop-color="#ae82ff"/></linearGradient></defs><path d="M36 399 C137 536 268 508 395 331 S596 107 716 169 S893 214 985 102" fill="none" stroke="url(#get-ribbon)" stroke-width="12" pathLength="1" stroke-linecap="round"/></svg>
+<img src="../../images/upick-app-icon.webp" alt=""><i>✦</i><i>✦</i></figure>
       </div>
     </section>
   </main>

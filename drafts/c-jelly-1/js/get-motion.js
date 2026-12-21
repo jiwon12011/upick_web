@@ -23,8 +23,22 @@ export function detectOS() {
 export function mountGetMotion() {
   const sec = document.querySelector('[data-get]');
   if (!sec || reduced || !('IntersectionObserver' in window)) return () => {};
+  // 앱 아이콘이 화면 안에 들어오면 선을 그리고 완전히 벗어난 뒤에만 재설정한다.
+  const art = sec.querySelector(".get-art");
+  const trail = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) sec.classList.remove("trail-visible");
+    else if (entry.intersectionRatio >= 0.28) sec.classList.add("trail-visible");
+  }, { threshold: [0, 0.28] });
+  if (art) {
+    sec.classList.add("trail-ready");
+    trail.observe(art);
+  }
+  const clearTrail = () => {
+    trail.disconnect();
+    sec.classList.remove("trail-ready", "trail-visible");
+  };
   // 지연 마운트 시점에 이미 화면 안(또는 위: 딥링크·복원 스크롤)이면 연출 없이 최종 상태 — 숨겼다 다시 보이는 깜빡임 방지
-  if (sec.getBoundingClientRect().top < innerHeight * 0.8) return () => {};
+  if (sec.getBoundingClientRect().top < innerHeight * 0.8) return clearTrail;
   sec.classList.add('is-armed');
   const io = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
@@ -32,5 +46,5 @@ export function mountGetMotion() {
     sec.classList.add('is-in');
   }, { rootMargin: '0px 0px -20% 0px' });
   io.observe(sec);
-  return () => { io.disconnect(); sec.classList.remove('is-armed', 'is-in'); };
+  return () => { clearTrail(); io.disconnect(); sec.classList.remove('is-armed', 'is-in'); };
 }
