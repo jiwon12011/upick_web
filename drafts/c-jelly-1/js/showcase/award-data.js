@@ -1,5 +1,14 @@
 export const externalAwards = [
   {
+    "id": "apan-2026",
+    "name": "2026 DANAL APAN STAR AWARDS",
+    "year": "2026",
+    "period": "11월 19일 ~ 12월 15일",
+    "poster": "",
+    "source": "https://sports.khan.co.kr/article/202611192203003/",
+    "winners": []
+  },
+  {
     "id": "kma-2026",
     "name": "KM차트 어워즈",
     "year": "2026",

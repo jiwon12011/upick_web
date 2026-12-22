@@ -1,7 +1,6 @@
 import {globe} from './about-globe.js';
 const hero=document.querySelector('.ab-hero');
 const inner=hero.querySelector('.ab-hero__inner');
-inner.querySelector('.ab-hero__sub').innerHTML='<b>유픽(UPICK)</b>을 만드는 어헤드코리아입니다.';
   inner.insertAdjacentHTML('afterbegin',`<svg class="signature" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="ribbon"><stop stop-color="#ff995f"/><stop offset=".48" stop-color="#ff6393"/><stop offset="1" stop-color="#9167ef"/></linearGradient></defs>
     <path d="M-260 310 C-80 482 180 496 300 393 C410 302 231 286 206 388 C178 530 514 215 865 190 C1085 175 1120 32 1004 57 C852 90 1038 354 1470 143" pathLength="1" fill="none" stroke="url(#ribbon)" stroke-width="9" stroke-linecap="round"/>

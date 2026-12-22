@@ -200,123 +200,62 @@ function portfolio(){
 function projects(){
   import('./project-mix.js').then(({mountMix})=>mountMix());
   const awardGrid=$('#award-projects');
-  const feature=element('div','award-feature');
-  const choices=element('div','award-choices');
-  choices.setAttribute('role','group');
-  choices.setAttribute('aria-label','시상식 선택');
-  awardGrid.append(feature,choices);
-  const buttons=externalAwards.map(award=>{
-    const button=element('button','award-choice');
-    button.type='button';
-    button.append(element('small',null,award.year+'년 · '+award.period),element('strong',null,award.name));
-    button.onclick=()=>selectAward(award);
-    const row=element('div','award-choice-row');
-    const detail=element('a','ab-chip award-detail-link','프로젝트 자세히 보기 ↗');
-    detail.href='award-detail.html?id='+encodeURIComponent(award.id);
-    row.append(button,detail);
-    choices.append(row);
-    return button;
-  });
-  function selectAward(award){
-    const rows=[...choices.children];
-    const previous=rows.map(row=>row.getBoundingClientRect());
-    const previousPoster=feature.firstElementChild;
-    rows.forEach(row=>row.getAnimations().forEach(animation=>animation.cancel()));
-    buttons.forEach((button,index)=>button.setAttribute('aria-pressed',String(externalAwards[index]===award)));
-    const poster=element('div','award-poster');
+  awardGrid.classList.add('award-catalogue');
+  awardGrid.setAttribute('aria-label','시상식 투표 사례');
+  const entries=externalAwards.slice(0,3);
+  for(const [index,award] of entries.entries()){
+    const card=element('a','award-card');
+    card.href='award-detail.html?id='+encodeURIComponent(award.id);
+    card.setAttribute('aria-label',award.name+' 상세 정보 보기');
+    const poster=element('span','award-card__poster');
     if(award.poster){
-      const image=element('img');
-      image.src=award.poster;
-      image.alt=award.name+' 포스터';
-      poster.append(image);
+      const image=element('img');image.src=award.poster;image.alt='';poster.append(image);
     }else{
-      poster.setAttribute('aria-label',award.name+' 포스터 이미지 자리');
-      poster.setAttribute('role','img');
+      poster.append(element('span','award-card__placeholder','POSTER'));
+      poster.dataset.tone=String(index%3+1);
     }
-    feature.replaceChildren(poster);
-    if(motion.matches)return;
-    rows.forEach((row,index)=>{
-      const delta=previous[index].top-row.getBoundingClientRect().top;
-      if(Math.abs(delta)>1)row.animate(
-        [{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],
-        {duration:520,easing:'cubic-bezier(.22,.8,.22,1)'}
-      );
-    });
-    if(previousPoster)poster.animate(
-      [{opacity:.25,transform:'translateY(10px) scale(.98)'},{opacity:1,transform:'none'}],
-      {duration:600,easing:'cubic-bezier(.16,1,.3,1)'}
-    );
-    const activeLink=buttons[externalAwards.indexOf(award)]?.parentElement.querySelector('.award-detail-link');
-    activeLink?.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],
-      {duration:420,delay:120,fill:'backwards',easing:'ease-out'});
+    const arrow=element('span','award-card__arrow','↗');
+    poster.append(arrow);
+    const info=element('span','award-card__info');
+    info.append(element('span','award-card__label','시상식명'),element('strong',null,award.name),
+      element('span','award-card__label','투표 기간'),element('span','award-card__period',award.year+'년 · '+award.period));
+    card.append(poster,info);
+    awardGrid.append(card);
   }
-  selectAward(externalAwards[0]);
   const track=$('#messages');
-  const cards=[];
-  let active=thanksVideos.length;
-  let scrollTimer;
-  let autoTimer;
-  let preview;
-  let inView=false;
-  let hovering=false;
-  let focused=false;
   const reduced=motion.matches;
-  for(let copy=0;copy<3;copy++){
-    for(const item of thanksVideos){
+  let active=0,autoTimer,inView=false,hovering=false,focused=false;
+  const total=thanksVideos.length;
+  function renderThanks(animate=false){
+    const cards=[-1,0,1].map(offset=>{
+      const item=thanksVideos[(active+offset+total)%total];
       const card=media(item,'sc-message');
       card.append(element('strong',null,item.title));
-      if(copy!==1)card.tabIndex=-1;
-      track.append(card);
-      cards.push(card);
-    }
-  }
-  function centerLeft(index){
-    const card=cards[index];
-    return card.offsetLeft+card.offsetWidth/2-track.offsetWidth/2;
-  }
-  function update(){
-    const midpoint=track.scrollLeft+track.clientWidth/2;
-    let nearest=0;
-    let distance=Infinity;
-    cards.forEach((card,i)=>{
-      const d=Math.abs(card.offsetLeft+card.offsetWidth/2-midpoint);
-      if(d<distance){distance=d;nearest=i}
+      if(offset===0){
+        card.classList.add('is-center');
+        if(inView&&!reduced){
+          const preview=element('iframe','thanks-preview');
+          preview.title=item.title+' 미리보기';
+          preview.allow='autoplay; encrypted-media';
+          preview.referrerPolicy='strict-origin-when-cross-origin';
+          preview.src='https://www.youtube.com/embed/'+item.id+'?autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1';
+          card.append(preview);
+        }
+      }
+      if(animate&&!reduced){
+        card.animate([{opacity:.55,translate:'10px 0'},{opacity:offset===0?1:.75,translate:'0 0'}],
+          {duration:480,delay:(offset+1)*45,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'});
+      }
+      return card;
     });
-    if(nearest!==active){
-      active=nearest;
-      preview?.remove();
-      preview=null;
-    }
-    cards.forEach((card,i)=>card.classList.toggle('is-center',i===active));
-  }
-  function settle(){
-    update();
-    const n=thanksVideos.length;
-    if(active<n||active>=2*n){
-      active=n+(active%n);
-      track.scrollTo({left:centerLeft(active),behavior:'instant'});
-      update();
-    }
-    if(!reduced&&inView&&!preview){
-      const item=thanksVideos[active%n];
-      preview=element('iframe','thanks-preview');
-      preview.title=item.title+' 미리보기';
-      preview.allow='autoplay; encrypted-media';
-      preview.referrerPolicy='strict-origin-when-cross-origin';
-      preview.src='https://www.youtube.com/embed/'+item.id+'?autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1';
-      cards[active].append(preview);
-    }
+    track.replaceChildren(...cards);
   }
   function move(dir){
-    update();
-    track.scrollTo({left:centerLeft(active+dir),behavior:reduced?'instant':'smooth'});
+    if(!total)return;
+    active=(active+dir+total)%total;
+    renderThanks(true);
   }
-  const [prev,next]=arrows($('#thanks-nav'),'감사 인사',move);
-  track.onscroll=()=>{
-    update();
-    clearTimeout(scrollTimer);
-    scrollTimer=setTimeout(settle,180);
-  };
+  arrows($('#thanks-nav'),'감사 인사',move);
   track.addEventListener('pointerenter',()=>{hovering=true});
   track.addEventListener('pointerleave',()=>{hovering=false});
   track.addEventListener('focusin',()=>{focused=true});
@@ -324,45 +263,25 @@ function projects(){
   const visibility=new IntersectionObserver(([entry])=>{
     inView=entry.isIntersecting;
     clearInterval(autoTimer);
-    if(inView){
-      settle();
-      if(!reduced)autoTimer=setInterval(()=>{
-        if(!hovering&&!focused&&!document.hidden)move(1);
-      },7000);
-    }else{
-      preview?.remove();
-      preview=null;
-    }
+    renderThanks();
+    if(inView&&!reduced)autoTimer=setInterval(()=>{
+      if(!hovering&&!focused&&!document.hidden)move(1);
+    },7000);
   },{threshold:.25});
-  track.scrollLeft=centerLeft(active);
-  update();
-  visibility.observe(track);
+  if(total){renderThanks();visibility.observe(track)}
+
   for(const item of collaborations){
-    const row=element('article','sc-story');
-    const copy=element('div');
-    const more=element('button','ab-chip','프로젝트 자세히 보기  +');
-    const detail=element('section','sc-project');
-    detail.id='story-'+item.id;
-    detail.hidden=true;
-    detail.setAttribute('aria-label',item.title+' 상세 정보');
-    more.setAttribute('aria-controls',detail.id);
-    more.setAttribute('aria-expanded','false');
-    for(const [label,body] of [['01 기획 의도',item.goal],['02 진행 과정',item.process],['03 결과물',item.result]]){
-      const block=element('div');
-      block.append(element('h4',null,label),element('p',null,body));
-      detail.append(block);
-    }
-    more.onclick=()=>{
-      detail.hidden=!detail.hidden;
-      more.setAttribute('aria-expanded',String(!detail.hidden));
-      more.textContent=detail.hidden?'프로젝트 자세히 보기  +':'상세 내용 접기  −';
-      if(!detail.hidden){
-        if(!motion.matches)detail.animate([{opacity:0,translate:'0 -12px'},{opacity:1,translate:'0 0'}],{duration:400});
-        detail.scrollIntoView({block:'nearest',behavior:motion.matches?'instant':'smooth'});
-      }
-    };
-    copy.append(element('small',null,'UPICK × '+item.artist),element('h3',null,item.title),element('p',null,item.text),more);
-    row.append(media(item,'sc-story-art'),copy,detail);
+    const row=element('a','sc-story sc-story--folder');
+    row.href='award-detail.html?type=collab&id='+encodeURIComponent(item.id);
+    row.setAttribute('aria-label',item.title+' 프로젝트 상세 페이지 보기');
+    const copy=element('div','sc-folder-copy');
+    copy.append(element('small',null,'PROJECT FOLDER · '+item.artist),element('h3',null,item.title));
+    if(item.text)copy.append(element('p',null,item.text));
+    copy.append(element('span','ab-chip','프로젝트 자세히 보기 ↗'));
+    const cover=element('div','sc-story-art sc-folder-cover');
+    if(item.poster){const image=element('img');image.src=item.poster;image.alt='';cover.append(image)}
+    cover.append(element('span','sc-folder-mark','PROJECT IMAGE'),element('strong',null,item.title),element('span',null,'UPICK PROJECT ARCHIVE'));
+    row.append(cover,copy);
     $('#collaborations').append(row);
   }
 
@@ -420,7 +339,7 @@ if(!motion.matches){
       }else reveal(node,{opacity:0,transform:'translateY(32px)'});
     }
   },{threshold:.07});
-  document.querySelectorAll('.sc-story,.sc-feature,.sc-message,.ab-head,.sc-case').forEach(el=>observer.observe(el));
+  document.querySelectorAll('.sc-story,.sc-feature,.ab-head,.sc-case').forEach(el=>observer.observe(el));
   if(!isProject)new MutationObserver(records=>{
     for(const record of records)record.addedNodes.forEach(el=>observer.observe(el));
   }).observe($('#cases'),{childList:true});

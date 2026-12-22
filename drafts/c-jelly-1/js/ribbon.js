@@ -27,11 +27,10 @@ const DESKTOP_POINTS = [
   //  - 카드 U턴 [.80,.295][.87,.36] -> [.77,.29][.835,.35]: 진입 계단·출구 급락 완화. 정점(apex) x는 이전과 ±10px
   [-0.07, 0.015], [0.095, 0.07], [0.17, 0.13], [0.305, 0.198],
   [0.64, 0.26], [0.75, 0.30], [0.77, 0.37],
-  // 꼬리(카드 스트립 아래 → 1위 폰 왼쪽): CHECK → YOUR PICK 단축으로 0.40W 당긴 1위 폰에 맞춰 압축(이전 [.70,.45] [.36,.55] [.17,.67]).
-  // 방향(오른쪽 턴 → 왼쪽 아래로 쓸고 → 1위 폰·03 설명 왼쪽을 세로로)은 그대로, 띠 오른쪽 가장자리가 폰 왼쪽 위 모서리에 닿지 않게 x를 조금 왼쪽으로
-  // 03 설명(.c-step--win)과 띠 가장자리 간격 >= 48px(1440 약 51 / 1920 약 75, 계산값)
-  // 끝점 [.145,.5493] -> [.14,.525] + 리워드 앞 점(desktopGeometry)을 한 호 위에: 예전엔 -0.34 -> 0 -> -0.35 이중 무릎, 지금은 -0.33 한 호
-  [0.58, 0.45], [0.35, 0.56], [0.26, 0.65],
+  // 02 → 03: 오른쪽으로 한 번 크게 휘고, winner 폰 오른쪽 가장자리에서 화면 뒤를 통과한 뒤 되돌아 나온다.
+  // 폰 중심을 지나는 점은 리본 중심 x=.43W. 03 카피 끝(.27W)과는 굵기를 포함해도 간격이 남는다.
+  // 폰·텍스트는 리본보다 위 레이어라 선은 폰 뒤로 가려지고 주변에서 다시 드러난다.
+  [0.58, 0.45], [0.77, 0.49], [0.83, 0.52], [0.72, 0.525], [0.60, 0.54], [0.48, 0.55], [0.43, 0.56], [0.50, 0.59], [0.62, 0.62], [0.70, 0.65],
 ];
 
 const FLOW_RATIO0 = 3.2222;
@@ -310,7 +309,15 @@ function desktopGeometry(root, origin, W, H) {
   const flow = boxOf(root.querySelector('.c-flow__box'), origin);
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin);   // 씬 기준(프레임은 진입 변형이 걸려 측정 부적합)
   if (!flow || !reward) return null;
-  const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => [x * W, y * FLOW_RATIO0 * W]), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
+  // CSS의 카드 이후 앵커 압축과 동일한 좌표 변환.
+  const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => {
+    const originalY = y * FLOW_RATIO0;
+    const compressedY = originalY <= .95 ? originalY : .95 + (originalY - .95) * .8;
+    // 02 끝의 큰 바깥 굽힘은 03 카피 오른쪽으로 유지한다.
+    const clear03 = Math.min(1, Math.max(0, (originalY - 1.20) / .46));
+    const laneX = originalY <= 1.66 ? x + (Math.max(x, .70) - x) * clear03 : x;
+    return [laneX * W, compressedY * W];
+  }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.
   const compact = innerWidth >= 768 && innerWidth < 1280;
   // compact 꼬리: 예전 .12 -> .02 -> .05 는 가운데 점이 양옆보다 바깥이라 화면 끝에서 S자로 출렁였고(곡률 부호 2회 반전),

@@ -6,7 +6,10 @@ const number = new Intl.NumberFormat('ko-KR');
 const day = new Intl.DateTimeFormat('ko-KR', {
   timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit'
 });
-const date = value => day.format(new Date(value));
+const date = value => {
+  const parts = Object.fromEntries(day.formatToParts(new Date(value)).map(part => [part.type,part.value]));
+  return `${parts.year}.${parts.month}.${parts.day}`;
+};
 const period = poll => date(poll.start) + ' – ' + date(poll.end);
 const statusLabel = poll => poll.status === 'open' ? '진행 중' : '종료';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -73,10 +76,10 @@ function card(poll) {
   badge.dataset.status = poll.status;
   const face = media('poll-avatar',poll.leader?.image,poll.leader?.color);
   const top = node('span','poll-art');
-  top.append(banner,badge);
+  top.append(banner,badge,face);
   const info = node('span','poll-info');
   const summary = node('span','poll-summary');
-  summary.append(node('strong',null,poll.title),node('span',null,(poll.status==='open'?'마감 ':'종료 ')+date(poll.end)));
+  summary.append(node('strong',null,poll.title),node('span',null,'투표기간 '+period(poll)));
   info.append(summary);
   if (poll.leader) {
     const lead = node('span','poll-lead');
@@ -101,7 +104,7 @@ async function catalogue() {
   const list = $('#poll-list');
   const buttons = document.querySelectorAll('.vote-filter button');
   try {
-    const polls = await getPolls();
+    const polls = (await getPolls()).sort((a,b)=>new Date(b.start)-new Date(a.start));
     function filter(key) {
       buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.status===key)));
       const visible = polls.filter(poll => key==='all'||poll.status===key);

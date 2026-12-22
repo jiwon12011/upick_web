@@ -22,14 +22,9 @@ export const awards = [
 ];
 export const thanks = [1,3,4,0,2,6].map(i=>({...campaigns[i]}));
 export const collaborations = [
-  { ...campaigns[3],
-    goal:'아티스트의 생일에 팬들이 직접 고른 한 문장을 파리 거리에서 전합니다.',
-    process:'팬들이 보낸 축하 문구를 투표로 선정하고, 사진과 함께 전광판 비율에 맞춰 편집했습니다.',
-    result:'파리 시타디움 보부르 전광판에 생일 광고를 송출하고 현장 모습을 영상으로 남겼습니다.',
-    title:'팬과 함께 채운 생일 전광판', text:'팬들이 고른 메시지와 아티스트의 사진을 담은 생일 광고 프로젝트입니다.' },
-  { ...campaigns[1],
-    goal:'컴백을 기다리는 팬들이 아티스트에게 직접 듣고 싶은 이야기를 고릅니다.',
-    process:'팬 투표로 질문을 정한 뒤 아티스트가 직접 답하는 짧은 영상을 촬영했습니다.',
-    result:'컴백 카운트다운에 맞춰 유픽에서 팬들이 고른 질문과 영상 답변을 공개했습니다.',
-    title:'컴백을 기다리는 팬들에게', text:'새로운 앨범을 기다리는 팬들에게 아티스트가 미공개 영상을 전하는 프로젝트입니다.' }
+  {
+    id:'heart-of-woman',artist:'FANDOM CAMPAIGN',country:'글로벌',location:'UPICK',poster:'',video:'',
+    goal:'', process:'', result:'',
+    title:'Heart of Woman', text:''
+  }
 ];

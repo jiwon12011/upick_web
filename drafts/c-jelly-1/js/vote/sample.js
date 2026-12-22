@@ -21,22 +21,19 @@ export const months = Array.from({length:12},(_,i) => ({
 }));
 
 const campaigns = [
-  ['monthly','이달의 픽','Monthly Pick','가장 많은 표를 받은 아티스트가 이달의 픽에 선정됩니다.'],
-  ['birthday','생일 투표','Birthday Pick','생일을 맞는 아티스트에게 축하의 한 표를 보내 주세요.'],
-  ['stage','베스트 퍼포먼스','Best Stage','가장 기억에 남는 무대를 보여 준 아티스트를 뽑아 주세요.'],
-  ['rookie','라이징 스타','Rising Star','다음 무대가 기대되는 신인 아티스트를 응원해 주세요.'],
-  ['voice','베스트 보컬','Best Vocal','다시 듣고 싶은 목소리에 팬들이 보낸 표를 확인하세요.'],
-  ['dance','베스트 댄서','Best Dancer','팬들이 뽑은 최고의 댄서와 최종 순위를 확인하세요.']
+  {id:'voice',title:'[라운드2] 포지션어워즈 - 비주얼',bannerText:'POSITION AWARDS · VISUAL',description:'포지션어워즈 라운드2 비주얼 부문에 투표해 주세요.',banner:'assets/img/poll-position-visual-round2.webp',start:'2026-12-01T00:00:00+09:00',end:'2026-12-20T23:59:00+09:00',color:'#42e900'},
+  {id:'dance',title:'[라운드2] 포지션어워즈 - 댄서',bannerText:'POSITION AWARDS · DANCER',description:'포지션어워즈 라운드2 댄서 부문에 투표해 주세요.',banner:'assets/img/poll-position-dancer-round2.webp',start:'2026-12-01T00:00:00+09:00',end:'2026-12-20T23:59:00+09:00',color:'#42e900'},
+  {id:'monthly',title:'[결선] 올해의 픽',bannerText:'2026 PICK OF THE YEAR · FINAL',description:'팬들의 선택으로 올해의 픽을 완성해 주세요.',banner:'assets/img/poll-pick-of-year-final.png',start:'2026-12-16T00:00:00+09:00',end:'2026-12-24T23:59:00+09:00',color:'#8a54ca'},
+  {id:'rookie',title:'[본선] 2027 넥스트아이콘 - 뉴웨이브',bannerText:'2027 NEXT ICON · PRELIMINARY',description:'새로운 아이콘이 될 아티스트를 응원해 주세요.',banner:'assets/img/poll-next-icon-preliminary.webp',start:'2026-12-19T00:00:00+09:00',end:'2026-12-31T23:59:00+09:00',color:'#bcebe0'},
+  {id:'stage',title:'[결선] 포지션어워즈',bannerText:'POSITION AWARDS · FINAL',description:'올해의 포지션 어워즈 결선 투표에 참여해 주세요.',banner:'assets/img/poll-position-awards-final.png',start:'2026-12-21T00:00:00+09:00',end:'2026-12-28T23:59:00+09:00',color:'#42e900'},
+  {id:'birthday',title:'2월 생일 투표',bannerText:'FEBRUARY BIRTHDAY',description:'2월 생일을 맞는 아티스트에게 축하를 전해 주세요.',banner:'assets/img/poll-february-birthday.png',start:'2027-01-01T00:00:00+09:00',end:'2027-01-31T23:59:00+09:00',color:'#f5b5d5'}
 ];
 
-export const polls = campaigns.map(([id,title,bannerText,description],i) => {
-  const offset=i<4?0:-1;
+export const polls = campaigns.map((campaign,i) => {
   const ranking=standings([2,4,1,5,3,0][i],1674310-i*181291);
   return {
-    id, title, description, bannerText, banner: null, color: colors[i],
-    status:offset===0?'open':'closed',
-    start:monthKey(offset)+'-01T00:00:00+09:00',
-    end:new Date(+monthStart(offset+1)-9*3600000-1000).toISOString(),
+    ...campaign,
+    status:new Date(campaign.end).getTime()>=Date.now()?'open':'closed',
     updatedAt:now.toISOString(), leader:ranking[0].artist, ranking
   };
 });
