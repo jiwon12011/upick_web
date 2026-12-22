@@ -1,0 +1,187 @@
+// About 모션 — GSAP + ScrollTrigger 3.12.7 (메인과 같은 jsdelivr ESM). Lenis 없음.
+// 소유: motion-engineer. 마크업 훅은 _backup/ABOUT-RENEWAL-SPEC.md 훅 계약 + 아래 보조 훅.
+//   히어로  [data-ab-hero] / [data-ab-hero-word] / [data-ab-hero-line="ahead|korea"] / [data-ab-hero-grad](선택)
+//           [data-ab-hero-sub] / [data-ab-hero-chips] / (A안) [data-ab-hero-u]
+//   아이콘  [data-ab-icon] 안의 svg: [data-ic-stroke](pathLength=1) / [data-ic-fill]
+//   연혁    [data-ab-tl-line] (부모=트랙, position:relative) / [data-ab-tl-node] / [data-ab-tl-year] / [data-ab-tl-month]
+// 타임라인 소유자 구분: 히어로 진입(words) ≠ 히어로 scrub(lines/grad) ≠ 아이콘 ≠ 연혁. 같은 요소를 두 번 건드리지 않는다.
+// .ab-rv 는 GSAP로 연출하는 요소에 붙이지 않는다.
+
+const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
+const ST_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/ScrollTrigger/+esm';
+const root = document.documentElement;
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+
+// reduced-motion: GSAP를 받지 않는다. 최종 상태는 CSS 기본값(ab-motion 클래스 없음)이 담당.
+// (init 호출은 파일 맨 아래)
+
+// 히어로 진입(B안 글자 마스크 리빌, A안 U 등장)은 about-motion.css keyframes가 소유한다 — JS/CDN을 기다리지 않는다.
+// 이 파일(GSAP)은 화면 밖 연출만: 히어로 scrub, 아이콘 드로우, 연혁.
+const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+
+async function init() {
+  window.__abMo = 1; // head 인라인 게이트의 안전 해제 타이머가 보는 표식
+  pauseNowOffscreen();
+  idle(load);
+}
+
+async function load() {
+  // 준비 클래스(ab-motion)는 head 인라인이 첫 페인트 전에 붙였다. 실패하면 반드시 풀어 콘텐츠를 살린다.
+  root.classList.add('ab-motion');
+  try {
+    const [gm, sm] = await Promise.race([
+      Promise.all([import(GSAP_URL), import(ST_URL)]),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('gsap timeout')), 6000)),
+    ]);
+    const gsap = gm.gsap || gm.default;
+    const ST = sm.ScrollTrigger || sm.default;
+    gsap.registerPlugin(ST);
+    ST.config({ ignoreMobileResize: true });
+
+    mountHero(gsap);
+    mountIcons(gsap, ST);
+    mountTimeline(gsap, ST);
+
+    // 이미지·폰트 로드 후 위치 재계산 — 1회만
+    const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }));
+    Promise.all([loaded, document.fonts?.ready]).then(() => requestAnimationFrame(() => ST.refresh()));
+  } catch (e) {
+    root.classList.remove('ab-motion');
+    console.warn('[about-motion] 연출 생략:', e);
+  }
+}
+
+// NOW 알약 링 맥동: 화면 밖에서는 정지(GSAP 불필요)
+function pauseNowOffscreen() {
+  const now = $('[data-ab-now]');
+  if (!now || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([en]) => now.classList.toggle('is-paused', !en.isIntersecting)).observe(now);
+}
+
+/* ---------- 히어로 scrub: AHEAD ←, KOREA → (모바일 ±4vw) ---------- */
+function mountHero(gsap) {
+  const hero = $('[data-ab-hero]');
+  if (!hero || root.classList.contains('is-hero-u')) return;
+  const ahead = $('[data-ab-hero-line="ahead"]', hero);
+  const korea = $('[data-ab-hero-line="korea"]', hero);
+  const mm = gsap.matchMedia();
+  mm.add({ m: '(max-width: 767px)', d: '(min-width: 768px)' }, (ctx) => {
+    const vw = ctx.conditions.m ? 4 : 8;
+    const s = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
+    });
+    if (ahead) s.to(ahead, { x: () => -innerWidth * vw / 100 }, 0);
+    if (korea) s.to(korea, { x: () => innerWidth * vw / 100 }, 0);
+  });
+}
+
+/* ---------- 핵심가치 아이콘: 선 드로우 -> 포인트 면 ---------- */
+function mountIcons(gsap, ST) {
+  const icons = $$('[data-ab-icon]');
+  if (!icons.length) return;
+  // 사전 상태는 CSS(ab-motion)가 이미 만들었다. 길이 정규화는 pathLength=1 + dasharray 1 2.
+  ST.batch(icons, {
+    start: 'top 85%',
+    once: true,
+    interval: 0.12,
+    batchMax: 4,
+    onEnter: (batch) => {
+      const tl = gsap.timeline({ delay: 0.25 }); // 카드 등장이 먼저
+      batch.forEach((el, i) => {
+        const strokes = $$('[data-ic-stroke]', el);
+        const fills = $$('[data-ic-fill]', el);
+        const at = i * 0.12;
+        tl.fromTo(strokes, { strokeDashoffset: 1 },
+          { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', stagger: 0.07 }, at);
+        tl.to(fills, { opacity: 1, duration: 0.4, ease: 'power1.out' }, at + 0.7);
+      });
+    },
+  });
+}
+
+/* ---------- 연혁: 진행선 + 노드 + 월 항목 ---------- */
+function mountTimeline(gsap, ST) {
+  const line = $('[data-ab-tl-line]');
+  const nodes = $$('[data-ab-tl-node]');
+  if (!line || !nodes.length) return;
+  const track = line.parentElement;
+
+  // 헤드 점(JS가 만든다) + 노드 링
+  const head = document.createElement('span');
+  head.className = 'ab-tl__head';
+  head.setAttribute('aria-hidden', 'true');
+  track.appendChild(head);
+  gsap.set(head, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
+  const rings = nodes.map((n) => {
+    const r = document.createElement('span');
+    r.className = 'ab-tl__ring';
+    r.setAttribute('aria-hidden', 'true');
+    n.appendChild(r);
+    return r;
+  });
+
+  // 연도별 월 항목 타임라인(역재생으로 되돌림)
+  const yearTl = nodes.map((n) => {
+    const wrap = n.closest('[data-ab-tl-year]') || n.closest('li') || n.parentElement;
+    const months = $$('[data-ab-tl-month]', wrap);
+    return months.length
+      ? gsap.timeline({ paused: true }).fromTo(months, { x: 16, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.55, ease: 'expo.out', stagger: 0.06, immediateRender: false })
+      : null;
+  });
+
+  let H = 0, lineTop = 0, nodeY = [];
+  const measure = () => {
+    H = line.offsetHeight;
+    lineTop = line.offsetTop;
+    const tr = track.getBoundingClientRect();
+    const cx = line.offsetLeft + line.offsetWidth / 2;
+    gsap.set(head, { x: cx });
+    nodeY = nodes.map((n) => {
+      const r = n.getBoundingClientRect();
+      return r.top - tr.top + r.height / 2 - lineTop;
+    });
+  };
+
+  const setScale = gsap.quickSetter(line, 'scaleY');
+  const setHeadY = gsap.quickSetter(head, 'y', 'px');
+  const state = { p: 0 };
+  let idx = -2; // 아직 적용 전
+
+  const apply = (silent) => {
+    const y = state.p * H;
+    setScale(state.p);
+    setHeadY(lineTop + y);
+    let cur = -1;
+    for (let i = 0; i < nodeY.length; i++) if (nodeY[i] <= y + 0.5) cur = i;
+    if (cur === idx) return;
+    const forward = cur > idx;
+    idx = cur;
+    nodes.forEach((n, i) => {
+      n.classList.toggle('is-past', i < cur);
+      n.classList.toggle('is-active', i === cur);
+    });
+    // 월 항목: cur 이하 연도는 보이고, 그 아래 연도는 숨김(역스크롤 대응)
+    yearTl.forEach((t, i) => { if (t) (i <= cur ? t.play() : t.reverse()); });
+    // 링 퍼짐은 정방향으로 새 노드에 닿을 때 1회
+    if (forward && cur >= 0 && !silent) {
+      gsap.fromTo(rings[cur], { scale: 1, opacity: 0.18 },
+        { scale: 2.2, opacity: 0, duration: 0.8, ease: 'power2.out', overwrite: true });
+    }
+  };
+
+  measure();
+  const smooth = gsap.quickTo(state, 'p', { duration: 0.5, ease: 'power3.out', onUpdate: () => apply() });
+  ST.create({
+    trigger: track,
+    start: 'top 60%',
+    end: 'bottom 60%',
+    invalidateOnRefresh: true,
+    onRefresh: (self) => { measure(); state.p = self.progress; idx = -2; apply(true); },
+    onUpdate: (self) => smooth(self.progress),
+  });
+}
+
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) init();

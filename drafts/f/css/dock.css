@@ -1,0 +1,48 @@
+/* 후반부 전환 ① 리워드 블롭 줌아웃 도킹 ② 영상 카드 덱 -> 부채. 로직은 js/dock.js.
+   JS가 붙이는 클래스가 없으면(JS 실패·reduced-motion) 아래 규칙은 아무것도 하지 않는다 = 정적 최종 상태. */
+
+/* ---------- ① 줌 중: 그림자 filter 끄기(줌마다 blur 재계산 방지), 포인터 통과 ---------- */
+.c-reward__frame.is-zooming { pointer-events: none; }
+.c-reward__frame.is-zooming .c-reward__vector { filter: none; transition: none; }
+/* 연출이 살아 있는 동안(dock.js inited~consumed) 그림자 filter 전환을 끈다: style.css의 transition: filter .5s가
+   is-zooming 해제 때 1152×652 레이어에 blur 애니메이션을 돌리던 것 → 그림자는 즉시 복귀. (style.css와 같은 특이도, 뒤에 로드) */
+.c-reward__frame.is-dock-live .c-reward__vector { transition: none; }
+
+/* 첫 페인트 가림: index.html head의 인라인 스크립트가 html.dock-pending을 붙이고 dock.js가 첫 적용 뒤 뗀다.
+   줌 구간에서 새로고침하면 원래 빌보드가 잠깐 보였다가 줌 상태로 바뀌던 것 방지.
+   JS 모듈이 아예 실패해도 2.5s 뒤에는 보이게 안전장치(애니메이션은 클래스가 떨어지면 함께 사라진다) */
+.dock-pending [data-reward-frame] { opacity: 0; animation: dock-safety 0s linear 2.5s forwards; }
+@keyframes dock-safety { to { opacity: 1; } }
+
+/* ---------- ② 영상 스테이지 ---------- */
+/* 부채로 펼칠 때 기울어진 카드 모서리가 overflow에 잘리지 않게 위아래 여유 */
+.c-reel__stage { padding-block: clamp(12px, calc(1.2 * var(--vw)), 24px); }
+/* 펼치는 동안만 세로 overflow를 연다(가로는 clip 유지 → 트랙은 여전히 잘림). 기울기·호로 올라간 바깥 카드 모서리 잘림 0 */
+.c-reel.is-fanning .c-reel__carousel, .c-reel.is-fanning .c-reel__stage { overflow: clip visible; }
+/* 겹침 순서는 JS가 --z로 준다(가운데가 맨 위) */
+.c-reel__slide { z-index: var(--z, auto); }
+
+/* 도킹 중 head·컨트롤 줄(정지 토글·YouTube 링크)은 숨겼다가 도킹이 끝나면 아래서 올라오며 나타난다(400ms) */
+.c-reel :is(.c-sec__head, .c-reel__controls) { transition: opacity .4s var(--ease-flow), translate .4s var(--ease-flow); }
+.c-reel.is-dock-wait :is(.c-sec__head, .c-reel__controls) { opacity: 0; translate: 0 16px; pointer-events: none; }
+
+/* 덱: 모든 카드가 도킹 칸에 겹쳐 있다(뒤 카드는 작게). 전환 없음 -> 되감을 때도 즉시 덱으로.
+   도킹 칸(.is-dock)의 opacity·translate는 JS가 인라인으로 크로스페이드한다 */
+.c-reel.is-deck .c-reel__slide { translate: var(--dx, 0px) 0; scale: var(--ds, 1); opacity: 0; }
+.c-reel.is-deck .c-reel__slide.is-dock { translate: none; scale: none; }
+
+/* 캡션은 덱·펼침 동안 숨겼다가 펼침이 끝나면 페이드인 */
+.c-reel__tile-caption { transition: opacity .3s var(--ease-flow); }
+.c-reel.is-deck .c-reel__tile-caption, .c-reel.is-fanning .c-reel__tile-caption { opacity: 0; transition: none; }
+
+/* 마퀴는 도킹·펼침이 끝날 때까지 정지(JS가 .is-intro를 뗀다) */
+.c-reel__carousel.is-intro .c-reel__track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .c-reel.is-deck .c-reel__slide { translate: none; scale: none; opacity: 1; }
+  .c-reel.is-dock-wait :is(.c-sec__head, .c-reel__controls) { opacity: 1; translate: none; pointer-events: auto; }
+  .c-reel :is(.c-sec__head, .c-reel__controls), .c-reel__tile-caption { transition: none; }
+  .c-reel.is-deck .c-reel__tile-caption, .c-reel.is-fanning .c-reel__tile-caption { opacity: 1; }
+  .c-reward__frame.is-zooming { transform: none !important; opacity: 1 !important; }
+  .dock-pending [data-reward-frame] { opacity: 1; animation: none; }
+}

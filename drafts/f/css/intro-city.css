@@ -1,0 +1,66 @@
+/* 인트로 변형 A ?intro=city "픽이 도시를 켜는 순간" v5 — 연출 본체 js/intro-city.js. index.html head가 ?intro=city일 때만 주입한다.
+   v6 = v3 그림 + 메인 히어로 팔레트 + 연한 라벤더 선화 + LED가 히어로 하늘로 풀리는 엔딩. 첫 페인트(JS 전) = 히어로 --hero-bg와 같은 하늘(01컷 SVG #ci-sky와 같은 스톱). 이후 컷은 display 토글(하드컷).
+   transform/opacity(+정적 clip-path)만 애니메이션. filter·blur 없음 */
+html[data-intro="city"] .c-intro {
+  background:
+    radial-gradient(ellipse 68% 38% at 50% 100%, rgb(239 212 198 / .5), transparent 100%),
+    linear-gradient(180deg, #BAC7E7 0%, #D9DEEF 30%, #F7F3F6 64%, #FFF4E8 100%);
+}
+
+.c-intro__v--city { contain: strict; }
+.c-intro__v--city .ci-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* 하드컷: root[data-cut=n]인 컷만 그린다 */
+.ci-cut { position: absolute; inset: 0; overflow: hidden; display: none; }
+.c-intro__v--city[data-cut="1"] > .ci-cut--1,
+.c-intro__v--city[data-cut="2"] > .ci-cut--2,
+.c-intro__v--city[data-cut="3"] > .ci-cut--3,
+.c-intro__v--city[data-cut="4"] > .ci-cut--4,
+.c-intro__v--city[data-cut="5"] > .ci-cut--5 { display: block; }
+
+/* 무대 = viewBox 크기 div(scale k로 slice 맞춤, js). 안의 좌표는 viewBox 단위 */
+.ci-st { position: absolute; transform-origin: 0 0; overflow: hidden; contain: paint; }   /* 무대 밖(큰 하늘 rect 등)으로 레이어 경계가 커지지 않게 */
+.ci-cam { position: absolute; inset: 0; overflow: hidden; }
+.ci-l { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.ci-box, .ci-u, .ci-tw { position: absolute; }
+.ci-urig { width: 0; height: 0; }
+.ci-u > svg { display: block; }
+
+/* 02 집중선 */
+.ci-lines { overflow: visible; transform-origin: 50% 50%; }
+
+/* 04 화면: 어두운 바탕 + 셀 원판(하드 밴드 radial) + LED 그리드 + 반사 */
+.ci-scr { overflow: hidden; background: #DCD8EE; }
+.ci-scr > * { position: absolute; display: block; }
+.ci-disc, .ci-ring { border-radius: 50%; transform: scale(0); }
+.ci-disc {
+  background: radial-gradient(closest-side,
+    #F6E9DE 0 16%, #F0D7D9 16% 32%, #E6B8C8 32% 48%, #DABBD3 48% 62%, #CBC0DD 62% 80%, #B9C4E1 80% 100%, transparent 100%);
+}
+.ci-ring { border: 10px solid #FFFBE3; box-sizing: border-box; opacity: 0; }
+.ci-scru { opacity: 0; transform-origin: 50% 60%; }
+.ci-grid {
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, rgb(107 107 160 / .20) 0 1px, transparent 1.5px),
+    linear-gradient(0deg, rgb(107 107 160 / .20) 0 1px, transparent 1.5px);
+  background-position: 0 0;
+}
+.ci-glare { inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, .14) 0 14%, transparent 14% 19%, rgba(255, 255, 255, .1) 19% 22%, transparent 22%); }
+
+/* 05 엔딩: LED가 빠진 자리로 히어로가 보인다(컷 배경 없음) */
+.ci-cut--5 { background: none; }
+.ci-hero-bridge { position:absolute; inset:0; background-image:var(--hero-bg, linear-gradient(#CCD4F6,#F7F3F6,#FFF6E6)); pointer-events:none; }
+.ci-u5 > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ci-band5, .ci-pu5 { transform-box: view-box; }
+
+/* 01·02 꼬리(v6): 연한 리본 · 젤리 잔상 */
+.ci-rib { position: absolute; width: 0; height: 0; opacity: 0; }
+.ci-ghost > svg { opacity: 0; }
+
+@media (max-width: 767px) {
+  .ci-ring { border-width: 6px; }
+}
+
+/* 03 임팩트 프레임(0.04s × 2장)은 그 구간에만 보인다(WAAPI fill none) */
+.ci-imp { opacity: 0; }

@@ -1,0 +1,69 @@
+/* WINNER 1위 '팡'(js/winner-burst.js): 폰 안 1위 사진 버스트 + 왕관 뱃지(.c-crown, css/decor.css)가 사진에서 튀어나와 제자리 안착.
+   폰 안 치수는 화면 단위 --s(css/phone-screen.css), 왕관 쪽은 뱃지 폭 기준 %. 움직임은 transform/opacity만. */
+
+/* ---------- 발사 자리 ---------- */
+.wb-host { position: absolute; width: 0; height: 0; pointer-events: none; }
+.wb-host--screen { z-index: 2; left: 50%; top: calc(297 * var(--s)); }   /* 1위 사진 중심(300, 297) */
+.wb-host--crown { z-index: -1; left: 50%; top: 46%; }                    /* 뱃지 중심, 뱃지 뒤에서 터진다 */
+
+/* 조각: 리본 조각 · 동그라미 · 별 */
+.wb-p { position: absolute; left: 0; top: 0; display: block; width: 14px; height: 7px; border-radius: 1px; }   /* will-change 없음: WAAPI transform이 알아서 합성 — 74개 상시 레이어 방지 */
+.wb-p--1 { width: 10px; height: 10px; border-radius: 50%; }
+.wb-p--2 { width: 15px; height: 15px; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.wb-host--screen .wb-p { width: calc(14 * var(--s)); height: calc(7 * var(--s)); }
+.wb-host--screen .wb-p--1 { width: calc(10 * var(--s)); height: calc(10 * var(--s)); }
+.wb-host--screen .wb-p--2 { width: calc(16 * var(--s)); height: calc(16 * var(--s)); }
+
+/* 플래시·빛살·충격파: 크기는 --r(지름) 하나로 */
+.wb-flash, .wb-rays, .wb-ring { position: absolute; left: 0; top: 0; width: var(--r); height: var(--r); margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2); border-radius: 50%; opacity: 0; }
+.wb-host--screen .wb-flash { --r: calc(360 * var(--s)); }
+.wb-host--screen .wb-rays  { --r: calc(620 * var(--s)); }
+.wb-host--screen .wb-ring  { --r: calc(300 * var(--s)); border-width: calc(6 * var(--s)); }
+.wb-host--crown .wb-flash { --r: 200px; }
+.wb-host--crown .wb-rays  { --r: 340px; }
+.wb-host--crown .wb-ring  { --r: 120px; border-width: 4px; }
+.wb-flash { background: radial-gradient(closest-side, #fff, #ffd8ef 32%, #ff5cb100 72%); animation: wb-flash .65s ease-out both; }
+.wb-rays {
+  background: repeating-conic-gradient(from 0deg, #fff6 0 5deg, #fff0 5deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 12%, #0000 72%);
+  mask: radial-gradient(closest-side, #000 12%, #0000 72%);
+  animation: wb-rays 1.5s ease-out both;
+}
+.wb-host--crown .wb-rays { background: repeating-conic-gradient(from 0deg, #ffc35c99 0 5deg, #ffc35c00 5deg 20deg); }
+.wb-ring { border-style: solid; border-color: #ffd27a; box-shadow: 0 0 18px #ff6f8e, inset 0 0 12px #b99bf2; animation: wb-ring .9s cubic-bezier(.15,.7,.25,1) both; }
+.wb-ring--late { border-color: #00f0ff; animation-delay: .14s; animation-duration: 1.05s; }
+@keyframes wb-ring { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes wb-rays { 0% { opacity: 0; transform: scale(.4) rotate(0deg); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(40deg); } }
+@keyframes wb-flash { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: .95; } 100% { opacity: 0; transform: scale(1.3); } }
+
+/* ---------- 왕관 뱃지: 누르는 대상 ---------- */
+.c-crown.is-tappable { pointer-events: auto; cursor: pointer; }
+/* 팡: 폰 안 1위 사진에서 튀어나와 제자리로 날아와 안착 — GSAP 타임라인(js/winner-burst.js popOut)이 .c-crown transform을 쓴다.
+   .c-crown 자체엔 다른 transform이 없다(착지·둥실은 안쪽 층, 마우스 끌림은 .c-crown__img 개별 translate/rotate) */
+/* 어포던스: 첫 팡 뒤부터 뱃지 뒤에 은은한 후광이 5초마다 한 번 번진다(누를 수 있다는 신호, 과하지 않게) */
+.c-crown.is-crowned::after {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 46%; width: 90%; aspect-ratio: 1; translate: -50% -50%;
+  border-radius: 50%; background: radial-gradient(closest-side, #ffc35c66, #ffc35c00);
+  opacity: 0; animation: wb-halo 5s ease-in-out 1.5s infinite;
+}
+@keyframes wb-halo { 0%, 70%, 100% { opacity: 0; transform: scale(.8); } 82% { opacity: 1; transform: scale(1.15); } }
+.c-crown.is-offscreen::after { animation-play-state: paused; }
+
+/* ---------- 폰 안 1위 사진 ---------- */
+.ps-best__photo[role="button"] { cursor: pointer; }
+.ps-best__photo[role="button"]:focus-visible { outline: 2px solid #fff; outline-offset: calc(8 * var(--s)); }
+.ps-best.is-pang .ps-best__photo { animation: ps-winner-pop .75s var(--ease-flow) .28s both; }
+.ps-best.is-pang .ps-best__rank { animation: ps-rank-pulse .8s var(--ease-flow) .3s both; }
+/* 문구 줄 마스크 리빌(matvoyce.tv 참고): 아래 102% → 0, power3.out .8s, 줄마다 .1s */
+.ps-mask { overflow: hidden; }
+.ps-mask__in { display: block; }
+.ps-best.is-pang .ps-mask__in { animation: wb-line-up .8s cubic-bezier(.215,.61,.355,1) calc(.3s + var(--i, 0) * .1s) both; }
+@keyframes wb-line-up { from { transform: translateY(102%); } to { transform: translateY(0); } }
+
+/* 모션 축소: 파티클·튀어오름 없이 잠깐 밝아지기만 */
+.c-crown.is-pang-lite .c-crown__img, .ps-best.is-pang-lite .ps-best__photo { animation: wb-lite .6s ease-out both; }
+@keyframes wb-lite { 50% { filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .c-crown.is-crowned::after, .ps-best.is-pang .ps-mask__in,
+  .ps-best.is-pang .ps-best__photo, .ps-best.is-pang .ps-best__rank { animation: none; }
+}
