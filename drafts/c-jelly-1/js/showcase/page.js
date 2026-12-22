@@ -206,7 +206,8 @@ function projects(){
   const awardMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const awardVisibleCount=()=>window.matchMedia('(max-width:980px)').matches?2:4;
   let awardIndex=0;
-  let awardVisible=awardVisibleCount(),awardBusy=false;
+  let awardVisible=awardVisibleCount(),awardBusy=false,awardRunId=0;
+  const awardQueue=[];
   function createAwardCard(award,index){
     const card=element('a','award-card');
     card.href='award-detail.html?id='+encodeURIComponent(award.id);
@@ -245,15 +246,21 @@ function projects(){
     return card.getBoundingClientRect().width+parseFloat(getComputedStyle(awardGrid).columnGap||'0');
   }
   function moveAwards(direction){
-    if(!awardGrid||awardBusy||entries.length<=awardVisible)return;
+    if(!awardGrid||entries.length<=awardVisible)return;
+    awardQueue.push(direction);
+    runAwardMove();
+  }
+  function runAwardMove(){
+    if(awardBusy||!awardQueue.length)return;
+    const direction=awardQueue.shift();
     awardBusy=true;
-    awardPrev.disabled=awardNext.disabled=true;
+    const runId=++awardRunId;
     const step=awardStep();
     awardGrid.style.transition='';
     awardGrid.getBoundingClientRect();
     let finish;
     const done=()=>{
-      if(!awardBusy)return;
+      if(!awardBusy||runId!==awardRunId)return;
       awardGrid.removeEventListener('transitionend',finish);
       if(direction>0){
         awardGrid.firstElementChild?.remove();
@@ -269,7 +276,7 @@ function projects(){
       awardGrid.getBoundingClientRect();
       awardGrid.style.transition='';
       awardBusy=false;
-      awardPrev.disabled=awardNext.disabled=false;
+      if(awardQueue.length)window.requestAnimationFrame(runAwardMove);
     };
     if(direction>0){
       finish=(event)=>{if(event.target===awardGrid&&event.propertyName==='transform')done()};
@@ -296,7 +303,7 @@ function projects(){
   let awardResizeTimer=0;
   window.addEventListener('resize',()=>{
     window.clearTimeout(awardResizeTimer);
-    awardResizeTimer=window.setTimeout(()=>{if(awardVisible!==awardVisibleCount()){awardBusy=false;awardPrev.disabled=awardNext.disabled=false;fillAwards()}},120);
+    awardResizeTimer=window.setTimeout(()=>{if(awardVisible!==awardVisibleCount()){awardRunId++;awardBusy=false;awardQueue.length=0;fillAwards()}},120);
   },{passive:true});
   const track=$('#messages');
   const reduced=motion.matches;
