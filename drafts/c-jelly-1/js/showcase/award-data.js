@@ -4,7 +4,7 @@ export const externalAwards = [
     "name": "2026 DANAL APAN STAR AWARDS",
     "year": "2026",
     "period": "11월 19일 ~ 12월 15일",
-    "poster": "assets/img/awards/apan-star-awards-2026.png",
+    "poster": "assets/img/awards/apan-star-awards-2026.webp",
     "sortDate": "2026-12-23",
     "source": "https://sports.khan.co.kr/article/202611192203003/",
     "winners": []
@@ -14,7 +14,7 @@ export const externalAwards = [
     "name": "KM차트 어워즈",
     "year": "2026",
     "period": "5월 6일 ~ 7월 6일",
-    "poster": "assets/img/awards/km-chart-awards-2026.jpg",
+    "poster": "assets/img/awards/km-chart-awards-2026.webp",
     "sortDate": "2026-07-25",
     "source": "https://namu.wiki/w/KM차트%20어워즈",
     "winners": [

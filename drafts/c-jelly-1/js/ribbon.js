@@ -315,11 +315,12 @@ function desktopGeometry(root, origin, W, H) {
   const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => {
     const originalY = y * FLOW_RATIO0;
     const compressedY = originalY <= .95 ? originalY : .95 + (originalY - .95) * .8;
-    // 02 끝의 큰 바깥 굽힘은 03 카피 오른쪽으로 유지한다.
-    const clear03 = Math.min(1, Math.max(0, (originalY - 1.20) / .46));
-    const laneX = originalY <= 1.66
+    // 02 끝의 바깥 굽이는 03 상단에서만 오른쪽 레인을 유지한다.
+    // 그 뒤는 설계한 왼쪽 곡선을 그대로 따라가고, 폰 뒤 구간만 WIN 폰 중심에 부드럽게 맞춘다.
+    const clear03 = Math.min(1, Math.max(0, (originalY - 1.12) / .12));
+    const laneX = originalY <= 1.24
       ? x + (Math.max(x, .70) - x) * clear03
-      : x + (winCenter - x) * Math.min(1, (originalY - 1.66) / .4);
+      : originalY <= 1.66 ? x : x + (winCenter - x) * Math.min(1, (originalY - 1.66) / .4);
     return [laneX * W, compressedY * W];
   }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.

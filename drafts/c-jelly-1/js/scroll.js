@@ -332,9 +332,16 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     else if (t >= .64 && t < .70) popScale = coverScale;
     else if (t >= .70 && t < .98) popScale = coverScale - (coverScale - 1) * smoothstep((t - .70) / .28);
     rewardVec.style.setProperty('--pop-scale', popScale.toFixed(4));
-    const zoomAmount = coverScale > 1 ? Math.min(1, clamp((popScale - 1) / (coverScale - 1))) : 0;
     const frameRect = rewardFrame.getBoundingClientRect();
-    const popY = (viewportHeight * .5 - (frameRect.top + frameHeight * .5)) * zoomAmount;
+    const frameCenterY = frameRect.top + frameHeight * .5;
+    let visualCenterY = frameCenterY;
+    if (t < .56) {
+      const zoomAmount = coverScale > 1 ? Math.min(1, clamp((popScale - 1) / (coverScale - 1))) : 0;
+      visualCenterY += (viewportHeight * .5 - frameCenterY) * zoomAmount;
+    } else if (t < .70) visualCenterY = viewportHeight * .5;
+    else if (t < .94) visualCenterY = viewportHeight * (.5 + .12 * smoothstep((t - .70) / .24));
+    else if (t < 1) visualCenterY = viewportHeight * .62 + (frameCenterY - viewportHeight * .62) * smoothstep((t - .94) / .06);
+    const popY = visualCenterY - frameCenterY;
     rewardVec.style.setProperty('--pop-y', `${popY.toFixed(2)}px`);
     const key = t.toFixed(4);
     if (key === revealKey) return;
