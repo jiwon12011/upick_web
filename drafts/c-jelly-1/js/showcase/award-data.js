@@ -1,7 +1,7 @@
 export const externalAwards = [
   {
     "id": "apan-2026",
-    "name": "2026 DANAL APAN STAR AWARDS",
+    "name": "2026 APAN STAR AWARDS",
     "year": "2026",
     "period": "11월 19일 ~ 12월 15일",
     "poster": "assets/img/awards/apan-star-awards-2026.webp",
@@ -11,7 +11,7 @@ export const externalAwards = [
   },
   {
     "id": "kma-2026",
-    "name": "KM차트 어워즈",
+    "name": "KM CHART AWARDS",
     "year": "2026",
     "period": "5월 6일 ~ 7월 6일",
     "poster": "assets/img/awards/km-chart-awards-2026.webp",
