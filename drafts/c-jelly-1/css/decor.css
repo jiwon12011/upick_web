@@ -13,8 +13,8 @@
 .c-crown {
   position: absolute;
   z-index: 3;   /* 1위 폰(z2) 앞 */
-  left: calc(var(--a-win-x) - var(--phone-w) * .62);
-  top: calc(var(--a-win-y) - var(--phone-w) * .65);
+  left: calc(var(--a-win-x) + var(--phone-w) * .37);
+  top: calc(var(--a-win-y) - var(--phone-w) * .93);
   width: calc(var(--phone-w) * .44);
   aspect-ratio: 1;
   margin: calc(var(--phone-w) * -.22) 0 0 calc(var(--phone-w) * -.22);
