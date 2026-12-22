@@ -668,6 +668,7 @@ html.no-upattern .c-flow {
   opacity: 1;
   transform-box: fill-box;
   transform-origin: center;
+  translate: 0 var(--pop-y, 0px);
   scale: var(--pop-scale, 1);
 }
 /* 이미지는 살짝 확대된 채 시작해 네모 화면으로 펼쳐지며 제자리로 */
@@ -692,12 +693,11 @@ html.no-upattern .c-flow {
   background: radial-gradient(closest-side, rgba(255, 95, 162, .55), rgba(255, 95, 162, 0) 100%);
   will-change: opacity, transform;
 }
-.c-reward__frame.is-armed.is-docked .c-reward__vector { transform-origin: 50% 55%; animation: c-dock-settle .42s var(--ease-flow, ease-out) both; }
+.c-reward__frame.is-armed.is-docked .c-reward__vector { transform-origin: 50% 55%; animation: c-dock-settle .32s var(--ease-flow, ease-out) both; }
 .c-reward__frame.is-armed.is-docked::after { animation: c-dock-glow .9s ease-out both; }
 @keyframes c-dock-settle {
   0% { transform: scale(1); }
-  30% { transform: scale(.985); }
-  62% { transform: scale(1.004); }
+  38% { transform: scale(.992); }
   100% { transform: scale(1); }
 }
 @keyframes c-dock-glow {

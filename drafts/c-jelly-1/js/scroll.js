@@ -308,7 +308,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (!reduced && !forceFull && ribbon?.contactPending && targetY + viewportHeight * 2 < rewardTop) return;
     const c = reduced || forceFull ? null : ribbon?.contact;
     if (!c || reduced || forceFull) {
-      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
+      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale','--pop-y'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
       return;
     }
     if (armedFor !== c || !rewardFrame.classList.contains('is-armed')) {
@@ -319,23 +319,31 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
     }
-    // [접점 c.len, 리본 끝 total] 진행률. 지연 없이 drawn에 직결이라 역스크롤도 그대로 되감는다.
-    const end = ribbon.total, start = c.len;
+    // 접점보다 약 1.2 화면 위에서 시작해 리본 이동과 함께 천천히 펼친다.
+    // 전광판이 화면을 채우는 구간을 충분히 확보하고, 역스크롤에서도 같은 경로로 돌아간다.
+    const end = ribbon.total, start = Math.max(0, c.len - viewportHeight * 1.2);
     const t = clamp((drawn - start) / Math.max(1, end - start));
     const frameWidth = Math.max(1, rewardFrame.clientWidth), frameHeight = Math.max(1, rewardFrame.clientHeight);
     const coverScale = Math.max(innerWidth / frameWidth, viewportHeight / frameHeight) * 1.04;
     let popScale = 1;
-    if (t >= .2 && t < .46) popScale = 1 + (coverScale - 1) * smoothstep((t - .2) / .26);
-    else if (t >= .46 && t < .72) popScale = coverScale - (coverScale - 1) * smoothstep((t - .46) / .26);
+    const snapScale = coverScale * 1.025;
+    if (t >= .26 && t < .56) popScale = 1 + (snapScale - 1) * smoothstep((t - .26) / .30);
+    else if (t >= .56 && t < .64) popScale = snapScale - (snapScale - coverScale) * smoothstep((t - .56) / .08);
+    else if (t >= .64 && t < .70) popScale = coverScale;
+    else if (t >= .70 && t < .98) popScale = coverScale - (coverScale - 1) * smoothstep((t - .70) / .28);
     rewardVec.style.setProperty('--pop-scale', popScale.toFixed(4));
+    const zoomAmount = coverScale > 1 ? Math.min(1, clamp((popScale - 1) / (coverScale - 1))) : 0;
+    const frameRect = rewardFrame.getBoundingClientRect();
+    const popY = (viewportHeight * .5 - (frameRect.top + frameHeight * .5)) * zoomAmount;
+    rewardVec.style.setProperty('--pop-y', `${popY.toFixed(2)}px`);
     const key = t.toFixed(4);
     if (key === revealKey) return;
     revealKey = key;
     // 선이 먼저 가로로 펼쳐지고 사각 이미지로 이어진다. 이미지는 뷰포트를 채운 뒤 프레임 크기로 돌아온다.
     // 단조 증가·스크롤 직결·되감기 유지.
-    const rv = t < .08 ? .08 * smoothstep(t / .08) : t < .21 ? .08 + .92 * smoothstep((t - .08) / .13) : 1;
+    const rv = t < .44 ? smoothstep(t / .44) : 1;
     rewardVec.style.setProperty('--rv', rv.toFixed(4));
-    const line = t < .08 ? smoothstep(t / .08) : t < .17 ? 1 - smoothstep((t - .08) / .09) : 0;
+    const line = t < .08 ? smoothstep(t / .08) : t < .19 ? 1 - smoothstep((t - .08) / .11) : 0;
     rewardVec.style.setProperty('--line', line.toFixed(4));
     const originY = c.oy * 100;
     rewardVec.style.setProperty('--clip-top', `${(originY * (1 - rv)).toFixed(3)}%`);
