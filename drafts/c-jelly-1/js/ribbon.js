@@ -27,10 +27,10 @@ const DESKTOP_POINTS = [
   //  - 카드 U턴 [.80,.295][.87,.36] -> [.77,.29][.835,.35]: 진입 계단·출구 급락 완화. 정점(apex) x는 이전과 ±10px
   [-0.07, 0.015], [0.095, 0.07], [0.17, 0.13], [0.305, 0.198],
   [0.64, 0.26], [0.75, 0.30], [0.77, 0.37],
-  // 02 → 03: 오른쪽으로 한 번 크게 휘고, winner 폰 오른쪽 가장자리에서 화면 뒤를 통과한 뒤 되돌아 나온다.
-  // 폰 중심을 지나는 점은 리본 중심 x=.43W. 03 카피 끝(.27W)과는 굵기를 포함해도 간격이 남는다.
+  // 02 → 03: 오른쪽으로 크게 휘었다가 winner 폰 뒤로 왼쪽·아래 방향으로 돌아간다.
+  // 마지막 점은 실제 WIN 폰 중심을 읽어 정렬해 태블릿·데스크톱 모두 목업 뒤로 지난다.
   // 폰·텍스트는 리본보다 위 레이어라 선은 폰 뒤로 가려지고 주변에서 다시 드러난다.
-  [0.58, 0.45], [0.77, 0.49], [0.83, 0.52], [0.72, 0.525], [0.60, 0.54], [0.48, 0.55], [0.43, 0.56], [0.50, 0.59], [0.62, 0.62], [0.70, 0.65],
+  [0.58, 0.45], [0.77, 0.49], [0.83, 0.52], [0.72, 0.525], [0.60, 0.54], [0.48, 0.55], [0.39, 0.59], [0.40, 0.64],
 ];
 
 const FLOW_RATIO0 = 3.2222;
@@ -308,14 +308,18 @@ function desktopGeometry(root, origin, W, H) {
   const stroke = clamp(W * 0.21, 210, 490);   // style.css --ribbon-w 와 동일
   const flow = boxOf(root.querySelector('.c-flow__box'), origin);
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin);   // 씬 기준(프레임은 진입 변형이 걸려 측정 부적합)
+  const win = boxOf(root.querySelector('.c-phone--win'), origin, true);
   if (!flow || !reward) return null;
+  const winCenter = win ? (win.x + win.w * .5) / W : .43;
   // CSS의 카드 이후 앵커 압축과 동일한 좌표 변환.
   const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => {
     const originalY = y * FLOW_RATIO0;
     const compressedY = originalY <= .95 ? originalY : .95 + (originalY - .95) * .8;
     // 02 끝의 큰 바깥 굽힘은 03 카피 오른쪽으로 유지한다.
     const clear03 = Math.min(1, Math.max(0, (originalY - 1.20) / .46));
-    const laneX = originalY <= 1.66 ? x + (Math.max(x, .70) - x) * clear03 : x;
+    const laneX = originalY <= 1.66
+      ? x + (Math.max(x, .70) - x) * clear03
+      : x + (winCenter - x) * Math.min(1, (originalY - 1.66) / .4);
     return [laneX * W, compressedY * W];
   }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.
@@ -325,9 +329,8 @@ function desktopGeometry(root, origin, W, H) {
   // 지금: 레인 위·아래 점을 살짝 안쪽/바깥으로 엇갈려(.15 -> .02 -> .08) 레인 전체가 같은 방향으로 완만히 휘는 한 호(곡률 >= 0.2)로,
   // 두 모서리는 0.35~0.42로 낮춘다. 03 본문과의 간격은 예전과 같다(측정 확인).
 
-  // 리워드 앞 점: 넓은 화면은 꼬리 끝점과 같은 호 위(.21, 리워드 위 0.6·굵기)에 둬 무릎이 두 번 생기지 않게
-  pts.push([W * .40, reward.y - stroke * 0.6]);
-  pts.push([reward.x + reward.w * .5, reward.y + reward.h * .55]);
+  // WIN 폰 뒤에서 리워드 프레임으로 바로 이어지는 한 번의 완만한 하강 호로 끝낸다.
+  pts.push([reward.x + reward.w * .46, reward.y + reward.h * .52]);
   return finish(pts, smoothSegments(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 

@@ -119,7 +119,16 @@
           <p class="ab-lead">팬들의 투표가 시상식의 순간으로 이어진 사례를 모았습니다.</p>
 
         </header>
-        <div id="award-projects" class="award-projects"></div>
+        <div class="award-carousel" aria-label="시상식 투표 둘러보기">
+          <div class="award-carousel__controls" aria-label="시상식 목록 넘기기">
+            <button type="button" data-award-prev aria-label="이전 시상식">←</button>
+            <button type="button" data-award-next aria-label="다음 시상식">→</button>
+          </div>
+          <div class="award-carousel__viewport">
+            <div id="award-projects" class="award-projects award-catalogue" aria-label="시상식 투표 사례"></div>
+          </div>
+          <p class="award-carousel__status" data-award-status aria-live="polite"></p>
+        </div>
       </div>
     </section>
     <section id="thanks" class="ab-sec ab-sec--alt" data-subnav data-subnav-label="감사 인사" aria-labelledby="thanks-heading">

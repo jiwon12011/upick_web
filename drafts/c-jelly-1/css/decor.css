@@ -9,11 +9,11 @@
 }
 .c-decor__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* ---------- 왕관 뱃지: WIN 폰 우상단 ---------- */
+/* ---------- 왕관 뱃지: WIN 폰 왼쪽 ---------- */
 .c-crown {
   position: absolute;
   z-index: 3;   /* 1위 폰(z2) 앞 */
-  left: calc(var(--a-win-x) + var(--phone-w) * .37);
+  left: calc(var(--a-win-x) - var(--phone-w) * .58);
   top: calc(var(--a-win-y) - var(--phone-w) * .93);
   width: calc(var(--phone-w) * .44);
   aspect-ratio: 1;

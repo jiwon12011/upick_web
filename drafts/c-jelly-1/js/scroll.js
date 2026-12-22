@@ -293,8 +293,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return clamp(at(tipY), 0, ribbon.total);
   }
 
-  // 선단이 블롭에 닿는 길이(c.len)부터 리본 끝까지 이미지가 펼쳐진다(테두리 선 없음 — 리본 round cap + 원형 clip만으로 hand-off).
-  // 리본 진입점(--ox/--oy)에서 원형 reveal이 블롭 모양으로 퍼진다. 시간 transition이 아니라 drawn에 직결(스크럽) —
+  // 선단이 광고 프레임에 닿으면 그라데이션 선이 먼저 길게 펴지고, 직사각형 이미지가 위아래로 확장된다.
+  // 시간 transition이 아니라 drawn에 직결(스크럽) —
   // 리본이 쭉 그려지는 속도 그대로 이미지가 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
@@ -308,7 +308,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (!reduced && !forceFull && ribbon?.contactPending && targetY + viewportHeight * 2 < rewardTop) return;
     const c = reduced || forceFull ? null : ribbon?.contact;
     if (!c || reduced || forceFull) {
-      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); rewardVec.style.removeProperty('--rv'); revealKey = 'off'; }
+      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
       return;
     }
     if (armedFor !== c || !rewardFrame.classList.contains('is-armed')) {
@@ -319,15 +319,27 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
     }
-    // [접점 c.len, 리본 끝 total] 거리 진행률 = 원형 리빌 반경. 지연 없이 drawn에 직결이라 역스크롤도 그대로 되감는다.
+    // [접점 c.len, 리본 끝 total] 진행률. 지연 없이 drawn에 직결이라 역스크롤도 그대로 되감는다.
     const end = ribbon.total, start = c.len;
     const t = clamp((drawn - start) / Math.max(1, end - start));
+    const frameWidth = Math.max(1, rewardFrame.clientWidth), frameHeight = Math.max(1, rewardFrame.clientHeight);
+    const coverScale = Math.max(innerWidth / frameWidth, viewportHeight / frameHeight) * 1.04;
+    let popScale = 1;
+    if (t >= .2 && t < .46) popScale = 1 + (coverScale - 1) * smoothstep((t - .2) / .26);
+    else if (t >= .46 && t < .72) popScale = coverScale - (coverScale - 1) * smoothstep((t - .46) / .26);
+    rewardVec.style.setProperty('--pop-scale', popScale.toFixed(4));
     const key = t.toFixed(4);
     if (key === revealKey) return;
     revealKey = key;
-    // 리빌 곡선: 닿는 순간(처음 8%)만 ease-out으로 빠르게 열린다(0.128까지). 단조 증가·스크롤 직결·되감기 유지
-    const rv = t < 0.08 ? 0.128 * (1 - (1 - t / 0.08) ** 2) : 0.128 + (t - 0.08) / 0.92 * 0.872;
+    // 선이 먼저 가로로 펼쳐지고 사각 이미지로 이어진다. 이미지는 뷰포트를 채운 뒤 프레임 크기로 돌아온다.
+    // 단조 증가·스크롤 직결·되감기 유지.
+    const rv = t < .08 ? .08 * smoothstep(t / .08) : t < .21 ? .08 + .92 * smoothstep((t - .08) / .13) : 1;
     rewardVec.style.setProperty('--rv', rv.toFixed(4));
+    const line = t < .08 ? smoothstep(t / .08) : t < .17 ? 1 - smoothstep((t - .08) / .09) : 0;
+    rewardVec.style.setProperty('--line', line.toFixed(4));
+    const originY = c.oy * 100;
+    rewardVec.style.setProperty('--clip-top', `${(originY * (1 - rv)).toFixed(3)}%`);
+    rewardVec.style.setProperty('--clip-bottom', `${((100 - originY) * (1 - rv)).toFixed(3)}%`);
     rewardFrame.classList.toggle('is-docked', t >= 1);
   }
 

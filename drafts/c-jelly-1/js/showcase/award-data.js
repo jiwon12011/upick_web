@@ -4,7 +4,8 @@ export const externalAwards = [
     "name": "2026 DANAL APAN STAR AWARDS",
     "year": "2026",
     "period": "11월 19일 ~ 12월 15일",
-    "poster": "",
+    "poster": "assets/img/awards/apan-star-awards-2026.png",
+    "sortDate": "2026-12-23",
     "source": "https://sports.khan.co.kr/article/202611192203003/",
     "winners": []
   },
@@ -13,7 +14,8 @@ export const externalAwards = [
     "name": "KM차트 어워즈",
     "year": "2026",
     "period": "5월 6일 ~ 7월 6일",
-    "poster": "",
+    "poster": "assets/img/awards/km-chart-awards-2026.jpg",
+    "sortDate": "2026-07-25",
     "source": "https://namu.wiki/w/KM차트%20어워즈",
     "winners": [
       [
@@ -51,7 +53,8 @@ export const externalAwards = [
     "name": "D Awards · 제2회",
     "year": "2026",
     "period": "12월 26일 ~ 1월 29일",
-    "poster": "",
+    "poster": "assets/img/awards/d-awards-2026.webp",
+    "sortDate": "2026-02-11",
     "source": "https://namu.wiki/w/디%20어워즈",
     "winners": [
       [
@@ -93,7 +96,8 @@ export const externalAwards = [
     "name": "D Awards · 제1회",
     "year": "2025",
     "period": "1월 13일 ~ 2월 13일",
-    "poster": "",
+    "poster": "assets/img/awards/d-awards-2025.webp",
+    "sortDate": "2025-02-22",
     "source": "https://namu.wiki/w/디%20어워즈",
     "winners": [
       [
@@ -127,7 +131,8 @@ export const externalAwards = [
     "name": "K-WORLD DREAM AWARDS",
     "year": "2024",
     "period": "7월 10일 ~ 8월 12일",
-    "poster": "",
+    "poster": "assets/img/awards/k-world-dream-awards-2024.webp",
+    "sortDate": "2024-08-22",
     "source": "https://namu.wiki/w/케이%20월드%20드림%20어워즈",
     "winners": [
       [

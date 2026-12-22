@@ -421,7 +421,7 @@ html.no-upattern .c-flow {
   --flow-ratio: 2.12;
   --a-vote-x: 23%;  --a-vote-y: 22.61%; /* 투표폰 중심(= 0.452W, 이전과 같음) */
   --a-cards-x: 40%; --a-cards-y: 35%; /* 카드 스트립을 첫 구간 쪽으로 당겨 스텝 간격을 조정 */
-  --a-win-x: 77%;   --a-win-y: 70%;   /* 03을 위로 당기고 마지막 광고까지의 여백은 아래에 확보 */
+  --a-win-x: 54%;   --a-win-y: 70%;   /* WIN 목업과 설명을 왼쪽으로 모으고 리본이 뒤로 지나갈 여백을 둔다 */
   /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
   /* 목업 ↔ 설명 간격은 폰 크기에 비례(12-10: 폰을 키운 1920에서 글이 붙어 보임). 1440 ≈ 51px, 1920 ≈ 76px */
   --step-gap: max(44px, calc(var(--phone-w) * .2));
@@ -650,7 +650,7 @@ html.no-upattern .c-flow {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 40px 80px -30px rgba(27, 16, 48, .35);
 }
 
-/* 리워드 끝 장면: 제공된 비정형 벡터 외곽선 */
+/* 리워드 끝 장면: 전광판은 직사각형 프레임으로 펼쳐진다 */
 /* 데스크톱은 화면 폭의 62%로 1440·1920 같은 비율(1440 → 893px, 1920 → 1190px). 80vw는 과하게 커 보여 약 22% 줄였다.
    태블릿 쪽은 780px 아래로 줄지 않되 92vw를 넘지 않고, 낮은 화면에선 높이(78svh)로 멈춘다.
    리본·윤곽 경로는 JS가 씬 박스를 실측하므로 크기만 바꿔도 따라온다 */
@@ -662,19 +662,26 @@ html.no-upattern .c-flow {
   box-shadow: none;
 }
 .c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(83, 43, 110, .12)); }
-/* 리본이 윤곽에 닿으면 접점(--ox/--oy)에서 원형 클립으로 이미지가 열린다. JS 전에는 완성 상태다. */
+/* 리본이 닿으면 가로 그라데이션 선이 먼저 펼쳐지고, 직사각형 이미지가 위아래로 열려 화면을 채운다. */
 .c-reward__frame.is-armed .c-reward__vector {
-  /* --rv와 실제 접점→윤곽 최대 반경(--rr)을 공유해 이미지와 컬러 선이 함께 퍼진다. */
-  clip-path: circle(calc(var(--rv, 0) * var(--rr, 150%)) at var(--ox, 20%) var(--oy, 50%));
-  opacity: calc(min(1, var(--rv, 0) * 12));   /* 0일 때 점 하나도 안 보이게 */
+  clip-path: inset(var(--clip-top, 50%) 0 var(--clip-bottom, 50%) 0);
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: var(--pop-scale, 1);
 }
-/* 이미지는 살짝 확대된 채 시작해 퍼지는 동안 제자리로 (리본이 밀어내는 느낌) */
+/* 이미지는 살짝 확대된 채 시작해 네모 화면으로 펼쳐지며 제자리로 */
 .c-reward__frame.is-armed .c-reward__vector image {
   transform-box: fill-box;
   transform-origin: var(--ox, 20%) var(--oy, 50%);
   scale: calc(1.12 - var(--rv, 0) * .12);
 }
-.c-reward__frame.is-armed.is-docked .c-reward__vector { clip-path: none; }
+.c-reward__frame.is-armed.is-docked .c-reward__vector { clip-path: inset(0); }
+.c-reward__frame.is-armed::before {
+  content:''; position:absolute; z-index:4; left:0; top:var(--oy,50%); width:100%; height:clamp(5px,.75vw,12px);
+  pointer-events:none; opacity:var(--line,0); transform:translateY(-50%) scaleX(var(--line,0)); transform-origin:left center;
+  background:linear-gradient(90deg,#ff9b63 0%,#ed4f94 48%,#9b70d6 100%); border-radius:999px;
+}
 /* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다 */
 .c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; }
 .c-reward__frame.is-armed .c-reward__vector { transition: filter .5s var(--ease-flow); }
@@ -702,8 +709,8 @@ html.no-upattern .c-flow {
   .c-reward__frame.is-armed .c-reward__vector image { scale: 1; }   /* 터치 기기: 내부 image 확대 애니메이션 생략 */
 }
 @media (prefers-reduced-motion: reduce) {
-  /* 원형 리빌 클립은 바깥 svg에만 걸린다. <image>의 clip-path="url(#reward-shape)"(블롭 모양)는 지우면 직사각형이 되므로 건드리지 않는다 */
-  .c-reward__frame .c-reward__vector { clip-path: none !important; opacity: 1 !important; transition: none !important; }
+  /* 모션을 줄이면 직사각형 이미지의 최종 상태를 바로 보여 준다. */
+  .c-reward__frame .c-reward__vector { clip-path: none !important; opacity: 1 !important; scale: 1 !important; transition: none !important; }
   .c-reward__frame .c-reward__vector image { scale: 1 !important; }
   .c-reward__frame::after, .c-reward__frame .c-reward__vector { animation: none !important; }
 }
@@ -721,7 +728,7 @@ html.no-upattern .c-flow {
     --xw: max(0px, 100cqw - 1440px);
     --a-vote-x: 30%;
     --a-cards-x: calc(41% - var(--xw) * .04);
-    --a-win-x: calc(73.5% + var(--xw) * .05);   /* 실측 03 설명 ↔ 리본 꼬리: 1280 약 50 · 1440 약 90 · 1920 약 95px */
+    --a-win-x: calc(54% + var(--xw) * .02);   /* WIN 목업과 설명을 함께 왼쪽으로 이동 */
     --phone-w: calc(var(--ribbon-w) * .85 + var(--xw) * .08);
     --card-w: calc(14.5cqw + var(--xw) * .03);
   }
@@ -889,7 +896,7 @@ html.no-upattern .c-flow {
     --a-vote-y: 19.66%;
     --a-cards-x: calc(76% - var(--phone-w) * .5);
     --a-cards-y: 31.5%;
-    --a-win-x: 32%;
+    --a-win-x: 26%;
     --a-win-y: 70%;
     --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);
   }

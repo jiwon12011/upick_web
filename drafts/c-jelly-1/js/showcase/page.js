@@ -200,28 +200,44 @@ function portfolio(){
 function projects(){
   import('./project-mix.js').then(({mountMix})=>mountMix());
   const awardGrid=$('#award-projects');
-  awardGrid.classList.add('award-catalogue');
-  awardGrid.setAttribute('aria-label','시상식 투표 사례');
-  const entries=externalAwards.slice(0,3);
-  for(const [index,award] of entries.entries()){
-    const card=element('a','award-card');
-    card.href='award-detail.html?id='+encodeURIComponent(award.id);
-    card.setAttribute('aria-label',award.name+' 상세 정보 보기');
-    const poster=element('span','award-card__poster');
-    if(award.poster){
-      const image=element('img');image.src=award.poster;image.alt='';poster.append(image);
-    }else{
-      poster.append(element('span','award-card__placeholder','POSTER'));
-      poster.dataset.tone=String(index%3+1);
+  const entries=[...externalAwards].sort((a,b)=>b.sortDate.localeCompare(a.sortDate));
+  const awardStatus=$('[data-award-status]');
+  const awardPrev=$('[data-award-prev]'), awardNext=$('[data-award-next]');
+  const awardVisible=4;
+  let awardIndex=0;
+  function renderAwards(direction=1){
+    if(!awardGrid||!entries.length)return;
+    awardGrid.dataset.direction=direction<0?'backward':'forward';
+    awardGrid.replaceChildren();
+    const count=Math.min(awardVisible,entries.length);
+    for(let offset=0;offset<count;offset++){
+      const index=(awardIndex+offset)%entries.length;
+      const award=entries[index];
+      const card=element('a','award-card');
+      card.href='award-detail.html?id='+encodeURIComponent(award.id);
+      card.setAttribute('aria-label',award.name+' 상세 정보 보기');
+      card.style.setProperty('--award-delay',`${offset*35}ms`);
+      const poster=element('span','award-card__poster');
+      if(award.poster){
+        const image=element('img');image.src=award.poster;image.alt='';image.loading='lazy';poster.append(image);
+      }else{
+        poster.append(element('span','award-card__placeholder','POSTER'));
+        poster.dataset.tone=String(index%3+1);
+      }
+      poster.append(element('span','award-card__arrow','↗'));
+      const info=element('span','award-card__info');
+      info.append(element('strong',null,award.name),
+        element('span','award-card__label','투표 기간'),element('span','award-card__period',award.year+'년 · '+award.period));
+      card.append(poster,info);
+      awardGrid.append(card);
     }
-    const arrow=element('span','award-card__arrow','↗');
-    poster.append(arrow);
-    const info=element('span','award-card__info');
-    info.append(element('span','award-card__label','시상식명'),element('strong',null,award.name),
-      element('span','award-card__label','투표 기간'),element('span','award-card__period',award.year+'년 · '+award.period));
-    card.append(poster,info);
-    awardGrid.append(card);
+    const end=awardIndex+count;
+    awardGrid.setAttribute('aria-label',`${count}개 시상식 투표 사례, 총 ${entries.length}개`);
+    if(awardStatus)awardStatus.textContent=end<=entries.length?`${awardIndex+1}–${end} / ${entries.length}`:`${awardIndex+1}–${entries.length}, 1–${end-entries.length} / ${entries.length}`;
   }
+  awardPrev?.addEventListener('click',()=>{awardIndex=(awardIndex+entries.length-1)%entries.length;renderAwards(-1)});
+  awardNext?.addEventListener('click',()=>{awardIndex=(awardIndex+1)%entries.length;renderAwards(1)});
+  renderAwards();
   const track=$('#messages');
   const reduced=motion.matches;
   let active=0,autoTimer,inView=false,hovering=false,focused=false;

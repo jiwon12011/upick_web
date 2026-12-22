@@ -326,7 +326,7 @@
           <div class="c-step c-step--vote" data-step="1">
             <span class="c-step__badge" aria-hidden="true">01</span>
             <h2 class="c-step__title" id="vote" lang="en">MONTHLY PICK / 1PICK</h2>
-            <p class="c-step__desc">다양한 투표를 통해 나의 아티스트를 응원하세요!</p>
+            <p class="c-step__desc">다양한 투표를 통해<br>나의 아티스트를 응원하세요!</p>
             <a class="c-step__link" href="vote.html?status=open#polls">진행중인 투표 보러가기 <span aria-hidden="true">↗</span></a>
           </div>
           <!-- 폰 구조: 접지 그림자(3D 밖) + wrap(원근) > phone(회전·preserve-3d) > [슬래브는 JS] + 버튼 + 앞판 -->
@@ -438,7 +438,7 @@
           <div class="c-step c-step--check" data-step="2">
             <span class="c-step__badge" aria-hidden="true">02</span>
             <h2 class="c-step__title" id="check" lang="en">U play</h2>
-            <p class="c-step__desc">같은 아티스트를 향한 마음을 모아 서포트 해보세요!</p>
+            <p class="c-step__desc">같은 아티스트를 향한<br>마음을 모아 서포트 해보세요!</p>
             <!-- 5칸 미터(장식): 02 구간에 들어오면 칸이 1칸씩 차오른다(js/meter.js). JS 없음·reduced = 4칸 채운 최종 상태 -->
           </div>
 
@@ -467,6 +467,7 @@
                       <div class="updemo__progress" role="progressbar" aria-label="서포트 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="73" data-updemo-progress>
                         <span class="updemo__bar"><i></i></span><span data-updemo-percent>73%</span>
                       </div>
+                      <span class="updemo__hearts" data-updemo-hearts aria-hidden="true"></span>
                       <div class="updemo__details"><div><span>Artist</span><b>상원</b></div><div><span>AD location</span><b>Seoul</b></div></div>
                       <button class="updemo__join" type="button" data-updemo-join>Join</button>
                       <div class="updemo__sheet" hidden>
@@ -499,7 +500,7 @@
           <div class="c-step c-step--win" data-step="3">
             <span class="c-step__badge" aria-hidden="true">03</span>
             <h2 class="c-step__title" id="win" lang="en">WINNER</h2>
-            <p class="c-step__desc">우승한 나의 아티스트에게는 글로벌한 광고의 기회가 주어져요!</p>
+            <p class="c-step__desc">우승한 나의 아티스트에게는<br>글로벌한 광고의 기회가 주어져요!</p>
           </div>
           <figure class="c-phone c-phone--win">
             <span class="phone__shadow" aria-hidden="true"></span>
@@ -610,7 +611,7 @@
           <div class="c-reward__frame" data-reward-frame>
             <svg class="c-reward__vector" viewBox="0 0 1709 967" data-viewbox-m="0 0 900 1200" preserveAspectRatio="none" role="img" aria-label="뉴욕 타임스퀘어 유픽 광고 전광판">
               <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z" data-d-m="M64 0H836A64 64 0 0 1 900 64V1136A64 64 0 0 1 836 1200H64A64 64 0 0 1 0 1136V64A64 64 0 0 1 64 0Z"/></clipPath></defs>
-              <image data-billboard-img x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice" clip-path="url(#reward-shape)"/>
+              <image data-billboard-img x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice"/>
             </svg>
             <!-- 모바일(≤767px)은 둥근 사각 세로 카드(12-15 사용자 A안): 블롭 대신 viewBox 900×1200 라운드 사각(data-viewbox-m · data-d-m, 반지름 64 ≈ 6vw)으로 바꾼다. 리본 접점·원형 리빌은 같은 경로 코드가 이 윤곽을 읽는다.
                  SVG viewBox/d는 CSS로 못 바꿔 여기서 1회 + 브레이크포인트 넘을 때 교체(데스크톱 마크업 값 그대로 = 데스크톱 무변화). 리본 접점(js/ribbon.js)은 활성 viewBox·d를 읽는다.

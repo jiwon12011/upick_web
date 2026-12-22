@@ -99,6 +99,9 @@
 }
 .updemo__bar { flex: 1; height: calc(10 * var(--du)); border-radius: 99px; overflow: hidden; background: #303030; }
 .updemo__bar i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); width: var(--progress, 73%); transition: width .65s cubic-bezier(.2,.8,.2,1); }
+.updemo__hearts { position:absolute; z-index:2; left:0; right:0; top:calc(55% + 8 * var(--du)); height:calc(48 * var(--du)); overflow:visible; pointer-events:none; }
+.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 2px 8px #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) cubic-bezier(.18,.72,.32,1) both; }
+@keyframes updemo-heart-pop { 0% { opacity:0; transform:translate3d(-50%,8px,0) scale(.45) rotate(-12deg); } 18% { opacity:1; } 72% { opacity:1; } 100% { opacity:0; transform:translate3d(calc(-50% + 8px),-42px,0) scale(1.18) rotate(12deg); } }
 .updemo__details {
   margin-top: calc(15 * var(--du));
   padding: calc(13 * var(--du)) calc(16 * var(--du));
@@ -173,13 +176,13 @@
 .updemo [data-updemo-join] { margin-top: auto; margin-bottom: calc(24 * var(--du)); }
 .updemo__entry .updemo__balance { display:flex; align-items:center; gap:calc(5 * var(--du)); }
 .updemo__balance i { display:grid; place-items:center; width:calc(17 * var(--du)); height:calc(17 * var(--du)); flex:none; border-radius:50%; background:linear-gradient(145deg,#ff8ccb,#f02d91); color:white; font-size:calc(11 * var(--du)); font-style:normal; }
-@media (prefers-reduced-motion: reduce) { .updemo__bar i { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .updemo__bar i { transition:none; } .updemo__heart { display:none; animation:none; } }
 @media (min-width: 768px) {
   .c-flow .c-phone--check { top:calc(var(--a-cards-y) + var(--phone-w) * 1.0496); }
   .c-flow .c-step--check { transform:translateY(-50%); }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  .c-flow__box { --a-win-x:32%; }
+  .c-flow__box { --a-win-x:24%; }
 }
 
 @media (min-width: 768px) {
