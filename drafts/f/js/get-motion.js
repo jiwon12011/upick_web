@@ -11,10 +11,12 @@ export function detectOS() {
   return '';
 }
 
-// 12-23 우측 이미지 비교(css/get-art.css): 기본 = 투표→1위 폰 두 대 · ?getart=b = 1위 폰 1대 · ?getart=old = 이전 리본+아이콘. 모듈 평가 시 1회
+// 12-23 우측 이미지 비교(css/get-art.css): ?getart=phone = 투표→1위 폰 두 대 · ?getart=b = 1위 폰 1대 · ?getart=old = 이전 리본+아이콘. 모듈 평가 시 1회
 // 12-23 2차 후보(js/get-art-x.js · css/get-art-x.css): ?getart=c | d | e | feed — 쿼리일 때만 CSS·모듈을 받는다(기본 로드 비용 0)
+// 12-23 사용자 결정: 기본 = 점묘 지구(stipple), 토글로 코인(뱃지)과 비교. 이전 폰 두 대는 ?getart=phone 으로만
 (() => {
-  const v = new URLSearchParams(location.search).get('getart');
+  const q = new URLSearchParams(location.search).get('getart');
+  const v = q === 'phone' ? '' : (q || 'stipple');
   const sec = document.querySelector('[data-get]');
   if (!sec) return;
   if (v === 'b' || v === 'old') sec.classList.add(`is-art-${v}`);
