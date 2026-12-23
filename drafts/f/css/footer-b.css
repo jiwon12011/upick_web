@@ -12,7 +12,7 @@
 .upf2 {
   --ink: #1B1030;
   --sub: #4A3A5C;                     /* = style.css --ink-sub */
-  --pad: max(20px, calc((100% - 1200px) / 2));
+  --pad: max(var(--content-gutter, 20px), calc((100% - var(--content-max, 1200px)) / 2));   /* 콘텐츠 폭 토큰(css/tokens.css) — 벤토·다운로드와 같은 기준선 */
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -21,7 +21,7 @@
   font-family: var(--font-body, Pretendard, system-ui, sans-serif);
 }
 .upf2 a { color: inherit; }
-.upf2 a:focus-visible { outline: 2px solid #E96AB4; outline-offset: 3px; border-radius: 6px; }
+.upf2 a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: 6px; }
 
 .upf2-inner {
   position: relative;
@@ -86,7 +86,7 @@
   box-shadow: 0 12px 22px -10px #FF6F8E;
 }
 .upf2-sns a:hover::before, .upf2-sns a:focus-visible::before { opacity: 1; }
-.upf2-sns a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.upf2-sns a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @media (prefers-reduced-motion: reduce) { .upf2-sns a, .upf2-sns a::before { transition: none; } .upf2-sns a:hover { transform: none; } }
 
 .upf2-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 6px; }
@@ -134,8 +134,7 @@
 /* 1440 → 1920: 본문과 같은 1200 → 1500 그리드 */
 @media (min-width:1441px) {
   .upf2 {
-    --fu:clamp(1px,calc(.25px + .05208333vw),1.25px);
-    --pad:calc((100% - 1200 * var(--fu)) / 2);
+    --fu:clamp(1px,calc(.25px + .05208333vw),1.25px);   /* 같은 식이 css/tokens.css에도(--content-max). 서브페이지 단독 로드 대비 남겨 둔다 */
   }
   .upf2-inner {column-gap:calc(81 * var(--fu));padding-top:calc(92 * var(--fu))}
   .upf2-logo {max-width:calc(440 * var(--fu))}
@@ -150,6 +149,11 @@
   .upf2-pit {height:calc(288 * var(--fu))}
 }
 
+/* F-R1 P3-8: 오른쪽 열 시작 = 다운로드 아트 열 시작(.c-get__inner 55% 지점)과 같은 세로 줄(1440 x780).
+   둘 다 콘텐츠 폭 토큰 안이라 %가 같다. 왼쪽 열(워드마크 최대 440)은 남는 폭이 충분해 간격 대신 칸 폭으로 띄운다 */
+@media (min-width: 1024px) {
+  .upf2-inner { grid-template-columns: minmax(0, 55%) minmax(0, 1fr); column-gap: 0; }
+}
 /* 반응형 정리(RESPONSIVE-AUDIT 12/23) */
 /* P3-10: 2열인데 오른쪽 열이 좁아 정책 링크가 다음 줄로 떨어지는 폭(1024~1279)에선 왼쪽 구분선을 빼서 선만 남지 않게 */
 @media (min-width: 1024px) and (max-width: 1279px) {

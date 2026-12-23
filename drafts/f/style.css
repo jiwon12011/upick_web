@@ -57,8 +57,8 @@ html { overflow-x: clip; }
 
 /* 포커스 링: 크림·흰 바탕·짙은 pill 어디서나 보이도록 잉크 + 흰 테 이중 링 */
 :where(a, button):focus-visible {
-  outline: 3px solid var(--pink);
-  outline-offset: 3px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
   box-shadow: 0 0 0 6px #fff;
 }
 
@@ -76,6 +76,8 @@ html { overflow-x: clip; }
   transform: translate(-50%, -150%);
 }
 .c-skip:focus-visible { transform: translate(-50%, 0); }
+/* 건너뛰기 → #main(tabindex=-1)으로 포커스가 옮겨진다. 본문 전체에 링이 그려지지 않게(다음 Tab은 본문 첫 대상부터) */
+#main:focus { outline: none; }
 /* 보이는 알약(34px)은 그대로, 터치 히트 영역만 44px로 */
 .c-skip::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); translate: 0 -50%; }
 
@@ -267,7 +269,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .c-nav__menu:focus-visible { outline: 2px solid var(--pink); outline-offset: -1px; }
+  .c-nav__menu:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
   .c-nav__burger {
     position: relative;
     width: 36px;
@@ -337,7 +339,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   }
   .c-nav__links a small { color: var(--ink-sub); font: 600 13px/1 var(--font-body); letter-spacing: 0; }
   .c-nav__links a:active { background: rgba(255, 95, 162, .1); }
-  .c-nav__links a:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
+  .c-nav__links a:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }   /* 패널 안쪽(넘침 잘림)이라 안으로 그린다 */
   .c-nav__stores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .c-nav__store {
     display: flex;
@@ -353,7 +355,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     white-space: nowrap;
   }
   .c-nav__store:active { background: #2E1F4A; }
-  .c-nav__store:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  .c-nav__store:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .c-nav__store svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
 
   /* 스크림: 시트 뒤 화면을 살짝 눌러 시트에 시선을 모으고, 탭하면 닫힌다(네비 50 바로 아래) */
@@ -864,7 +866,7 @@ html.no-upattern .c-flow {
      viewBox 900×1200(3:4)과 같은 비율 — 블롭 윤곽·사진 크롭은 index.html 스크립트가 바꾼다(데스크톱 그대로).
      폭은 화면 거의 전부(좌우 8px, 블롭 볼록부만 닿고 나머진 안쪽으로 들어가 여백처럼 보인다), 낮은 화면은 높이 68svh에서 멈춘다.
      390×844 → 374×499(59%) · 360×740 → 344×459(62%) · 320×568 → 290×386(68%) · 430×932 → 414×552(59%) */
-  .c-reward__scene { aspect-ratio: 3 / 4; width: min(92vw, 68svh * 3 / 4); }   /* 12-15 A안: 블롭 → 둥근 사각 카드(윤곽은 index.html data-d-m), 좌우 4vw 일정 여백 */
+  .c-reward__scene { aspect-ratio: 3 / 4; width: min(100vw - 2 * var(--content-gutter, 20px), 68svh * 3 / 4); }   /* 12-15 A안: 블롭 → 둥근 사각 카드(윤곽은 index.html data-d-m). 좌우 = 콘텐츠 여백 20(F-R1 P2-7, 예전 92vw = 390에서 16/15) */
   /* 12-23 세로 크롭(578×770) 왼쪽 가장자리 간판 글자('Apple Music' → 'usic')가 반쯤 잘려 보였다.
      이미지 상자(viewBox 900×1200 단위, CSS가 width/height 속성보다 우선)를 4/3배로 키우고 오른쪽 끝을 맞춰 원본 왼쪽 225 단위를 프레임 밖으로 민다.
      135만 밀면 'usic'은 빠지지만 그 아래 왼쪽 'pelé' 간판이 반쯤 잘렸다 → 둘 다 빠지는 225. 세로 여분 400은 위 1/3 · 아래 2/3(군중)에서 던다.
@@ -890,14 +892,28 @@ html.no-upattern .c-flow {
 
 /* Main flow links and long titles */
 .c-step--vote .c-step__title { white-space: normal; }
-.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: 48px; padding: .65em 1.2em; border: 1px solid #ce4686; border-radius: 999px; color: #a72f6b; font-size: clamp(14px, 1.05vw, 20px); font-weight: 700; text-decoration: none; background: #fff8; transition: background .2s, color .2s; }
+.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: 48px; padding: .65em 1.2em; border: 1px solid #ce4686; border-radius: 999px; color: #a72f6b; font-size: clamp(14px, 1.05vw, 20px); font-weight: 700; text-decoration: none; background: #fff; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 바탕 불투명(F-R1 P2-8: 768에서 반투명 #fff8 아래로 리본 분홍이 비쳤다) */
 .c-step__link:hover, .c-step__link:focus-visible { background: #a72f6b; color: white; }
+/* 눌림 = 스토어 버튼과 같은 결(scale, .12s), 놓으면 젤리 복귀. reduced-motion은 크기 변화 없음 */
+.c-step__link:active { scale: .97; transition-duration: .2s, .2s, .12s; }
+@media (prefers-reduced-motion: reduce) { .c-step__link:active { scale: none; } }
+/* F-R1 P1-3: ≥1024 설명은 <br>로 항상 2줄 → 최소 높이도 2줄(3줄이면 빈 줄 ≈34px가 끼어 설명 → 버튼 54px, 02·03 글자가 폰 중심보다 17px 위로 떴다).
+   버튼은 설명에 붙되 숨은 조금 더(행 간격 + 8). 768~1023은 좁은 폭에서 3줄로 꺾이므로 기존 3줄 유지 */
+@media (min-width: 1024px) {
+  .c-step__desc { min-height: calc(2 * 1.55em); }
+  .c-step__link { margin-top: 8px; }
+}
 @media (min-width: 768px) and (max-width: 923px) {
   .c-flow__box { --step-w: clamp(220px, 26vw, 240px); }
   .c-step__title { font-size: 30px; }   /* P2-2: 설명 폭 220에서 32px 'MONTHLY PICK'이 넘쳐 3줄 → 30px로 'MONTHLY PICK' / '/ 1PICK' 두 줄(390 24px보다는 큼) */
 }
 /* P3-2: 768~1023 좁은 설명 폭에서 마지막 어절만 떨어지던 줄('주어져요!') — balance가 <br> 뒤 구간엔 안 먹어 pretty로 끝줄 고아만 막는다 */
 @media (min-width: 768px) and (max-width: 1023px) { .c-step__desc { text-wrap: pretty; } }
+/* F-R1 P2-8: 768~943에서 02 설명 둘째 줄 끝('해보세요!')이 리본 위에 걸렸다(768 겹침 36% · 900 1%, 화면 실측).
+   리본 왼쪽 레인 안으로 폭에 비례해 민다: 768 −96px → 900 −24px → 944부터 0. (실측: 768 −96에서 겹침 0%) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .c-step--check { margin-left: min(0px, max(-96px, calc(54.5vw - 514.6px))); }
+}
 @media (max-width: 767px) { .c-step { grid-template-columns: auto minmax(0, 1fr); } }
 
 /* U play와 우승 화면의 리본 배치 */

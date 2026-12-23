@@ -37,7 +37,7 @@
   transition: background-color .2s ease;
 }
 .c-lang__btn:hover, .c-lang.is-open .c-lang__btn { background: rgba(27, 16, 48, .06); }
-.c-lang__btn:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; box-shadow: none; }
+.c-lang__btn:focus-visible { outline: var(--focus-ring); outline-offset: -3px; box-shadow: none; }
 .c-lang__chev { flex: none; width: max(10px, calc(.76 * var(--vw))); height: max(10px, calc(.76 * var(--vw))); }
 .c-lang.is-open .c-lang__chev { transform: rotate(180deg); }
 
@@ -77,7 +77,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .c-lang__item:hover, .c-lang__item:focus-visible { background: rgba(255, 95, 162, .1); }
-.c-lang__item:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; box-shadow: none; }
+.c-lang__item:focus-visible { outline: var(--focus-ring); outline-offset: -3px; box-shadow: none; }
 .c-lang__item[aria-checked="true"] { font-weight: 800; }
 .c-lang__item svg { flex: none; width: max(14px, calc(1.04 * var(--vw))); height: max(14px, calc(1.04 * var(--vw))); color: var(--pink); opacity: 0; }
 .c-lang__item[aria-checked="true"] svg { opacity: 1; }

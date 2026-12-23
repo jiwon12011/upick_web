@@ -56,7 +56,7 @@
   </script>
   <!-- X 알림 섹션(#alerts) 노출 판정: 메인에서는 기본 끔, ?alert=1이면 html.alert-on(첫 페인트 전). 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
   <script>try { if (new URLSearchParams(location.search).get('alert') === '1') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
-  <title>upick 시안 C</title>
+  <title>UPICK</title>
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">   <!-- 둥근 모서리(지원 브라우저). Safari는 위 webp -->
   <!-- jsdelivr 연결 2벌: crossorigin(폰트 파일·GSAP·three 모듈) / 익명 아님(Pretendard CSS = no-cors 요청은 다른 연결 풀을 쓴다) -->
@@ -86,7 +86,6 @@
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/hero.css">
-  <link rel="stylesheet" href="css/hero-theme.css">
   <link rel="stylesheet" href="css/hero-theme-motion.css">
   <link rel="stylesheet" href="css/phone.css">
   <link rel="stylesheet" href="css/phone-screen.css">
@@ -269,16 +268,16 @@
     </div>
   </div>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <!-- 원판 회전 구간(js/breath.js · css/hero.css, 데스크톱 전용. 모바일 ≤767은 pin 없는 소개 한 장 + U 자리): pin 동안 문구가 큰 원을 따라 기울어진 채 아래에서 돌아 올라와 꼭대기에서 수평이 되고 지나간다.
          젤리 U는 가운데 하단에서 같이 한 바퀴(js/jelly-hero.js). 색점 7개가 정점에 모여 U로 흡수된다(데스크톱). 문구는 실제 텍스트(한 번만).
          원판 면·무늬는 .c-breath__stage 배경과 ::before 스킨(css/hero.css), 톤암은 aria-hidden 장식. 색점은 실제 버튼(응원색 미리보기)이라 낭독·키보드 대상 -->
     <section class="c-breath is-creamlp is-stat-obj" aria-labelledby="breath-title" data-breath-scene>
       <div class="c-breath__stage">
-        <!-- 톤암 장식(크림 LP·젤리 판 공통, 모바일에선 숨김). 각도는 js/breath.js --arm -->
+        <!-- 톤암 장식(모바일에선 숨김). 각도는 js/breath.js --arm -->
         <svg class="c-breath__arm" viewBox="0 0 200 400" aria-hidden="true" focusable="false">
           <defs>
-            <!-- 펄 금속: 왼쪽 빛 → 오른쪽 그늘(크림 LP·젤리 판 공통) -->
+            <!-- 펄 금속: 왼쪽 빛 → 오른쪽 그늘 -->
             <linearGradient id="breathMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F2F8"/><stop offset=".3" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9E97AE"/></linearGradient>
             <radialGradient id="breathPlinth" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#E9E6EF"/><stop offset="1" stop-color="#B7B0C4"/></radialGradient>
           </defs>
@@ -304,11 +303,6 @@
             <path d="M-1.2 39 H1.2 L0.3 45 H-0.3 Z" fill="#2D1B3A"/>
           </g>
         </svg>
-        <!-- 원판 스킨 비교 토글(시안 검토용). 선택은 localStorage, ?disc= 쿼리가 우선 -->
-        <div class="ht-switch c-breath__switch" role="group" aria-label="원판 디자인 비교" data-breath-switch>
-          <button type="button" data-disc="creamlp" aria-pressed="true">크림 LP</button>
-          <button type="button" data-disc="jelly" aria-pressed="false">젤리 판</button>
-        </div>
         <!-- 모바일(≤767) 소개 한 장: 젤리 U가 내려앉는 빈 자리(css/hero.css, js/jelly-hero.js가 바닥 문서 좌표를 잰다). 데스크톱은 display:none -->
         <div class="c-breath__u-slot" data-breath-u-slot aria-hidden="true"></div>
         <h2 class="c-sec__eyebrow c-breath__eyebrow" id="breath-title">글로벌 팬덤 플랫폼 UPICK</h2>
@@ -390,7 +384,7 @@
                     <div class="ps ps--vote" role="group" aria-label="UPICK 앱 투표 인터랙션 데모" data-ps>
                       <div class="ps__top">
                         <div class="ps__status" aria-hidden="true">
-                          <span class="ps__time">4:16</span><i class="ps__ico ps__mute"></i>
+                          <span class="ps__time">4:16</span>
                           <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
                         </div>
                         <div class="ps__head">
@@ -500,7 +494,7 @@
                   <div class="phone__screen">
                     <div class="updemo" data-updemo data-balance="1200">
                       <div class="ps__status" aria-hidden="true">
-                        <span class="ps__time">4:19</span><i class="ps__ico ps__mute"></i>
+                        <span class="ps__time">4:19</span>
                         <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
                       </div>
                       <header class="updemo__header"><span>U play</span><span class="updemo__store">● STORE</span></header>
@@ -561,7 +555,7 @@
                     <div class="ps ps--win" role="group" aria-label="UPICK 앱 1위 결과 화면" data-ps>
                       <div class="ps__top">
                         <div class="ps__status" aria-hidden="true">
-                          <span class="ps__time">4:21</span><i class="ps__ico ps__mute"></i>
+                          <span class="ps__time">4:21</span>
                           <span class="ps__sys"><i class="ps__signal"></i><b class="ps__net">5G</b><span class="ps__batt"></span></span>
                         </div>
                         <div class="ps__head">
@@ -716,7 +710,7 @@
     <!-- 5 벤토: iframe(assets/bento-reference.html)이 전부 그린다. 높이 맞춤은 js/bento-frame.js -->
     <section class="c-bento-frame" aria-label="UPICK 벤토 그리드">
       <!-- src는 js/bento-frame.js가 첫 화면이 끝난 뒤 유휴 시간에 넣는다(스크롤 도중 iframe 첫 Layout이 long task가 되지 않게) -->
-      <iframe data-src="assets/bento-reference.html?v=1217-pickle-editorial" title="UPICK 벤토 그리드" data-bento-frame></iframe>
+      <iframe data-src="assets/bento-reference.html?v=1223-r1" title="UPICK 벤토 그리드" data-bento-frame></iframe>
       <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
     </section>
     <!-- 메인에서 제외(2026-12-08), 서브페이지 재사용 예정 — ?alert=1로 확인 -->

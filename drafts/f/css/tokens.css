@@ -34,6 +34,12 @@
   --head-gap-2:  clamp(12px, .5rem + .6vw, 20px);     /* h2 → lead */
   --head-gap-3:  clamp(32px, 1.25rem + 3vw, 80px);    /* 섹션 머리 → 콘텐츠 */
 
+  /* ── 콘텐츠 폭(F-R1 P2-2): 메인 하단(벤토 iframe·다운로드·푸터)이 같은 왼쪽 기준선. 1440 = 1200(x120~1320) → 1920 = 1500, 그 아래는 화면 − 여백×2.
+     --fu = 1440 기준 1px이 1920에서 1.25px(증가분 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 식 사본 — 고칠 땐 둘 다 ── */
+  --fu: clamp(1px, calc(.25px + .05208333vw), 1.25px);
+  --content-max: calc(1200 * var(--fu));
+  --content-gutter: 20px;
+
   /* ── 서브 히어로(768~1023 태블릿 세로): 화면 높이 대신 내용 높이 ── */
   --sub-hero-top-tab: calc(var(--nav-top, 16px) + var(--nav-h, 64px) + 56px);
   --sub-hero-bottom-tab: 72px;
@@ -42,7 +48,15 @@
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 
   --tap: 44px;            /* 최소 터치 높이 */
+
+  /* ── 포커스 링 한 벌(F-R1 P3-1): 핑크 3px · 3px 띄움 + 흰 6px 테(전역 규칙 style.css). 예외 = 어두운 면 위(흰 링)·색점(잉크) ── */
+  --focus-w: 3px;
+  --focus-c: #FF5FA2;
+  --focus-offset: 3px;
+  --focus-ring: var(--focus-w) solid var(--focus-c);
 }
+
+@media (min-width: 640px) { :root { --content-gutter: 32px; } }   /* 벤토 iframe의 sm(640) 여백과 같은 경계 */
 
 /* 폼 요소는 브라우저 기본(Arial 등) 대신 페이지 글꼴을 상속 — 0 특이도라 개별 규칙이 항상 이긴다 */
 :where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; }

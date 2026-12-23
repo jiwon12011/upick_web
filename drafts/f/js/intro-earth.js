@@ -52,12 +52,15 @@ export function run(shell) {
 
   // ---------- 영상(head가 미리 만들어 받기 시작한 것을 인수. 없으면 = 데이터 절약·느린 망·실패 → 폴백) ----------
   const vid = window.__upickIntroVideo || null;
-  let novid = !vid, b = null, uCx = 0.5, uCy = 0.6;
+  let novid = !vid, b = null, uCx = 0.5, uCy = 0.6, killVid = null;
   if (vid) {
     vid.className = 'c-ev__video';
     vid.setAttribute('aria-hidden', 'true');
     bg.append(vid);
-    const abandon = () => { if (novid) return; novid = true; try { vid.pause(); } catch {} vid.remove(); };
+    // 폴백으로 넘어갈 때 다운로드까지 끊는다: DOM에서 떼기만 하면 미디어 요청(Range)이 계속돼 저속 모바일에서 수 MB를 버렸다(F-R1-PERF P1-2).
+    // source 제거 + src 속성 제거 + load() = 빈 소스로 다시 로드 → 진행 중인 요청 중단(표준 방법)
+    const kill = killVid = () => { try { vid.pause(); } catch {} vid.querySelectorAll('source').forEach((s) => s.remove()); vid.removeAttribute('src'); try { vid.load(); } catch {} vid.remove(); };
+    const abandon = () => { if (novid) return; novid = true; kill(); };
     vid.addEventListener('error', () => { if (b === null) abandon(); });
     vid.addEventListener('stalled', () => { if (vid.currentTime < 0.1 && b === null) abandon(); });
     const p = vid.play();
@@ -149,7 +152,7 @@ export function run(shell) {
     if (b !== null) { off(); return; }
     if (novid) { b = Math.max(t, FALLBACK_B); }
     else if (vid.currentTime >= CUE || vid.ended) b = t;
-    else if (t > START_DEADLINE && vid.currentTime < 0.1) { novid = true; try { vid.pause(); } catch {} vid.remove(); b = t; }   // 시작 데드라인
+    else if (t > START_DEADLINE && vid.currentTime < 0.1) { novid = true; killVid?.(); b = t; }   // 시작 데드라인
     else if (t > HARD_CUE) b = t;
     if (b !== null) schedule(b);
   });

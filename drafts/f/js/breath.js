@@ -12,7 +12,7 @@
 // - 발견성: 색점은 정점에 가까울수록 커지고(<i> scale), 다음 차례 점만 펄스, 데스크톱도 힌트(색점이 화면에 있는 동안만).
 //   칸은 원근감(scale .92 + .08·visible, 카드 중심 기준 보정). 마지막 흡수 순간 칸3의 U가 젤리 U와 같이 출렁인다.
 // - pin 끝(p .9–1): 아치 바깥 테마 배경(::before)을 --bo로 크림에 섞는다(CSS color-mix, 불투명도 페이드는 라벤더→크림 사이 회색을 지났다)
-//   → unpin 때 .c-flow 크림과 끊김 없음. 비교 토글은 --bo < .6이면 숨긴다(흐린 토글이 비활성 버튼처럼 보였다).
+//   → unpin 때 .c-flow 크림과 끊김 없음.
 // - 흡수(데스크톱): 색점이 정점(φ=0)에 닿으면 U 중심(바닥에서 0.55·Uh 위)으로 0.18s ease-in → U가 출렁이며 그 색 띠가 한 겹 차오른다(+ 윗부분 섬광·후광).
 //   되감기: 정점에서 다시 튀어나오고(0.2s) U는 새로 물들지 않는다(바탕색만 직전 흡수색으로).
 //   흡수 여부 = θ ≥ 색점 각(스크롤의 순수 함수, 히스테리시스 없음) → 같은 위치면 정·역방향 같은 상태·같은 물들임.
@@ -69,47 +69,8 @@ export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
   if (!scene || !scroll?.onSection) return null;
   const stage = scene.querySelector('.c-breath__stage');
-  // 원판 스킨: 크림 바탕 LP(기본, .is-creamlp) / 젤리 반투명 판(.is-jelly). 둘 다 톤암 있음.
-  // ?disc= 쿼리 > localStorage > 크림 LP. 비교 시안용 — 토글 버튼은 HTML에 없는 스킨만 여기서 채운다(index.html 그대로)
-  const DISC_KEY = 'upick-c-disc-v3';   // v3: 기본이 크림 LP로 바뀌어 예전 저장값(LP 비교 때 저장분) 무시
-  // 토글은 크림 LP · 젤리 판 2개만(최종 후보). 예전 차콜 LP판(lp)·크림 판(cream)은 CSS까지 제거 → 예전 저장값은 크림 LP로 떨어진다
-  const SKINS = { creamlp: '크림 LP', jelly: '젤리 판' };
-  const discSwitch = scene.querySelector('[data-breath-switch]');
-  if (discSwitch) {
-    let prevBtn = null;
-    for (const [k, label] of Object.entries(SKINS)) {
-      let b = discSwitch.querySelector(`[data-disc="${k}"]`);
-      if (!b) {
-        b = document.createElement('button');
-        b.type = 'button'; b.dataset.disc = k; b.textContent = label; b.setAttribute('aria-pressed', 'false');
-      }
-      if (prevBtn) prevBtn.after(b); else discSwitch.prepend(b);   // 순서: 크림 LP → 젤리 판
-      prevBtn = b;
-    }
-  }
-  let disc = 'creamlp', armV = '', siV = '';
-  const setDisc = (v) => {
-    disc = v in SKINS ? v : 'creamlp';
-    scene.classList.toggle('is-jelly', disc === 'jelly');
-    scene.classList.toggle('is-creamlp', disc === 'creamlp');
-    discSwitch?.querySelectorAll('[data-disc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.disc === disc)));
-    armV = ''; siV = ''; stage.style.removeProperty('--si');
-    if (mode && mode !== 'reduced') update(lastP, false);
-  };
-  let discInit = new URLSearchParams(location.search).get('disc');
-  if (!discInit) { try { discInit = localStorage.getItem(DISC_KEY); } catch { /* 무시 */ } }
-  // 사용자가 고를 때만 저장(첫 로드는 쓰지 않는다). 쿼리가 우선이라 주소에 ?disc=가 있으면 같이 바꾼다(hero-theme.js choose()와 같은 방식)
-  const chooseDisc = (v) => {
-    const val = v in SKINS ? v : 'creamlp';
-    try { localStorage.setItem(DISC_KEY, val); } catch { /* 저장 불가 환경 무시 */ }
-    const url = new URL(location.href);
-    if (url.searchParams.has('disc')) { url.searchParams.set('disc', val); history.replaceState(history.state, '', url); }
-    setDisc(val);
-  };
-  discSwitch?.addEventListener('click', (e) => {
-    const b = e.target instanceof Element ? e.target.closest('[data-disc]') : null;
-    if (b) chooseDisc(b.dataset.disc);
-  });
+  // 원판 스킨 = 크림 바탕 LP 하나(.is-creamlp, index.html 고정). 12-23 젤리 판·비교 토글 제거
+  let armV = '', siV = '';
   const cards = [...scene.querySelectorAll('[data-breath-card]')].map((el) => ({ el, r: '', o: '' }));
   const group = scene.querySelector('[data-breath-dots]');
   const dots = [...scene.querySelectorAll('[data-breath-dot]')].map((el, i) => ({
@@ -177,7 +138,6 @@ export function mountBreath({ scroll, jelly }) {
   function reset() {
     th = NaN; bo = ''; hintOn = null; swayV = NaN;
     scene.style.removeProperty('--bo');
-    discSwitch?.classList.remove('is-gone');
     siV = ''; stage.style.removeProperty('--si');
     hint?.classList.remove('is-on');
     cards.forEach((c) => { c.r = c.o = c.t = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; c.el.style.transform = ''; });
@@ -278,7 +238,6 @@ export function mountBreath({ scroll, jelly }) {
     if (b === bo) return;
     bo = b;
     if (b === '1.00') scene.style.removeProperty('--bo'); else scene.style.setProperty('--bo', b);
-    discSwitch?.classList.toggle('is-gone', +b < 0.6);   // 토글 자신에만(장면 전체 재계산 없음)
   }
 
   // ---------- 장면(p → θ → 각 요소 φ) ----------
@@ -360,7 +319,6 @@ export function mountBreath({ scroll, jelly }) {
     requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' }); });
   });
 
-  setDisc(discInit in SKINS ? discInit : 'creamlp');
   const sec = { top: 0, span: 0 };
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {
