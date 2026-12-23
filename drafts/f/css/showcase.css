@@ -235,6 +235,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .showcase .case-pagination button[aria-current=page]{background:#30203f;color:white}
 .showcase .case-pagination button:disabled{opacity:.35;cursor:default}
 #count{scroll-margin-top:110px}
+.sc-tools{scroll-margin-top:calc(var(--nav-top) + var(--nav-h) + 16px)}
 
 .portfolio-feature .feature-caption h2{margin:0 0 .7em}
 .portfolio-feature .feature-caption h2 + p{margin-top:0}

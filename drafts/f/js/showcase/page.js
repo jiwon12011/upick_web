@@ -180,7 +180,7 @@ function portfolio(){
     function go(nextPage){
       if(nextPage<1||nextPage>pageCount)return;
       filter(nextPage);
-      $('#count').scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'});
+      ($('.sc-tools')||$('#count')).scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'});
       nav.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
     }
     const prev=element('button',null,'‹');

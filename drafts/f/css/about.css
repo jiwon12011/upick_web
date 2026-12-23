@@ -760,7 +760,9 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
 /* R5(F-R4 R4-16): --k > 1(글자가 작게 보이는 로고)은 상한도 같이 키운다 — 예전엔 HYBE(아래 심볼까지 한 장)·더블랙레이블(가로 10:1)·
    골드메달리스트가 상한에 막혀 --k가 안 먹었다. 폭 상한은 칸 테두리에 닿지 않게 86%까지. 이미지는 그대로 */
 .ab-logo img { max-width: min(86%, calc(74% * max(1, var(--k, 1)))); max-height: calc(62% * max(1, var(--k, 1))); }
-.ab-logo[data-shape="boxed"] img { border-radius: 4px; }   /* 검은 바탕 원본(골드메달리스트) */
+.ab-logo[data-shape="boxed"] img { border-radius: 4px; }
+/* R5-3: 가로로 아주 긴 워드마크(더블랙레이블)·검은 상자 로고는 칸에 꽉 끼어 보여 폭 상한 76% */
+.ab-logo img[src*="theblacklabel"], .ab-logo[data-shape="boxed"] img { max-width: 76%; }   /* 검은 바탕 원본(골드메달리스트) */
 
 /* ?logos=mono: 흑백 + 옅게, 호버 시 원색 */
 html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition: filter .3s ease, opacity .3s ease; }

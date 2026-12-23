@@ -198,3 +198,10 @@
 /* 반응형 정리(RESPONSIVE-AUDIT 12/23): 실데이터 메타 하한 12px */
 .vd2-share, .vd2-live, .vd2-rank { font-size: max(12px, .78em) }
 .vd2-count { font-size: max(12px, .88em) }
+
+/* R5-2: ≥1024 오른쪽 단 맨 아래 안내 문구를 왼쪽 CTA 바닥선에 맞춤 */
+@media (min-width: 1024px) {
+  #poll-detail.vd2-on .vd2-board { display: flex; flex-direction: column }
+  #poll-detail.vd2-on .vd2-board > * { flex-shrink: 0 }
+  #poll-detail.vd2-on .vd2-note { margin-top: auto; padding-top: 18px }
+}
