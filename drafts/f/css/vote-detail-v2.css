@@ -62,6 +62,35 @@
   .vd2-meta { margin-top: auto; padding-top: 1.3em }
 }
 
+/* ≥1024: 왼쪽 단의 남는 높이를 배너 칸이 먹는다(F-R3 DESIGN R3-4 — 배너 아래 140~180px 빈칸).
+   칸은 최소 배너 비율(1.67)에서 시작해 늘고, 이미지는 잘리지 않게 contain + 바탕은 같은 이미지를 크게 흐린 것(가짜 콘텐츠 없음).
+   이미지가 없는 투표(색 + 글자 라벨)는 바탕색 칸이 그대로 늘어난다 */
+@media (min-width: 1024px) {
+  .vd2-art { flex: 1 0 auto; aspect-ratio: 1.67; min-height: 0 }
+  .vd2-art .poll-banner { position: absolute; inset: 0; aspect-ratio: auto; isolation: isolate }
+  .vd2-art .poll-banner::before {
+    content: ""; position: absolute; z-index: -1; inset: -10%;
+    background: var(--vd2-art-img, none) center / cover no-repeat;
+    filter: blur(24px) saturate(1.2); transform: scale(1.2);
+  }
+  .vd2-art .poll-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; background: rgb(255 255 255 / .25) }
+  #poll-detail.vd2-on .vd2-art .poll-banner > img { object-fit: contain }
+  .vd2-meta { margin-top: 0 }
+}
+/* 768~1023: 한 단(390 바텀시트와 같은 순서 — 배너 → 메타·제목·설명 → 실시간 현황, CTA는 아래 고정). 가운데 모달은 그대로.
+   2단이면 왼쪽 단 폭 302 → 배너가 작고 아래 233px가 비며, 상위 3 카드가 눌렸다(F-R3 R3-4 ①) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  #poll-detail.vd2-on { width: min(640px, 90vw); height: auto; max-height: 88svh }
+  #poll-detail.vd2-on #detail-body { height: auto }
+  .vd2 { display: flex; flex-direction: column; height: auto; max-height: 88svh }
+  .vd2-scroll { display: block; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain }
+  .vd2-poster, .vd2-board, .vd2-bar { overflow: visible; border: 0 }
+  .vd2-poster { display: block; padding: 4px var(--vd2-pad) 0 }
+  .vd2-meta { margin-top: 0; padding-top: 1.3em }
+  .vd2-board { padding: 28px var(--vd2-pad) 24px }
+  .vd2-actions { border-top: 1px solid var(--ab-rule) }
+}
+
 /* ── 오른쪽: 현황 ── */
 .vd2-board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; margin: 4px 0 16px }
 #poll-detail.vd2-on .vd2-board-head h3 { margin: 0; font-size: 1.12em; letter-spacing: -.03em }

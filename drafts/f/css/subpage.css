@@ -111,6 +111,11 @@
 .c-sub__back:hover { color: var(--ink); text-decoration-color: var(--pink); }
 
 @media (min-width: 768px) and (max-width: 1023px) { .c-sub { padding-inline: var(--content-gutter); } }   /* 히어로·본문 왼쪽 기준선 하나(F-SUB-R1 P1-1) */
+/* 서브 ≥1024 왼쪽 기준선 하나(F-R3 QA P2-1 · DESIGN R3-1): 오른쪽 사이드 레일(.sub-rail) 자리 때문에 서브의 최소 여백은 56.
+   콘텐츠 여백 토큰을 서브에서만 56으로 올리면 → 푸터(--pad)·약관(--lg-pad)·본문(--ab-pad-x)·네비 알약(1024~1179 left)·스토어(right)가
+   모두 max(56, (100% − --content-max) / 2) 한 식을 따른다. 히어로는 about.css 끝(같은 --ab-pad-x). 메인(index)은 이 파일을 안 읽으므로 그대로.
+   결과: 1024~1279 = 56 · 1366 = 83 · 1440 = 120 · 1920 = 210 */
+@media (min-width: 1024px) { :root { --content-gutter: 56px; } }
 @media (max-width: 767px) {
   .c-sub { min-height: max(480px, 82svh); padding: calc(56px + 16 * var(--vw)) var(--content-gutter) calc(14 * var(--vw)); }
   .c-sub::before { top: calc(56px + 6 * var(--vw)); right: calc(-4 * var(--vw)); }

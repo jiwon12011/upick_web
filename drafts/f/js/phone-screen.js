@@ -12,11 +12,16 @@ const VOTE_STEP = 250000;   // 데모 하트 1회 = 25만 표
 // 하트 1회 → 새 득표수. 바로 위(prev)를 넘어 **정확히 한 칸** 오른다(투표·1위 화면 공통, F-R2 QA P3-2).
 // 예전 max(own, prev) + 25만은 prev + 25만 = 그 위(above)인 순간 동표가 생겼다(1위 화면: 자동 시연 뒤 3위 탭 → 1위와 같은 표의 2위).
 // 그 위와 같아지거나 넘으면 prev와 above 사이 가운데로 — 다음 탭에서 above를 넘는다(1위면 그때 '팡')
+// 전제: above − prev ≥ 2(사이에 정수 자리가 있다). 연타로 차이가 1까지 줄면 호출 측이 먼저 liftAbove로 위 행들을 올린다
 const climbCount = (own, prev, above) => {
   const next = Math.max(own, prev) + VOTE_STEP;
-  if (above == null || next < above || above - prev < 2) return next;
+  if (above == null || next < above) return next;
   return prev + Math.ceil((above - prev) / 2);
 };
+// 연타 한계(F-R3 QA P3-1): 가운데 끼우기를 반복하면 위쪽 표 차이가 반씩 줄어 1표까지 붙는다 → 그 상태에선 자리가 없어 두 칸 이상 뛰었다.
+// 차이가 2 미만이면 prev보다 위의 행(above와 그 위 전부)이 같이 25만 표 오른다(다른 팬들도 투표 중인 것처럼) —
+// 위쪽끼리 순서·간격은 그대로, prev와 above 사이에 다시 25만 자리가 생겨 이번 탭도 정확히 한 칸 · 동표 0
+const liftAbove = (prev, above) => (above != null && above - prev < 2 ? VOTE_STEP : 0);
 
 // 순위 FLIP: 위치는 레이아웃 좌표(offsetTop + 진행 중 FLIP의 translateY)로 잰다.
 // getBoundingClientRect는 3D로 기운 폰의 투영 좌표라 rz·원근만큼 거리가 틀려 시작 프레임이 튀었다(F-R1 PHONE P2-8).
@@ -179,6 +184,8 @@ function mountVoteDemo(root, api) {
     const previous = before[oldRank - 2];
     const countOf = (r) => targets.get(r) ?? api.rowCount(r);
     const above = before[oldRank - 3];
+    const lift = previous && above ? liftAbove(countOf(previous), countOf(above)) : 0;
+    if (lift) before.slice(0, oldRank - 2).forEach((r) => { const to = countOf(r) + lift; targets.set(r, to); countTo(r, to); });
     const next = climbCount(countOf(row), previous ? countOf(previous) : 0, above ? countOf(above) : null);
     targets.set(row, next);
     button.classList.add('is-voted');
@@ -365,6 +372,8 @@ function mountWinnerDemo(root, api) {
     if (!item || oldRank < 2) return;
     const previous = items[oldRank - 2];
     const oldCount = Number(row.querySelector('[data-count]')?.dataset.count) || item.count;
+    const lift = liftAbove(previous.count, items[oldRank - 3]?.count);
+    const lifted = lift ? items.slice(0, oldRank - 2).map((other) => [other, other.count, (other.count += lift)]) : [];
     item.count = climbCount(item.count, previous.count, items[oldRank - 3]?.count);
     // 1위로 올라서면 행 아바타가 1위 사진 자리로 날아간다. 좌표는 .ps 안 레이아웃 좌표(offset) → 원이 폰과 같이 기울고 화면 밖은 잘린다
     const crowning = item.count > items[0].count;
@@ -379,6 +388,7 @@ function mountWinnerDemo(root, api) {
     render();
     if (!reduced.matches) flip(list.querySelectorAll('[data-row]'), before);
     animateCount(item, oldCount, item.count);
+    lifted.forEach(([other, from, to]) => animateCount(other, from, to));   // 같이 오른 위 행들도 카운트업(render가 이미 최종값을 썼으니 from부터 다시)
     const morphing = Boolean(avatarFrom && avatarTo && avatarFrom.w && avatarTo.w && !reduced.matches);
     if (morphing) {
       // 날아가는 동안 1위 사진은 이전 1위 색을 유지하고(숨기지 않음 → 뒤 대각 띠 SVG가 드러나지 않는다), 착지 순간 새 색으로 바뀐다

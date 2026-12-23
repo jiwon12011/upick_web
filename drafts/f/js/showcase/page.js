@@ -242,7 +242,7 @@ function projects(){
       poster.append(element('span','award-card__placeholder','POSTER'));
       poster.dataset.tone=String(index%3+1);
     }
-    poster.append(element('span','award-card__arrow','↗'));
+    poster.append(element('span','award-card__arrow','→'));   // 화살표 규칙(F-R3 R3-3): → 사이트 안 / ↗ 새 탭 외부 / ↓ 같은 페이지 아래
     const info=element('span','award-card__info');
     info.append(element('strong',null,award.name),
       element('span','award-card__label','투표 기간'),element('span','award-card__period',award.year+'년 · '+award.period.replace(/(\d+월) (\d+일)/g,'$1\u00a0$2'))   /* 날짜 덩어리(11월 19일) 안에서는 줄바꿈 금지 — 좁은 폭에서 '일'만 떨어지던 것 */);
@@ -332,6 +332,24 @@ function projects(){
   const reduced=motion.matches;
   let active=0,autoTimer,inView=false,hovering=false,focused=false;
   const total=thanksVideos.length;
+  // Thanks to 미리보기 페이드 인(F-R3 QA P3-3): 로드 중 검은 상자 대신 카드 썸네일이 먼저 보이고, iframe은 재생이 시작된 뒤에야 나타난다.
+  // 재생 시작(첫 프레임)에 페이드 — 상태는 IFrame API 메시지(enablejsapi)로 받고, 메시지가 안 오면(차단 등) 로드 + 2.5s에 그냥 보인다.
+  // (재생 + 3s까지 기다리면 시작 때 뜨는 제목 줄·로고도 피하지만, 7s 자동 넘김 안에서 영상이 1~2초만 보여 미리보기 의미가 없어져 택하지 않음)
+  const PREVIEW_SHOW_AFTER_PLAY=150,PREVIEW_FALLBACK=2500;
+  const previewShow=frame=>{clearTimeout(frame._showTimer);frame.classList.add('is-ready')};
+  function watchPreview(frame){
+    frame.addEventListener('load',()=>{
+      frame.contentWindow?.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'https://www.youtube.com');
+      frame._showTimer=setTimeout(()=>previewShow(frame),PREVIEW_FALLBACK);
+    },{once:true});
+  }
+  window.addEventListener('message',event=>{
+    if(event.origin!=='https://www.youtube.com')return;
+    const frame=[...track.querySelectorAll('iframe.thanks-preview:not(.is-ready)')].find(f=>f.contentWindow===event.source);
+    if(!frame||frame._playing)return;
+    let data;try{data=typeof event.data==='string'?JSON.parse(event.data):event.data}catch{return}
+    if(data?.info?.playerState===1){frame._playing=true;clearTimeout(frame._showTimer);frame._showTimer=setTimeout(()=>previewShow(frame),PREVIEW_SHOW_AFTER_PLAY)}
+  });
   function renderThanks(animate=false){
     const cards=[-1,0,1].map(offset=>{
       const item=thanksVideos[(active+offset+total)%total];
@@ -348,7 +366,10 @@ function projects(){
           preview.inert=true; // tabindex=-1만으론 플레이어 내부 버튼까지 막지 못하는 브라우저가 있어 함께
           preview.allow='autoplay; encrypted-media';
           preview.referrerPolicy='strict-origin-when-cross-origin';
-          preview.src='https://www.youtube.com/embed/'+item.id+'?autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1';
+          // 플레이어 UI 최소화(F-R3 QA P3-3): 관련 영상 같은 채널만(rel=0)·주석 끔·전체화면 버튼 끔·한 곡 반복(끝 화면 추천 썸네일 방지)
+          const params=new URLSearchParams({autoplay:1,mute:1,controls:0,playsinline:1,disablekb:1,rel:0,iv_load_policy:3,modestbranding:1,fs:0,loop:1,playlist:item.id,enablejsapi:1,origin:location.origin});
+          preview.src='https://www.youtube.com/embed/'+item.id+'?'+params;
+          watchPreview(preview);
           card.append(preview);
         }
       }
@@ -390,7 +411,7 @@ function projects(){
     if(item.album)copy.append(element('p','sc-folder-album',item.album));
     if(item.period){const period=element('p','sc-folder-period');period.append(element('span',null,'기간'),' '+item.period);copy.append(period)}
     if(item.text)copy.append(element('p',null,item.text));
-    copy.append(element('span','ab-chip','프로젝트 자세히 보기 ↗'));
+    copy.append(element('span','ab-chip','프로젝트 자세히 보기 →'));
     const cover=element('div','sc-story-art sc-folder-cover');
     if(item.poster){const image=element('img');image.src=item.poster;image.alt='';cover.append(image)}
     cover.append(element('span','sc-folder-mark','PROJECT IMAGE'),element('strong',null,item.title),element('span',null,'UPICK PROJECT ARCHIVE'));

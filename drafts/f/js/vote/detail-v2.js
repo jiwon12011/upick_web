@@ -123,6 +123,9 @@ export function setupDetailV2(dialog, { close, go }) {
       const left = dday(poll);
       state.textContent = ctx.statusLabel(poll) + (left ? ' · ' + left : '');
       art.append(banner);
+      // ≥1024: 배너 칸이 남는 높이까지 늘고, 원본 비율 그대로(contain) 가운데 + 바탕은 같은 이미지를 크게 흐린 것(css/vote-detail-v2.css, F-R3 R3-4).
+      // 절대 주소로: 사용자 속성 안 상대 url()은 var()를 쓰는 CSS 파일(css/) 기준으로 풀릴 수 있다
+      if (poll.banner) art.style.setProperty('--vd2-art-img', `url(${JSON.stringify(new URL(poll.banner, location.href).href)})`);
       // 상태칩은 배너 밖(메타 줄 맨 앞) — 팝업 배너가 작아 칩이 그림 속 글자를 가리던 문제(REVIEW-DESIGN P2-8)
       const meta = node('p', 'vd2-meta');
       meta.append(state, node('span', null, '투표 기간'), node('b', null, ctx.period(poll)));

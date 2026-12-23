@@ -162,7 +162,7 @@ function others(award){
  for(const a of rest){
    list.append(h('li',{},h('a',{class:'ad-other',href:'award-detail.html?id='+encodeURIComponent(a.id)},
      h('span',{class:'ad-other__poster'},a.poster?h('img',{src:a.poster,alt:'',loading:'lazy',decoding:'async'}):null),
-     h('span',{class:'ad-other__year'},a.year),
+     h('span',{class:'ad-other__year',lang:'en'},'Awards · '+a.year),   // 메타 한 형식(콜라보 상세 '다른 프로젝트'와 같게, F-R3 R3-6)
      h('strong',{class:'ad-other__name'},a.name))));
  }
  sec.append(list);

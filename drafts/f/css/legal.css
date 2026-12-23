@@ -72,6 +72,7 @@
 .lg-toc { position: sticky; top: calc(var(--nav-top) + var(--nav-h) + 24px); align-self: start; }
 .lg-toc__sum { font: 800 13px/1 var(--font-body); letter-spacing: .02em; color: var(--lg-sub); padding: 0 0 12px; list-style: none; cursor: default; }
 .lg-toc__sum::-webkit-details-marker { display: none; }
+.lg-toc__sum:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: 8px; }   /* 사이트 포커스 링 한 벌(F-R3 QA P3-2 — 이 summary만 브라우저 기본 1px 파랑이었다) */
 .lg-toc__list { margin: 0; padding: 0 6px 0 0; list-style: none; max-height: calc(100svh - var(--nav-top) - var(--nav-h) - 130px); overflow-y: auto; overscroll-behavior: contain; border-left: 1.5px solid var(--lg-line); }
 .lg-toc__list a {
   display: block;
