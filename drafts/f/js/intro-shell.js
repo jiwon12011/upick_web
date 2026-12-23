@@ -267,7 +267,7 @@ export function createShell({ kind }) {
     html.classList.remove('intro-on', 'intro-run');
     delete html.dataset.intro;          // 최종 상태 = 인트로 없이 연 페이지와 같다
     if (jelly) relayJelly();
-    if (params.get('intronce') === '1') { try { sessionStorage.setItem(SEEN_KEY, '1'); } catch {} }
+    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch {}   // 한 번 본 탭에서는 다시 재생하지 않는다(index.html head 판정)
     document.dispatchEvent(new CustomEvent('upick:intro-end'));
     resolveDone();
   }

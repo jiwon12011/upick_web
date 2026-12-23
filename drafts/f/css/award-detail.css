@@ -182,3 +182,6 @@
 
 /* CLS: JS가 #award-detail을 채우기 전(빈 main)에는 푸터가 위로 올라와 있다가 밀려 내려간다 → main이 처음부터 한 화면 이상을 차지해 푸터를 화면 밖에 둔다 */
 main:has(> .award-detail){min-height:100svh}
+
+/* 반응형 재점검 12/23: '목록으로' 버튼 40 → 터치 최소 44 */
+@media(max-width:480px){.ad .ad-back{min-height:var(--tap)}}

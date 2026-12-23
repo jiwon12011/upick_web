@@ -33,6 +33,7 @@
 import { createShell } from './intro-shell.js';
 
 const SCENES = {
+  earth: () => import('./intro-earth.js'),   // 기본 인트로(지구U 영상). 기존 sky안 = ?intro=sky(js/intro.js, 이 파일을 안 거친다)
   gif: () => import("./intro-gif.js"),
   flight: () => import("./intro-flight.js"),
   city: () => import('./intro-city.js'),

@@ -3,26 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- 인트로(sky안, js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 새 문서 로드마다 재생(재방문·새로고침·데이터 절약 포함).
+  <!-- 인트로(기본 = earth 영상, js/intro-earth.js · css/intro-earth.css · 기존 sky안은 ?intro=sky = js/intro.js · css/intro.css) 재생 판정: 첫 페인트 전에 html.intro-on. 새 문서 로드마다 재생(재방문·새로고침·데이터 절약 포함).
        생략 = 해시 딥링크(#download 등)·reduced-motion, 그리고 bfcache 복원(뒤로/앞으로 가기: 이 스크립트가 다시 돌지 않고 떠날 때 화면 그대로 돌아온다.
        인트로 도중 떠났다면 intro.js의 visibilitychange 처리로 멈춘 장면부터 이어진다). bfcache를 못 타는 뒤로가기는 새 로드라 재생된다. 개발용 ?intro=0 / ?intro=1 / city / push. 재생하면 스크롤 복원을 끄고 맨 위에서 시작(인트로는 히어로로 착지한다). 재생할 때만 three·젤리 U 모듈을 미리 받는다(우선순위 낮음) -->
   <script>
   (function () {
     try {
-      var d = document.documentElement, p = new URLSearchParams(location.search), q = p.get('intro'), v = q === 'city' || q === 'flight' || q === 'gif' ? q : q === 'push' || q === 'huyml' ? 'push' : '', play;
+      var d = document.documentElement, p = new URLSearchParams(location.search), q = p.get('intro'), v = q === 'city' || q === 'flight' || q === 'gif' ? q : q === 'push' || q === 'huyml' ? 'push' : q === 'sky' ? '' : 'earth', play;
       if (q === '0') play = false;
-      else if (q === '1' || v) play = true;
+      else if (q === '1' || q === 'sky' || v !== 'earth') play = true;
       else play = !location.hash;
       if (play && matchMedia('(prefers-reduced-motion: reduce)').matches) play = false;
-      if (play && v && p.get('intronce') === '1') try { play = !sessionStorage.getItem('upick:intro-seen'); } catch (e) {}
+      /* 12/23 요청: 인트로는 사이트에 처음 들어왔을 때 한 번만(탭 세션 단위). 다른 페이지 갔다가 메인으로 돌아오거나 새로고침하면 생략. 새 탭·새 방문이면 다시 재생. ?intro=1·sky 등 명시 쿼리는 항상 재생 */
+      if (play && !q) try { play = !sessionStorage.getItem('upick:intro-seen'); } catch (e) {}
       if (!play) return;
       d.classList.add('intro-on');
       try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
-      [['https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js', 1], ['js/jelly-u.js', 0]].forEach(function (a) {
-        var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = a[0];
-        if (a[1]) { l.crossOrigin = 'anonymous'; l.setAttribute('fetchpriority', 'low'); }
-        document.head.appendChild(l);
-      });
+      /* earth(기본): 영상 요청을 가장 먼저(대역폭 독점). 데이터 절약·2g/3g이면 만들지 않는다 → 장면이 영상 없는 폴백으로 간다(js/intro-earth.js) */
+      var lite = false;
+      if (v === 'earth') {
+        try { var cn = navigator.connection; lite = !!cn && (cn.saveData || /^(slow-2g|2g|3g)$/.test(cn.effectiveType)); } catch (e) {}
+        if (!lite) {
+          var vd = document.createElement('video'), sc = document.createElement('source');
+          vd.muted = true; vd.defaultMuted = true; vd.playsInline = true; vd.preload = 'auto'; vd.setAttribute('muted', ''); vd.setAttribute('playsinline', '');
+          /* 영상 2종(같은 내용): u2 = 1080p HEVC Main10 10.5MB(moov 뒤쪽·고화질) / u = 720p H.264 3.8MB(faststart·가벼움).
+             기본은 u2 — 단 모바일(<768)이면 u(downlink는 추정치라 판단에 안 씀; 2g/3g·saveData는 아예 영상 없음), HEVC를 못 디코드하는 브라우저도 <source type>(codecs)로 u에 떨어진다. 개발용 ?introv=1 → u(기존), ?introv=2 → u2 강제(읽기만) */
+          var iv = p.get('introv'), small = matchMedia('(max-width:767px)').matches,
+              hi = iv === '2' || (iv !== '1' && !small);
+          vd.poster = hi ? 'assets/video/intro-earth-u2-poster.webp' : 'assets/video/intro-earth-u-poster.webp';
+          if (hi) { sc.src = 'assets/video/intro-earth-u2.mp4'; sc.type = 'video/mp4; codecs="hvc1.2.4.L120.90"'; vd.appendChild(sc); sc = document.createElement('source'); }
+          sc.src = 'assets/video/intro-earth-u.mp4'; sc.type = 'video/mp4';
+          vd.appendChild(sc); window.__upickIntroVideo = vd; vd.load();
+        }
+      }
+      /* three·젤리 U는 영상과 대역폭이 겹치니 earth에서는 1s 뒤에 받는다(3D 교체는 ≈6.2s 이후라 여유) */
+      var pre = function () {
+        [['https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js', 1], ['js/jelly-u.js', 0]].forEach(function (a) {
+          var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = a[0];
+          if (a[1]) { l.crossOrigin = 'anonymous'; l.setAttribute('fetchpriority', 'low'); }
+          document.head.appendChild(l);
+        });
+      };
+      if (v === 'earth' && !lite) setTimeout(pre, 1000); else pre();
       if (v) {
         d.dataset.intro = v;
         var h = document.head, c = document.createElement('link'), s = document.createElement('script');
@@ -90,6 +112,9 @@
   <script type="module" src="js/hero-title-reveal.js"></script>   <!-- 히어로 제목 랜덤 순서 글자 페이드인(sensei 레퍼런스). 인트로 재생 로드·reduced-motion은 건너뜀 -->
   <script type="module" src="js/lang.js"></script>   <!-- 언어 선택 드롭다운(단독 모듈: 랜딩 스크립트와 무관) -->
 <script type="module" src="js/bento-frame.js"></script>
+  <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
+  <link rel="stylesheet" href="css/micro.css">
+  <script type="module" src="js/micro.js"></script>   <!-- 글자 롤링 호버 · rollText · 이메일 복사 반응 -->
   <script src="js/page-transition.js"></script>   <!-- 서브페이지 간 페이지 전환(GSAP): 본문만 나가고 들어옴. 네비 고정 · reduced-motion이면 끔 -->
 </head>
 <body>

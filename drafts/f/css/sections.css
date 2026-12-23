@@ -44,13 +44,14 @@
 
 /* =================== 1. 영상 캐러셀 =================== */
 .c-reel { background: var(--s-soft); overflow-x: clip; }
-/* 리본 섹션(크림)과의 경계를 그라데이션으로 잇는다(≤1440 120px, 넓은 화면은 비율) */
+/* 리본 섹션(크림)과의 경계: 12-23 크림 → 소프트 전환을 섹션 윗변에서 아랫변(컨트롤 줄 아래)으로 옮겼다.
+   전광판이 이 섹션 윗변으로 내려와 카드에 도킹하는 동안 바로 뒤에서 배경이 크림 → 회백으로 갈려 두 톤으로 보였다.
+   이제 도킹·캐러셀은 리본과 같은 크림 위에서 끝나고, 벤토(--s-soft)로 넘어가기 직전에 같은 길이(1440 ≈ 230px)로 풀린다 */
 .c-reel::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: max(200px, calc(16 * var(--vw)));   /* 크림 → 소프트를 길게 풀어 경계가 띠로 안 보이게(1440 ≈ 230px) */
-  background: linear-gradient(var(--s-cream), var(--s-soft));
+  inset: 0;
+  background: linear-gradient(var(--s-cream) calc(100% - max(200px, calc(16 * var(--vw)))), var(--s-soft));
   pointer-events: none;
 }
 .c-reel > * { position: relative; }

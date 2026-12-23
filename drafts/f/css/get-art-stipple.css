@@ -1,0 +1,91 @@
+/* 다운로드 우측 3차 후보 ?getart=stipple — 「U 점묘 지구」. 그리기·인터랙션은 js/get-art-stipple.js(canvas 2D). 쿼리일 때만 로드된다.
+   여기는 무대 틀(정사각 버튼) · 뒤 빛무리 · 앱 아이콘 팝 · 스토어 버튼 하이라이트만. 치수는 무대 폭 기준 cqw. */
+
+/* 기존 무대(폰 두 대·이전 리본)는 숨긴다. figure의 pointer-events:none(sections.css)은 이 후보에서만 푼다 */
+.c-get.is-art-stipple .get-art > :not(.gs) { display: none; }
+.c-get.is-art-stipple .get-art { pointer-events: auto; }
+
+.gs {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+}
+/* 지구 뒤 은은한 빛(정적 그라데이션 — 캔버스가 매 프레임 그리지 않게) */
+.gs::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 42% 38%, rgb(255 155 99 / .16), transparent 70%),
+    radial-gradient(closest-side at 62% 64%, rgb(185 155 242 / .2), transparent 72%),
+    radial-gradient(closest-side, rgb(255 111 142 / .1), transparent);
+  pointer-events: none;
+  transition: transform .6s var(--ease-jelly, cubic-bezier(.34, 1.56, .64, 1)), opacity .4s ease;
+}
+/* 힌트 UI 없이 '누를 수 있다' 신호: 마우스를 올리면 뒤 빛이 살짝 부풀고 진해진다(+ 커서 pointer · 점 반발). 터치·reduced에선 없음 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gs::before { opacity: .75; }
+  .gs:hover::before { transform: scale(1.06); opacity: 1; }
+}
+
+/* 그림 전체 = 버튼 하나(키보드·낭독 대상). 기본 버튼 모양은 지운다 */
+.gs-btn {
+  all: unset;
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: pan-y;               /* 세로 스크롤은 그대로, 탭만 받는다 */
+  -webkit-tap-highlight-color: transparent;
+}
+.gs-btn:focus-visible { outline: 3px solid #B99BF2; outline-offset: -2cqw; }
+.gs-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* 앱 아이콘: U가 완성되고 잠깐 뒤 가운데에서 팝(.is-icon). sections.css의 .get-art img 규칙(54%·회전·둥실)은 접두로 이긴다 */
+.get-art .gs .gs-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30cqw;
+  height: 30cqw;
+  margin: -15cqw 0 0 -15cqw;
+  aspect-ratio: 1;
+  border-radius: 23%;
+  rotate: none;
+  box-shadow: 0 1.1cqw #e84d90, 0 4cqw 6cqw -1cqw rgb(163 40 119 / .35);
+  opacity: 0;
+  transform: scale(.2) rotate(-24deg);
+  animation: none;
+  pointer-events: none;
+}
+.gs.is-icon .gs-icon { opacity: 1; transform: none; animation: gs-pop .75s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes gs-pop {
+  0%   { opacity: 0; transform: scale(.2) rotate(-24deg); }
+  45%  { opacity: 1; transform: scale(1.14) rotate(6deg); }
+  70%  { transform: scale(.94) rotate(-2deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 스토어 버튼 하이라이트(아이콘 팝 순간 1회): 분홍 링이 퍼지고 살짝 튄다. transform은 버튼 hover·눌림이 쓰므로 translate·box-shadow만 */
+.c-get__btn.gs-cta-hit { animation: gs-cta 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+.c-get__stores li:nth-child(2) .c-get__btn.gs-cta-hit { animation-delay: .12s; }
+@keyframes gs-cta {
+  0%   { translate: 0 0; box-shadow: 0 0 0 0 rgb(255 111 142 / .7); }
+  18%  { translate: 0 -5px; box-shadow: 0 0 0 4px rgb(255 111 142 / .55), 0 10px 24px -6px rgb(233 106 180 / .55); }
+  40%  { translate: 0 0; }
+  100% { translate: 0 0; box-shadow: 0 0 0 18px rgb(255 111 142 / 0), 0 0 0 0 rgb(233 106 180 / 0); }
+}
+
+/* 모바일: 폭 100% 정사각(기존 230px 무대는 작다) */
+@media (max-width: 767px) {
+  .c-get.is-art-stipple .get-art { width: min(100%, 440px); margin-bottom: 8px; }
+}
+
+/* 모션 축소: 아이콘은 팝 없이 즉시, 스토어 버튼은 튐 없이 링만 잠깐 */
+@media (prefers-reduced-motion: reduce) {
+  .gs.is-icon .gs-icon { animation: none; }
+  .c-get__btn.gs-cta-hit { animation: none; box-shadow: 0 0 0 3px rgb(255 111 142 / .6); }
+}

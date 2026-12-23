@@ -8,6 +8,23 @@
    is-zooming 해제 때 1152×652 레이어에 blur 애니메이션을 돌리던 것 → 그림자는 즉시 복귀. (style.css와 같은 특이도, 뒤에 로드) */
 .c-reward__frame.is-dock-live .c-reward__vector { transition: none; }
 
+/* 광고 '소등' 오버레이: js/dock.js가 프레임 안에 <i class="c-reward__lamp">를 만들고 opacity만 스크럽한다.
+   프레임은 이미 position:absolute(style.css)라 기준 상자가 된다 → 프레임 transform·clip-path(둥근 모서리)를 그대로 따라간다.
+   z 1 = 벡터(z auto) 위, 그라데이션 선(::before z 4) 아래 */
+.c-reward__lamp { position: absolute; inset: 1px 0; /* 벡터가 서브픽셀(약 .3px) 아래로 놓여 inset 0이면 윗변에 사진 밖 배경이 어두워지는 옅은 띠가 생겼다 -> 1px 안쪽 */ z-index: 1; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; }
+
+/* 모바일 하단 고정 CTA(css/mcta.css)는 전광판 → 캐러셀 전환 동안(.is-zooming: 진행 t > 0 ~ 연출 소비) 내려 둔다.
+   전환 내내 섹션 제목·도킹 카드가 화면 아래쪽을 지나가 CTA에 가려졌다. 같은 숨김 값·전환을 쓰고, 연출이 끝나면 다시 올라온다 */
+@media (max-width: 767px) {
+  html.is-mcta-on:has(.c-reward__frame.is-zooming) .m-cta {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(100% + 24px));
+    transition: opacity .2s ease, transform .35s var(--ease-flow), visibility 0s linear .35s;
+    pointer-events: none;
+  }
+}
+
 /* 첫 페인트 가림: index.html head의 인라인 스크립트가 html.dock-pending을 붙이고 dock.js가 첫 적용 뒤 뗀다.
    줌 구간에서 새로고침하면 원래 빌보드가 잠깐 보였다가 줌 상태로 바뀌던 것 방지.
    JS 모듈이 아예 실패해도 2.5s 뒤에는 보이게 안전장치(애니메이션은 클래스가 떨어지면 함께 사라진다) */
@@ -46,3 +63,17 @@
   .c-reward__frame.is-zooming { transform: none !important; opacity: 1 !important; }
   .dock-pending [data-reward-frame] { opacity: 1; animation: none; }
 }
+
+/* I 「틴트 배경 + 인셋」(?adout=i): 전광판 구간만 크림 → 짙은 남색 커튼. 커튼은 고정 레이어의 opacity만(배경색 애니메이션 없음).
+   사진 가장자리 비네트는 미리 그려 둔 그라디언트 레이어의 opacity만 켠다(filter·mask 애니메이션 없음) → 사진 경계가 남색에 녹는다 */
+.c-i-navy { position: fixed; inset: 0; z-index: 6; background: #0b0b1a; opacity: 0; pointer-events: none; }
+.c-reward__vig {
+  position: absolute; inset: 1px 0; z-index: 2; pointer-events: none; opacity: 0;
+  background:
+    linear-gradient(to bottom, #0b0b1a 0, rgba(11,11,26,.82) 20%, rgba(11,11,26,.45) 38%, rgba(11,11,26,0) 54%),
+    linear-gradient(to top, #0b0b1a 0, rgba(11,11,26,.55) 9%, rgba(11,11,26,0) 26%),
+    linear-gradient(to right, #0b0b1a 0, rgba(11,11,26,.55) 6%, rgba(11,11,26,0) 17%),
+    linear-gradient(to left, #0b0b1a 0, rgba(11,11,26,.55) 6%, rgba(11,11,26,0) 17%);
+}
+.c-reel.is-navy .c-sec__head :is(.c-sec__title, .c-sec__lead) { color: #fff; }
+.c-reel .c-sec__head :is(.c-sec__title, .c-sec__lead) { transition: color .3s var(--ease-flow); }

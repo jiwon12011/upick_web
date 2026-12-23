@@ -26,6 +26,9 @@
   <!-- 상세 v2(기본): 규칙은 .detail-v2 / .vd2-on 아래에만 있음. 이전 팝업은 ?detail=v1 -->
   <link rel="stylesheet" href="css/vote-detail-v2.css">
   <script type="module" src="js/vote/page.js"></script>
+  <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
+  <link rel="stylesheet" href="css/micro.css">
+  <script type="module" src="js/micro.js"></script>   <!-- 글자 롤링 호버 · rollText · 이메일 복사 반응 -->
   <script src="js/page-transition.js"></script>   <!-- 서브페이지 간 페이지 전환(GSAP): 본문만 나가고 들어옴. 네비 고정 · reduced-motion이면 끔 -->
 </head>
 <body>

@@ -24,6 +24,16 @@ export function detectOS() {
     document.head.append(css);
     import('./get-art-x.js').then((m) => m.mountGetArtX(sec, v));
   }
+  // 12-23 3차 후보(Kinetic Playground 번안): ?getart=coin = 젤리 U 트로피 코인(three) · ?getart=stipple = U 점묘 지구(canvas)
+  //   각자 css/get-art-<v>.css + js/get-art-<v>.js(export mount(sec)) — 쿼리일 때만 받는다
+  if (v === 'coin' || v === 'stipple') {
+    sec.classList.add('is-art-x', `is-art-${v}`);
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `css/get-art-${v}.css` }));
+    import(`./get-art-${v}.js`).then((m) => m.mount(sec));
+    // 두 시안을 화면에서 바로 바꿔 보는 비교 토글(개발용) — 쿼리만 바꿔 #download로 다시 연다(js/get-art-compare.js)
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/get-art-compare.css' }));
+    import('./get-art-compare.js').then((m) => m.mountCompare(sec, v));
+  }
 })();
 
 // 스토어 버튼 순서 = OS 스토어 먼저(iOS → App Store가 왼쪽/위). 모르면·Android는 마크업 순서(Google 먼저) 그대로.

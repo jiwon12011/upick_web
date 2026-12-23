@@ -328,3 +328,6 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
   .vote-stage{font-size:15px}
   .place strong{font-size:max(14px,1em)}
 }
+
+/* 반응형 재점검 12/23: 월 선택 버튼 높이 43 → 터치 최소 44(글자·폭 그대로) */
+@media(max-width:480px){#months{min-height:var(--tap)}}

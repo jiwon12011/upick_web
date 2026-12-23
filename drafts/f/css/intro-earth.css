@@ -1,0 +1,12 @@
+/* 인트로 earth(기본): 지구U 영상 → 히어로. 첫 페인트 색 = 영상 첫 프레임(위 #4f73c7 → 아래 #d4c6f4). 연출 = js/intro-earth.js
+   글자·번짐·로고 레이아웃은 css/intro.css의 .c-intro__logo/__ch/__burst/__bloom 재사용. 영상은 transform/opacity만 만진다 */
+html[data-intro=earth] .c-intro { background: linear-gradient(180deg, #4f73c7 0%, #8e8fdb 50%, #d4c6f4 100%); }
+.c-ev__bg { position: absolute; inset: 0; background: linear-gradient(180deg, #4f73c7 0%, #8e8fdb 50%, #d4c6f4 100%); transform-origin: var(--ox, 50%) var(--oy, 60%); will-change: transform; }
+.c-ev__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none; }
+.c-ev__video::-webkit-media-controls { display: none !important; }
+/* 안개 = 히어로 배경색(위 라벤더 → 아래 크림)에 맞춘 면. 영상 U 자리에서 번짐 뒤 덮는다 */
+.c-ev__wash { position: absolute; inset: 0; opacity: 0; background:
+  radial-gradient(closest-side, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)) 50% 62% / 70% 50% no-repeat,
+  linear-gradient(180deg, #c9d1f4 0%, #e4dcf4 48%, #fff6e6 100%); }
+.c-ev__burst { --bu: var(--vw); }
+@media (max-width: 767px) { .c-ev__burst { --bu: calc(var(--vw) * 3.2); } }

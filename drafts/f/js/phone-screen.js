@@ -2,6 +2,7 @@
 
 import { EASE } from './ease.js';
 import { mountWinnerBurst } from './winner-burst.js';
+import { rollText, microOn } from './micro.js';   // 득표수 글자 롤링(바뀐 자리만). ?micro=0·reduced-motion이면 텍스트만
 const fmt = new Intl.NumberFormat('ko-KR');
 const rankTimers = new WeakMap();
 
@@ -65,11 +66,11 @@ function mountScreen(root) {
   }
 
   /** 득표수 갱신(텍스트 + data-count) 후 링 재계산. 카운트업 연출은 호출 측에서 n을 보간해 부르면 된다 */
-  function setCount(row, n, { resync = true } = {}) {
+  function setCount(row, n, { resync = true, text = true } = {}) {
     const el = row.querySelector('[data-count]');
     if (!el) return;
     el.dataset.count = String(Math.round(n));
-    el.textContent = fmt.format(Math.round(n));
+    if (text) el.textContent = fmt.format(Math.round(n));   // text:false = 글자는 rollText가 맡고 값·링만 갱신
     if (resync) sync();
   }
 
@@ -118,11 +119,14 @@ function mountVoteDemo(root, api) {
     if (activeFrame) cancelAnimationFrame(activeFrame);
     const from = api.rowCount(row);
     if (reduced.matches) { api.setCount(row, to); return; }
+    // 숫자 글자는 바뀐 자리만 한 번 "촤르르"(micro.js rollText), 득표 링(--p)은 기존처럼 프레임마다 보간
+    const roll = microOn();
+    if (roll) rollText(row.querySelector('[data-count]'), fmt.format(Math.round(to)), { duration: 240, stagger: 24, maxTotal: 420 });
     const start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - start) / 520);
       const eased = 1 - (1 - t) ** 3;
-      api.setCount(row, from + (to - from) * eased);
+      api.setCount(row, from + (to - from) * eased, { text: !roll });
       if (t < 1) countFrames.set(row, requestAnimationFrame(tick));
       else countFrames.delete(row);
     };

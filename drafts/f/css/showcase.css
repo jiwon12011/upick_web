@@ -638,3 +638,19 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .sc-folder-cover .sc-folder-mark,.sc-folder-cover>span:last-child{font-size:max(12px,.75em)}
 /* P3-8 모바일: 가운데 정렬 섹션 머리에서 제목만 왼쪽에 붙던 것(#thanks) → 제목 가운데 + 화살표는 아래 */
 @media(max-width:767px){.showcase .ab-head--center .sc-between{flex-direction:column;justify-content:center;gap:0}}
+
+/* 반응형 재점검 12/23: 모바일 터치 영역 — 겉보기 크기는 그대로, 눌리는 영역만 44로
+   (#countries 54×40 · 감사 인사 화살표 40×40 · 시상식 캐러셀 화살표 40×40 — 모두 의사요소 미사용이라 ::before를 히트 레이어로 씀,
+    이웃 간격 9~10px > 확장 2+2px라 히트영역 안 겹침) */
+@media(max-width:767px){
+  .sc-arrows button:not(.ab-chip),.sc-tools button:not(.ab-chip),.award-carousel__controls button{position:relative}
+  .sc-arrows button:not(.ab-chip)::before,.sc-tools button:not(.ab-chip)::before,.award-carousel__controls button::before{
+    content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,var(--tap));height:max(100%,var(--tap));translate:-50% -50%;
+  }
+  /* 반응형 재점검 12/23: 검색 칸(라벨 전체가 input으로 포커스) 높이 41 → 44 */
+  .sc-search{min-height:var(--tap)}
+}
+/* 반응형 재점검 12/23: 피처 h2가 767=30px → 768=26.9px로 오히려 작아지던 역전 → 768~1023은 30px(모바일 끝값)에서 35.84px(1024 확정값)까지 직선으로 잇는다. 1024↑ 불변 */
+@media(min-width:768px) and (max-width:1023px){
+  .portfolio-feature .feature-caption h2{font-size:calc(12.48px + 2.281vw)}
+}
