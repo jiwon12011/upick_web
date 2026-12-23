@@ -28,28 +28,28 @@
 }
 .coin.is-dragging .coin__btn { cursor: grabbing; }
 .coin__btn:focus { outline: none; }
-/* 포커스 링: 코인 둘레 원(쉼 위치 = 무대 가운데에서 살짝 아래, 지름 ≈ 무대 58%) */
+/* 포커스 링: 코인 둘레 원(쉼 위치 = 무대 가운데에서 살짝 아래, 지름 ≈ 무대 64% — js CAM_Z 5.8과 짝, F-R2 P2-3) */
 .coin__btn::after {
   content: '';
   position: absolute;
   left: 50%;
-  top: 53.5%;
-  width: 64%;
+  top: 53.9%;
+  width: 71%;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
 }
-.coin__btn:focus-visible::after { opacity: 1; outline: 3px solid #B99BF2; outline-offset: 4px; box-shadow: 0 0 0 8px rgb(185 155 242 / .22); }
+.coin__btn:focus-visible::after { opacity: 1; outline: var(--focus-ring); outline-offset: 4px; }   /* 사이트 공통 포커스 토큰(css/tokens.css) */
 .coin__gl { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 /* 바닥 그림자: 코인이 뜰수록 작고 옅게 */
 .coin__floor {
   position: absolute;
   left: 50%;
-  top: 87%;
-  width: 46%;
+  top: 89%;   /* 코인 아래 끝(≈86%) 바로 밑 — CAM_Z 5.8로 코인이 커진 만큼 내림 */
+  width: 51%;
   height: 7%;
   translate: -50% -50%;
   border-radius: 50%;
@@ -83,17 +83,17 @@
 .coin__hint-coarse { display: none; }
 @media (hover: none) { .coin__hint-fine { display: none; } .coin__hint-coarse { display: inline; } }
 
-/* 모바일: 무대를 컬럼 폭 그대로 정사각으로 */
+/* 모바일: 정사각 300 — 390 첫 화면에 그림 + 제목 + 스토어 버튼 두 개가 다 들어오게(F-R2 P2-6). 알약 → 라벨 32(지구 시각 간격과 맞춤, F-R2 P1-3) */
 @media (max-width: 767px) {
-  .c-get.is-art-coin .get-art { width: 100%; max-width: 440px; margin-bottom: 18px; }
+  .c-get.is-art-coin .get-art { width: min(100%, clamp(220px, 100svh - 540px, 300px)); max-width: none; margin-bottom: 32px; }   /* 낮은 화면은 높이로 한 번 더(하한 220), 지구와 같은 식 */
 }
 
 /* ---------- 폴백: CSS 코인(three·WebGL 실패) ---------- */
 .coin__css {
   position: absolute;
   left: 50%;
-  top: 53.5%;
-  width: 58%;
+  top: 53.9%;
+  width: 64%;
   aspect-ratio: 1;
   translate: -50% -50%;
   transform-style: preserve-3d;

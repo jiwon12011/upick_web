@@ -13,7 +13,7 @@ export function mountCompare(sec, current) {
   box.setAttribute('aria-labelledby', 'gac-label');
   box.innerHTML = `<span class="gac__label" id="gac-label">시안 비교</span>` +
     CHOICES.map(([v, name]) => `<button class="gac__btn" type="button" data-art="${v}" aria-pressed="${v === current}">${name}</button>`).join('');
-  inner.append(box);   // 흐름 안에 둔다 → 데스크톱은 그리드 2열 위칸, 모바일(column-reverse)은 아트 위. 카피·버튼과 겹칠 일이 없다
+  inner.append(box);   // 데스크톱은 아트 칸 오른쪽 위 모서리(absolute), 모바일(column-reverse 흐름 안)은 아트 위 가운데 — css/get-art-compare.css
   sec.classList.add('has-art-compare');
 
   box.addEventListener('click', (e) => {

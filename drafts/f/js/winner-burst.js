@@ -113,8 +113,9 @@ export function mountWinnerBurst(root) {
     // .phone-wrap(원근 상자)에만 건다 — scroll.js 자세(.phone의 --prx…)와 속성이 겹치지 않는다
     if (wrap) {
       flight
-        .to(wrap, { y: 4 * u, rotation: 1.2, duration: .1, ease: 'power2.out' }, .24)
-        .to(wrap, { y: 0, rotation: 0, duration: .42, ease: EASE.gsapJelly }, .34);
+        // F-R2 P2-1: 4u·1.2°는 1440에서 2.5px라 안 보였다 → 6~10px(폰 340 기준 8) · 1.6° · 살짝 눌림. 10px 넘으면 흔들림으로 읽혀 상한
+        .to(wrap, { y: Math.min(10, Math.max(6, 8 * u)), rotation: 1.6, scale: .985, duration: .12, ease: 'power2.out' }, .24)
+        .to(wrap, { y: 0, rotation: 0, scale: 1, duration: .5, ease: EASE.gsapJelly }, .36);
     }
     return flight.labels.land * 1000;
   }

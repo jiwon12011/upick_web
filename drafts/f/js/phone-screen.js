@@ -8,6 +8,15 @@ const rankTimers = new WeakMap();
 const COUNT_MS = 520;
 const MORPH_MS = 680;   // 1위 화면: 행 아바타 → 1위 사진 비행   // 득표 카운트업(투표·1위 화면 공통). FLIP 620ms보다 조금 먼저 끝난다
 const FLIP_MS = 620;
+const VOTE_STEP = 250000;   // 데모 하트 1회 = 25만 표
+// 하트 1회 → 새 득표수. 바로 위(prev)를 넘어 **정확히 한 칸** 오른다(투표·1위 화면 공통, F-R2 QA P3-2).
+// 예전 max(own, prev) + 25만은 prev + 25만 = 그 위(above)인 순간 동표가 생겼다(1위 화면: 자동 시연 뒤 3위 탭 → 1위와 같은 표의 2위).
+// 그 위와 같아지거나 넘으면 prev와 above 사이 가운데로 — 다음 탭에서 above를 넘는다(1위면 그때 '팡')
+const climbCount = (own, prev, above) => {
+  const next = Math.max(own, prev) + VOTE_STEP;
+  if (above == null || next < above || above - prev < 2) return next;
+  return prev + Math.ceil((above - prev) / 2);
+};
 
 // 순위 FLIP: 위치는 레이아웃 좌표(offsetTop + 진행 중 FLIP의 translateY)로 잰다.
 // getBoundingClientRect는 3D로 기운 폰의 투영 좌표라 rz·원근만큼 거리가 틀려 시작 프레임이 튀었다(F-R1 PHONE P2-8).
@@ -168,8 +177,9 @@ function mountVoteDemo(root, api) {
     const before = [...list.querySelectorAll('[data-row]')];
     const oldRank = before.indexOf(row) + 1;
     const previous = before[oldRank - 2];
-    const previousCount = previous ? targets.get(previous) ?? api.rowCount(previous) : 0;
-    const next = Math.max((targets.get(row) ?? api.rowCount(row)) + 250000, previousCount + 250000);
+    const countOf = (r) => targets.get(r) ?? api.rowCount(r);
+    const above = before[oldRank - 3];
+    const next = climbCount(countOf(row), previous ? countOf(previous) : 0, above ? countOf(above) : null);
     targets.set(row, next);
     button.classList.add('is-voted');
     burst(button);
@@ -355,7 +365,7 @@ function mountWinnerDemo(root, api) {
     if (!item || oldRank < 2) return;
     const previous = items[oldRank - 2];
     const oldCount = Number(row.querySelector('[data-count]')?.dataset.count) || item.count;
-    item.count = Math.max(item.count + 250000, previous.count + 250000);
+    item.count = climbCount(item.count, previous.count, items[oldRank - 3]?.count);
     // 1위로 올라서면 행 아바타가 1위 사진 자리로 날아간다. 좌표는 .ps 안 레이아웃 좌표(offset) → 원이 폰과 같이 기울고 화면 밖은 잘린다
     const crowning = item.count > items[0].count;
     const avatarEl = crowning ? row.querySelector('.ps-av') : null;

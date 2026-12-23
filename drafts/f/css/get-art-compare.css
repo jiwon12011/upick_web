@@ -1,11 +1,17 @@
 /* 다운로드 우측 시안 비교 토글(개발용, ?getart=coin | stipple 일 때만 로드). 마크업 js/get-art-compare.js.
-   톤은 about 하단 .preview-switch와 같은 계열의 작은 알약 — 여기는 밝은 섹션이라 글래스 + 선택은 브랜드 그라데이션. */
+   톤은 about 하단 .preview-switch와 같은 계열의 작은 알약 — 여기는 밝은 섹션이라 글래스 + 선택은 잉크 알약. */
 
-/* 자리: 데스크톱 = 그리드 2열 위칸(아트 위), 카피는 두 줄을 차지해 세로 가운데 그대로. 모바일은 column-reverse라 마지막 자식 = 맨 위 */
+/* 자리(F-R2 P1-2): 데스크톱 = 아트 칸 오른쪽 위 모서리에 absolute — 그리드 흐름에서 빠지므로 카피·아트는 원래대로 한 줄(세로 중심 일치).
+   .c-get__inner 오른쪽 끝 = 아트 열 오른쪽 끝, 위 = 아트 위(아트가 카피보다 높아 행 높이 = 아트). 지구·뱃지 모두 아트 위 10%는 비어 있다.
+   모바일은 column-reverse라 흐름 안 마지막 자식 = 아트 위 가운데 그대로 */
 @media (min-width: 768px) {
-  .c-get.has-art-compare .get-copy { grid-row: 1 / span 2; align-self: center; }
-  .c-get.has-art-compare .get-art { grid-column: 2; grid-row: 2; }
-  .c-get.has-art-compare .gac { grid-column: 2; grid-row: 1; justify-self: center; align-self: end; }
+  .c-get.has-art-compare .c-get__inner { position: relative; }
+  /* 모서리에 걸친 배지처럼 위로 24px(높이 40의 60%) 올린다 — 지구가 U로 바뀌면 오른쪽 기둥 끝이 아트 위 ≈6.7%까지 올라와서,
+     모서리 안쪽에 그대로 두면 768~1440에서 점과 겹친다(768 아트 317px 기준 여유 5px · 1440 20px) */
+  .c-get.has-art-compare .gac { position: absolute; top: -24px; right: 0; margin: 0; }
+  /* #download로 다시 열릴 때(토글 → location.replace) 섹션 top 0 → 토글이 고정 네비 아래에 깔리던 문제(F-R2 QA P2-1):
+     토글 위(= 섹션 윗 여백 --s-sec-y × .4 - 24)가 네비 하단 + 12보다 작으면 그 차이만큼 띄워 멈춘다 */
+  .c-get.has-art-compare { scroll-margin-top: max(0px, calc(var(--nav-top) + var(--nav-h) + 12px + 24px - var(--s-sec-y) * .4)); }
 }
 
 .gac {
@@ -48,16 +54,17 @@
 }
 .gac__btn::after { content: ''; position: absolute; inset: 50% 0 auto; height: max(100%, 44px); translate: 0 -50%; }   /* 터치 히트 영역 44px(보이는 크기 그대로) */
 .gac__btn:hover { color: #e33781; }
+/* 선택 = 잉크 알약(스토어 버튼·상단 CTA와 같은 말투). 예전 브랜드 그라데이션 위 흰 13px은 주황·분홍 구간 2.2–2.9:1 → 잉크 위 흰 ≈ 17:1 (F-R2 P2-4) */
 .gac__btn[aria-pressed="true"] {
-  background: linear-gradient(120deg, #FF9B63, #FF6F8E 40%, #E96AB4 72%, #B99BF2);
+  background: var(--s-ink, #1B1030);
   color: #fff;
-  box-shadow: 0 4px 12px -4px rgb(233 106 180 / .6);
+  box-shadow: 0 4px 12px -4px rgb(27 16 48 / .35);
   cursor: default;
 }
-.gac__btn:focus-visible { outline: 3px solid #B99BF2; outline-offset: 2px; }
+.gac__btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 @media (max-width: 767px) {
-  .gac { margin-bottom: 6px; }
+  .gac { margin-bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gac__btn { transition: none; }

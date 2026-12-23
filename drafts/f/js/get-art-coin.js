@@ -16,8 +16,8 @@ const mark = (n) => { try { performance.mark(n); } catch {} };
 const easeOutCubic =(p) => 1 - (1 - p) ** 3;
 const easeInOutSine = (p) => -(Math.cos(Math.PI * p) - 1) / 2;
 
-// 장면 치수(월드 유닛): 코인 반지름 1, 카메라 fov 30 · z 6.4 → 화면 반높이 ≈ 1.715. 쉼 위치가 약간 아래(토스 머리 공간)
-const R = 1, T = 0.15, REST_Y = -0.12, CAM_Z = 6.4;
+// 장면 치수(월드 유닛): 코인 반지름 1, 카메라 fov 30 · z 5.8 → 화면 반높이 ≈ 1.554(예전 6.4 · 1.715). 쉼 위치가 약간 아래(토스 머리 공간)
+const R = 1, T = 0.15, REST_Y = -0.12, CAM_Z = 5.8;   // 5.8: 지름 ≈ 무대 64%(지구 80%와 비교 무게 맞춤, F-R2 P2-3). 토스 최고점 1.48 < 화면 반높이 1.554 → 안 잘림. CSS 포커스 원·바닥 그림자와 짝
 const ENTRY_H = 2.9, ENTRY_DUR = 1.5, TOSS_H = 0.6, TOSS_DUR = 0.95;
 const IDLE_SLEEP_MS = 12000;   // 이만큼 손대지 않으면 둥실을 잦아들게 하고 rAF를 멈춘다(보이면·만지면 다시 깨어남)
 

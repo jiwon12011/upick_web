@@ -176,7 +176,7 @@ html { overflow-x: clip; }
 .c-store {
   position: fixed;
   top: calc(var(--nav-top) + (var(--nav-h) - var(--store-h)) / 2);
-  right: max(40px, calc(2.78 * var(--vw)));   /* ≤1440은 40 그대로(768~1179 네비 left:40px과 짝), 넓은 화면만 비율 */
+  right: max(40px, calc(2.78 * var(--vw)));   /* ≤1440은 40 그대로, 넓은 화면만 비율. 768~1179는 아래에서 --content-gutter(네비 left와 짝) */
   z-index: 50;
   display: flex;
   gap: max(8px, calc(.56 * var(--vw)));
@@ -204,9 +204,11 @@ html { overflow-x: clip; }
 .c-store { transition: opacity .25s ease, visibility .25s; }
 html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
 
-/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백(스토어 오른쪽 여백과 같은 40px) ~ 스토어 사이에 끼운다 */
+/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백 ~ 스토어 사이에 끼운다. 좌우 여백 = 콘텐츠 여백 토큰(--content-gutter, 768~1179 = 32) —
+   콘텐츠 시작 32 vs 네비 40이 어긋나던 문제(F-R2 QA P3-4). 스토어 오른쪽도 같은 값(좌우 대칭). 서브페이지도 같은 파일·같은 토큰 */
 @media (max-width: 1179px) and (min-width: 768px) {
-  .c-nav { left: 40px; right: 380px; width: auto; transform: none; }
+  .c-nav { left: var(--content-gutter); right: 380px; width: auto; transform: none; }
+  .c-store { right: var(--content-gutter); }
   .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 16px; }   /* 글자는 기본 max(14px, 1.04 --vw) */
 }
 @media (max-width: 1023px) and (min-width: 768px) {
@@ -441,6 +443,10 @@ html.no-upattern .c-flow {
   width: 100%;
   aspect-ratio: 1 / var(--flow-ratio);
   container-type: inline-size; /* 카드 치수 cqw = 박스 폭 */
+}
+/* F-R2 P2-2: 스텝 02 글 → 폰 거리(1440 ≈ 180, 01·03 ≈ 100) — 리본이 글·폰 사이를 지나가서 리본 여유를 남기는 +40까지만 당긴다(+80은 글 끝이 리본에 닿음) */
+@media (min-width: 1280px) {
+  .c-flow__box { --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w) + 40px); }
 }
 
 .c-ribbon {
