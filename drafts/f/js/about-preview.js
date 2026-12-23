@@ -13,24 +13,7 @@ if(!world){
   world.setAttribute('aria-hidden','true');
   inner.append(world);
 }
-const nav=document.createElement('nav');
-nav.className='preview-switch';
-nav.setAttribute('aria-label','히어로 시안 비교');
-nav.innerHTML='<button data-choice="E">라인</button><button data-choice="F">지구본</button><button aria-label="모션 다시 보기" title="다시 보기">↻</button>';
-document.body.append(nav);
-let ready=false;
-function show(v,initial=false){
-  hero.dataset.v=v;
-  nav.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===v)));
-  if(v==='F'&&!ready){globe(world);ready=true}
-  const url=new URL(location.href);
-  url.searchParams.set('v',v);
-  history.replaceState(null,'',url);
-  hero.getAnimations({subtree:true}).forEach(a=>{if(a instanceof CSSAnimation)a.currentTime=0});
-  if(!initial && window.scrollY) window.scrollTo({top:0,behavior:'instant'});
-  window.dispatchEvent(new Event('resize'));
-}
-nav.addEventListener('click',e=>{
-  if(e.target.matches('button')) show(e.target.dataset.choice||hero.dataset.v);
-});
-show(new URLSearchParams(location.search).get('v')==='E'?'E':'F',true);
+// 12-24 사용자: About 히어로는 지구본으로 확정 — 라인/지구본 비교 토글 제거. 라인 안은 개발용 ?v=E 로만
+const lineMode=new URLSearchParams(location.search).get('v')==='E';
+hero.dataset.v=lineMode?'E':'F';
+if(!lineMode)globe(world);

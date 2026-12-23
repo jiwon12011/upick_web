@@ -49,6 +49,8 @@ export function mountWinnerBurst(root) {
   if (!hero || !photo) return { fire() {}, auto() {}, consumeAuto() {} };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const badge = document.querySelector('[data-crown]');   // 폰 옆 왕관 뱃지(없으면 폰 안만)
+  // 12-24 사용자: 왕관 뱃지는 처음엔 없다가, 첫 '팡'(자동 시연 1회 또는 사용자가 만든 1위) 때 사진에서 튀어나와 그 뒤로 자리에 남는다
+  badge?.classList.add('is-held');
   const wrap = root.closest('.c-phone')?.querySelector('.phone-wrap');   // 반동 '쿵'을 거는 원근 상자(.phone에 걸면 3D가 깨진다)
 
   // 폰 안 발사 자리: 1위 사진 중심
@@ -122,6 +124,7 @@ export function mountWinnerBurst(root) {
 
   let endTimer = 0, landTimer = 0;
   function fire() {
+    badge?.classList.remove('is-held');
     if (reduced.matches) {
       // 모션 축소: 파티클·팝아웃 없이 왕관·사진만 잠깐 밝아진다
       [hero, badge].forEach((el) => { if (!el) return; el.classList.remove('is-pang-lite'); void el.offsetWidth; el.classList.add('is-pang-lite'); });

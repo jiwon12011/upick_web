@@ -97,3 +97,6 @@
 @media (max-width: 767px) {
   .c-flow .c-phone--win { margin-top: 44px; }
 }
+
+/* 12-24: 첫 '팡' 전에는 왕관 뱃지를 숨김(js/winner-burst.js .is-held) — 팡 때 사진에서 튀어나와 안착 */
+.c-crown.is-held { visibility: hidden; pointer-events: none; }

@@ -14,8 +14,9 @@
       else if (q === '1' || q === 'sky' || v !== 'earth') play = true;
       else play = !location.hash;
       if (play && matchMedia('(prefers-reduced-motion: reduce)').matches) play = false;
-      /* 12/23 요청: 인트로는 사이트에 처음 들어왔을 때 한 번만(탭 세션 단위). 다른 페이지 갔다가 메인으로 돌아오거나 새로고침하면 생략. 새 탭·새 방문이면 다시 재생. ?intro=1·sky 등 명시 쿼리는 항상 재생 */
-      if (play && !q) try { play = !sessionStorage.getItem('upick:intro-seen'); } catch (e) {}
+      /* 12/23 요청: 인트로는 사이트에 처음 들어왔을 때 한 번만(탭 세션 단위). 다른 페이지 갔다가 메인으로 돌아오면 생략(새로고침은 재생, 12-24). 새 탭·새 방문이면 다시 재생. ?intro=1·sky 등 명시 쿼리는 항상 재생 */
+      /* 12-24 사용자: 새로고침(강력 새로고침 포함)하면 다시 재생 — 세션 생략은 사이트 안에서 메인으로 돌아올 때만 */
+      if (play && !q) try { var nv = performance.getEntriesByType('navigation')[0]; play = (nv && nv.type === 'reload') || !sessionStorage.getItem('upick:intro-seen'); } catch (e) {}
       if (!play) return;
       d.classList.add('intro-on');
       try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
