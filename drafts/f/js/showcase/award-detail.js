@@ -175,3 +175,14 @@ if(type==='collab'){
 }else{
  renderAward(externalAwards.find(item=>item.id===id));
 }
+
+// R6(F-R5-QA P3-1): 가로 스크롤 '다른 시상식'에서 반쯤 걸친 카드에 Tab하면 그 카드가 보이도록 줄을 넘김(scroll-snap mandatory가 기본 스크롤을 붙잡음)
+document.addEventListener('focusin', e => {
+  const li = e.target.closest?.('.ad-others li');
+  const row = li?.parentElement;
+  if (!row || row.scrollWidth <= row.clientWidth) return;
+  const r = li.getBoundingClientRect(), v = row.getBoundingClientRect();
+  if (r.left >= v.left && r.right <= v.right) return;
+  const pad = parseFloat(getComputedStyle(row).scrollPaddingInlineStart) || 0;
+  row.scrollTo({ left: row.scrollLeft + r.left - v.left - pad, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+});

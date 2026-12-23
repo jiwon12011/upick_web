@@ -7,6 +7,7 @@ import {campaigns, awards, thanks, collaborations} from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const narrowPager = matchMedia('(max-width: 480px)');
 const hero = $('.sc-hero');
 const player = $('#sc-player');
 const video = player.querySelector('video');
@@ -157,6 +158,7 @@ function portfolio(){
   $('#countries').append(...buttons);
   const pageSize=8;
   let currentPage=1;
+  narrowPager.addEventListener('change',()=>filter(currentPage));
   function filter(page=1){
     currentPage=page;
     const term=search.value.trim().toLowerCase();
@@ -188,9 +190,12 @@ function portfolio(){
     prev.disabled=currentPage===1;
     prev.onclick=()=>go(currentPage-1);
     nav.append(prev);
-    const visiblePages=new Set([1,pageCount,currentPage-1,currentPage,currentPage+1]);
-    if(currentPage<=3)for(let n=2;n<=4;n++)visiblePages.add(n);
-    if(currentPage>=pageCount-2)for(let n=pageCount-3;n<pageCount;n++)visiblePages.add(n);
+    // ≤480: 한 줄 유지 — 처음·현재·끝(+맨 앞/뒤 쪽에선 바로 옆 1개)만
+    const visiblePages=narrowPager.matches
+      ? new Set([1,currentPage,pageCount,...(currentPage<=2?[2]:[]),...(currentPage>=pageCount-1?[pageCount-1]:[])])
+      : new Set([1,pageCount,currentPage-1,currentPage,currentPage+1]);
+    if(!narrowPager.matches&&currentPage<=3)for(let n=2;n<=4;n++)visiblePages.add(n);
+    if(!narrowPager.matches&&currentPage>=pageCount-2)for(let n=pageCount-3;n<pageCount;n++)visiblePages.add(n);
     const pages=[...visiblePages].filter(n=>n>=1&&n<=pageCount).sort((a,b)=>a-b);
     let previous=0;
     for(const n of pages){
