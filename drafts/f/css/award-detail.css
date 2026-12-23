@@ -116,7 +116,7 @@
 .ad .ad-other__poster{display:block;aspect-ratio:3/4;margin-bottom:8px;overflow:hidden;border-radius:calc(var(--ad-r) * .8);border:1px solid var(--ab-border);background:linear-gradient(150deg,var(--ad-t1),var(--ad-t4));transition:transform .4s var(--ease-flow,ease),box-shadow .3s ease}
 .ad .ad-other__year{color:var(--ab-ink-sub);font:600 13px/1.2 var(--font-body);font-variant-numeric:tabular-nums}
 .ad .ad-other__name{color:var(--ab-ink);font:700 clamp(15px,1.15vw,19px)/1.35 var(--font-body);letter-spacing:-.025em}
-.ad :is(.ad-other,.ad-news__card):focus-visible{outline:3px solid var(--ab-accent);outline-offset:4px;border-radius:var(--ad-r)}
+.ad :is(.ad-other,.ad-news__card):focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset);border-radius:var(--ad-r)}
 
 @media (hover:hover) and (pointer:fine){
  .ad a.ad-news__card:hover{transform:translateY(-4px);box-shadow:var(--ab-shadow-hi)}
@@ -185,3 +185,17 @@ main:has(> .award-detail){min-height:100svh}
 
 /* 반응형 재점검 12/23: '목록으로' 버튼 40 → 터치 최소 44 */
 @media(max-width:480px){.ad .ad-back{min-height:var(--tap)}}
+
+/* ───────── F-SUB-R1 (12/24) — 목록 페이지와 같은 부품으로 ───────── */
+.ad{--ad-poster-r:24px}   /* 포스터·키비주얼 반경 한 단계(Projects 포스터 카드와 같은 판) — 18.4/23 → 24 */
+@media (max-width:767px){.ad{--ad-poster-r:16px}}
+@media (min-width:1441px){.ad{--ad-poster-r:calc(24 * var(--ab-unit,1px))}}
+.ad :is(.ad-poster,.ad-other__poster,.cd-cover){border-radius:var(--ad-poster-r)}
+/* AD-1 섹션 라벨 14 → 목록 페이지 .ab-sec .ab-eyebrow와 같은 16(390 15) · AD-2 섹션 제목 굵기 750 → 700(목록 h2와 같은 단계) */
+.ad .ad-head__eyebrow{font-size:clamp(15px,1.11vw,17px)}
+@media (min-width:1441px){.ad .ad-head__eyebrow{font-size:calc(16 * var(--ab-unit,1px))}}
+.ad .ad-head__title{font-weight:700}
+/* AD-4 '목록으로' 칩 40 → 44(같은 화면의 다른 흰 알약과 같은 높이) */
+.ad .ad-back{min-height:var(--tap)}
+/* CD-2 사실 표가 한 줄뿐이면 위 테두리 생략(아래 줄만) */
+.ad .ad-facts:has(> div:only-child){border-top:0}

@@ -11,21 +11,25 @@
   --lg-line: color-mix(in srgb, var(--ink) 12%, transparent);
   --lg-sub: var(--ink-sub, #4A3A5C);
   --lg-accent: #E2408A;              /* 링크·번호 강조(크림 위 대비 ≈ 4.6:1) */
+  /* 왼쪽 기준선 = 다른 서브·푸터와 같은 콘텐츠 폭(F-SUB-R1 LG-1): 1440 x120 · 1920 x210 · ≤1023 --content-gutter.
+     ≥1024는 사이드 레일 자리(.ab와 같은 56)를 최소로 */
+  --lg-pad: max(var(--content-gutter), calc((100% - var(--content-max)) / 2));
   background: linear-gradient(180deg, #FFFBF7 0%, #FFF8F1 70%, #FFEEE3 100%);
   color: var(--ink);
 }
+@media (min-width: 1024px) { .lg { --lg-pad: max(56px, calc((100% - var(--content-max)) / 2)); } }
 @media (prefers-reduced-motion: no-preference) { html:has(.lg) { scroll-behavior: smooth; } }
 
 /* ---------- 머리 ---------- */
 .lg-head {
-  padding: calc(var(--nav-top) + var(--nav-h) + clamp(40px, 5.5vw, 84px)) 20px clamp(36px, 4vw, 56px);
+  padding: calc(var(--nav-top) + var(--nav-h) + clamp(40px, 5.5vw, 84px)) var(--lg-pad) clamp(36px, 4vw, 56px);
   background:
     radial-gradient(ellipse 50% 70% at 88% 10%, rgb(255 155 99 / .14), transparent 70%),
     radial-gradient(ellipse 46% 70% at 70% 0%, rgb(185 155 242 / .18), transparent 72%),
     linear-gradient(180deg, #E6E6F8 0%, #F4EEF8 45%, #FFFBF7 100%);
   border-bottom: 1px solid var(--lg-line);
 }
-.lg-head__inner { max-width: calc(var(--lg-toc) + var(--lg-gap) + var(--lg-col)); margin: 0 auto; }
+.lg-head__inner { max-width: calc(var(--lg-toc) + var(--lg-gap) + var(--lg-col)); }   /* 왼쪽 정렬 — 본문 오른쪽이 남는다 */
 .lg-tabs {
   display: inline-flex;
   gap: 4px;
@@ -35,7 +39,10 @@
   box-shadow: inset 0 0 0 1px var(--lg-line);
 }
 .lg-tabs a {
-  padding: 9px 16px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;   /* 사이트 최소 칩 높이(F-SUB-R1 LG-2, 35 → 40) */
+  padding: 0 18px;
   border-radius: 999px;
   font: 700 14px/1.2 var(--font-body);
   color: var(--lg-sub);
@@ -56,9 +63,9 @@
 .lg-body {
   display: grid;
   grid-template-columns: var(--lg-toc) minmax(0, var(--lg-col));
-  justify-content: center;
+  justify-content: start;
   gap: var(--lg-gap);
-  padding: clamp(40px, 4.5vw, 64px) 20px clamp(80px, 9vw, 140px);
+  padding: clamp(40px, 4.5vw, 64px) var(--lg-pad) clamp(80px, 9vw, 140px);
 }
 
 /* 목차 */
@@ -122,8 +129,7 @@
   .lg-top--toc { display: none; }
 }
 @media (max-width: 599px) {
-  .lg-head { padding-inline: 20px; }
-  .lg-tabs a { padding: 9px 13px; font-size: 13.5px; }
+  .lg-tabs a { padding-inline: 13px; font-size: 13.5px; }
   .lg-doc { font-size: 15.5px; line-height: 1.75; }
   .lg-circ { padding-left: 1.2em; }
 }

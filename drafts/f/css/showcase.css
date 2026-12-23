@@ -2,7 +2,7 @@
 .showcase [hidden]{display:none}
 .showcase button:not(.ab-chip){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .showcase button:disabled{opacity:.35}
-.showcase :focus-visible{outline:3px solid #9057d7;outline-offset:4px}
+.showcase :focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)} /* 전역 포커스 링 한 벌(F-SUB-R1 P2-1) */
 .sc-hero {padding:calc(var(--nav-top) + var(--nav-h) + clamp(72px,6vw,112px)) 6.94vw clamp(56px,5.56vw,96px);min-height:94svh;overflow:clip;background:radial-gradient(ellipse at 78% 45%,#e2ddff,transparent 55%),linear-gradient(130deg,#fffbf7,#f1f7ff)}
 [data-page=projects] .sc-hero{background:radial-gradient(ellipse at 78% 48%,#ffd6e5,transparent 46%),linear-gradient(130deg,#fffaf3,#fff3ed 55%,#f4ebff)}
 .sc-hero .ab-wrap{position:relative}
@@ -77,8 +77,9 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  .sc-message{flex-basis:49%}
 
 }
+@media(min-width:768px) and (max-width:1023px){.sc-hero{padding-inline:var(--content-gutter)}}   /* 히어로·본문 왼쪽 기준선 하나(F-SUB-R1 P1-1) */
 @media(max-width:767px){
- .sc-hero{padding:95px 6vw 62px;min-height:auto}
+ .sc-hero{padding:95px var(--content-gutter) 62px;min-height:auto}
  .sc-mark{font-size:15vw;margin-top:20px}
  .sc-mark span+span{margin-left:auto}
  [data-page=projects] .sc-mark{font-size:14.5vw}
@@ -86,8 +87,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  .sc-art{position:relative;top:auto;right:auto;transform:none;width:min(85vw,396px);margin:12px auto 0}
  /* CLS: JS가 붙이는 필름 릴(정사각)의 자리를 먼저 예약 — 내용이 더 크면 aspect-ratio는 최소값처럼 늘어난다 */
  [data-page=portfolio] .sc-art{aspect-ratio:1}
- .sc-links{justify-content:center;gap:6px;flex-wrap:wrap}
- .sc-links .ab-chip{font-size:13px;padding-inline:13px}
+ .sc-links{justify-content:flex-start;gap:8px;flex-wrap:wrap}   /* 히어로 칩 공통: 왼쪽 정렬 · 줄바꿈 · 간격 8(F-SUB-R1 P1-2) */
  .sc-tools{gap:16px}
  #countries button:not(.ab-chip){padding:.7em 1.1em}
  .sc-grid,.sc-story{grid-template-columns:1fr;gap:22px}
@@ -457,7 +457,6 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 [data-page=projects] .sleeve small{position:absolute;top:5cqw;left:4cqw}
 [data-page=projects] .sleeve:after{font-size:13cqw;top:20%;right:5%}
 [data-page=projects] .mix-ticket{bottom:13%;right:5%;text-decoration:none;z-index:2;transition:scale .25s,box-shadow .25s}
-[data-page=projects] .mix-ticket:focus-visible{outline:3px solid #9358ca;outline-offset:5px}
 .mix-tracks{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:-2%}
 .showcase .mix-tracks button{
  border:1px solid #e5d3dc;border-radius:999px;background:#fff9;
@@ -487,7 +486,6 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 }
 .showcase[data-page=projects] .sc-mix[data-track="1"] button.sleeve{background:linear-gradient(135deg,#64c8ff,#7764ed 55%,#fb84ce)}
 .showcase[data-page=projects] .sc-mix[data-track="2"] button.sleeve{background:linear-gradient(135deg,#ffdb6c,#ff7a53 55%,#e04189)}
-.showcase[data-page=projects] .sc-mix button.sleeve:focus-visible{outline:3px solid #4b285c;outline-offset:5px}
 /* Center section headings while keeping carousel controls accessible. */
 .showcase .ab-head--center .sc-between{position:relative;justify-content:center}
 .showcase .ab-head--center .sc-between .sc-arrows{position:absolute;right:0;top:50%;translate:0 -50%}
@@ -509,7 +507,6 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .award-carousel__controls{display:flex;justify-content:flex-end;gap:10px;margin:0 0 14px}
 .award-carousel__controls button{display:grid;place-items:center;width:2.55em;min-width:40px;min-height:40px;aspect-ratio:1;border:1px solid var(--ab-border);border-radius:50%;background:#fff;color:var(--ab-ink);font-size:clamp(20px,1.7vw,28px);line-height:1;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .25s}
 .award-carousel__controls button:hover:not(:disabled){background:var(--ab-accent-soft);border-color:#e9bdd1;color:#a32e65;transform:translateY(-2px)}
-.award-carousel__controls button:focus-visible{outline:3px solid #a45ad1;outline-offset:3px}
 .award-carousel__viewport{overflow:hidden;padding:4px 2px 10px}
 .showcase .award-catalogue{--award-gap:clamp(12px,1.45vw,22px);display:flex;width:100%;gap:var(--award-gap);align-items:flex-start;transition:transform .56s cubic-bezier(.22,.8,.22,1);will-change:transform}
 .showcase .award-catalogue>.award-card{flex:0 0 calc((100% - var(--award-gap) - var(--award-gap) - var(--award-gap)) / 4)}
@@ -540,7 +537,6 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .sc-story--folder .sc-project h4{color:#a53270}
 .sc-story--folder{color:inherit;text-decoration:none;transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s}
 .sc-story--folder:hover,.sc-story--folder:focus-visible{transform:translateY(-5px);box-shadow:0 24px 54px -38px #4b235866}
-.sc-story--folder:focus-visible{outline:3px solid #9057d7;outline-offset:5px}
 .sc-folder-copy{min-width:0}
 /* 앨범명 · 기간 (12/23): 제목 아래 2줄 메타 */
 .sc-story--folder h3{margin:.35em 0 .3em}
@@ -624,7 +620,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 @media(max-width:767px){
   .portfolio-feature .feature-caption h2{white-space:normal;text-wrap:balance;word-break:keep-all;font-size:clamp(24px,6.4vw,30px);line-height:1.2;letter-spacing:var(--ls-title-ko,-.03em)}
   /* P3-3 긴 영문 캠페인명 3~4줄 → 17px · 3줄 말줄임 */
-  .sc-info strong{font-size:17px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .sc-info strong{font-size:17px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 }
 /* P2-9 라벨류 하한 12px(대문자 라벨 자간 유지) */
 .award-card__label{font-size:max(12px,.72em)}
@@ -632,8 +628,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 @media(max-width:767px){.award-card__label{font-size:12px}}
 /* #collab 등 작은 섹션 = 토큰 */
 #collab.ab-sec{--ab-sec-y:var(--sec-y-tight,clamp(64px,7.5vw,120px))}
-/* P3-7 #thanks: 캐러셀 아래 빈 공간 — 하단만 줄임 */
-#thanks.ab-sec{padding-bottom:calc(var(--ab-sec-y) * .7)}
+/* (F-SUB-R1 PJ-2) #thanks 하단만 .7배로 줄이던 규칙 제거 — 교대 배경 띠의 위아래 두께를 같게 */
 /* 폴더 커버 플레이스홀더 라벨 하한 12px */
 .sc-folder-cover .sc-folder-mark,.sc-folder-cover>span:last-child{font-size:max(12px,.75em)}
 /* P3-8 모바일: 가운데 정렬 섹션 머리에서 제목만 왼쪽에 붙던 것(#thanks) → 제목 가운데 + 화살표는 아래 */
@@ -654,3 +649,18 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 @media(min-width:768px) and (max-width:1023px){
   .portfolio-feature .feature-caption h2{font-size:calc(12.48px + 2.281vw)}
 }
+
+/* =================== F-SUB-R1 (12/24) =================== */
+/* PF-1 · PF-3 사례 카드: 한글 단어 중간 끊김 방지(긴 영문은 anywhere 그대로) · 제목 행간 1.5 → 1.35(Vote 카드와 같은 묶음감) */
+.sc-info{word-break:keep-all}
+.sc-info strong{line-height:1.35}
+/* PF-2 피처 h2 = 섹션 머리 h2(.ab-h2)와 같은 크기·굵기·자간. 1440 50 → 56, 390 25 → 32. 한 줄 유지 폭만 넓힘(≥768) */
+.portfolio-feature .feature-caption{max-width:min(100%,1000px)}
+.portfolio-feature .feature-caption h2{font-size:clamp(32px,3.89vw,56px);font-weight:700;line-height:1.28;letter-spacing:var(--ls-title-ko)}
+@media(min-width:1441px){.portfolio-feature .feature-caption h2{font-size:calc(56 * var(--ab-unit))}}
+/* PF-4 피처 리드 한 단어 고아('소개해요.') */
+.portfolio-feature .feature-caption p{text-wrap:pretty}
+/* QA #9 검색칸: input이 라벨 높이(모바일 44)를 꽉 채우게 — 보이는 알약 크기 그대로 */
+.sc-search input{align-self:stretch}
+/* QA #6 콜라보 카드 자리표시: 모바일에서 기울어진 테두리 아랫변이 부제를 가로지르던 것 → 글자 블록 위에서 페이드 */
+@media(max-width:767px){.sc-folder-cover::before{-webkit-mask-image:linear-gradient(180deg,#000 22%,transparent 46%);mask-image:linear-gradient(180deg,#000 22%,transparent 46%)}}

@@ -110,8 +110,9 @@
 }
 .c-sub__back:hover { color: var(--ink); text-decoration-color: var(--pink); }
 
+@media (min-width: 768px) and (max-width: 1023px) { .c-sub { padding-inline: var(--content-gutter); } }   /* 히어로·본문 왼쪽 기준선 하나(F-SUB-R1 P1-1) */
 @media (max-width: 767px) {
-  .c-sub { min-height: max(480px, 82svh); padding: calc(56px + 16 * var(--vw)) calc(6.15 * var(--vw)) calc(14 * var(--vw)); }
+  .c-sub { min-height: max(480px, 82svh); padding: calc(56px + 16 * var(--vw)) var(--content-gutter) calc(14 * var(--vw)); }
   .c-sub::before { top: calc(56px + 6 * var(--vw)); right: calc(-4 * var(--vw)); }
   .c-sub__inner { gap: calc(4 * var(--vw)); }
   .c-sub__eyebrow::after { width: calc(8 * var(--vw)); }

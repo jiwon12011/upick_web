@@ -48,7 +48,7 @@ html[data-hero="constellation"] .ab-hero__sub {
     width: auto;
     height: clamp(250px, 40svh, 380px);
     aspect-ratio: auto;
-    margin: calc(-10 * var(--vw)) calc(-6.15 * var(--vw)) 8px;   /* 위: 네비 아래 빈 패딩을 지도 호 여유로 씀 */
+    margin: calc(-10 * var(--vw)) calc(-1 * var(--content-gutter)) 8px;   /* 위: 네비 아래 빈 패딩을 지도 호 여유로 씀 */
     transform-origin: 50% 50%;
   }
   .abc-canvas { left: 0; top: 0; width: 100%; height: 100%; }

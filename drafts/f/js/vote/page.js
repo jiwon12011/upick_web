@@ -96,10 +96,13 @@ function card(poll, i = 0) {
   badge.dataset.status = poll.status;
   const face = media('poll-avatar',poll.leader?.image,poll.leader?.color);
   const top = node('span','poll-art');
-  top.append(banner,badge,face);
+  top.append(banner,face);
   const info = node('span','poll-info');
   const summary = node('span','poll-summary');
-  summary.append(node('strong',null,poll.title),node('span',null,'투표기간 '+period(poll)));
+  // 상태칩은 배너 밖 — 기간 줄 맨 앞(상세 팝업 .vd2-meta와 같은 방식). 배너 속 글자를 가리던 문제(F-SUB-R1-QA #8)
+  const meta = node('span','poll-meta');
+  meta.append(badge,node('span',null,'투표기간 '+period(poll)));
+  summary.append(node('strong',null,poll.title),meta);
   info.append(summary);
   if (poll.leader) {
     const lead = node('span','poll-lead');

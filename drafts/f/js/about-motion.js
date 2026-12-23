@@ -228,14 +228,21 @@ function mountTimeline(gsap, ST) {
       n.classList.toggle('is-past', i < cur);
       n.classList.toggle('is-active', i === cur);
     });
-    // 월 항목: cur 이하 연도는 보이고, 그 아래 연도는 숨김(역스크롤 대응)
-    yearTl.forEach((t, i) => { if (t) (i <= cur ? t.play() : t.reverse()); });
+    // 월 항목은 진행선이 아니라 카드가 화면에 들어올 때 따로 켠다(아래 yearTl 트리거) — 빈 카드가 먼저 보이던 문제(F-SUB-R1-QA #4)
     // 링 퍼짐은 정방향으로 새 노드에 닿을 때 1회
     if (forward && cur >= 0 && !silent) {
       gsap.fromTo(rings[cur], { scale: 1, opacity: 0.18 },
         { scale: 2.2, opacity: 0, duration: 0.8, ease: 'power2.out', overwrite: true });
     }
   };
+
+  // 월 항목: 카드(.ab-tl__list) 윗변이 화면 88%에 닿으면 재생, 카드가 화면 아래로 완전히 내려가면 되돌림(역스크롤 대응 유지)
+  yearTl.forEach((t, i) => {
+    if (!t) return;
+    const card = $('[data-ab-tl-month]', nodes[i].closest('[data-ab-tl-year]') || nodes[i].parentElement)?.closest('.ab-tl__list') || nodes[i].parentElement;
+    ST.create({ trigger: card, start: 'top 88%', onEnter: () => t.play(), onEnterBack: () => t.play() });
+    ST.create({ trigger: card, start: 'top bottom', onLeaveBack: () => t.reverse() });
+  });
 
   measure();
   const smooth = gsap.quickTo(state, 'p', { duration: 0.5, ease: 'power3.out', onUpdate: () => apply() });

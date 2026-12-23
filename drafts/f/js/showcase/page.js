@@ -342,6 +342,10 @@ function projects(){
         if(inView&&!reduced&&!autoplayPaused()){
           const preview=element('iframe','thanks-preview');
           preview.title=item.title+' 미리보기';
+          // 장식용 미리보기 — 키보드·보조기기에서 빼서 링크 안 인터랙티브 중첩을 없앤다(F-SUB-R1-QA #2)
+          preview.tabIndex=-1;
+          preview.setAttribute('aria-hidden','true');
+          preview.inert=true; // tabindex=-1만으론 플레이어 내부 버튼까지 막지 못하는 브라우저가 있어 함께
           preview.allow='autoplay; encrypted-media';
           preview.referrerPolicy='strict-origin-when-cross-origin';
           preview.src='https://www.youtube.com/embed/'+item.id+'?autoplay=1&mute=1&controls=0&playsinline=1&disablekb=1';

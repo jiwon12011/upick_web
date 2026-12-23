@@ -49,3 +49,12 @@
 @media (prefers-reduced-motion:reduce){
  .ad .cd-pre{opacity:1}
 }
+
+/* F-SUB-R1-QA #6: 390·360에서 기울어진 자리표시 테두리 아랫변이 부제를 가로질러 취소선처럼 보이던 것 →
+   모바일은 테두리를 글자 블록 위에서 페이드(장식 모양·위치는 그대로) */
+@media (max-width:767px){
+ .ad .cd-cover--empty::before{-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent 66%);mask-image:linear-gradient(180deg,#000 45%,transparent 66%)}
+}
+/* 키비주얼 반경 = 시상식 상세 포스터와 같은 --ad-poster-r(award-detail.css, F-SUB-R1 P2-3) — 이 파일이 뒤에 로드돼 여기서 한 번 더 */
+.ad .cd-cover{border-radius:var(--ad-poster-r,var(--ad-r))}
+.ad .cd-cover--empty::before{border-radius:calc(var(--ad-poster-r,var(--ad-r)) * .9)}

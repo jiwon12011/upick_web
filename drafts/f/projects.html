@@ -127,7 +127,7 @@
 
         </header>
         <div class="award-carousel" aria-label="시상식 투표 둘러보기">
-          <div class="award-carousel__controls" aria-label="시상식 목록 넘기기">
+          <div class="award-carousel__controls sc-arrows" role="group" aria-label="시상식 목록 넘기기">
             <button type="button" data-award-prev aria-label="이전 시상식">←</button>
             <button type="button" data-award-next aria-label="다음 시상식">→</button>
           </div>
@@ -141,9 +141,13 @@
       <div class="ab-wrap">
         <header class="ab-head ab-head--center">
           <p class="ab-eyebrow">아티스트 감사 인사</p>
-          <div class="sc-between"><h2 class="ab-h2" id="thanks-heading" lang="en">Thanks to</h2><div id="thanks-nav" class="sc-arrows"></div></div>
+          <h2 class="ab-h2" id="thanks-heading" lang="en">Thanks to</h2>
         </header>
-        <div id="messages" aria-label="감사 인사 영상"></div>
+        <!-- 화살표 = Awards와 같은 부품·자리(카드 줄 바로 위 오른쪽, F-SUB-R1 PJ-3) -->
+        <div class="award-carousel">
+          <div id="thanks-nav" class="award-carousel__controls sc-arrows" role="group" aria-label="감사 인사 넘기기"></div>
+          <div id="messages" aria-label="감사 인사 영상"></div>
+        </div>
       </div>
     </section>
     <section id="collab" class="ab-sec" data-subnav data-subnav-label="Collaboration" aria-labelledby="collab-heading">

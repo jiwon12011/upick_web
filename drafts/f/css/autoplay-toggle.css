@@ -38,7 +38,7 @@ html[data-motion="paused"] .ap-disc__svg, .ap-disc.is-offscreen .ap-disc__svg { 
   clip-path: polygon(0 0, 36% 0, 36% 100%, 0 100%, 0 0, 64% 0, 100% 0, 100% 100%, 64% 100%, 64% 0); }
 .ap-disc[aria-pressed="true"] .ap-disc__icon { clip-path: polygon(14% 0, 14% 0, 100% 50%, 100% 50%, 14% 100%, 14% 100%, 14% 0, 14% 0, 14% 0, 14% 0); }
 button.ap-disc.ap-disc[aria-pressed="true"] { --ap-text: #ffd0e4; }
-.ap-disc:focus-visible { outline: 3px solid #4b285c; outline-offset: 4px; }
+/* .ap-disc 포커스 = 전역 링(핑크 + 흰 6px 테 — 남색 면·크림 바탕 둘 다 보임) */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   button.ap-disc.ap-disc:hover { scale: 1.06; box-shadow: 0 0 0 1.5px var(--ap-text), 0 14px 26px -10px #2a123fb3; }
 }

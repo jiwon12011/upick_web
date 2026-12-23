@@ -59,8 +59,10 @@ export function setupDetailV2(dialog, { close, go }) {
   let order = [], index = -1;
   prev.onclick = () => index > 0 && go(order[index - 1], 'prev');
   next.onclick = () => index < order.length - 1 && go(order[index + 1], 'next');
-  dialog.addEventListener('keydown', e => {
-    if (e.altKey || e.metaKey || e.ctrlKey || e.target.closest('input,textarea')) return;
+  // keydown은 document에서 — 다시 그리는 중 포커스가 잠깐 BODY로 빠져도 ←/→가 계속 먹게(F-SUB-R1-QA #1).
+  document.addEventListener('keydown', e => {
+    if (!dialog.open || dialog.classList.contains('is-closing')) return;
+    if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.target.closest?.('input,textarea,[contenteditable]')) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); prev.click(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); next.click(); }
   });
@@ -103,6 +105,9 @@ export function setupDetailV2(dialog, { close, go }) {
       actions.replaceChildren();
     },
     render(poll, ctx) {
+      // 다시 그리기 전 포커스 위치 — 제목은 새로 만들고 끝 버튼은 disabled가 되니, 그린 뒤 되돌린다.
+      const was = document.activeElement;
+      const keep = !ctx.first && (was === document.body || was === prev || was === next || poster.contains(was));
       shell.removeAttribute('aria-busy');
       order = ctx.order; index = order.indexOf(poll.id);
       nav.hidden = index < 0 || order.length < 2;
@@ -180,6 +185,13 @@ export function setupDetailV2(dialog, { close, go }) {
         shell.dataset.swap = ctx.dir;
       }
       if (ctx.first) title.focus({ preventScroll: true });
+      else if (keep) {
+        // 누른 화살표 버튼이 살아 있으면 그대로, 끝에서 disabled가 되면 반대 버튼, 그 밖엔 새 제목.
+        const target = (was === prev || was === next)
+          ? (!was.disabled ? was : (was === next ? prev : next))
+          : title;
+        (target.disabled ? title : target).focus({ preventScroll: true });
+      }
     }
   };
 }

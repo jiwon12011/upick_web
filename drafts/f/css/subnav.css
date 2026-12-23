@@ -9,7 +9,6 @@
   --rail-dot: #DCC6D2;
   --rail-dot-hover: #C9A0B4;
   --rail-ink: #2A2220;
-  --rail-focus: #D1558A;
   --rail-surface: #FFFFFF;           /* 툴팁 면 */
   --rail-bg: #FFFDFB;                /* 컨테이너 면(.92) */
   --rail-border: #EDE3DC;
@@ -22,7 +21,6 @@ html[data-tone="cool"] {
   --rail-dot: #CFC8EC;
   --rail-dot-hover: #A99BE0;
   --rail-ink: #1F1B2E;
-  --rail-focus: #7B63D9;
   --rail-bg: #FFFFFF;
   --rail-border: #E6E2F2;
   --rail-shade: #50408C;
@@ -91,7 +89,7 @@ html[data-tone="cool"] {
 }
 .sub-rail__link:hover .sub-rail__label,
 .sub-rail__link:focus-visible .sub-rail__label { opacity: 1; translate: 0 -50%; }
-.sub-rail__link:focus-visible { outline: 2px solid var(--rail-focus); outline-offset: 1px; }
+.sub-rail__link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 @media (prefers-reduced-motion: reduce) {
   .sub-rail__dot, .sub-rail__label { transition: none; }

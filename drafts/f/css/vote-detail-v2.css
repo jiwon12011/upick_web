@@ -54,6 +54,13 @@
 .vd2-meta b { font-weight: 650; color: var(--ab-ink); font-variant-numeric: tabular-nums }
 #poll-detail.vd2-on .vd2-title { margin: .45em 0 0; font-size: clamp(22px, 1.9vw, 30px); line-height: 1.28; letter-spacing: -.035em; word-break: keep-all; text-wrap: balance }
 .vd2-desc { margin: .7em 0 0; line-height: 1.6; color: var(--ab-ink-sub); word-break: keep-all }
+/* ≥768 2단: 배너는 위, 메타·제목·설명 묶음은 단 아래(CTA 바로 위)로 — 설명↔CTA 사이 170~260px 빈칸이 배너 아래로 옮겨 간다(F-SUB-R1 VD-1).
+   내용이 넘치면 auto 여백은 0이 되고 단이 그대로 스크롤된다 */
+@media (min-width: 768px) {
+  .vd2-poster { display: flex; flex-direction: column; padding-bottom: 12px }
+  .vd2-poster > * { flex-shrink: 0 }
+  .vd2-meta { margin-top: auto; padding-top: 1.3em }
+}
 
 /* ── 오른쪽: 현황 ── */
 .vd2-board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; margin: 4px 0 16px }

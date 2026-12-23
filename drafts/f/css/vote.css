@@ -2,7 +2,7 @@
 .vote-page { --v:clamp(15px,1.25vw,22px); font-size:var(--v); }   /* 하한 14→15: 768~1023이 폰보다 작아지던 역전 해소. 1440=18 그대로 */
 .vote-page :is(button) {font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .vote-page button:disabled {opacity:.28;cursor:default}
-.vote-page :focus-visible {outline:3px solid var(--ab-g3);outline-offset:4px}
+.vote-page :focus-visible {outline:var(--focus-ring);outline-offset:var(--focus-offset)} /* 전역 포커스 링 한 벌(F-SUB-R1 P2-1) — a·button 밖(제목 tabindex 등)도 같은 링 */
 .vote-page a {color:inherit;text-decoration:none}
 .vote-page [hidden]{display:none}
 .vote-hero {
@@ -40,7 +40,8 @@
 
 .vote-demo {display:block;font-size:max(12px,.72em)}
 .vote-head {text-align:center}
-.vote-filter {display:flex;width:fit-content;gap:.4em;border-radius:99px;margin:2.1em auto var(--head-gap-3,3.3em);background:#f5efed;padding:.36em}
+/* 제목→필터 = 필터→카드 = --head-gap-3(1440 63, Portfolio 제목→도구와 같은 박자 · F-SUB-R1 V-2) */
+.vote-filter {display:flex;width:fit-content;gap:.4em;border-radius:99px;margin:var(--head-gap-3) auto;background:#f5efed;padding:.36em}
 .vote-filter button,.vote-retry {font-weight:680;border-radius:99px;padding:.85em 2.3em;transition:background .25s,color .25s}
 .vote-filter button[aria-pressed=true],.vote-retry {background:#281c36;color:white}
 .vote-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(44px,5vw,88px) 3.4%}
@@ -53,7 +54,7 @@
 .poll-avatar {position:absolute;right:5%;bottom:-8%;width:19%;aspect-ratio:1;border-radius:50%;border:5px solid var(--ab-bg);box-shadow:0 9px 16px -10px #46294644}
 .vote-page :is(.place-photo,.poll-avatar,.vote-thumb,.poll-banner) img {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .poll-info,.poll-lead,.poll-summary {display:flex}
-.poll-info {justify-content:space-between;gap:.4em;padding:1.2em .3em 0}
+.poll-info {justify-content:space-between;gap:.4em;padding:1.2em 0 0}   /* 글자 왼쪽 = 배너 왼쪽(F-SUB-R1 V-3) */
 .poll-lead,.poll-summary {flex-direction:column;gap:.38em}
 .poll-summary strong {font-size:1.44em;letter-spacing:-.04em}
 .poll-summary span,.poll-lead span {font-size:.84em;color:var(--ab-ink-sub)}
@@ -82,12 +83,13 @@ html.has-cursor #poll-detail button {cursor:pointer!important}
 .vote-bar {grid-column:3/-1;background:var(--ab-rule);border-radius:8px;overflow:hidden}
 .vote-bar::after {display:block;content:'';height:6px;width:var(--share);background:var(--ab-grad);border-radius:8px}
 @media(min-width:768px) and (max-width:1023px){
+ .vote-hero {padding-inline:var(--content-gutter)}   /* 히어로·본문 왼쪽 기준선 하나(F-SUB-R1 P1-1) */
  .place strong {font-size:1em}
  .place-photo {border-radius:16px}
  .poll-summary strong {font-size:1.32em}
 }
 @media(max-width:767px){
- .vote-hero {padding:95px 6vw 74px;min-height:auto}
+ .vote-hero {padding:95px var(--content-gutter) 74px;min-height:auto}
  .vote-layout {display:flex;flex-direction:column;gap:1.6em}
  #monthly-title span+span {margin:0}
  .vote-intro p {font-size:clamp(16px,4.4vw,20px);letter-spacing:var(--ls-body,-.01em)}
@@ -99,7 +101,6 @@ html.has-cursor #poll-detail button {cursor:pointer!important}
  .vote-month {margin-top:1.6em}
  .vote-page .vote-month :where(#older,#newer,#past-year,#next-year) {min-width:44px;height:44px}
  #months{font-size:16px}
- .vote-filter {margin:1.8em auto var(--head-gap-3,2.6em)}
  .vote-filter button {padding:.85em 1.34em}
  .vote-grid {grid-template-columns:1fr;row-gap:36px}
  .poll-lead {padding-top:.52em}
@@ -331,3 +332,8 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
 
 /* 반응형 재점검 12/23: 월 선택 버튼 높이 43 → 터치 최소 44(글자·폭 그대로) */
 @media(max-width:480px){#months{min-height:var(--tap)}}
+
+/* F-SUB-R1-QA #8: 카드 상태칩 = 배너 밖 기간 줄 맨 앞(팝업 .vd2-meta .poll-state와 같은 모양) */
+.poll-meta {display:flex;flex-wrap:wrap;align-items:center;gap:.3em .6em}
+.poll-summary .poll-meta > span {font-size:inherit}
+.poll-summary .poll-meta .poll-state {position:static;font-size:max(12px,.95em);font-weight:720;padding:.34em .8em;background:var(--ab-lav);color:var(--ab-ink)}
