@@ -17,6 +17,7 @@ export function detectOS() {
 (() => {
   const q = new URLSearchParams(location.search).get('getart');
   const v = q === 'phone' ? '' : (q || 'stipple');
+  if (q === 'phone') document.querySelector('[data-get]')?.classList.add('is-art-phone');
   const sec = document.querySelector('[data-get]');
   if (!sec) return;
   if (v === 'b' || v === 'old') sec.classList.add(`is-art-${v}`);

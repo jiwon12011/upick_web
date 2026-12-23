@@ -6,6 +6,8 @@
 /* 변형 전환: 새 무대가 기본, old일 때만 이전 요소 */
 .c-get:not(.is-art-old) .get-art > :is(.trail, img, i) { display: none; }
 .c-get.is-art-old .get-stage { display: none; }
+/* 12-23: 기본 = 점묘 지구(JS가 나중에 붙음). 폰 두 대는 ?getart=phone|b 일 때만 — 지구 로드 전 폰이 잠깐 보이던 문제 방지 */
+.c-get:not(.is-art-phone):not(.is-art-b) .get-stage { display: none; }
 
 .get-stage { position: relative; width: 100%; height: 100%; container-type: inline-size; }
 .get-phone {
