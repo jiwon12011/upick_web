@@ -1,0 +1,75 @@
+// 다운로드 "It starts with U" 마감 — OS별 스토어 버튼 순서 + 진입 모션 1회. 스타일은 sections.css 4(레이아웃)·4-1(모션).
+// 진입: 섹션이 보이면 .is-armed → .is-in(U 젤리 안착 → 제목 마스크 상승 → 버튼 순차). 자체 scroll 리스너 없음(IntersectionObserver 1회).
+// reduced-motion·IO 없음: .is-armed를 달지 않는다 → 처음부터 최종 모습(정지).
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 방문자 OS: 'android' | 'ios'(iPadOS 데스크톱 UA 포함) | ''. 벤토 iframe(assets/bento-reference.html head)과 같은 판정 — 고칠 때 둘 다
+export function detectOS() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  return '';
+}
+
+// 12-23 우측 이미지 비교(css/get-art.css): 기본 = 투표→1위 폰 두 대 · ?getart=b = 1위 폰 1대 · ?getart=old = 이전 리본+아이콘. 모듈 평가 시 1회
+// 12-23 2차 후보(js/get-art-x.js · css/get-art-x.css): ?getart=c | d | e | feed — 쿼리일 때만 CSS·모듈을 받는다(기본 로드 비용 0)
+(() => {
+  const v = new URLSearchParams(location.search).get('getart');
+  const sec = document.querySelector('[data-get]');
+  if (!sec) return;
+  if (v === 'b' || v === 'old') sec.classList.add(`is-art-${v}`);
+  if (v === 'c' || v === 'd' || v === 'e' || v === 'feed') {
+    sec.classList.add('is-art-x', `is-art-${v}`);
+    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/get-art-x.css' });
+    document.head.append(css);
+    import('./get-art-x.js').then((m) => m.mountGetArtX(sec, v));
+  }
+  // 12-23 3차 후보(Kinetic Playground 번안): ?getart=coin = 젤리 U 트로피 코인(three) · ?getart=stipple = U 점묘 지구(canvas)
+  //   각자 css/get-art-<v>.css + js/get-art-<v>.js(export mount(sec)) — 쿼리일 때만 받는다
+  if (v === 'coin' || v === 'stipple') {
+    sec.classList.add('is-art-x', `is-art-${v}`);
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `css/get-art-${v}.css` }));
+    import(`./get-art-${v}.js`).then((m) => m.mount(sec));
+    // 두 시안을 화면에서 바로 바꿔 보는 비교 토글(개발용) — 쿼리만 바꿔 #download로 다시 연다(js/get-art-compare.js)
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/get-art-compare.css' }));
+    import('./get-art-compare.js').then((m) => m.mountCompare(sec, v));
+  }
+})();
+
+// 스토어 버튼 순서 = OS 스토어 먼저(iOS → App Store가 왼쪽/위). 모르면·Android는 마크업 순서(Google 먼저) 그대로.
+// CSS order 대신 DOM을 옮긴다 → 탭 순서·낭독 순서도 같이 맞는다. 모듈 평가 시 1회(모션·reduced와 무관)
+(() => {
+  if (detectOS() !== 'ios') return;
+  const list = document.querySelector('[data-get] .c-get__stores');
+  const apple = list?.querySelector('a[href*="apps.apple.com"]')?.closest('li');
+  if (apple && apple !== list.firstElementChild) list.prepend(apple);
+})();
+
+export function mountGetMotion() {
+  const sec = document.querySelector('[data-get]');
+  if (!sec || reduced || !('IntersectionObserver' in window)) return () => {};
+  // 앱 아이콘이 화면 안에 들어오면 선을 그리고 완전히 벗어난 뒤에만 재설정한다.
+  const art = sec.querySelector(".get-art");
+  const trail = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) sec.classList.remove("trail-visible");
+    else if (entry.intersectionRatio >= 0.28) sec.classList.add("trail-visible");
+  }, { threshold: [0, 0.28] });
+  if (art) {
+    sec.classList.add("trail-ready");
+    trail.observe(art);
+  }
+  const clearTrail = () => {
+    trail.disconnect();
+    sec.classList.remove("trail-ready", "trail-visible");
+  };
+  // 지연 마운트 시점에 이미 화면 안(또는 위: 딥링크·복원 스크롤)이면 연출 없이 최종 상태 — 숨겼다 다시 보이는 깜빡임 방지
+  if (sec.getBoundingClientRect().top < innerHeight * 0.8) return clearTrail;
+  sec.classList.add('is-armed');
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    sec.classList.add('is-in');
+  }, { rootMargin: '0px 0px -20% 0px' });
+  io.observe(sec);
+  return () => { clearTrail(); io.disconnect(); sec.classList.remove('is-armed', 'is-in'); };
+}

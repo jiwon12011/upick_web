@@ -1,0 +1,177 @@
+/* =====================================================================
+   푸터(전 페이지 공통 · 마크업은 각 HTML, 더미 물리는 js/footer.js) — chaosmos.studio 푸터 구조를 메인페이지 톤으로.
+   색 = 메인페이지 그대로: 면은 위 섹션 끝색(--s-sky #FFEEE3) → 종이 크림(--paper #FFFBE3), 글자 잉크 #1B1030,
+        강조는 브랜드 그라데이션(피치 → 로즈 → 마젠타 → 바이올렛, 메인 "UPICK" 제목과 같은 4색).
+   배치 ≥1024: 왼쪽 워드마크 | 오른쪽 SNS(7개 같은 크기 원형 한 줄) · 메뉴 · 사업자 정보(+문의 이메일, 작게) → 그 아래 더미 자리(.upf2-pit).
+   (12/23 피드백) 워드마크 축소 · 한 줄 태그 제거 · 이메일은 사업자 정보 줄로 · 높이 축소(상단 패딩·더미 자리) → 12/23 재요청으로 조금 다시 높임.
+   물리 캔버스(.upf2-world)는 푸터 전체를 덮지만 pointer-events 없음 → 글자 선택·링크 그대로(포인터는 푸터 요소가 받는다).
+   대비: 잉크 #1B1030 / 크림 ≈ 17:1 · 보조(--sub) ≈ 7:1.
+   ===================================================================== */
+.upf2,
+.upf2 * { box-sizing: border-box; }
+.upf2 {
+  --ink: #1B1030;
+  --sub: #4A3A5C;                     /* = style.css --ink-sub */
+  --pad: max(20px, calc((100% - 1200px) / 2));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: linear-gradient(180deg, #FFEEE3 0%, #FFF5EA 45%, #FFFBE3 100%);
+  font-family: var(--font-body, Pretendard, system-ui, sans-serif);
+}
+.upf2 a { color: inherit; }
+.upf2 a:focus-visible { outline: 2px solid #E96AB4; outline-offset: 3px; border-radius: 6px; }
+
+.upf2-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 40px clamp(40px, 5.6vw, 96px);
+  padding: clamp(58px, 6vw, 96px) var(--pad) 0;
+}
+
+/* 워드마크: 기본 로고 패스 + 브랜드 그라데이션 · 두 점 = 젤리(호버 때 한 번 통통) */
+.upf2-mark { margin: 0; line-height: 0; }
+.upf2-logo { display: block; width: 100%; max-width: 440px; height: auto; overflow: visible; }
+.upf2-dot { transform-box: fill-box; transform-origin: 50% 100%; }
+.upf2-shine { transform: translateX(-260px); }  /* 기본: 화면 밖(동작 줄이기면 그대로 숨김) */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .upf2-mark:hover .upf2-dot { animation: upf2-boing .7s cubic-bezier(.3, 1.6, .5, 1) calc(var(--k) * 90ms) 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 빛줄기 샤라락: 0.9초 동안 쓸고 지나간 뒤 잠깐 쉬고 다시 — 무한 반복 */
+  .upf2-shine { animation: upf2-shine 3.2s cubic-bezier(.45, 0, .25, 1) .6s infinite; }
+}
+@keyframes upf2-shine { 0% { transform: translateX(-260px); } 30%, 100% { transform: translateX(720px); } }
+@keyframes upf2-boing { 0%, 100% { transform: none; } 30% { transform: translateY(-14%) scale(.94, 1.06); } 60% { transform: translateY(0) scale(1.08, .92); } }
+
+/* 오른쪽 열 */
+.upf2-side { display: grid; gap: 18px; justify-items: start; padding-bottom: 6px; }
+/* SNS: 7개 채널을 같은 크기의 큰 동그라미 한 줄로 — 위계 없이 깔끔하게, 줄 폭에 맞춰 자동으로 줄어듦 */
+.upf2-sns {
+  --sns: 52px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin: 0; padding: 0; list-style: none;
+}
+.upf2-sns::before {
+  content: "Follow UPICK"; flex-basis: 100%;
+  margin-bottom: 2px;
+  color: var(--sub); font: 700 12px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase;
+}
+.upf2-sns li { flex: 0 1 var(--sns); min-width: 40px; }
+.upf2-sns a {
+  position: relative; display: grid; place-items: center;
+  width: 100%; aspect-ratio: 1;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, #FFFFFF 78%, transparent);
+  color: var(--ink);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--ink) 45%, transparent);
+  transition: transform .3s var(--ease-flow, ease), color .2s ease, border-color .2s ease, box-shadow .3s ease;
+  isolation: isolate; overflow: hidden;
+}
+/* 호버: 브랜드 그라데이션이 차오름(배경 전환 대신 레이어 opacity — 부드럽게) */
+.upf2-sns a::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(135deg, #FF9B63, #FF6F8E 40%, #E96AB4 72%, #B99BF2);
+  opacity: 0; transition: opacity .25s ease;
+}
+.upf2-sns .upf2-sns-glyph { display: block; width: 46%; height: 46%; fill: currentColor; }
+.upf2-sns a[href*="rednote"] .upf2-sns-glyph { width: 62%; height: 62%; } /* 글자형 로고라 작아 보여서 보정 */
+.upf2-sns a:hover, .upf2-sns a:focus-visible {
+  transform: translateY(-3px); border-color: transparent; color: #FFFFFF;
+  box-shadow: 0 12px 22px -10px #FF6F8E;
+}
+.upf2-sns a:hover::before, .upf2-sns a:focus-visible::before { opacity: 1; }
+.upf2-sns a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .upf2-sns a, .upf2-sns a::before { transition: none; } .upf2-sns a:hover { transform: none; } }
+
+.upf2-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 6px; }
+.upf2-nav ul { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.upf2-nav a { font: 750 15px/1.4 var(--font-body); text-decoration: none; }
+.upf2-nav a:hover, .upf2-nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; text-decoration-color: #FF6F8E; }
+.upf2-nav .upf2-policy { padding-left: 20px; border-left: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.upf2-nav .upf2-policy a { font-weight: 600; }
+
+/* 사업자 정보: 법적 표기는 남기되 작게 */
+.upf2-legal { color: var(--sub); font: 500 12.5px/1.6 var(--font-body); }
+.upf2-company { margin: 0 0 2px; font-weight: 700; }
+.upf2-company span { margin-left: 8px; font-weight: 500; }
+.upf2-biz { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; }
+.upf2-biz div { display: flex; gap: 6px; }
+.upf2-biz dt { font-weight: 600; }
+.upf2-biz dd { margin: 0; }
+/* 문의 이메일: 사업자 정보 줄에 작게(밑줄만 호버 때) */
+.upf2-mail { text-decoration: none; overflow-wrap: anywhere; }
+.upf2-mail:hover, .upf2-mail:focus-visible { text-decoration: underline; text-underline-offset: .2em; text-decoration-color: #FF6F8E; }
+
+/* 더미 자리(바닥 띠): 물리 몸이 쌓이는 높이. 커서는 여기서 "잡기" 손(js/cursor.js data-cursor) */
+.upf2-pit { position: relative; z-index: 1; height: clamp(210px, 20vw, 292px); }
+.upf2-world { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+
+@media (max-width: 1023px) {
+  .upf2-inner { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 56px; }
+  .upf2-logo { max-width: 320px; }
+}
+@media (max-width: 599px) {
+  .upf2-inner { gap: 20px; padding-top: 46px; }
+  .upf2-logo { max-width: 180px; }
+  .upf2-side { gap: 14px; }
+  .upf2-sns { --sns: 46px; gap: 7px; flex-wrap: nowrap; }
+  .upf2-sns::before { display: none; }
+  .upf2-sns li { min-width: 0; }
+  .upf2-nav { gap: 8px 16px; margin-top: 0; }
+  .upf2-nav ul { gap: 8px 16px; }
+  .upf2-nav .upf2-policy { padding-left: 0; border-left: 0; }
+  .upf2-legal { font-size: 12px; line-height: 1.55; }
+  .upf2-pit { height: 196px; }
+}
+@media (forced-colors: active) { .upf2-logo g { fill: CanvasText; } .upf2-world { display: none; } }
+
+/* 1440 → 1920: 본문과 같은 1200 → 1500 그리드 */
+@media (min-width:1441px) {
+  .upf2 {
+    --fu:clamp(1px,calc(.25px + .05208333vw),1.25px);
+    --pad:calc((100% - 1200 * var(--fu)) / 2);
+  }
+  .upf2-inner {column-gap:calc(81 * var(--fu));padding-top:calc(92 * var(--fu))}
+  .upf2-logo {max-width:calc(440 * var(--fu))}
+  .upf2-side {gap:calc(18 * var(--fu))}
+  .upf2-sns {--sns:calc(52 * var(--fu));gap:calc(10 * var(--fu))}
+  .upf2-sns::before {font-size:calc(12 * var(--fu))}
+  .upf2-nav,.upf2-nav ul {column-gap:calc(20 * var(--fu))}
+  .upf2-nav .upf2-policy {padding-left:calc(20 * var(--fu))}
+  .upf2-nav a {font-size:calc(15 * var(--fu))}
+  .upf2-legal {font-size:calc(12.5 * var(--fu))}
+  .upf2-biz {column-gap:calc(14 * var(--fu))}
+  .upf2-pit {height:calc(288 * var(--fu))}
+}
+
+/* 반응형 정리(RESPONSIVE-AUDIT 12/23) */
+/* P3-10: 2열인데 오른쪽 열이 좁아 정책 링크가 다음 줄로 떨어지는 폭(1024~1279)에선 왼쪽 구분선을 빼서 선만 남지 않게 */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .upf2-nav .upf2-policy { padding-left: 0; border-left: 0; }
+}
+/* P2-13: 터치 기기에서 메뉴·정책 링크 높이 44px(글자 크기 그대로, 줄 간격은 링크 높이가 대신) ·
+   문의 메일은 문단 줄 높이를 바꾸지 않게 패딩 + 음수 마진으로 눌리는 영역만 넓힌다 */
+@media (max-width: 1023px) and (pointer: coarse), (max-width: 767px) {
+  .upf2-nav { row-gap: 0; }
+  .upf2-nav ul { row-gap: 0; }
+  .upf2-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .upf2-mail { display: inline-block; padding-block: 14px; margin-block: -14px; }
+}
+
+/* 반응형 재점검 12/23: 좁은 폰(≤599)에서 SNS 동그라미가 40까지 줄어드는 것 → 겉보기는 그대로, 히트영역만 44.
+   a의 overflow:hidden이 의사요소를 잘라서, 그라데이션 레이어를 border-radius:inherit로 둥글게 만들고 overflow를 푼 뒤 ::after를 히트 레이어로 씀 */
+@media (max-width: 599px) {
+  .upf2-sns a { overflow: visible; }
+  .upf2-sns a::before { border-radius: inherit; }
+  .upf2-sns a::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; border-radius: 50%; }
+}
+/* 반응형 재점검 12/23: 짧은 메뉴 링크(Vote 33px) 눌리는 폭 확장 — 패딩 + 음수 마진이라 글자 위치·간격 그대로 */
+@media (max-width: 1023px) and (pointer: coarse), (max-width: 767px) {
+  .upf2-nav a { padding-inline: 6px; margin-inline: -6px; }
+}
