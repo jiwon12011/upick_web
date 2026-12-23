@@ -181,8 +181,14 @@ a.ab-chip:active { transform: scale(.97); }
 .ab-heroes { position: relative; --ab-hero-g: 0; }   /* --ab-hero-g: 워드마크 그라데이션 위치 0→1(about-motion.js scrub) */
 
 /* 흰 바탕 + 피치·라벤더 radial(.35, 블러 없음) */
+/* R5(F-R4 R4-5): 서브 히어로 바닥(그라데이션 → 다음 섹션 단색)이 1px로 딱 끊겨 첫 화면 접히는 곳에 가로 선이 보였다.
+   히어로 바탕 맨 위 층에 '아래 N px만 다음 섹션 색으로 녹는' 그라데이션 한 장(장식 없음, 색 전환만). 글·아트는 바탕 위라 영향 없음.
+   다음 섹션 색 = --hero-fade-to(기본 --ab-bg, About은 첫 섹션이 --ab-bg-alt) */
+.ab { --hero-fade: clamp(64px, 8vw, 140px); --hero-fade-to: var(--ab-bg); }
+.ab :is(.vote-hero, .sc-hero, .ab-hero) { --hero-fade-layer: linear-gradient(to bottom, transparent calc(100% - var(--hero-fade)), var(--hero-fade-to)); }
 .ab-hero {
   background:
+    var(--hero-fade-layer, linear-gradient(transparent, transparent)),
     radial-gradient(ellipse 58% 52% at 90% 6%, color-mix(in srgb, var(--ab-blob-1) 35%, transparent), transparent 70%),
     radial-gradient(ellipse 46% 42% at 2% 64%, color-mix(in srgb, var(--ab-blob-3) 35%, transparent), transparent 70%),
     var(--ab-bg);
@@ -751,6 +757,9 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
   max-height: 62%;
   object-fit: contain;
 }
+/* R5(F-R4 R4-16): --k > 1(글자가 작게 보이는 로고)은 상한도 같이 키운다 — 예전엔 HYBE(아래 심볼까지 한 장)·더블랙레이블(가로 10:1)·
+   골드메달리스트가 상한에 막혀 --k가 안 먹었다. 폭 상한은 칸 테두리에 닿지 않게 86%까지. 이미지는 그대로 */
+.ab-logo img { max-width: min(86%, calc(74% * max(1, var(--k, 1)))); max-height: calc(62% * max(1, var(--k, 1))); }
 .ab-logo[data-shape="boxed"] img { border-radius: 4px; }   /* 검은 바탕 원본(골드메달리스트) */
 
 /* ?logos=mono: 흑백 + 옅게, 호버 시 원색 */
@@ -1022,9 +1031,26 @@ html.is-logos-mono .ab-logo:hover img { filter: none; opacity: 1; }
   .ab-hero--type .ab-hero__eyebrow,.ab-hero--type .ab-hero__mark{top:0}
   .ab-hero--type .ab-hero__toc{margin-top:clamp(20px,2.2vw,32px)}
 }
+/* R5(F-R4 R4-4): 768~1023 vote(·projects 900↑)만 글 블록이 단상(380) 높이에 맞춰 세로 가운데 → h1 y 146(다른 셋 114). ≥1024와 같은 규칙: 글은 위, 단상은 칸 가운데 그대로 */
+@media(min-width:768px) and (max-width:1023px){
+  .vote-page .vote-hero .vote-intro{align-self:start}
+  .showcase .sc-hero .ab-wrap{justify-content:flex-start}   /* projects는 영문 마크가 작아 글 블록이 래퍼(min 36vw) 가운데로 내려가 1023 h1 124 · 900 116 → 114 */
+}
 /* 한글 히어로 서브카피 자간: 21~32px = -.02em, ≤20px(모바일) = -.01em */
 .ab-hero__sub{letter-spacing:var(--ls-copy,-.02em)}
 @media(max-width:767px){.ab-hero__sub{letter-spacing:var(--ls-body,-.01em)}}
 
 /* 반응형 재점검 12/23: 시안 비교 스위치(라인/지구본/↻) 폭 37·47·34 → 최소 44(높이는 about-preview.css ::after가 이미 44) */
 @media(max-width:480px){.preview-switch :is(a,button){min-width:var(--tap)}}
+
+/* R5(F-R4 R4-13): 서브 히어로 칩 hover·press 통일 — vote 칩만 −2px·.97이고 projects·about은 색만 바뀌던 것.
+   세 곳 모두 hover = 위로 2px(채움 그라데이션은 그대로), press = .97(메인 .c-step__link와 같은 값), 움직임은 부드럽게 */
+.ab-hero__toc a.ab-chip,.sc-hero .sc-links a.ab-chip,.vote-hero .vote-jump.ab-chip{transition:color .3s,border-color .3s,transform .4s var(--ease-flow,ease)}
+@media (hover:hover) and (pointer:fine){
+ .ab-hero__toc a.ab-chip:hover,.sc-hero .sc-links a.ab-chip:hover,.vote-hero .vote-jump.ab-chip:hover{transform:translateY(-2px)}
+}
+.ab-hero__toc a.ab-chip:active,.sc-hero .sc-links a.ab-chip:active,.vote-hero .vote-jump.ab-chip:active{transform:scale(.97);transition-duration:.3s,.3s,.12s}
+@media (prefers-reduced-motion:reduce){
+ .ab-hero__toc a.ab-chip,.sc-hero .sc-links a.ab-chip,.vote-hero .vote-jump.ab-chip{transition:none}
+ .ab-hero__toc a.ab-chip:is(:hover,:active),.sc-hero .sc-links a.ab-chip:is(:hover,:active),.vote-hero .vote-jump.ab-chip:is(:hover,:active){transform:none}
+}

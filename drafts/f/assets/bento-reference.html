@@ -42,6 +42,7 @@
     }
     @supports not (animation-timing-function: linear(0, 1)) { :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); } }
     @media (min-width: 640px) { :root { --content-gutter: 32px; } }
+    @media (min-width: 1024px) { :root { --content-gutter: 56px; } }   /* R5: 상위 css/tokens.css와 같은 값(≥1024 = 56) */
     /* F-R1 P2-2: 본문 칼럼 = 상위 페이지 콘텐츠 폭(1440 = 1200, x120~1320 · 1920 = 1500). 다운로드·푸터와 같은 왼쪽 기준선.
        Tailwind max-w-[1140px]·px-5/sm:px-8을 덮는다(안쪽 여백 = --content-gutter) */
     body > div:first-of-type { max-width: calc(var(--content-max) + 2 * var(--content-gutter)); padding-inline: var(--content-gutter); }
@@ -773,7 +774,7 @@
       if (containerWidth < 560 || innerWidth < 640) {
         cols = 2;
         gap = containerWidth < 560 ? 14 : 18;
-      } else if (containerWidth < 920) {
+      } else if (containerWidth < (innerWidth >= 1024 ? 900 : 920)) {   // R5: ≥1024만 920 → 900 — 메인 ≥1024 여백 32 → 56(css/tokens.css)으로 1024 칼럼이 960 → 912가 돼도 4열 유지(예전 1024와 같은 배치). 태블릿은 그대로
         cols = 3;
         gap = 18;
       } else {

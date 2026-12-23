@@ -10,7 +10,7 @@
 :is([data-v=E],[data-v=F]) .ab-hero__sub b{color:#c52e68}
 [data-v=E] .ab-hero__inner{isolation:isolate}
 .signature{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
-[data-v=F]{background:radial-gradient(ellipse at 78% 47%,#e9dfff,transparent 56%),linear-gradient(130deg,#fffbf7,#faf8ff)}
+[data-v=F]{--hero-fade-to:var(--ab-bg-alt);background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 47%,#e9dfff,transparent 56%),linear-gradient(130deg,#fffbf7,#faf8ff)}
 [data-v=F] .ab-hero__line--korea{margin-left:.38em}
 @media(min-width:768px){
  [data-v=E] .ab-hero__mark{font-size:min(13vw,238px,23vh)}
@@ -43,8 +43,8 @@
 @media(max-width:767px){
  .ab-hero[data-v]{padding:95px var(--content-gutter) 96px;min-height:auto}
  .ab-hero__inner{display:flex;flex-direction:column}
- .preview-art{position:relative;top:auto;right:auto;transform:none;margin:auto;order:1}
- .ab-hero__toc{order:2}
+ .preview-art{position:relative;top:auto;right:auto;transform:none;margin:24px auto 0;order:2}
+ .ab-hero__toc{order:1;margin-top:14px}   /* R5(F-R4 R4-7): 칩을 카피 바로 아래(vote와 같은 순서·간격 14) → 아트는 그 아래 24 */
 }
 @media(prefers-reduced-motion:reduce){[data-v=E] .signature path{stroke-dasharray:none}}
 

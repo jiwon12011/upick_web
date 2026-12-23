@@ -218,3 +218,18 @@ main:has(> .award-detail){min-height:100svh}
 .ad :is(.ad-other__poster){border-radius:var(--ab-r-card)}
 .ad .ad-other__name{font-size:clamp(15px,1.05vw,20px);line-height:1.25;letter-spacing:-.035em}
 @media (max-width:767px){.ad .ad-other__name{font-size:15px}}
+
+/* ───────── R5(F-R4 R4-3 · R4-11 · R4-12) ─────────
+   포커스 링 반경 = 포스터 반경(--ad-r ≈ 20 → --ab-r-card), 작은 폭 포스터 반경 = 카드 폭의 10%(16~28 — Projects 카드와 같은 식).
+   768~980: 4열(166) → Projects 캐러셀과 같은 구간(≤980 2장)에서 가로 스크롤 2.3장(≈300) — 같은 카드가 두 페이지에서 크기 2배 차이 나던 것.
+   가로 스크롤 줄(≤980)은 overflow가 포커스 링을 자르므로 위아래 여백 12(음수 바깥 여백으로 배치 그대로) */
+.ad .ad-other{container-type:inline-size}
+.ad :is(.ad-other__poster){border-radius:clamp(16px,10cqi,var(--ab-r-card))}
+.ad .ad-other:focus-visible{border-radius:var(--ab-r-card)}
+@media (max-width:767px){.ad .ad-other:focus-visible{border-radius:16px}}
+@media (min-width:768px) and (max-width:980px){
+ .ad .ad-others{display:flex;gap:14px;margin-inline:calc(-1 * var(--ab-pad-x));padding:0 var(--ab-pad-x) 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--ab-pad-x);scrollbar-width:none}
+ .ad .ad-others::-webkit-scrollbar{display:none}
+ .ad .ad-others li{flex:0 0 calc((100% - 2 * 14px) / 2.3);scroll-snap-align:start}
+}
+@media (max-width:980px){.ad .ad-others{padding-block:12px;margin-block:-12px -8px}}

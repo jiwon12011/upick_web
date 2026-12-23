@@ -8,7 +8,7 @@
 .vote-hero {
   padding:calc(var(--nav-top) + var(--nav-h) + clamp(72px,6vw,112px)) 6.94vw clamp(56px,5.56vw,96px);
   display:grid;align-content:start;min-height:94svh;
-  background:radial-gradient(ellipse at 78% 42%,#ffe0eb,transparent 49%),
+  background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 42%,#ffe0eb,transparent 49%),
     radial-gradient(ellipse at 89% 88%,#eee5ff,transparent 45%),linear-gradient(130deg,#fffdf7,#fff5ea);
   overflow:clip;
 }

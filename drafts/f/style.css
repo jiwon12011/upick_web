@@ -204,7 +204,7 @@ html { overflow-x: clip; }
 .c-store { transition: opacity .25s ease, visibility .25s; }
 html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
 
-/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백 ~ 스토어 사이에 끼운다. 좌우 여백 = 콘텐츠 여백 토큰(--content-gutter, 768~1179 = 32) —
+/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백 ~ 스토어 사이에 끼운다. 좌우 여백 = 콘텐츠 여백 토큰(--content-gutter, 768~1023 = 32 · 1024~1179 = 56, R5) —
    콘텐츠 시작 32 vs 네비 40이 어긋나던 문제(F-R2 QA P3-4). 스토어 오른쪽도 같은 값(좌우 대칭). 서브페이지도 같은 파일·같은 토큰 */
 @media (max-width: 1179px) and (min-width: 768px) {
   .c-nav { left: var(--content-gutter); right: 380px; width: auto; transform: none; }
@@ -915,6 +915,9 @@ html.no-upattern .c-flow {
 }
 /* P3-2: 768~1023 좁은 설명 폭에서 마지막 어절만 떨어지던 줄('주어져요!') — balance가 <br> 뒤 구간엔 안 먹어 pretty로 끝줄 고아만 막는다 */
 @media (min-width: 768px) and (max-width: 1023px) { .c-step__desc { text-wrap: pretty; } }
+/* R5(F-R4 R4-9): 03 WINNER 설명만 3줄('글로벌한 광고의 / 기회가 주어져요!')이던 것 → 03 칸만 296으로 넓혀 01·02처럼 2줄.
+   03은 1위 폰 오른쪽 빈 자리(768 x389~685, 여백 736 안)라 리본·폰과 겹치지 않는다 */
+@media (min-width: 768px) and (max-width: 1023px) { .c-step--win { width: max(var(--step-w), 296px); } }
 /* F-R1 P2-8: 768~943에서 02 설명 둘째 줄 끝('해보세요!')이 리본 위에 걸렸다(768 겹침 36% · 900 1%, 화면 실측).
    리본 왼쪽 레인 안으로 폭에 비례해 민다: 768 −96px → 900 −24px → 944부터 0. (실측: 768 −96에서 겹침 0%) */
 @media (min-width: 768px) and (max-width: 1023px) {

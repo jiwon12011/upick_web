@@ -57,6 +57,10 @@
 }
 
 @media (min-width: 640px) { :root { --content-gutter: 32px; } }   /* 벤토 iframe의 sm(640) 여백과 같은 경계 */
+/* R5(F-R4 QA P3-1): ≥1024 = 56 — 서브(css/subpage.css, 사이드 레일 자리)와 메인이 같은 값. 예전엔 서브만 56이라 1024~1179에서
+   메인 ↔ 서브를 오갈 때 네비 알약 left·스토어 right가 32 ↔ 56으로 24px 튀었다. 메인의 벤토(iframe 사본)·다운로드·푸터도 같은 식
+   max(56, (100% − --content-max) / 2) → 1024~1279 = 56 · 1366 = 83 · 1440 = 120 · 1920 = 210(1366↑는 예전과 같음) */
+@media (min-width: 1024px) { :root { --content-gutter: 56px; } }
 
 /* 폼 요소는 브라우저 기본(Arial 등) 대신 페이지 글꼴을 상속 — 0 특이도라 개별 규칙이 항상 이긴다 */
 :where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; }

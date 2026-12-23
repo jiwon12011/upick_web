@@ -82,6 +82,7 @@
 .c-reel__more { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--s-ink-sub); font-size: clamp(14px, calc(1 * var(--vw)), 16px); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(74, 58, 92, .35); text-underline-offset: 4px; transition: color .2s var(--ease-out), text-decoration-color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 클릭 높이 ≥ 44px, 줄 높이는 그대로 */
 .c-reel__more:active { scale: .97; transition-duration: .2s, .2s, .12s; }   /* 눌림(스텝 01 버튼과 같은 값) */
 .c-reel__more:hover { color: var(--s-ink); text-decoration-color: currentColor; }
+.c-reel__more:focus-visible { border-radius: 6px; }   /* R5(F-R4 R4-14): 링만 사각(반경 0)이던 것 — 다른 링처럼 둥글게 */
 @media (max-width: 767px) {
   .c-reel { padding-top: var(--s-sec-y); padding-bottom: 48px; } /* 위: 공통 섹션 여백(390 ≈ 72 = 고정 UI 한 줄 높이). 아래 48 + 벤토 iframe 위 16 = 섹션 사이 64 */
   /* 모바일 = 자동 마퀴 대신 손가락으로 넘기는 가로 스크롤(스냅 가운데). 타일 76vw → 가운데 1장 + 양옆 살짝(≈1.2장).

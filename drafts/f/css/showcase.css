@@ -3,8 +3,8 @@
 .showcase button:not(.ab-chip){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .showcase button:disabled{opacity:.35}
 .showcase :focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)} /* 전역 포커스 링 한 벌(F-SUB-R1 P2-1) */
-.sc-hero {padding:calc(var(--nav-top) + var(--nav-h) + clamp(72px,6vw,112px)) 6.94vw clamp(56px,5.56vw,96px);min-height:94svh;overflow:clip;background:radial-gradient(ellipse at 78% 45%,#e2ddff,transparent 55%),linear-gradient(130deg,#fffbf7,#f1f7ff)}
-[data-page=projects] .sc-hero{background:radial-gradient(ellipse at 78% 48%,#ffd6e5,transparent 46%),linear-gradient(130deg,#fffaf3,#fff3ed 55%,#f4ebff)}
+.sc-hero {padding:calc(var(--nav-top) + var(--nav-h) + clamp(72px,6vw,112px)) 6.94vw clamp(56px,5.56vw,96px);min-height:94svh;overflow:clip;background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 45%,#e2ddff,transparent 55%),linear-gradient(130deg,#fffbf7,#f1f7ff)}
+[data-page=projects] .sc-hero{background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 48%,#ffd6e5,transparent 46%),linear-gradient(130deg,#fffaf3,#fff3ed 55%,#f4ebff)}
 .sc-hero .ab-wrap{position:relative}
 .sc-mark{font:800 min(10vw,183px,20vh)/.9 var(--font-body);letter-spacing:-.056em;margin:clamp(20px,2.2vw,36px) 0 0}
 .sc-mark span{display:block;width:fit-content;overflow:hidden;translate:calc(-1 * var(--split,0px)) 0;transform-origin:left}
@@ -568,7 +568,11 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .award-winner-grid--pending{display:block;padding:1.4em 1.6em;border-radius:18px;background:linear-gradient(120deg,#f8e9f2,#eee9fa);color:var(--ab-ink-sub)}
 @media(max-width:480px){
  .case-pagination:not([hidden]){gap:6px}
- .case-pagination .page-boundary,.case-pagination .page-gap{display:none}
+ /* R5(F-R4 R4-8): '…'만 숨고 번호는 남아 '1 2 3 4 83'(4 다음이 83처럼 읽힘)이던 것 → 현재 쪽 ±1 밖 번호는 숨기되 첫·끝 번호와 '…'은 남김: ‹ 1 2 … 83 › */
+ .showcase .case-pagination button.page-boundary:not(:nth-child(2)):not(:nth-last-child(2)){display:none}
+ .case-pagination .page-gap{display:inline-block;padding:0 1px}
+ /* 가운데 쪽(‘…’이 둘)이면 앞뒤 이웃 번호까지 숨김 → ‹ 1 … 5 … 83 › (그대로면 7칸 ≈380px로 390에서 두 줄) */
+ .showcase .case-pagination:has(.page-gap ~ .page-gap) button:not([aria-current]):not(:first-child):not(:last-child):not(:nth-child(2)):not(:nth-last-child(2)){display:none}
 }
 /* Keep the thanks cards aligned without a scrolling track. */
 #messages{
@@ -671,3 +675,26 @@ html.has-cursor #sc-player button{cursor:pointer!important}
    390 3줄 말줄임(위 P3-3)은 그대로 */
 .sc-info strong{font-size:var(--fs-h3);line-height:1.35;letter-spacing:var(--ls-title-ko,-.03em)}
 .sc-info span{font-size:var(--fs-small)}
+
+/* ── R5(F-R4 R4-3 · R4-11): Projects 포스터 카드 상태 = 상세 '다른 시상식' 카드(css/award-detail.css)와 같은 문법 ──
+   hover: 포스터 −4px 들림 + --ab-shadow-hi + 제목 핑크(원형 → 버튼 3px는 그대로). focus 링 반경 = 포스터 반경.
+   캐러셀 뷰포트(overflow:hidden)가 링·들림을 자르던 것 → 안쪽 여백 12 + 같은 만큼 음수 바깥 여백(보이는 배치·트랙 폭은 그대로,
+   여백 12 < 카드 간격 14~22라 옆 카드가 비치지 않음).
+   포스터 반경: 28 고정이면 폭 147~166에서 폭의 17~19%(알약처럼 둥긂) → 카드 폭의 10%(16~28, 1440 283 = 28 그대로) */
+.award-carousel__viewport{padding:12px 12px 14px;margin:-8px -10px -4px}
+.award-card{container-type:inline-size;border-radius:var(--ab-r-card)}
+.award-card__poster{border-radius:clamp(16px,10cqi,var(--ab-r-card));transition:transform .4s var(--ease-flow,ease),box-shadow .3s ease}
+.award-card__info strong{transition:color .25s ease}
+@media (hover:hover) and (pointer:fine){
+ .award-card:hover .award-card__poster{transform:translateY(-4px);box-shadow:var(--ab-shadow-hi)}
+ .award-card:hover .award-card__info strong{color:var(--ab-accent-ink)}
+}
+@media (max-width:767px){.award-card{border-radius:16px}}
+@media (prefers-reduced-motion:reduce){.award-card__poster,.award-card__info strong{transition:none}}
+
+/* R5(F-R4 R4-7): ≤767 히어로 순서 = vote와 같게 — 카피 → 칩(카피 아래 14) → 아트(칩 아래 24). 마크업 그대로, order만 */
+@media(max-width:767px){
+ .sc-hero .ab-wrap{display:flex;flex-direction:column}
+ .sc-hero .sc-links{order:1;margin-top:14px}
+ .sc-hero .sc-art{order:2;margin-top:24px}
+}
