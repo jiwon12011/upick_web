@@ -36,6 +36,14 @@
 @keyframes wb-rays { 0% { opacity: 0; transform: scale(.4) rotate(0deg); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(40deg); } }
 @keyframes wb-flash { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: .95; } 100% { opacity: 0; transform: scale(1.3); } }
 
+/* ---------- 왕관 뱃지: 제자리 ---------- */
+/* 제자리가 1위 폰 상태바 시계(4:21)를 덮었다(F-R1 PHONE P2-14) → 폰 왼쪽 위 베젤 모서리에만 걸치게 바깥으로 뺀다.
+   decor.css(.c-crown)보다 뒤에 로드되지 않으므로 명시도로 이긴다. 팝아웃 착지 좌표는 매번 재므로 JS 영향 없음 */
+.c-decor .c-crown {
+  left: calc(var(--a-win-x) - var(--phone-w) * .64);
+  top: calc(var(--a-win-y) - var(--phone-w) * 1.0);
+}
+
 /* ---------- 왕관 뱃지: 누르는 대상 ---------- */
 .c-crown.is-tappable { pointer-events: auto; cursor: pointer; }
 /* 팡: 폰 안 1위 사진에서 튀어나와 제자리로 날아와 안착 — GSAP 타임라인(js/winner-burst.js popOut)이 .c-crown transform을 쓴다.
@@ -57,7 +65,7 @@
 /* 문구 줄 마스크 리빌(matvoyce.tv 참고): 아래 102% → 0, power3.out .8s, 줄마다 .1s */
 .ps-mask { overflow: hidden; }
 .ps-mask__in { display: block; }
-.ps-best.is-pang .ps-mask__in { animation: wb-line-up .8s cubic-bezier(.215,.61,.355,1) calc(.3s + var(--i, 0) * .1s) both; }
+.ps-best.is-pang .ps-mask__in { animation: wb-line-up .8s var(--ease-out) calc(.3s + var(--i, 0) * .1s) both; }   /* 등장 토큰 --ease-out(cubic-out 계열, 레퍼런스 power3.out과 같은 느낌) */
 @keyframes wb-line-up { from { transform: translateY(102%); } to { transform: translateY(0); } }
 
 /* 모션 축소: 파티클·튀어오름 없이 잠깐 밝아지기만 */

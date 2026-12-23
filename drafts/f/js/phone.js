@@ -57,12 +57,24 @@ function cullOffscreen(target) {
   cullObserver.observe(target);
 }
 
+// 베젤 림 반사광(css/phone.css .phone__rim): 앞판 바깥 테두리에만 얹는 밝은 띠. 화면(.phone__screen) 위는 지나지 않는다.
+// 띠 위치는 글레어와 같은 --pgx(setPose)를 따라 스크롤 자세와 함께 좌우로 흐른다. JS가 없으면 림도 없다(정적 폴백 = 기존 하이라이트)
+function addRim(phone) {
+  const front = phone.querySelector(':scope > .phone__front');
+  if (!front || front.querySelector(':scope > .phone__rim')) return;
+  const rim = document.createElement('i');
+  rim.className = 'phone__rim';
+  rim.setAttribute('aria-hidden', 'true');
+  front.append(rim);
+}
+
 // 폰 하나 준비(중복 호출 안전): 슬래브 주입 · 브레이크포인트 재주입 · 화면 밖 숨김
 const prepared = new WeakSet();
 function prepare(phone) {
   if (prepared.has(phone)) return;
   prepared.add(phone);
   addSlabs(phone);
+  addRim(phone);
   mobileQuery.addEventListener('change', () => addSlabs(phone));
   cullOffscreen(phone.closest('.c-phone') || phone);
 }
@@ -89,6 +101,7 @@ export function mountPhones(nodes) {
     // 자세는 소비하는 잎 요소에만 비상속 변수로 쓴다(phone.css @property --prx…): 서브트리 재계산 방지
     const shadow = box?.querySelector('.phone__shadow');
     const glare = phone.querySelector('.phone__glare');
+    const rim = phone.querySelector('.phone__rim');
     return {
       phone,
       box,
@@ -98,13 +111,14 @@ export function mountPhones(nodes) {
         if (rx != null) phone.style.setProperty('--prx', `${rx}deg`);
         if (ry != null) { phone.style.setProperty('--pry', `${ry}deg`); shadow?.style.setProperty('--pry', `${ry}deg`); }
         if (rz != null) phone.style.setProperty('--prz', `${rz}deg`);
-        if (gx != null) glare?.style.setProperty('--pgx', `${gx}%`);
+        if (gx != null) { glare?.style.setProperty('--pgx', `${gx}%`); rim?.style.setProperty('--pgx', `${gx}%`); }
       },
       /** 스크롤 자세 해제 → 상자(.c-phone)의 정지 자세로 돌아간다 */
       clearPose() {
         ['--prx', '--pry', '--prz'].forEach((n) => phone.style.removeProperty(n));
         shadow?.style.removeProperty('--pry');
         glare?.style.removeProperty('--pgx');
+        rim?.style.removeProperty('--pgx');
       },
     };
   });

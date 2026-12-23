@@ -5,6 +5,38 @@ import { mountWinnerBurst } from './winner-burst.js';
 import { rollText, microOn } from './micro.js';   // 득표수 글자 롤링(바뀐 자리만). ?micro=0·reduced-motion이면 텍스트만
 const fmt = new Intl.NumberFormat('ko-KR');
 const rankTimers = new WeakMap();
+const COUNT_MS = 520;
+const MORPH_MS = 680;   // 1위 화면: 행 아바타 → 1위 사진 비행   // 득표 카운트업(투표·1위 화면 공통). FLIP 620ms보다 조금 먼저 끝난다
+const FLIP_MS = 620;
+
+// 순위 FLIP: 위치는 레이아웃 좌표(offsetTop + 진행 중 FLIP의 translateY)로 잰다.
+// getBoundingClientRect는 3D로 기운 폰의 투영 좌표라 rz·원근만큼 거리가 틀려 시작 프레임이 튀었다(F-R1 PHONE P2-8).
+// el의 root 기준 레이아웃 상자(offsetParent 사슬 합산, transform 무시). root는 position이 있는 .ps
+function boxIn(el, root) {
+  let x = 0, y = 0, n = el;
+  while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+  return n === root ? { x, y, w: el.offsetWidth, h: el.offsetHeight } : null;
+}
+const flipTop = (row) => {
+  const tf = getComputedStyle(row).transform;
+  return row.offsetTop + (tf && tf !== 'none' ? new DOMMatrixReadOnly(tf).m42 : 0);
+};
+// 오르는 행은 위(z 2)로 지나가고, 내려가는 행은 옅게 시작해 깊이 차이를 준다 → 스왑 중 이름·숫자가 같은 자리에서 포개져 보이지 않는다
+function flip(rows, before) {
+  for (const row of rows) {
+    if (!before.has(row)) continue;
+    const delta = before.get(row) - row.offsetTop;
+    if (Math.abs(delta) < .5) continue;
+    const up = delta > 0;
+    const timing = { duration: FLIP_MS, easing: EASE.flow };
+    row.animate([
+      { transform: `translateY(${delta}px)`, zIndex: up ? 2 : 0 },
+      { transform: 'translateY(0)', zIndex: up ? 2 : 0 },
+    ], timing);
+    // 옅음은 이동 거리의 70%(같은 곡선 기준)까지 유지 → 두 행이 엇갈리는 구간 내내 아래로 가는 행이 뒤로 물러나 보인다
+    if (!up) row.animate([{ opacity: .3 }, { opacity: .3, offset: .7 }, { opacity: 1 }], timing);
+  }
+}
 
 function highlightRank(node, direction) {
   if (!node) return;
@@ -88,7 +120,7 @@ function mountVoteDemo(root, api) {
   const countFrames = new Map();
 
   const rankRows = () => {
-    const before = new Map(api.rows.map((row) => [row, row.getBoundingClientRect().top]));
+    const before = new Map(api.rows.map((row) => [row, flipTop(row)]));
     const sorted = [...api.rows].sort((a, b) => targets.get(b) - targets.get(a));
     api.rows.forEach((row) => row.classList.remove('is-rank-up'));
     sorted.forEach((row, index) => {
@@ -106,10 +138,7 @@ function mountVoteDemo(root, api) {
       if (index === 0) row.classList.add('is-rank-up');
     });
     applyBadges(root);
-    if (!reduced.matches) sorted.forEach((row) => {
-      const delta = before.get(row) - row.getBoundingClientRect().top;
-      if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE.flow });
-    });
+    if (!reduced.matches) flip(sorted, before);
     api.sync();
     return sorted;
   };
@@ -124,7 +153,7 @@ function mountVoteDemo(root, api) {
     if (roll) rollText(row.querySelector('[data-count]'), fmt.format(Math.round(to)), { duration: 240, stagger: 24, maxTotal: 420 });
     const start = performance.now();
     const tick = (now) => {
-      const t = Math.min(1, (now - start) / 520);
+      const t = Math.min(1, (now - start) / COUNT_MS);
       const eased = 1 - (1 - t) ** 3;
       api.setCount(row, from + (to - from) * eased, { text: !roll });
       if (t < 1) countFrames.set(row, requestAnimationFrame(tick));
@@ -172,7 +201,8 @@ function mountVoteDemo(root, api) {
 }
 
 // 화면 안에서만 시연한다. 사용자가 투표하면 이 폰의 시연은 종료한다.
-function mountAutoDemo(root, vote, reduced, rowIndex) {
+// until(vote 반환값)이 참이면 그 한 번으로 시연을 끝낸다(1위 화면: 첫 1위 등극 후 자동 중지 — '자동 1회 후 사용자 클릭' 규칙)
+function mountAutoDemo(root, vote, reduced, rowIndex, { until = null } = {}) {
   if (!('IntersectionObserver' in window)) return { cancel() {} };
   let seen=false, stopped=false, timer=0, cue=null, turn=0;
   const steps=rowIndex===0 ? [0,1,0,2,1,0] : [3,2,1,4,3,2,1,5];
@@ -196,8 +226,9 @@ function mountAutoDemo(root, vote, reduced, rowIndex) {
       clear();
       if(!active())return;
       if(root.contains(button)){
-        vote(button,{auto:true});
+        const result=vote(button,{auto:true});
         turn++;
+        if(until?.(result)){api.cancel();return}
       }
       timer=setTimeout(play,2200);
     },1100);
@@ -213,13 +244,14 @@ function mountAutoDemo(root, vote, reduced, rowIndex) {
   io.observe(root);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);
-  return {cancel(){
+  const api={cancel(){
     stopped=true;
     clear();
     io.disconnect();
     document.removeEventListener('visibilitychange',sync);
     reduced.removeEventListener('change',sync);
   }};
+  return api;
 }
 // 결과 화면도 미리보기처럼 독립적으로 작동한다. 현재 1위와 순위 행을 재배치하지만,
 // 다른 폰이나 별도 축하 화면으로 전환하지 않는다.
@@ -307,7 +339,7 @@ function mountWinnerDemo(root, api) {
     if (reduced.matches) { setItemCount(item, to); return; }
     const start = performance.now();
     const tick = (now) => {
-      const p = Math.min(1, (now - start) / 420);
+      const p = Math.min(1, (now - start) / COUNT_MS);
       setItemCount(item, from + (to - from) * (1 - (1 - p) ** 3));
       if (p < 1) countFrames.set(item, requestAnimationFrame(tick));
       else countFrames.delete(item);
@@ -324,63 +356,61 @@ function mountWinnerDemo(root, api) {
     const previous = items[oldRank - 2];
     const oldCount = Number(row.querySelector('[data-count]')?.dataset.count) || item.count;
     item.count = Math.max(item.count + 250000, previous.count + 250000);
-    const avatarFrom = item.count > items[0].count
-      ? row.querySelector('.ps-av')?.getBoundingClientRect()
-      : null;
-    const avatarTo = avatarFrom ? heroPhoto.getBoundingClientRect() : null;
+    // 1위로 올라서면 행 아바타가 1위 사진 자리로 날아간다. 좌표는 .ps 안 레이아웃 좌표(offset) → 원이 폰과 같이 기울고 화면 밖은 잘린다
+    const crowning = item.count > items[0].count;
+    const avatarEl = crowning ? row.querySelector('.ps-av') : null;
+    const avatarFrom = avatarEl ? boxIn(avatarEl, root) : null;
+    const avatarTo = avatarFrom ? boxIn(heroPhoto, root) : null;
+    const prevTone = items[0].tone;
     item.node.querySelector('[data-vote]')?.classList.add('is-voted');
     burst(item.node.querySelector('[data-vote]'));
-    const before = new Map([...list.querySelectorAll('[data-row]')].map((node) => [node, node.getBoundingClientRect().top]));
+    const before = new Map([...list.querySelectorAll('[data-row]')].map((node) => [node, flipTop(node)]));
     items.sort((a, b) => b.count - a.count);
     render();
-    if (!reduced.matches) {
-      for (const node of list.querySelectorAll('[data-row]')) {
-        const delta = before.has(node) ? before.get(node) - node.getBoundingClientRect().top : 0;
-        if (delta) node.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE.flow });
-      }
-    }
+    if (!reduced.matches) flip(list.querySelectorAll('[data-row]'), before);
     animateCount(item, oldCount, item.count);
-    const morphing = Boolean(avatarFrom && avatarTo && !reduced.matches);
+    const morphing = Boolean(avatarFrom && avatarTo && avatarFrom.w && avatarTo.w && !reduced.matches);
     if (morphing) {
-      root.classList.add('is-morphing');
+      // 날아가는 동안 1위 사진은 이전 1위 색을 유지하고(숨기지 않음 → 뒤 대각 띠 SVG가 드러나지 않는다), 착지 순간 새 색으로 바뀐다
+      heroPhoto.style.setProperty('--tone', prevTone);
       const avatar = document.createElement('span');
       avatar.className = 'ps-avatar-morph';
       avatar.setAttribute('aria-hidden', 'true');
-      avatar.style.cssText = `left:${avatarFrom.left}px;top:${avatarFrom.top}px;width:${avatarFrom.width}px;height:${avatarFrom.height}px;background:${item.tone}`;
-      document.body.append(avatar);
+      avatar.style.cssText = `left:${avatarFrom.x}px;top:${avatarFrom.y}px;width:${avatarFrom.w}px;height:${avatarFrom.h}px;background:${item.tone}`;
+      root.append(avatar);
       const motion = avatar.animate([
-        { transform: 'translate(0,0) scale(1,1)' },
-        { transform: `translate(${avatarTo.left - avatarFrom.left}px,${avatarTo.top - avatarFrom.top}px) scale(${avatarTo.width / avatarFrom.width},${avatarTo.height / avatarFrom.height})` },
-      ], { duration: 680, easing: EASE.flow, fill: 'both' });
+        { transform: 'translate(0,0) scale(1)' },
+        { transform: `translate(${avatarTo.x - avatarFrom.x}px,${avatarTo.y - avatarFrom.y}px) scale(${avatarTo.w / avatarFrom.w})` },
+      ], { duration: MORPH_MS, easing: EASE.flow, fill: 'both' });
       motion.finished.catch(() => {}).then(() => {
+        if (items[0] === item) heroPhoto.style.setProperty('--tone', item.tone);
         avatar.remove();
-        root.classList.remove('is-morphing');
       });
     }
-    root.classList.remove('is-celebrating');
-    void hero.offsetWidth;
-    root.classList.add('is-celebrating');
-    burst(root.querySelector('.ps-best__photo'), true);
-    setTimeout(() => root.classList.remove('is-celebrating'), morphing ? 1400 : reduced.matches ? 0 : 760);
     const newRank = items.indexOf(item) + 1;
-    // 1위 등극 '팡': 자동 시연은 처음 한 번만, 사용자가 직접 1위를 만들면 매번
-    // 아바타가 1위 자리로 날아가는 중이면 착지(≈.6s)에 맞춰 터진다
-    if (newRank === 1 && oldRank > 1) setTimeout(() => (auto ? crown.auto() : crown.fire()), morphing ? 600 : 0);
-    if (!reduced.matches && newRank < oldRank) {
-      if (newRank === 1) {
-        highlightRank(hero, 'up');
-        highlightRank(items[1]?.node, 'down');
-      } else {
+    if (newRank === 1 && oldRank > 1) {
+      // 1위 등극: 축하는 '팡'(winner-burst.js .is-pang) 하나로만 — 사진 팝·순위 펄스·문구 마스크가 한 박자(F-R1 PHONE #4).
+      // 자동 시연은 처음 한 번만, 사용자가 직접 1위를 만들면 매번. 아바타가 날아가는 중이면 착지에 맞춰 터진다
+      setTimeout(() => (auto ? crown.auto() : crown.fire()), morphing ? MORPH_MS - 80 : 0);
+      if (!reduced.matches) highlightRank(items[1]?.node, 'down');
+    } else {
+      // 2·3위 교체: 1위는 그대로라 가볍게 — 링 플래시만(.is-celebrating), 행 하이라이트
+      root.classList.remove('is-celebrating');
+      void hero.offsetWidth;
+      root.classList.add('is-celebrating');
+      setTimeout(() => root.classList.remove('is-celebrating'), reduced.matches ? 0 : 1100);
+      if (!reduced.matches && newRank < oldRank) {
         highlightRank(item.node, 'up');
         highlightRank(items[newRank]?.node, 'down');
       }
     }
     const status = root.querySelector('[data-vote-status]');
     if (status && !auto) status.textContent = `${item.name} · ${oldRank}위 → ${newRank}위${newRank < oldRank ? ' 상승' : ''}`;
+    return newRank;
   };
 
-  // 자동 시연: 첫 회는 2위 행 하트 → 1위 등극(투표 폰과 같은 탭 큐·타이밍). 사용자가 먼저 누르면 취소
-  const autoDemo = mountAutoDemo(root, vote, reduced, 0);
+  // 자동 시연: 2위 행 하트 → 1위 등극(투표 폰과 같은 탭 큐·타이밍) 한 번으로 끝. 이후는 사용자 탭만. 사용자가 먼저 누르면 취소
+  const autoDemo = mountAutoDemo(root, vote, reduced, 0, { until: (rank) => rank === 1 });
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-vote]');
     if (!button || !list.contains(button)) return;

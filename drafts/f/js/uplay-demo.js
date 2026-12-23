@@ -82,6 +82,8 @@ export function mountUplayDemo() {
     later(() => { busy = false; join.classList.remove('is-filling'); then(); }, HEART_MS + 120);
   }
   function open() {
+    sheet.removeEventListener('animationend', onClosed);
+    sheet.classList.remove('is-closing');
     sheet.hidden = false;
     sheet.classList.remove('is-done');
     join.setAttribute('aria-expanded', 'true');
@@ -90,13 +92,36 @@ export function mountUplayDemo() {
     update(0);
     announce('핑크잼 입력');
   }
-  function close() {
+  // 닫힘: 보이는 시트면 등장과 대칭으로 내려가며 사라진 뒤 hidden(css .is-closing). 즉시(instant)·모션 축소·이미 숨김이면 바로
+  function onClosed(e) {
+    if (e && e.target !== sheet) return;
+    sheet.removeEventListener('animationend', onClosed);
+    sheet.classList.remove('is-closing', 'is-done');
     sheet.hidden = true;
-    sheet.classList.remove('is-done');
+  }
+  function close({ instant = false } = {}) {
     join.setAttribute('aria-expanded', 'false');
     root.classList.remove('is-joining');
     busy = false;
+    if (sheet.hidden || instant || reduced.matches || document.hidden) { onClosed(); }
+    else if (!sheet.classList.contains('is-closing')) {
+      sheet.classList.add('is-closing');
+      sheet.addEventListener('animationend', onClosed);
+    }
     update(0);
+  }
+  // 메인 게이지를 전환 없이 되돌린다(데모 루프 리셋). '서포트 완료' 직후 100 → 73으로 줄어드는 게 보이면 의미가 반대로 읽혀서,
+  // 시트가 메인 화면을 덮고 있을 때나 화면 밖일 때만 부른다
+  const mainBar = root.querySelector('.updemo__bar i');
+  function resetMain() {
+    if (mainBar) mainBar.style.transition = 'none';
+    showMain(BASE);
+    if (mainBar) { void mainBar.offsetWidth; mainBar.style.transition = ''; }
+  }
+  function resetLoop() {
+    if (committed < 100) return;
+    committed = BASE;
+    resetMain();
   }
   function burstHearts(count) {
     if (reduced.matches) return;
@@ -127,7 +152,7 @@ export function mountUplayDemo() {
       later(() => {
         close();
         done?.();
-        if (committed >= 100) later(() => { committed = BASE; showMain(BASE); }, 1500);   // 데모 루프용 되돌림
+        // 데모 루프 되돌림(100 → 73)은 여기서 하지 않는다: 다음 회차 시트가 덮은 뒤(play) 또는 화면 밖에서(resetLoop)
       }, reduced.matches ? 900 : 1300);
     };
     if (reduced.matches) { showGauge(committed); finish(); return true; }
@@ -152,11 +177,14 @@ export function mountUplayDemo() {
   function stop() { clearAll(); busy = false; join.classList.remove('is-filling'); sheet.classList.remove('is-filling'); }
   function play() {
     stop();
-    close();
+    close({ instant: !visible });
     if (!visible || manual || reduced.matches || document.hidden) return;
     later(() => {
       pressJoin(() => {
+        const wasFull = committed >= 100;
+        if (wasFull) committed = BASE;          // 시트 게이지는 73%에서 다시 시작
         open();
+        if (wasFull) later(resetMain, 380);     // 메인 게이지는 시트 등장(.35s)이 끝나 덮은 뒤 조용히 리셋
         later(() => {
           const digits = String(balance);
           let i = 0;
@@ -199,7 +227,7 @@ export function mountUplayDemo() {
     if (event.key === 'Escape' && !sheet.hidden && !busy) { close(); join.focus({ preventScroll: true }); }
   });
 
-  close();
+  close({ instant: true });
   showMain(committed);
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
@@ -207,16 +235,16 @@ export function mountUplayDemo() {
       if (next === visible) return;
       visible = next;
       if (visible) play();
-      else { stop(); if (!manual) close(); }
+      else { stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
     }, { threshold: 0.35 });
     observer.observe(root);
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stop(); if (!manual) close(); }
+    if (document.hidden) { stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
     else if (visible && !manual) play();
   });
   reduced.addEventListener('change', () => {
-    if (reduced.matches) { stop(); if (!manual) close(); }
+    if (reduced.matches) { stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
     else if (visible && !manual) play();
   });
 }

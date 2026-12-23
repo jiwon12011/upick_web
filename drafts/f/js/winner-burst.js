@@ -10,6 +10,7 @@
 // 문구 리빌은 matvoyce.tv 레퍼런스의 줄 마스크(아래 102% → 0, power3.out 0.8s, 줄마다 0.1s) — css/winner-burst.css.
 // reduced-motion: 팝아웃·파티클 없이 왕관·사진만 잠깐 밝아진다. GSAP을 못 받으면 팝아웃 없이 제자리에서 팡.
 import { loadGsap } from './gsap-load.js';
+import { EASE } from './ease.js';
 
 const COLORS = ['#FF9B63', '#FF6F8E', '#FF5CB1', '#B99BF2', '#9A63E8', '#00F0FF', '#FFC35C'];
 
@@ -48,6 +49,7 @@ export function mountWinnerBurst(root) {
   if (!hero || !photo) return { fire() {}, auto() {}, consumeAuto() {} };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const badge = document.querySelector('[data-crown]');   // 폰 옆 왕관 뱃지(없으면 폰 안만)
+  const wrap = root.closest('.c-phone')?.querySelector('.phone-wrap');   // 반동 '쿵'을 거는 원근 상자(.phone에 걸면 3D가 깨진다)
 
   // 폰 안 발사 자리: 1위 사진 중심
   const inner = document.createElement('span');
@@ -93,7 +95,8 @@ export function mountWinnerBurst(root) {
     const dx = s.left + s.width / 2 - (b.left + b.width / 2);
     const dy = s.top + s.height / 2 - (b.top + b.height / 2);
     const k0 = Math.min(.9, (s.width / b.width) * .6);   // 출발 크기: 사진 안에 들어가는 정도
-    flight = gsap.timeline({ onComplete: () => { gsap.set(badge, { clearProps: 'all' }); flight = null; } })
+    const u = (wrap?.offsetWidth || 340) / 340;          // 폰 340px 기준 1px
+    flight = gsap.timeline({ onComplete: () => { gsap.set(badge, { clearProps: 'all' }); if (wrap) gsap.set(wrap, { clearProps: 'transform' }); flight = null; } })
       .set(badge, { transformPerspective: 700, transformOrigin: '50% 60%' })
       // ① 사진 위로 쏙(화면 안) — 폰 안 플래시와 같은 순간
       .fromTo(badge, { x: dx, y: dy, z: 0, scale: k0 * .35, rotation: -24, rotationY: 0, opacity: 0 },
@@ -106,6 +109,13 @@ export function mountWinnerBurst(root) {
       // ④ 젤리 반동 → 정지
       .to(badge, { y: -b.height * .1, rotation: 3, scaleX: .95, scaleY: 1.07, duration: .16, ease: 'power2.out' })
       .to(badge, { y: 0, rotation: 0, scaleX: 1, scaleY: 1, duration: .4, ease: 'elastic.out(1, .5)' });
+    // 반동 '쿵': 왕관이 폰 경계를 넘어 튀어나가는 순간(②) 폰이 반대쪽(아래·시계 방향)으로 살짝 눌렸다가 젤리로 복귀 → 비행과 폰이 한 사건으로 묶인다.
+    // .phone-wrap(원근 상자)에만 건다 — scroll.js 자세(.phone의 --prx…)와 속성이 겹치지 않는다
+    if (wrap) {
+      flight
+        .to(wrap, { y: 4 * u, rotation: 1.2, duration: .1, ease: 'power2.out' }, .24)
+        .to(wrap, { y: 0, rotation: 0, duration: .42, ease: EASE.gsapJelly }, .34);
+    }
     return flight.labels.land * 1000;
   }
 

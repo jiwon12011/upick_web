@@ -98,9 +98,9 @@
   font-size: calc(13 * var(--du));
 }
 .updemo__bar { flex: 1; height: calc(10 * var(--du)); border-radius: 99px; overflow: hidden; background: #303030; }
-.updemo__bar i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); width: var(--progress, 73%); transition: width .65s cubic-bezier(.2,.8,.2,1); }
+.updemo__bar i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); width: var(--progress, 73%); transition: width .65s var(--ease-out); }
 .updemo__hearts { position:absolute; z-index:2; left:0; right:0; top:calc(55% + 8 * var(--du)); height:calc(48 * var(--du)); overflow:visible; pointer-events:none; }
-.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 2px 8px #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) cubic-bezier(.18,.72,.32,1) both; }
+.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 2px 8px #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) var(--ease-out) both; }
 @keyframes updemo-heart-pop { 0% { opacity:0; transform:translate3d(-50%,8px,0) scale(.45) rotate(-12deg); } 18% { opacity:1; } 72% { opacity:1; } 100% { opacity:0; transform:translate3d(calc(-50% + 8px),-42px,0) scale(1.18) rotate(12deg); } }
 .updemo__details {
   margin-top: calc(15 * var(--du));
@@ -162,13 +162,20 @@
 .updemo__note { margin-top: calc(12 * var(--du)) !important; color: #aaa; font-size: calc(10 * var(--du)); line-height: 1.5; }
 .updemo [data-updemo-status] { color: var(--mint); font-size: calc(11 * var(--du)); }
 @media (prefers-reduced-motion: no-preference) {
-  .updemo__sheet:not([hidden]) { animation: updemo-sheet-in .35s ease-out both; }
+  .updemo__sheet:not([hidden]) { animation: updemo-sheet-in .35s var(--ease-out) both; }
+  /* 닫힘: 등장과 대칭(아래로 16% + 페이드). js/uplay-demo.js가 animationend 뒤에 hidden을 붙인다 */
+  .updemo__sheet.is-closing:not([hidden]) { animation: updemo-sheet-out .28s var(--ease-out) both; pointer-events: none; }
 }
 @keyframes updemo-sheet-in {
   from { transform: translateY(16%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-@media (max-width: 767px) { .c-flow .c-phone--check { left: auto; top: auto; } }
+@keyframes updemo-sheet-out {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(16%); opacity: 0; }
+}
+/* 모바일 자세: 투표·1위 폰처럼 정면에 가깝게(기울기 약 2/3). 방향(왼쪽을 봄)만 반대 — F-R1 PHONE #5 */
+@media (max-width: 767px) { .c-flow .c-phone--check { left: auto; top: auto; --rx: 2deg; --ry: -12deg; --rz: 4deg; } }
 
 /* JOIN은 화면 하단에서 접근할 수 있게 유지한다. */
 .updemo { display: flex; flex-direction: column; }
@@ -213,9 +220,9 @@
   transform: scaleY(0);
   transform-origin: 50% 100%;
 }
-.updemo [data-updemo-join].is-filling .updemo__join-heart i { animation: updemo-heart-fill .72s cubic-bezier(.3,.7,.2,1) both; }
-.updemo [data-updemo-join].is-filling .updemo__join-heart { animation: updemo-heart-beat .72s cubic-bezier(.3,.7,.2,1) both; }
-.updemo [data-updemo-join].is-filling { animation: updemo-join-press .72s cubic-bezier(.3,.7,.2,1) both; }
+.updemo [data-updemo-join].is-filling .updemo__join-heart i { animation: updemo-heart-fill .72s var(--ease-out) both; }
+.updemo [data-updemo-join].is-filling .updemo__join-heart { animation: updemo-heart-beat .72s var(--ease-out) both; }
+.updemo [data-updemo-join].is-filling { animation: updemo-join-press .72s var(--ease-out) both; }
 @keyframes updemo-heart-fill { 0% { transform: scaleY(0); } 78% { transform: scaleY(1); } 100% { transform: scaleY(1); } }
 @keyframes updemo-heart-beat { 0%, 70% { scale: 1; } 84% { scale: 1.35; } 100% { scale: 1; } }
 @keyframes updemo-join-press { 0% { scale: 1; } 14% { scale: .95; } 70% { scale: 1; } 100% { scale: 1; } }
@@ -231,7 +238,7 @@
 .updemo__gauge-hearts .updemo__heart {
   position: absolute; left: 0; bottom: 0; color: #ff58aa; font-size: calc(14 * var(--du)); font-style: normal; line-height: 1;
   text-shadow: 0 2px 8px #ff58aa66;
-  animation: updemo-gauge-heart .9s var(--heart-delay, 0ms) cubic-bezier(.18,.72,.32,1) both;
+  animation: updemo-gauge-heart .9s var(--heart-delay, 0ms) var(--ease-out) both;
 }
 @keyframes updemo-gauge-heart {
   0% { opacity: 0; transform: translate3d(-50%, 30%, 0) scale(.4); }
