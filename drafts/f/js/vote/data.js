@@ -1,12 +1,17 @@
 // UI contract. The server owns eligibility, status, counts and final results.
 // Replace these reads with the app API adapter when its schema is available.
-import { months, polls } from './sample.js';
+import { months, polls, grandPick } from './sample.js';
 
 export const isDemo = true;
 
-/** Newest first. Each entry has a YYYY-MM key and ranked people. */
+/** Newest first. One entry per month × category: { month, category:{id,name}, updatedAt, ranking }. */
 export async function getMonthlyResults() {
   return months;
+}
+
+/** 그랜드픽 뱃지 달성도: { goal, updatedAt, artists:[{ artist, badges }] }. 순서는 서버가 정한다. */
+export async function getGrandPick() {
+  return grandPick;
 }
 
 /** 목록 기간(일). 오늘 기준 이 기간 안에 한 번이라도 열려 있던 투표를 모두 보여준다. */

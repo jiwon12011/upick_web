@@ -116,17 +116,30 @@ function portfolio(){
     frame.allow='autoplay; encrypted-media; fullscreen';
     frame.referrerPolicy='strict-origin-when-cross-origin';
     let featureInView=false;
+    // 재생이 시작돼야 영상을 보인다(그 전엔 유튜브의 검은 로딩 화면 대신 광고 이미지). 신호가 안 오면 로드 + 2.5s에 보인다
+    let readyTimer=0;
+    frame.addEventListener('load',()=>{
+      if(!frame.isConnected)return;
+      frame.contentWindow?.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'https://www.youtube.com');
+      clearTimeout(readyTimer);
+      readyTimer=setTimeout(()=>frame.classList.add('is-ready'),2500);
+    });
+    window.addEventListener('message',event=>{
+      if(event.origin!=='https://www.youtube.com'||!frame.isConnected||event.source!==frame.contentWindow)return;
+      let data;try{data=typeof event.data==='string'?JSON.parse(event.data):event.data}catch{return}
+      if(data?.info?.playerState===1){clearTimeout(readyTimer);frame.classList.add('is-ready')}
+    });
+    const resetFrame=()=>{clearTimeout(readyTimer);frame.classList.remove('is-ready');frame.remove();frame.removeAttribute('src')};
     const observer=new IntersectionObserver(([entry])=>{
       featureInView=entry.isIntersecting;
       if(entry.isIntersecting&&!autoplayPaused()){
         if(!frame.isConnected){
           frame.src='https://www.youtube.com/embed/'+encodeURIComponent(featured.id)+
-            '?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+encodeURIComponent(featured.id);
+            '?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+encodeURIComponent(featured.id)+'&enablejsapi=1&origin='+encodeURIComponent(location.origin);
           screen.append(frame);
         }
       }else if(frame.isConnected){
-        frame.remove();
-        frame.removeAttribute('src');
+        resetFrame();
       }
     },{threshold:.35});
     screen.append(image);
@@ -137,10 +150,10 @@ function portfolio(){
     observer.observe(screen);
     // 자동 재생 멈춤이면 자동 재생 영상(iframe)을 내리고 포스터만, 재생이면 화면 안일 때 다시 붙인다
     document.addEventListener('upick:autoplay',()=>{
-      if(autoplayPaused()&&frame.isConnected){frame.remove();frame.removeAttribute('src')}
+      if(autoplayPaused()&&frame.isConnected)resetFrame();
       else if(!autoplayPaused()&&featureInView&&!frame.isConnected){
         frame.src='https://www.youtube.com/embed/'+encodeURIComponent(featured.id)+
-          '?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+encodeURIComponent(featured.id);
+          '?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+encodeURIComponent(featured.id)+'&enablejsapi=1&origin='+encodeURIComponent(location.origin);
         screen.append(frame);
       }
     });
@@ -233,7 +246,17 @@ function projects(){
   const awardVisibleCount=()=>window.matchMedia('(max-width:980px)').matches?2:4;
   let awardIndex=0;
   let awardVisible=awardVisibleCount(),awardBusy=false,awardRunId=0;
+  const AWARD_GAP_MS=4500,AWARD_AUTO_MS=900,AWARD_MOVE_MS=560;   // 자동 간격 · 자동 이동 · 화살표 이동(= css .award-catalogue)
+  const awardRoot=awardViewport?.closest('.award-carousel'),awardToggle=$('[data-award-toggle]');
+  let awardTimer=0,awardInView=false,awardHover=false;
   const awardQueue=[];
+  // 추가로 붙여 둔 화면 밖 카드: 포커스는 막고(inert, 잘린 뷰포트가 밀리는 것 방지) 이미지는 미리 받는다(들어올 때 빈 포스터 방지)
+  function prepSpareAward(){
+    [...awardGrid.children].forEach((card,i)=>{
+      card.inert=i>=awardVisible;
+      if(card.inert&&awardInView)card.querySelector('img')?.setAttribute('loading','eager');
+    });
+  }
   function createAwardCard(award,index){
     const card=element('a','award-card');
     card.href='award-detail.html?id='+encodeURIComponent(award.id);
@@ -265,6 +288,7 @@ function projects(){
       awardGrid.append(createAwardCard(entries[index],index));
     }
     awardGrid.setAttribute('aria-label',`${awardVisible}개 시상식 투표 사례, 총 ${entries.length}개`);
+    prepSpareAward();
     awardGrid.getBoundingClientRect();
     awardGrid.style.transition='';
   }
@@ -273,31 +297,36 @@ function projects(){
     if(!card)return 0;
     return card.getBoundingClientRect().width+parseFloat(getComputedStyle(awardGrid).columnGap||'0');
   }
-  function moveAwards(direction){
+  function moveAwards(direction,auto=false){
     if(!awardGrid||entries.length<=awardVisible)return;
-    awardQueue.push(direction);
+    awardQueue.push({direction,auto});
     runAwardMove();
   }
   function runAwardMove(){
     if(awardBusy||!awardQueue.length)return;
-    const direction=awardQueue.shift();
+    const {direction,auto}=awardQueue.shift();
+    const duration=auto?AWARD_AUTO_MS:AWARD_MOVE_MS;
     awardBusy=true;
     const runId=++awardRunId;
     const step=awardStep();
-    awardGrid.style.transition='';
+    awardGrid.style.transition=auto?`transform ${duration}ms cubic-bezier(.45,0,.2,1)`:'';   // 자동은 더 느리고 부드럽게
     awardGrid.getBoundingClientRect();
     let finish;
     const done=()=>{
       if(!awardBusy||runId!==awardRunId)return;
       awardGrid.removeEventListener('transitionend',finish);
       if(direction>0){
-        awardGrid.firstElementChild?.remove();
+        const leaving=awardGrid.firstElementChild;
+        const hadFocus=!!leaving?.contains(document.activeElement);
+        leaving?.remove();
         awardIndex=(awardIndex+1)%entries.length;
         const next=(awardIndex+awardVisible)%entries.length;
         awardGrid.append(createAwardCard(entries[next],next));
+        if(hadFocus)awardGrid.firstElementChild?.focus({preventScroll:true});   // 이동 중 포커스한 카드가 빠지면 첫 카드로
       }else{
         awardIndex=(awardIndex+entries.length-1)%entries.length;
       }
+      prepSpareAward();
       awardGrid.style.transition='none';
       awardGrid.style.transform='translate3d(0,0,0)';
       awardGrid.setAttribute('aria-label',`${awardVisible}개 시상식 투표 사례, 총 ${entries.length}개`);
@@ -323,15 +352,55 @@ function projects(){
     if(awardMotion.matches){
       finish?.({target:awardGrid,propertyName:'transform'});
       if(!finish)done();
-    }else window.setTimeout(done,700);
+    }else window.setTimeout(done,duration+140);
   }
-  awardPrev?.addEventListener('click',()=>moveAwards(-1));
-  awardNext?.addEventListener('click',()=>moveAwards(1));
+  awardPrev?.addEventListener('click',()=>{moveAwards(-1);scheduleAwards()});
+  awardNext?.addEventListener('click',()=>{moveAwards(1);scheduleAwards()});
   fillAwards();
+
+  // ── 시상식 자동 롤링: 4.5초마다 한 칸. 타이머는 awardTimer 하나뿐 — 상태가 바뀔 때마다 scheduleAwards()가 지우고 다시 건다.
+  // 화살표 위 호버·마우스 클릭은 멈춤 조건이 아니다(누른 뒤에도 4.5초 뒤 이어서 흐름). 카드 위 호버·터치, 키보드 포커스는 멈춤.
+  const awardFocused=()=>{
+    const el=document.activeElement;
+    return !!el&&el!==awardToggle&&awardRoot.contains(el)&&el.matches(':focus-visible');
+  };
+  const awardCanRoll=()=>awardInView&&!awardHover&&!awardFocused()&&!document.hidden
+    &&!autoplayPaused()&&!awardMotion.matches&&entries.length>awardVisible;
+  function scheduleAwards(){
+    window.clearTimeout(awardTimer);
+    if(awardRoot&&awardCanRoll())awardTimer=window.setTimeout(()=>{moveAwards(1,true);scheduleAwards()},AWARD_GAP_MS);
+  }
+  if(awardRoot){
+    awardViewport.addEventListener('pointerenter',()=>{awardHover=true;scheduleAwards()});
+    awardViewport.addEventListener('pointerleave',()=>{awardHover=false;scheduleAwards()});   // 터치는 손을 떼거나 스크롤로 넘어가면 leave
+    awardRoot.addEventListener('focusin',scheduleAwards);
+    awardRoot.addEventListener('focusout',()=>window.setTimeout(scheduleAwards));   // 다음 포커스가 정해진 뒤 판단
+    document.addEventListener('visibilitychange',scheduleAwards);
+    new IntersectionObserver(([entry])=>{
+      awardInView=entry.isIntersecting;
+      prepSpareAward();
+      scheduleAwards();
+    },{threshold:.35}).observe(awardViewport);
+    // 멈춤 버튼: 상태는 자동 재생 원판과 같은 html[data-motion] + 'upick:autoplay'(이 페이지의 Thanks to·히어로 디스크도 함께 멈춤)
+    const renderToggle=()=>{
+      const paused=autoplayPaused();
+      awardToggle.hidden=awardMotion.matches||entries.length<=awardVisible;   // 저감 모드는 자동 이동이 없으니 버튼도 없음
+      awardToggle.setAttribute('aria-pressed',String(paused));
+      awardToggle.title=paused?'자동 재생 다시 시작':'자동으로 움직이는 요소 멈추기';
+    };
+    awardToggle.addEventListener('click',()=>{
+      const paused=!autoplayPaused();
+      document.documentElement.dataset.motion=paused?'paused':'playing';
+      document.dispatchEvent(new CustomEvent('upick:autoplay',{detail:{paused}}));
+    });
+    document.addEventListener('upick:autoplay',()=>{renderToggle();scheduleAwards()});
+    awardMotion.addEventListener('change',()=>{renderToggle();scheduleAwards()});
+    renderToggle();
+  }
   let awardResizeTimer=0;
   window.addEventListener('resize',()=>{
     window.clearTimeout(awardResizeTimer);
-    awardResizeTimer=window.setTimeout(()=>{if(awardVisible!==awardVisibleCount()){awardRunId++;awardBusy=false;awardQueue.length=0;fillAwards()}},120);
+    awardResizeTimer=window.setTimeout(()=>{if(awardVisible!==awardVisibleCount()){awardRunId++;awardBusy=false;awardQueue.length=0;fillAwards();scheduleAwards()}},120);
   },{passive:true});
   const track=$('#messages');
   const reduced=motion.matches;
@@ -408,18 +477,27 @@ function projects(){
   document.addEventListener('upick:autoplay',()=>{if(total&&inView)renderThanks()});   // 미리보기 영상 내리기/다시 붙이기
 
   for(const item of collaborations){
-    const row=element('a','sc-story sc-story--folder');
-    row.href='award-detail.html?type=collab&id='+encodeURIComponent(item.id);
-    row.setAttribute('aria-label',item.title+' 프로젝트 상세 페이지 보기');
+    // 상세 페이지 없음(12/24): 이미지 + 제목·앨범·기간만, 링크 아님
+    const row=element('article','sc-story sc-story--folder');
     const copy=element('div','sc-folder-copy');
     copy.append(element('small',null,'Collaboration Marketing'),element('h3',null,item.title));
     if(item.album)copy.append(element('p','sc-folder-album',item.album));
     if(item.period){const period=element('p','sc-folder-period');period.append(element('span',null,'기간'),' '+item.period);copy.append(period)}
     if(item.text)copy.append(element('p',null,item.text));
-    copy.append(element('span','ab-chip','프로젝트 자세히 보기 →'));
     const cover=element('div','sc-story-art sc-folder-cover');
-    if(item.poster){const image=element('img');image.src=item.poster;image.alt='';cover.append(image)}
-    cover.append(element('span','sc-folder-mark','PROJECT IMAGE'),element('strong',null,item.title),element('span',null,'UPICK PROJECT ARCHIVE'));
+    const placeholder=()=>{   // 이미지가 없을 때 그라데이션 커버(제목은 옆에 있으니 낭독 제외)
+      cover.classList.remove('has-image');
+      cover.setAttribute('aria-hidden','true');
+      cover.replaceChildren(element('span','sc-folder-mark','PROJECT IMAGE'),element('strong',null,item.title),element('span',null,'UPICK PROJECT ARCHIVE'));
+    };
+    if(item.poster){
+      const image=element('img');
+      image.alt=item.title+' 프로젝트 이미지';image.width=1600;image.height=900;image.loading='lazy';image.decoding='async';
+      image.onerror=placeholder;   // 경로가 틀리면 그라데이션 커버로
+      image.src=item.poster;
+      cover.classList.add('has-image');
+      cover.append(image);
+    }else placeholder();
     row.append(cover,copy);
     $('#collaborations').append(row);
   }

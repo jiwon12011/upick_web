@@ -4,6 +4,8 @@
 // 시트 게이지·Join 하트는 데모 전용 장식이라 마크업 대신 여기서 붙인다(index.html 공용 파일 최소 수정).
 const FILL_MS = 1800;      // 시트 게이지 채움 시간(천천히 보이게)
 const HEART_MS = 720;      // Join 하트 차오름
+const RESUME_MS = 5000;    // 마지막 조작 뒤 자동 시연 재개까지
+const TYPING_MS = 15000;   // 값을 입력하다 입력칸에 머문 경우의 대기
 
 export function mountUplayDemo() {
   const root = document.querySelector('[data-updemo]');
@@ -42,7 +44,9 @@ export function mountUplayDemo() {
   const gPct = gauge.querySelector('[data-gauge-pct]');
   const gHearts = gauge.querySelector('[data-gauge-hearts]');
 
-  let visible = false, manual = false, timer = 0, frame = 0, busy = false;
+  let visible = false, manual = false, frame = 0, busy = false;
+  let resumeAt = 0, resumeTimer = 0;
+  let typedAt = 0, keyboard = false;   // 직접 값을 넣은 시각 · 마지막 조작이 키보드였는지
   let committed = BASE;
   const timers = new Set();
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
@@ -85,6 +89,7 @@ export function mountUplayDemo() {
     sheet.removeEventListener('animationend', onClosed);
     sheet.classList.remove('is-closing');
     sheet.hidden = false;
+    typedAt = 0;
     sheet.classList.remove('is-done');
     join.setAttribute('aria-expanded', 'true');
     root.classList.add('is-joining');
@@ -101,6 +106,7 @@ export function mountUplayDemo() {
   }
   function close({ instant = false } = {}) {
     join.setAttribute('aria-expanded', 'false');
+    typedAt = 0;
     root.classList.remove('is-joining');
     busy = false;
     if (sheet.hidden || instant || reduced.matches || document.hidden) { onClosed(); }
@@ -173,7 +179,7 @@ export function mountUplayDemo() {
     return true;
   }
 
-  // ---- 자동 시연(보일 때만, 사용자가 만지면 영구 중단) ----
+  // ---- 자동 시연(보일 때만. 사용자가 만지면 멈추고 마지막 조작 5초 뒤 재개) ----
   function stop() { clearAll(); busy = false; join.classList.remove('is-filling'); sheet.classList.remove('is-filling'); }
   function play() {
     stop();
@@ -203,22 +209,41 @@ export function mountUplayDemo() {
   }
   // 사용자가 만지면 시연을 멈추고 지금 화면 그대로 넘겨준다(시트가 열려 있으면 그대로 입력 가능)
   function takeOver() {
-    if (manual) return;
-    manual = true;
-    stop();
-    sheet.classList.remove('is-done');
-    showGauge(committed);
-    showMain(committed);
-    update(amount.value);
+    resumeAt = performance.now() + RESUME_MS;
+    if (!manual) {   // 자동 → 수동으로 넘어갈 때만 정리(사용자가 진행 중인 채움은 끊지 않는다)
+      manual = true;
+      stop();
+      sheet.classList.remove('is-done');
+      showGauge(committed);
+      showMain(committed);
+      update(amount.value);
+    }
+    armResume();
+  }
+  function armResume() {
+    clearTimeout(resumeTimer);
+    if (!manual || !visible || reduced.matches || document.hidden) return;
+    resumeTimer = setTimeout(resume, Math.max(400, resumeAt - performance.now()));
+  }
+  function resume() {
+    // 채움 중이면 대기. 값을 넣고 입력칸에 있으면 마지막 입력 15초 뒤까지, 그 밖에는 키보드로 옮겨 온 포커스만 대기
+    // (입력칸은 마우스·터치로 열어도 :focus-visible이라 마지막 조작 종류로 가른다)
+    const typing = typedAt && document.activeElement === amount;
+    const kbFocus = keyboard && root.contains(document.activeElement);
+    if (busy || (typing ? performance.now() - typedAt < TYPING_MS : kbFocus)) { resumeTimer = setTimeout(resume, 1000); return; }
+    if (document.activeElement === amount) amount.blur();   // 모바일 키보드 닫기. 자동 시연 중에는 focus()를 부르지 않는다
+    manual = false;
+    play();
   }
 
-  root.addEventListener('pointerdown', takeOver, { capture: true });
-  root.addEventListener('keydown', takeOver, { capture: true });
+  for (const type of ['pointerdown', 'keydown', 'input', 'click']) root.addEventListener(type, takeOver, { capture: true });
   join.addEventListener('click', () => {
     pressJoin(() => { open(); amount.focus({ preventScroll: true }); });
   });
-  amount.addEventListener('input', () => update(amount.value));
-  all.addEventListener('click', () => update(balance));
+  amount.addEventListener('input', () => { typedAt = performance.now(); update(amount.value); });
+  all.addEventListener('click', () => { typedAt = performance.now(); update(balance); });
+  document.addEventListener('keydown', () => { keyboard = true; }, { capture: true });
+  document.addEventListener('pointerdown', () => { keyboard = false; }, { capture: true });
   cancel.addEventListener('click', () => { if (busy) return; close(); join.focus({ preventScroll: true }); announce('입력 취소'); });
   confirm.addEventListener('click', () => {
     if (!commit(amount.value, () => join.focus({ preventScroll: true }))) return;
@@ -234,17 +259,19 @@ export function mountUplayDemo() {
       const next = entries[entries.length - 1].isIntersecting;
       if (next === visible) return;
       visible = next;
-      if (visible) play();
-      else { stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
+      if (visible) { if (manual) armResume(); else play(); }
+      else { clearTimeout(resumeTimer); stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
     }, { threshold: 0.35 });
     observer.observe(root);
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
-    else if (visible && !manual) play();
+    if (document.hidden) { clearTimeout(resumeTimer); stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
+    else if (manual) armResume();
+    else if (visible) play();
   });
   reduced.addEventListener('change', () => {
-    if (reduced.matches) { stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
-    else if (visible && !manual) play();
+    if (reduced.matches) { clearTimeout(resumeTimer); stop(); if (!manual) { close({ instant: true }); resetLoop(); } }
+    else if (manual) armResume();
+    else if (visible) play();
   });
 }

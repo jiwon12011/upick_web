@@ -188,10 +188,11 @@
   .c-flow .c-phone--check { top:calc(var(--a-cards-y) + var(--phone-w) * 1.0496); }
   .c-flow .c-step--check { transform:translateY(-50%); }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .c-flow__box { --a-win-x:24%; }
+/* 02 설명: 글 오른쪽 끝을 폰에 맞춘다 → 폰 ↔ 글 간격이 01·03과 같다(예전엔 빈 칸 폭만큼 40px 더 멀었다).
+   1023 이하는 리본을 피해 왼쪽으로 민 자리 유지(style.css) */
+@media (min-width: 1024px) {
+  .c-flow .c-step--check { left:auto; right:calc(100% - var(--a-cards-x) + var(--phone-w) * .19 + var(--step-gap)); width:max-content; max-width:var(--step-w); }
 }
-
 @media (min-width: 768px) {
   .c-flow .c-step--win { --sx:calc(var(--a-win-x) + var(--phone-w) * .69 + var(--step-gap)); }
 }

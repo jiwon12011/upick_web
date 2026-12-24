@@ -1,4 +1,5 @@
 import { dev } from './dev.js';
+import { AD_J, slatsFx } from './ad-slats.js';   // 전광판 조각 점등(?adout=j)
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
 // 한 엔진(이 파일)이 리본·X 카드·리워드 리빌·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
@@ -308,6 +309,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (!reduced && !forceFull && ribbon?.contactPending && targetY + viewportHeight * 2 < rewardTop) return;
     const c = reduced || forceFull ? null : ribbon?.contact;
     if (!c || reduced || forceFull) {
+      if (AD_J) slatsFx.finish();
       if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale','--pop-y'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
       return;
     }
@@ -318,6 +320,17 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       rewardVec.style.setProperty('--rr', c.radius.toFixed(3) + '%');
       if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
       rewardFrame.classList.add('is-armed');
+    }
+    if (AD_J) {
+      // J 「조각 점등」: 확대·선·위아래 열림 없음(배율 1 고정). 리본 선단이 윗변에 닿은 순간부터 끝까지 조각이 색으로 차오른다
+      const g = clamp((drawn - c.len) / Math.max(1, ribbon.total - c.len));
+      if (revealKey !== 'j') {
+        for (const [k, v] of [['--pop-scale', '1'], ['--pop-y', '0px'], ['--rv', '1'], ['--line', '0'], ['--clip-top', '0%'], ['--clip-bottom', '0%']]) rewardVec.style.setProperty(k, v);
+        revealKey = 'j';
+      }
+      const fw = Math.max(1, rewardFrame.clientWidth);
+      slatsFx.fill(rewardFrame, c.ox, g, ribbon.stroke / fw, rewardFrame.clientHeight / fw);
+      return;
     }
     // 접점보다 약 1.2 화면 위에서 시작해 리본 이동과 함께 천천히 펼친다.
     // 전광판이 화면을 채우는 구간을 충분히 확보하고, 역스크롤에서도 같은 경로로 돌아간다.

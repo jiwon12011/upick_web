@@ -1,5 +1,5 @@
 // 푸터: "UPICK 더미" 물리 세계(마크업·스타일은 각 페이지 HTML의 <footer data-upf class="upf2"> + css/footer-b.css).
-//  핑크잼·블루잼(주인공) + 왕관 토큰·투표권·응원봉·트로피 + 로고 글자 몇 개 · 투표 칩이 떨어져 봉긋하게 쌓인다.
+//  핑크잼·블루잼(주인공) + 왕관 토큰·투표권·응원봉·트로피·앱 아이콘·미니 전광판·별 + 로고 글자 몇 개 · 투표 칩이 떨어져 봉긋하게 쌓인다.
 //  물리 세계 = 푸터 전체(캔버스가 푸터를 덮고 pointer-events 없음 → 글자 선택·링크 그대로). 포인터로 휘저으면 속도만큼 튀어 올라 글씨 영역까지 날아갔다가 떨어진다.
 // 모션 소유: 물리·그리기 = 이 파일(rAF는 보이는 동안 + 움직이는 동안만, 다 멈추면 잠듦 · 화면 밖/탭 숨김 정지). 워드마크 점 통통·빛줄기 = CSS.
 // 동작 줄이기: 떨어지는 과정 없이 다 쌓인 한 장면만 한 번 그린다(밀기·잡기 없음). JS 없이도 푸터 내용은 HTML에 그대로 있다.
@@ -188,6 +188,55 @@ function mountWorld(footer, logo) {
     });
     return body([[0, -.24 * s, .5 * s], [-.2 * s, .36 * s, .14 * s], [.2 * s, .36 * s, .14 * s]], spr);
   };
+  // 앱 아이콘 타일: 브랜드 그라데이션 둥근 사각 + 흰 'u'(로고 패스 그대로)
+  const appBody = (s) => {
+    const spr = centered(s + 4, s + 4, (g) => {
+      const gr = g.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+      gr.addColorStop(0, C.peach); gr.addColorStop(.45, C.rose); gr.addColorStop(1, C.magenta);
+      g.beginPath(); g.roundRect(-s / 2, -s / 2, s, s, s * .26); g.fillStyle = gr; g.fill();
+      g.save();
+      g.scale(s * .62 / 165, s * .62 / 165); g.translate(-65.5, -131.4);
+      g.fillStyle = '#fff'; g.fill(U_SHAPE);
+      g.beginPath(); g.arc(106.68, 73.22, 24.38, 0, Math.PI * 2); g.fill();
+      g.restore();
+      gloss(g, s / 2, .4);
+    });
+    const k = s * .3;
+    return body([[0, 0, s * .5], [-k, -k, s * .2], [k, -k, s * .2], [-k, k, s * .2], [k, k, s * .2]], spr);
+  };
+  // 미니 전광판: 잉크 테두리 + 그라데이션 화면 + 전구 점
+  const boardBody = (h) => {
+    const w = h * 1.9;
+    const spr = centered(w + 4, h + 4, (g) => {
+      g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, h * .2); g.fillStyle = C.ink; g.fill();
+      const sw = w - h * .3, sh = h * .7;
+      const gr = g.createLinearGradient(-sw / 2, 0, sw / 2, 0);
+      gr.addColorStop(0, C.rose); gr.addColorStop(.55, C.magenta); gr.addColorStop(1, C.violet);
+      g.beginPath(); g.roundRect(-sw / 2, -sh / 2, sw, sh, h * .1); g.fillStyle = gr; g.fill();
+      g.fillStyle = '#fff'; g.font = `800 ${h * .34}px Pretendard, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('UPICK', 0, h * .02);
+      g.fillStyle = '#FFE59A';
+      for (let i = 0; i < 9; i++) for (const y of [-h * .425, h * .425]) { g.beginPath(); g.arc(-w * .4 + w * .1 * i, y, h * .03, 0, Math.PI * 2); g.fill(); }
+    });
+    const parts = [];
+    for (let i = 0; i < 4; i++) parts.push([-(w - h) / 2 + (w - h) * i / 3, 0, h / 2]);
+    return Object.assign(body(parts, spr), { flip: true });
+  };
+  // 별: 둥근 모서리 다섯 갈래(트로피와 같은 금빛)
+  const starBody = (r) => {
+    const spr = centered(r * 2 + 6, r * 2 + 6, (g) => {
+      const gr = g.createLinearGradient(-r, -r, r, r);
+      gr.addColorStop(0, '#FFE59A'); gr.addColorStop(1, '#F4B13F');
+      g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r * .52 : r * .9; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+      g.closePath();
+      g.fillStyle = gr; g.fill(); g.lineJoin = 'round'; g.lineWidth = r * .2; g.strokeStyle = gr; g.stroke();
+      gloss(g, r * .7, .5);
+    });
+    const parts = [[0, 0, r * .56]];
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * .4; parts.push([Math.cos(a) * r * .74, Math.sin(a) * r * .74, r * .22]); }
+    return body(parts, spr);
+  };
   const chipBody = (ch) => {
     const h = Math.max(28, 54 * scale), fs = h * .46;
     ctx.font = `800 ${fs}px Pretendard, system-ui, sans-serif`;
@@ -205,15 +254,16 @@ function mountWorld(footer, logo) {
     return Object.assign(body(parts, spr), { flip: true });
   };
 
-  // 더미 구성: 잼이 주인공(약 절반, 크기 3종) + 유픽 아이템(왕관·투표권·응원봉·트로피) + 로고 글자 몇 개 + 칩 조금
+  // 더미 구성: 잼(크기 3종) + 유픽 아이템(왕관·투표권·응원봉·트로피·앱 아이콘·전광판·별) + 로고 글자 몇 개 + 칩 조금
   const make = () => {
     seed = 20221004;
     scale = Math.max(.3, Math.min(.62 * 1.25, W / 1440 * .62));
     unit = Math.max(.5, Math.min(1.25, W / 1440));
     const u = unit, wide = W >= 1024, mid = W >= 600;
-    const nJam = wide ? 18 : mid ? 10 : 8;
+    const nJam = wide ? 12 : mid ? 7 : 6;
     const letters = wide ? 'upick' : 'upk';
-    const items = wide ? ['crown', 'ticket', 'stick', 'trophy', 'crown', 'ticket', 'stick'] : mid ? ['crown', 'ticket', 'stick', 'trophy'] : ['crown', 'ticket', 'stick'];
+    const items = wide ? ['crown', 'ticket', 'stick', 'trophy', 'crown', 'ticket', 'stick', 'app', 'board', 'star', 'app', 'star', 'star']
+      : mid ? ['crown', 'ticket', 'stick', 'trophy', 'app', 'board', 'star'] : ['crown', 'ticket', 'stick', 'app', 'star'];
     const chips = wide ? 4 : mid ? 2 : 1;
     const list = [];
     const JR = [46, 37, 29];
@@ -224,6 +274,9 @@ function mountWorld(footer, logo) {
       if (k === 'ticket') list.push(t++ % 2 ? ticketBody(50 * u, '#C9B9F6', '#3E2F7A') : ticketBody(50 * u, '#F9A6C9', '#fff'));
       if (k === 'stick') list.push(stickBody(30 * u));
       if (k === 'trophy') list.push(trophyBody(78 * u));
+      if (k === 'app') list.push(appBody(78 * u));
+      if (k === 'board') list.push(boardBody(64 * u));
+      if (k === 'star') list.push(starBody(36 * u));
     }
     [...letters].forEach((k, i) => list.push(letterBody(k, LETTER_FILL[i % LETTER_FILL.length])));
     for (let i = 0; i < chips; i++) list.push(chipBody(CHIPS[i]));

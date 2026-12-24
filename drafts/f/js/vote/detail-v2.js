@@ -2,15 +2,11 @@
 // 구조: 데스크톱 = 2단 모달(왼쪽 배너·제목·CTA / 오른쪽 현황), 모바일(≤767) = 바텀시트.
 // 같은 #vote/<id> 해시 주소를 쓰고, 이전·다음은 replaceState로 넘겨 '뒤로'가 곧 닫기가 되게 한다.
 
+import { node, mark, ring, stateMark } from './marks.js';
+
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const sheet = matchMedia('(max-width: 767px)');
 
-function node(tag, cls, text) {
-  const el = document.createElement(tag);
-  if (cls) el.className = cls;
-  if (text != null) el.textContent = text;
-  return el;
-}
 
 function iconButton(cls, label, glyph) {
   const b = node('button', 'vd2-icon ' + cls);
@@ -21,11 +17,12 @@ function iconButton(cls, label, glyph) {
 }
 const chevron = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-/** 남은 기간 표기: 진행 중이면 D-n / 오늘 마감, 종료면 null */
+/** 남은 기간 표기: 진행 중이면 D-n / 오늘 마감, 종료면 '종료'. 남은 시간이 아니라 한국 날짜 차이로 센다 */
+const koreaDay = time => Math.floor((+new Date(time) + 9 * 3600000) / 86400000);
 function dday(poll) {
-  if (poll.status !== 'open') return null;
-  const left = Math.ceil((new Date(poll.end) - Date.now()) / 86400000);
-  return left <= 1 ? (left <= 0 ? '오늘 마감' : 'D-1') : 'D-' + left;
+  if (poll.status !== 'open') return '종료';
+  const left = koreaDay(poll.end) - koreaDay(Date.now());
+  return left <= 0 ? '오늘 마감' : 'D-' + left;
 }
 
 export function setupDetailV2(dialog, { close, go }) {
@@ -115,55 +112,49 @@ export function setupDetailV2(dialog, { close, go }) {
       next.disabled = index >= order.length - 1;
       count.textContent = index < 0 ? '' : `${index + 1} / ${order.length}`;
 
-      // 왼쪽(모바일 위): 배너 → 상태·기간 → 제목 → 설명
+      // 왼쪽(모바일 위): 배너 → 상태·기간 → 제목 → 설명(서버가 줄 때만)
       const art = node('div', 'vd2-art');
       const banner = ctx.media('poll-banner', poll.banner, poll.color, poll.bannerText);
-      const state = node('span', 'poll-state');
-      state.dataset.status = poll.status;
-      const left = dday(poll);
-      state.textContent = ctx.statusLabel(poll) + (left ? ' · ' + left : '');
       art.append(banner);
       // ≥1024: 배너 칸이 남는 높이까지 늘고, 원본 비율 그대로(contain) 가운데 + 바탕은 같은 이미지를 크게 흐린 것(css/vote-detail-v2.css, F-R3 R3-4).
       // 절대 주소로: 사용자 속성 안 상대 url()은 var()를 쓰는 CSS 파일(css/) 기준으로 풀릴 수 있다
       if (poll.banner) art.style.setProperty('--vd2-art-img', `url(${JSON.stringify(new URL(poll.banner, location.href).href)})`);
       // 상태칩은 배너 밖(메타 줄 맨 앞) — 팝업 배너가 작아 칩이 그림 속 글자를 가리던 문제(REVIEW-DESIGN P2-8)
       const meta = node('p', 'vd2-meta');
-      meta.append(state, node('span', null, '투표 기간'), node('b', null, ctx.period(poll)));
+      meta.append(stateMark(poll, dday(poll)), node('span', null, '투표 기간'), node('b', null, ctx.period(poll)));
       const title = node('h2', 'vd2-title', poll.title);
       title.id = 'detail-title';
       title.tabIndex = -1;
-      poster.replaceChildren(art, meta, title, node('p', 'vd2-desc', poll.description));
+      poster.replaceChildren(art, meta, title, ...(poll.description ? [node('p', 'vd2-desc', poll.description)] : []));
 
-      // 오른쪽(모바일 아래): 현황 — 1~3위 카드 + 나머지 막대 목록
+      // 오른쪽(모바일 아래): 현황 — 앱 투표 화면과 같은 한 줄 목록(순위 · 링 사진 · 뱃지+이름+그룹 · 득표수)
       const head = node('div', 'vd2-board-head');
-      const h3 = node('h3', null, poll.status === 'open' ? '실시간 현황' : '최종 결과');
+      const h3 = node('h3', null, poll.status === 'open' ? '투표 현황' : '최종 결과');
       h3.id = 'vd2-board-title';
       head.append(h3);
-      if (poll.status === 'open') head.append(node('span', 'vd2-live', '앱 집계 기준'));
+      if (ctx.asOf) head.append(node('span', 'vd2-asof', ctx.asOf));
       const ranking = poll.ranking || [];
-      const total = ranking.reduce((s, r) => s + r.votes, 0);
-      const pct = v => total ? (v / total * 100).toFixed(1) + '%' : '';
-      const top = node('ol', 'vd2-top');
-      top.setAttribute('aria-label', '1위부터 3위');
-      for (const { rank, artist, votes } of ranking.slice(0, 3)) {
-        const li = node('li', 'vd2-top__item vd2-top__item--' + rank);
-        const face = ctx.media('vd2-face', artist.image, artist.color, artist.name.slice(-1));
-        li.append(face, node('span', 'vd2-rank', rank + '위'), node('strong', null, artist.name),
-          node('span', 'vd2-votes', ctx.number.format(votes) + '표'), node('span', 'vd2-share', pct(votes)));
-        top.append(li);
-      }
-      const rest = node('ol', 'vd2-rest');
-      rest.start = 4;
-      for (const { rank, artist, votes } of ranking.slice(3)) {
-        const li = node('li');
-        const bar = node('span', 'vote-bar');
-        bar.style.setProperty('--share', (total ? votes / total * 100 : 0) + '%');
-        li.append(node('span', 'vd2-rank', rank + '위'), ctx.media('vd2-face vd2-face--sm', artist.image, artist.color),
-          node('b', null, artist.name), node('span', 'vd2-votes', ctx.number.format(votes) + '표'), bar);
-        rest.append(li);
+      const best = Math.max(0, ...ranking.map(r => r.votes));
+      const list = node('ol', 'vd2-list');
+      for (const { rank, artist, votes } of ranking) {
+        const li = node('li', 'vd2-row');
+        if (rank <= 3) li.dataset.rank = rank;
+        const place = node('span', 'vd2-rank');
+        if (rank === 1) place.append(mark('crown'));
+        const num = node('b', null, rank);
+        num.append(node('span', 'sr-only', '위'));
+        place.append(num);
+        const who = node('span', 'vd2-who');
+        if (artist.badge) who.append(mark('badge'), node('span', 'sr-only', '뱃지 보유 '));
+        who.append(node('strong', null, artist.name));
+        if (artist.group) who.append(node('span', 'vote-group', artist.group));
+        const face = ctx.media('vote-face', artist.image, artist.color, artist.name.slice(-1));
+        face.setAttribute('aria-hidden', 'true');
+        li.append(place, ring(face, best ? votes / best : 0), who, node('span', 'vd2-votes', ctx.number.format(votes) + '표'));
+        list.append(li);
       }
       const note = node('p', 'vd2-note', ctx.note);
-      board.replaceChildren(head, ranking.length ? top : node('p', 'vd2-empty', '아직 집계된 결과가 없습니다.'), ...(ranking.length > 3 ? [rest] : []), note);
+      board.replaceChildren(head, ranking.length ? list : node('p', 'vd2-empty', '아직 집계된 결과가 없습니다.'), note);
 
       // CTA: 공유(보조) + 앱에서 투표하기(주) — 모바일은 하단 고정, 데스크톱은 왼쪽 단 하단
       const share = iconButton('vd2-share-btn', '이 투표 링크 공유',

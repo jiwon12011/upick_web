@@ -7,20 +7,20 @@
 //   b + 0.00  안개(히어로색) 페이드 인 0.5s + 영상 U 쪽으로 살짝 당김(scale 1→1.07) + 빛 번짐 2겹(b+.12)
 //   b + 0.30  흰 upick 글자 순차 젤리 팝(u→p→i→c→k, 간격 .03, 0.38s 스프링) · 로고 뒤 옅은 번짐
 //   b + 1.15  [머묾 .35 뒤 핸드오프] PICK 위로 흩어짐, u 가운데로(0.18s) + 흰색→브랜드 그라데이션
-//   b + 1.41  cover = Tc: 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, Tc+.70) + 안개 걷힘 0.22s(히어로 배경이 드러남)
-//   Tc + 0.52 제목 글자 팝·오브·내비·스토어(셸 heroEnter, heroDelay로 착지에 맞춤) · Tc + 0.96+ 종료
+//   b + 1.41  cover = Tc: 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, Tc+1.05 · 모바일 .93) + 안개 걷힘 0.22s(히어로 배경이 드러남)
+//   Tc + 0.82 제목 글자 팝·오브·내비·스토어(셸 heroEnter, heroDelay로 착지에 맞춤) · Tc + 1.40 종료
 // 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g/3g(head가 video를 안 만든다), play() reject, error,
 //   2.5s 안에 재생 시작 못 함, 6.2s 넘게 CUE 미도달.
 import { dev } from './dev.js';
 
-export const DURATION = 7.4;   // 정상 경로(영상 4.55 + 연출 ≈2.5). shell cap = DURATION + 0.6
+export const DURATION = 7.8;   // 정상 경로(영상 4.55 + 연출 ≈2.8). shell cap = DURATION + 0.6
 const CUE = 4.55, START_DEADLINE = 2.5, HARD_CUE = 6.2, FALLBACK_B = 0.35;
 const LOGO = { x: 11, w: 626, y: 5 };
 const U_GLYPH = { cx: 76.85, bottom: 220.05, h: 165.65 };
 const U_FIT = { k: 0.93, x: -0.009 };
 const VID_U = { x: 0.495, y: 0.61 };   // 영상 마지막 프레임 U 중심(영상 비율). u/u2 두 영상 모두 같은 구도(U bbox x .39~.60, 하단 .80)
 const ORG = ['10.4% 70%', '34.2% 70%', '51.4% 70%', '71.2% 70%', '91.2% 70%'];
-const PRE = 0.3, XFADE = 0.09, SPIN_K = 0.65, KICK = 0.55, HOLD = 0.35;
+const PRE = 0.3, XFADE = 0.09, SPIN_K = 0.8, KICK = 0.55, HOLD = 0.35;
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const elasticOut = (a, p) => { const s = p / (2 * Math.PI) * Math.asin(1 / a); return (t) => (t <= 0 ? 0 : t >= 1 ? 1 : a * 2 ** (-10 * t) * Math.sin((t - s) * 2 * Math.PI / p) + 1); };
@@ -28,8 +28,9 @@ const linearOK = typeof CSS !== 'undefined' && CSS.supports?.('animation-timing-
 const E_POP = linearOK ? `linear(${Array.from({ length: 41 }, (_, i) => +elasticOut(1, 0.5)(i / 40).toFixed(3)).join(', ')})` : 'cubic-bezier(.34,1.56,.64,1)';
 const el7 = elasticOut(1, 0.7);
 const P2IO = 'cubic-bezier(.65,0,.35,1)';
-const DESK = { land: 0.70, hover: 0.10, spin: 0.96, kick: 0.70, h1: 0.52, lag: 0.4 };
-const MOB = { land: 0.62, hover: 0.08, spin: 0.87, kick: 0.62, h1: 0.48, lag: 0.36 };
+// 12-24 피드백: U 1바퀴(≈0.33s)가 안 읽혀 ≈0.7s로. 횟수·튐 세기는 그대로
+const DESK = { land: 1.05, hover: 0.10, spin: 1.35, kick: 1.05, h1: 0.52, lag: 0.7 };
+const MOB = { land: 0.93, hover: 0.08, spin: 1.22, kick: 0.93, h1: 0.48, lag: 0.63 };
 
 const LOGO_HTML = `
   <div class="c-intro__lock"><div class="c-intro__logo">

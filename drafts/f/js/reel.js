@@ -31,7 +31,7 @@ export function mountReel(root) {
   const swipeMq = matchMedia('(max-width: 767px)');
   const stageEl = root.querySelector('[data-reel-stage]');
   // 시작 카드: 12-23 adout=c/d는 전광판 사진과 같은 장소(NYC) 카드. 그 외 분기는 기존 2번 카드(분기 확정 뒤 전체로 넓힐 때 이 줄만 고친다)
-  const PHONE_START = /^[cd]$/.test(new URLSearchParams(location.search).get("adout") || "") ? Math.max(1, MEDIA.findIndex((x) => x[2] === "nyc-times-square")) : 1;
+  const PHONE_START = /^[cdjk]$/.test(new URLSearchParams(location.search).get("adout") || "") ? Math.max(1, MEDIA.findIndex((x) => x[2] === "nyc-times-square")) : 1;
   const centerSecond = () => {
     const slide = track.children[PHONE_START];
     if (!swipeMq.matches || !stageEl || !slide) return;

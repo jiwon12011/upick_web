@@ -21,15 +21,13 @@ export const awards = [
   { ...campaigns[0], title:'새로운 시작을 응원하는 한 표', text:'신인상 팬 투표' }
 ];
 export const thanks = [1,3,4,0,2,6].map(i=>({...campaigns[i]}));
-/* 콜라보 프로젝트 — projects.html 카드(page.js: title·album·period·poster·text) + 상세(collab-detail.js) 공용.
-   상세 전용: start/end(ISO 날짜 → 상태 배지·일수), artistName(있을 때만 표시), cover(1:1 커버 경로, 비우면 그라데이션).
-   캠페인 내용 섹션은 실제 내용이 정해지면 새로 만든다(2026-12-23). */
+/* 콜라보 프로젝트 — projects.html 카드(page.js: title·album·period·poster·text). 상세 페이지는 없앴다(2026-12-24).
+   poster에 이미지 경로만 넣으면 그라데이션 커버가 사진으로 바뀐다(16:9로 잘림, 가로 1600 권장). 비우면 그라데이션. */
 export const collaborations = [
   {
     id:'heart-of-woman',artist:'FANDOM CAMPAIGN',country:'글로벌',location:'UPICK',poster:'',video:'',
     goal:'', process:'', result:'',
     title:'Heart of Woman', album:'THE 1st MINI ALBUM ETERNAL FADE', period:'2026.10.23 ~ 11.20', text:'',
-    start:'2026-10-23', end:'2026-11-20',
-    artistName:'', cover:''
+    start:'2026-10-23', end:'2026-11-20'
   }
 ];

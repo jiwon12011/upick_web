@@ -181,3 +181,10 @@
 @media (max-width: 1023px) and (pointer: coarse), (max-width: 767px) {
   .upf2-nav a { padding-inline: 6px; margin-inline: -6px; }
 }
+
+/* 12-24: ≥1024 워드마크를 더미 쪽으로 내려 아랫부분만 살짝 겹치게. 오른쪽 열(메뉴·SNS·사업자 정보)은 제자리라 더미 위에 남는다.
+   캔버스는 pointer-events 없음 → 클릭 그대로. 내림폭·더미 자리는 조각 크기(폭 비례)에 맞춰 vw */
+@media (min-width: 1024px) {
+  .upf2-head { position: relative; top: clamp(110px, 10.8vw, 207px); }
+  .upf2-pit { height: clamp(170px, 16vw, 310px); }
+}

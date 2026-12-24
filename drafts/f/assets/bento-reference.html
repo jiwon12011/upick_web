@@ -285,11 +285,11 @@
       .bento-item:hover:not(.is-dragging) .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
     }
     .bento-item:focus-within .motion-art .piece, .bento-item.is-tapped .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
-    .social-content, .wide-content, .hero-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px; }
+    .social-content, .wide-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px; }
     .card-top { display:flex; align-items:center;   /* 왼쪽 아이콘·오른쪽 버튼·점 세로 중심 맞춤 */ justify-content:space-between; gap:6px; position:relative; z-index:4; }
     .card-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
     .card-copy { position:relative; z-index:3; }
-    .card-copy h3 { font-size:20px; line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
+    .card-copy h2 { font-size:20px; line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
     .card-copy .handle { font-size:13px; line-height:1.3; font-weight:600; opacity:.65; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .card-copy .description { font-size:14px; line-height:1.5; font-weight:500; opacity:.78; margin-top:5px; word-break:keep-all; }
     .social-content { color:#111318; }
@@ -299,42 +299,35 @@
     /* 행 높이를 칸 폭의 0.66으로 낮춰(4열) 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내렸다 */
     .wide-content { color:white; padding:22px 30px 20px; }
     .wide-content .card-copy { max-width:51%; }
-    .wide-content .card-copy h3 { font-size:24px; }
+    .wide-content .card-copy h2 { font-size:24px; }
     .wide-content .motion-art { width:45%; height:60%; right:24px; top:28%; }
-    /* Download / X / P!CKLE Magazine: same 2×1 slots, shared motion. */
-    .hero-content { padding:22px 30px 20px; color:#111318; gap:6px; }   /* = .wide-content(X·P!CKLE) 여백 — 2×1 세 장 글자 시작점 한 줄(F-R1 P2-5) */
-    .hero-content .download-identity { display:flex; align-items:center; gap:clamp(8px,2cqw,14px); min-width:0; }
-    .hero-content .download-icon { width:40px;   /* = X·P!CKLE 아이콘 칸(w-10) */ height:auto; aspect-ratio:1; border-radius:clamp(9px,2cqw,14px); flex:none; }
-    .hero-content h2 { margin:0; font-size:24px;   /* = .wide-content h3(1440 24 · ≤390 칸 21 · ≥1441 --u 비례) */ font-weight:800; line-height:1.06; letter-spacing:-.045em; }
-    .hero-content .download-copy { position:relative; width:min(65%,31em); margin:0; font-size:clamp(12px,2.6cqw,17px); line-height:1.32; font-weight:550; word-break:keep-all; z-index:3; }
-    .hero-content .motion-art { width:34%; height:78%; right:5%; top:14%; }
-    .hero-content .hero-stores { position:relative; z-index:4; display:flex; flex-wrap:nowrap; gap:8px; width:max-content; max-width:100%; }
-    .hero-content .hero-stores a { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:7px clamp(8px,2cqw,16px); border-radius:13px; white-space:nowrap;
-      transition:border-radius .25s cubic-bezier(.2,.8,.2,1), transform .55s var(--ease-jelly), box-shadow .15s ease, background-color .15s ease; }
-    .hero-content .hero-stores a:hover, .hero-content .hero-stores a:focus-visible { border-radius:999px; }
-    .hero-content .hero-stores a:active { transition-duration:.25s,.12s,.15s,.15s; }
-    .hero-content .hero-stores a svg { width:clamp(16px,3.8cqw,21px); height:clamp(16px,3.8cqw,21px); flex-shrink:0; }
-    .hero-content .hero-stores .store-name { margin-top:0; font-size:clamp(12px,2.8cqw,16px); line-height:1.12; }
+    /* 12-24 피드백(통일): 다운로드 카드도 X·P!CKLE과 같은 .wide-content — 위 아이콘·알약, 아래 제목·한 줄·설명. 다른 건 알약이 스토어 둘이라는 것뿐 */
+    .wide-content--download { color:#111318; }
+    .wide-content--download .card-copy { max-width:60%; }
+    .wide-content--download .app-icon { display:block; width:100%; height:100%; border-radius:inherit; }
+    .wide-content--download .motion-art { width:36%; height:66%; right:24px; top:29%; }
+    /* 스토어 알약 = .corner-pill 그대로, 이름만 늘 펼쳐 둔다(화살표가 아니라 스토어 로고라 카드 호버 때 밀리지 않게) */
+    .bento-item .corner-pill.corner-pill--store { padding:0 13px; }
+    .bento-item .corner-pill.corner-pill--store svg { flex:none; transform:none; }
+    .bento-item .corner-pill.corner-pill--store .corner-pill-label { max-width:none; margin:0 0 0 6px; opacity:1; }
+    .bento-item .corner-pill.corner-pill--store:is(:hover, :focus-visible) { background:#1B1030; border-color:#1B1030; color:#fff; }   /* 상위 페이지 스토어 버튼 잉크 */
     .wide-content--pickle { color:#281325; }
     .wide-content--pickle .card-top > div:first-child { background:#fff4fa; color:#951047; }
     .wide-content--pickle .card-copy { max-width:60%; }
     .wide-content--pickle .motion-art { width:41%; height:61%; right:22px; top:23%; }
     @container (max-width:390px) {
-      .hero-content .motion-art { top:19%; right:3%; height:68%; }
-      .hero-content .download-copy { width:62%; }
+      .wide-content--download .motion-art { width:38%; right:10px; }
       .wide-content--pickle .motion-art { width:38%; right:11px; }
     }
-    /* 스토어 버튼 바탕 = 상위 페이지 잉크 #1B1030(미리 빌드된 bento-tailwind.css에 새 임의값 클래스가 없어 여기서 지정). 호버는 Tailwind hover:bg-black 그대로 */
-    .hero-stores a:not(:hover) { background-color:#1B1030; }
-    /* 포커스 링 = 상위 페이지(style.css)와 같은 핑크 + 흰 테 이중 링. Tailwind shadow-*가 box-shadow를 덮지 않게 스토어 버튼은 따로 높인다 */
+    /* 포커스 링 = 상위 페이지(style.css)와 같은 핑크 + 흰 테 이중 링 */
     :where(a, button):focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
-    .hero-content .hero-stores a:focus-visible, .bento-item .corner-pill:focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
+    .bento-item .corner-pill:focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
     /* 키보드로 링크 알약에 오면 호버와 같이 라벨을 펼친다 */
     .bento-item .corner-pill:focus-visible { padding:0 13px; background:#fff; }
     .dark-card .corner-pill:focus-visible { background:rgba(255,255,255,.22); }
     .corner-pill:focus-visible .corner-pill-label { max-width:84px; opacity:1; margin-right:6px; }
-    @media (prefers-reduced-motion:reduce) { .hero-content .hero-stores a { transition:none; } }
     .bento-item .corner-pill { flex-shrink:0; }
+    @media (pointer:coarse) { .corner-pill--store { position:relative; overflow:visible; } .corner-pill--store::after { content:""; position:absolute; inset:-5px 0; border-radius:999px; } }   /* 터치 태블릿 히트 44 */
     @container (max-width: 220px) {
       .social-content { padding:15px; }
       .social-content .card-top > div:first-child { width:30px; height:30px; border-radius:10px; }
@@ -342,14 +335,15 @@
       .social-content .card-actions { gap:5px; }
       .social-content .corner-pill { height:27px; min-width:27px; padding:0 6px; }
       .social-content .corner-pill-label { font-size:10px; }
-      .social-content .card-copy h3 { font-size:16px; }
+      .social-content .card-copy h2 { font-size:16px; }
       .social-content .card-copy .handle { font-size:12px; }
       .social-content .card-copy .description { display:none; }
       .social-content .motion-art { inset:45px 12px 60px; }
     }
     @container (max-width: 390px) {
-      .wide-content, .hero-content { padding:19px; }
-      .wide-content .card-copy h3, .hero-content h2 { font-size:21px; }
+      .wide-content { padding:19px; }
+      .wide-content .card-copy { max-width:60%; }   /* X 설명이 3줄로 감겨 제목이 아이콘에 붙던 것 → 2줄, 세 장 제목 높이 같게 */
+      .wide-content .card-copy h2 { font-size:21px; }
       .wide-content .card-copy .description { font-size:13px; }
       .wide-content .motion-art { right:10px; }
     }
@@ -361,11 +355,11 @@
       :root { --u: calc(.9vw + 1.44px); }
       /* 칼럼 폭은 위 --content-max(1440 1200 → 1920 1500)가 맡는다(예전 79.2 × --u) */
       .social-content, .wide-content { padding: calc(1.67 * var(--u)); }
-      .wide-content, .hero-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
-      .card-copy h3 { font-size: calc(1.39 * var(--u)); }
+      .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
+      .card-copy h2 { font-size: calc(1.39 * var(--u)); }
       .card-copy .handle { font-size: calc(.9 * var(--u)); }
       .card-copy .description { font-size: calc(.97 * var(--u)); }
-      .wide-content .card-copy h3, .hero-content h2 { font-size: calc(1.67 * var(--u)); }
+      .wide-content .card-copy h2 { font-size: calc(1.67 * var(--u)); }
 
     }
 
@@ -379,31 +373,29 @@
       .corner-pill-label { overflow: hidden; }
       .social-content .corner-pill { height: 32px; min-width: 32px; }
       .social-content .corner-pill-label { font-size: 13px; }
-      .hero-content .hero-stores a { min-height: 44px; justify-content: center; }
+      .corner-pill--store .corner-pill-label { font-size: 13px; }
     }
-    /* 아주 좁은 카드(320 화면): 스토어 버튼은 두 칸 유지(카드 행 높이가 JS 고정이라 쌓으면 넘친다) — 안쪽 여백·아이콘만 줄여 13px 이름이 들어가게.
+    /* 아주 좁은 카드(320 화면): 스토어 알약 둘이 한 줄에 들어가게 로고를 빼고 이름만 남긴다.
        X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
     @media (max-width: 767px) {
+      @container (max-width: 330px) { .bento-item .corner-pill.corner-pill--store { padding: 0 10px; } }
       @container (max-width: 300px) {
-        .hero-content .hero-stores a { padding: 6px; gap: 5px; }
-        .hero-content .hero-stores a svg { width: 16px; height: 16px; }
-        .hero-content .hero-stores .store-name { font-size: 13px; letter-spacing: -.01em; }
+        .wide-content--download .card-actions { gap: 5px; }
+        .corner-pill--store svg { display: none; }
+        .bento-item .corner-pill.corner-pill--store .corner-pill-label { margin: 0; }
         .wide-content .card-copy .description { display: none; }
       }
     }
     /* 모바일 라운드 2(≤767) ------------------------------------------------------------
-       Download 카드: 작은 슬롯에서도 우측 일러스트와 하단 스토어 버튼이 겹치지 않게.
-       스토어 버튼은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
+       스토어 알약은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
        드래그 점(재배치 손잡이)은 터치에서 쓸 일이 없어 숨긴다. SNS 카드 일러스트·탭 모션(is-tapped)은 그대로.
-       누름 = scale .97(스토어 버튼·링크 알약), reduced-motion은 크기 변화 없음 */
+       누름 = scale .97(링크·스토어 알약), reduced-motion은 크기 변화 없음 */
     @media (max-width: 767px) {
       .drag-dots { display: none; }
-      html.os-android .hero-stores [data-store="apple"], html.os-ios .hero-stores [data-store="google"] { display: none; }
-      .hero-content .hero-stores a:active { --tw-scale-x: .97; --tw-scale-y: .97; }
+      html.os-android [data-store="apple"], html.os-ios [data-store="google"] { display: none; }
       .bento-item .corner-pill:active { scale: .97; }
     }
     @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-      .hero-content .hero-stores a:active { --tw-scale-x: 1; --tw-scale-y: 1; }
       .bento-item .corner-pill:active { scale: none; }
     }
 
@@ -483,7 +475,7 @@
         id: 'hero-download',
         w: 2,
         h: 1,
-        type: 'hero',
+        type: 'social-wide',
         gradId: 'grad-hero',
         gradStops: [
           { offset: '0%', color: '#FFE8DC' },
@@ -492,8 +484,15 @@
         ],
         strokeColor: 'rgba(255, 255, 255, 0.7)',
         blobVariant: 0,
-        appStoreUrl: 'https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271',
-        googlePlayUrl: 'https://play.google.com/store/apps/details?id=com.aheadkorea.upick'
+        title: 'Download UPICK',
+        handle: '글로벌 팬덤 플랫폼',
+        desc: '유픽 앱에서 투표하고<br>실제 광고를 선물하세요!',
+        contentClass: 'wide-content--download',
+        iconSvg: '<img class="app-icon" src="../../../images/upick-app-icon.webp" width="44" height="44" alt="" decoding="async">',
+        stores: [
+          { id: 'google', name: 'Google Play', url: 'https://play.google.com/store/apps/details?id=com.aheadkorea.upick', iconSvg: `<svg aria-hidden="true" focusable="false" class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/><path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/><path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/><path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/></svg>` },
+          { id: 'apple', name: 'App Store', url: 'https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271', iconSvg: `<svg aria-hidden="true" focusable="false" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/></svg>` }
+        ]
       },
       {
         id: 'twitter-x',
@@ -990,47 +989,17 @@
 
       let innerContent = '';
 
-      if (card.type === 'hero') {
-        innerContent = `
-          <div class="hero-content">
-            <div class="card-top">
-              <div class="download-identity">
-                <img class="download-icon shadow-sm block" src="../../../images/upick-app-icon.webp" width="44" height="44" alt="" decoding="async">
-                <h2>Download UPICK</h2>
-              </div>
-              <div class="text-slate-700">${dragDotsHtml}</div>
-            </div>
-            ${motionArt(card)}
-            <p class="download-copy">유픽 앱에서 투표하고<br>실제 광고를 선물하세요!</p>
-
-            <!-- Official Store Download Badges -->
-            <div class="hero-stores">
-              <a href="${card.googlePlayUrl}" target="_blank" rel="noopener noreferrer" data-store="google"
-                class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl hover:bg-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
-                <svg class="w-4 h-4" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/>
-                  <path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/>
-                  <path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/>
-                  <path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/>
-                </svg>
-                <div class="text-left leading-none">
-                  <div class="store-name font-bold mt-0.5 tracking-tight">Google Play</div>
-                </div>
-              </a>
-
-              <a href="${card.appStoreUrl}" target="_blank" rel="noopener noreferrer" data-store="apple"
-                class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl hover:bg-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
-                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/>
-                </svg>
-                <div class="text-left leading-none">
-                  <div class="store-name font-bold mt-0.5 tracking-tight">App Store</div>
-                </div>
-              </a>
-            </div>
-          </div>
-        `;
-      } else if (card.type === 'social-wide') {
+      if (card.type === 'social-wide') {
+        // 오른쪽 위 알약: 스토어 카드는 스토어마다 하나, 나머지는 채널 링크 하나
+        const actionsHtml = card.stores
+          ? card.stores.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="corner-pill corner-pill--store" data-store="${s.id}" aria-label="${s.name}에서 UPICK 받기 (새 창)">${s.iconSvg}<span class="corner-pill-label">${s.name}</span></a>`).join('')
+          : `<a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title} (새 창)">
+              <span class="corner-pill-label">${card.pillText}</span>
+              <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </a>`;
         innerContent = `
           <div class="wide-content ${card.contentClass ?? ''}">
             <div class="card-top">
@@ -1038,20 +1007,14 @@
                 ${card.iconSvg}
               </div>
               <div class="card-actions">
-                <a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title} (새 창)">
-                  <span class="corner-pill-label">${card.pillText}</span>
-                  <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="7" y1="17" x2="17" y2="7"></line>
-                    <polyline points="7 7 17 7 17 17"></polyline>
-                  </svg>
-                </a>
+                ${actionsHtml}
                 <div class="${card.darkCard ? 'text-white/60' : 'text-slate-600'}">${dragDotsHtml}</div>
               </div>
             </div>
 
             ${motionArt(card)}
             <div class="card-copy">
-              <h3>${card.title}</h3>
+              <h2>${card.title}</h2>
               <p class="handle">${card.handle}</p>
               <p class="description">${card.desc}</p>
             </div>
@@ -1077,7 +1040,7 @@
 
             ${motionArt(card)}
             <div class="card-copy">
-              <h3>${card.title}</h3>
+              <h2>${card.title}</h2>
               <p class="handle">${card.handle}</p>
             </div>
           </div>

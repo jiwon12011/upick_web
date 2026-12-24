@@ -132,8 +132,10 @@ function mountVoteDemo(root, api) {
   const list = root.querySelector('.ps__list');
   const targets = new Map(api.rows.map((row) => [row, api.rowCount(row)]));
   const countFrames = new Map();
+  const initial = new Map(targets);
+  const labels = new Map(api.rows.map((row) => [row, row.querySelector('[data-vote]')?.getAttribute('aria-label')]));
 
-  const rankRows = () => {
+  const rankRows = ({ move = true } = {}) => {
     const before = new Map(api.rows.map((row) => [row, flipTop(row)]));
     const sorted = [...api.rows].sort((a, b) => targets.get(b) - targets.get(a));
     api.rows.forEach((row) => row.classList.remove('is-rank-up'));
@@ -152,7 +154,7 @@ function mountVoteDemo(root, api) {
       if (index === 0) row.classList.add('is-rank-up');
     });
     applyBadges(root);
-    if (!reduced.matches) flip(sorted, before);
+    if (move && !reduced.matches) flip(sorted, before);
     api.sync();
     return sorted;
   };
@@ -178,6 +180,7 @@ function mountVoteDemo(root, api) {
 
   // 하트 1회 투표(실제 탭·자동 시연 공용). auto=true면 스크린리더 알림은 생략한다(시연을 소리 내 읽지 않게)
   const vote = (button, { auto = false } = {}) => {
+    autoDemo.count();
     const row = button.closest('[data-row]');
     const before = [...list.querySelectorAll('[data-row]')];
     const oldRank = before.indexOf(row) + 1;
@@ -207,30 +210,50 @@ function mountVoteDemo(root, api) {
     if (live && !auto) live.textContent = message;
   };
 
-  // 4위(하위권 중 화면 위쪽이라 잘 보이는 행) → 3위로 한 칸 오르는 스왑
-  const autoDemo = mountAutoDemo(root, vote, reduced, 3);
+  // 처음 상태로(득표수가 끝없이 커지지 않게). 목록이 가려진 동안 부른다
+  const restore = () => {
+    countFrames.forEach(cancelAnimationFrame);
+    countFrames.clear();
+    api.rows.forEach((row) => {
+      targets.set(row, initial.get(row));
+      api.setCount(row, initial.get(row), { resync: false });
+      row.classList.remove('is-rank-changing', 'is-rank-rising', 'is-rank-falling');
+      const button = row.querySelector('[data-vote]');
+      button?.classList.remove('is-voted');
+      if (labels.get(row)) button.setAttribute('aria-label', labels.get(row));
+    });
+    rankRows({ move: false });
+  };
+
+  // 4위(하위권 중 화면 위쪽이라 잘 보이는 행) → 3위로 한 칸 오르는 스왑. 8표마다 처음으로
+  const autoDemo = mountAutoDemo(root, vote, reduced, 3, { limit: 8, restore, fade: [list] });
   root.querySelectorAll('[data-vote]').forEach((button) => {
     button.addEventListener('click', () => {
-      autoDemo.cancel();   // 사용자가 먼저 눌렀다 → 자동 시연은 영영 안 한다
+      autoDemo.pause();   // 사용자 조작 → 5초 뒤 시연 재개
       vote(button);
     });
   });
 }
 
-// 화면 안에서만 시연한다. 사용자가 투표하면 이 폰의 시연은 종료한다.
-// until(vote 반환값)이 참이면 그 한 번으로 시연을 끝낸다(1위 화면: 첫 1위 등극 후 자동 중지 — '자동 1회 후 사용자 클릭' 규칙)
-function mountAutoDemo(root, vote, reduced, rowIndex, { until = null } = {}) {
-  if (!('IntersectionObserver' in window)) return { cancel() {} };
-  let seen=false, stopped=false, timer=0, cue=null, turn=0;
+// 화면 안에서만 시연한다. 사용자가 만지면 멈추고, 마지막 조작 5초 뒤에 다시 돈다(12-24).
+// limit표가 쌓이면 fade 대상을 잠깐 흐렸다가 restore()로 처음 값부터 다시(숫자 튐이 안 보이게).
+const RESUME_MS = 5000;
+function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade }) {
+  if (!('IntersectionObserver' in window)) return { pause() {}, count() {} };
+  let seen=false, holdUntil=0, timer=0, cue=null, turn=0, votes=0;
   const steps=rowIndex===0 ? [0,1,0,2,1,0] : [3,2,1,4,3,2,1,5];
+  // 타이머는 언제나 하나(timer): 새로 걸기 전에 clear
   function clear(){
     clearTimeout(timer);
     cue?.remove();
     cue=null;
   }
-  const active=()=>!stopped && seen && !document.hidden && !reduced.matches;
+  const active=()=>seen && !document.hidden && !reduced.matches;
   function play(){
     if(!active())return;
+    // 키보드 포커스가 화면 안에 있으면 대기(행 재배치로 포커스가 사라지지 않게)
+    if(root.querySelector(':focus-visible')){timer=setTimeout(play,1000);return}
+    if(votes>=limit){reset();timer=setTimeout(play,1600);return}
     const rows=root.querySelectorAll('.ps__list [data-row]');
     const row=rows[Math.min(rows.length-1,steps[turn%steps.length])];
     const button=row?.querySelector('[data-vote]:not(:disabled):not([inert])');
@@ -243,32 +266,39 @@ function mountAutoDemo(root, vote, reduced, rowIndex, { until = null } = {}) {
       clear();
       if(!active())return;
       if(root.contains(button)){
-        const result=vote(button,{auto:true});
+        vote(button,{auto:true});
         turn++;
-        if(until?.(result)){api.cancel();return}
       }
       timer=setTimeout(play,2200);
     },1100);
   }
+  function reset(){
+    votes=0;
+    turn=0;
+    const out=fade.map(el=>el.animate([{opacity:1},{opacity:0}],{duration:320,easing:'ease-in',fill:'forwards'}));
+    out[0].finished.then(()=>{
+      restore();
+      out.forEach(a=>a.cancel());
+      fade.forEach(el=>el.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'}));
+    },()=>{});
+  }
   function sync(){
     clear();
-    if(active())timer=setTimeout(play,700);
+    if(active())timer=setTimeout(play,Math.max(700,holdUntil-performance.now()));
   }
-  const io=new IntersectionObserver(entries=>{
+  function pause(){
+    holdUntil=performance.now()+RESUME_MS;
+    sync();
+  }
+  new IntersectionObserver(entries=>{
     seen=entries.at(-1).intersectionRatio>=.55;
     sync();
-  },{threshold:.55});
-  io.observe(root);
+  },{threshold:.55}).observe(root);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);
-  const api={cancel(){
-    stopped=true;
-    clear();
-    io.disconnect();
-    document.removeEventListener('visibilitychange',sync);
-    reduced.removeEventListener('change',sync);
-  }};
-  return api;
+  root.addEventListener('pointerdown',pause);
+  root.addEventListener('keydown',pause);
+  return { pause, count(){ votes++; } };
 }
 // 결과 화면도 미리보기처럼 독립적으로 작동한다. 현재 1위와 순위 행을 재배치하지만,
 // 다른 폰이나 별도 축하 화면으로 전환하지 않는다.
@@ -370,6 +400,7 @@ function mountWinnerDemo(root, api) {
     const item = items.find((entry) => entry.node === row);
     const oldRank = items.indexOf(item) + 1;
     if (!item || oldRank < 2) return;
+    autoDemo.count();
     const previous = items[oldRank - 2];
     const oldCount = Number(row.querySelector('[data-count]')?.dataset.count) || item.count;
     const lift = liftAbove(previous.count, items[oldRank - 3]?.count);
@@ -429,15 +460,27 @@ function mountWinnerDemo(root, api) {
     return newRank;
   };
 
-  // 자동 시연: 2위 행 하트 → 1위 등극(투표 폰과 같은 탭 큐·타이밍) 한 번으로 끝. 이후는 사용자 탭만. 사용자가 먼저 누르면 취소
-  const autoDemo = mountAutoDemo(root, vote, reduced, 0, { until: (rank) => rank === 1 });
+  const initial = items.map((item) => [item, item.count]);
+  const restore = () => {
+    countFrames.forEach(cancelAnimationFrame);
+    countFrames.clear();
+    initial.forEach(([item, count], i) => { items[i] = item; item.count = count; });
+    render();
+    root.querySelectorAll('[data-row]').forEach((row) => {
+      row.classList.remove('is-rank-changing', 'is-rank-rising', 'is-rank-falling');
+      row.querySelector('[data-vote]')?.classList.remove('is-voted');
+    });
+  };
+
+  // 자동 시연: 2·3위 행 하트로 순위 바꾸기를 반복(투표 폰과 같은 탭 큐·타이밍). '팡'은 crown.auto()가 처음 한 번만
+  const autoDemo = mountAutoDemo(root, vote, reduced, 0, { limit: 6, restore, fade: [list, heroPhoto, hero.querySelector('.ps-best__name'), heroCount] });
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-vote]');
     if (!button || !list.contains(button)) return;
-    autoDemo.cancel();
-    crown.consumeAuto();
-    vote(button);
+    autoDemo.pause();
+    if (vote(button) === 1) crown.consumeAuto();   // 직접 1위를 만들어 팡을 봤으면 자동 팡은 생략
   });
+  heroPhoto.addEventListener('click', () => crown.consumeAuto());   // 사진으로 팡을 본 경우도 동일
 }
 
 /** @type {{root: Element, rows: Element[], sync: () => void, setCount: (row: Element, n: number, o?: {resync?: boolean}) => void}[]} */

@@ -101,6 +101,18 @@
   </ul>
 
   <main id="main" class="ab vote-page">
+    <!-- 투표 표식 스프라이트(js/vote/marks.js): 상태 아이콘 · 육각 왕관 뱃지 · 진행 링 그라데이션 -->
+    <svg id="vote-marks" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="vm-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf43"/><stop offset="1" stop-color="#ff8424"/></linearGradient>
+        <linearGradient id="vm-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ab-b2)"/><stop offset=".5" style="stop-color:var(--ab-b3)"/><stop offset="1" style="stop-color:var(--ab-g3)"/></linearGradient>
+        <symbol id="vm-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></g></symbol>
+        <symbol id="vm-check" viewBox="0 0 24 24"><path d="m5 12.8 4.6 4.6L19.2 7.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="vm-badge" viewBox="0 0 24 26"><path d="M12 2 21.5 7.5v11L12 24l-9.5-5.5v-11Z" fill="url(#vm-gold)" stroke="url(#vm-gold)" stroke-width="2.4" stroke-linejoin="round"/><path d="m6.6 9.4 3 2.5L12 7.9l2.4 4 3-2.5-1.1 7.8H7.7Z" fill="#533302" stroke="#533302" stroke-width=".8" stroke-linejoin="round"/></symbol>
+        <symbol id="vm-badge-off" viewBox="0 0 24 26"><path d="M12 2 21.5 7.5v11L12 24l-9.5-5.5v-11Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.4" stroke-linejoin="round"/><path d="m6.6 9.4 3 2.5L12 7.9l2.4 4 3-2.5-1.1 7.8H7.7Z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></symbol>
+        <symbol id="vm-crown" viewBox="0 0 24 20"><path d="m1.5 4 6 4.6L12 1l4.5 7.6 6-4.6-2.6 11.5H4.1Zm2.6 13.2h15.8V19H4.1Z" fill="url(#vm-gold)"/></symbol>
+      </defs>
+    </svg>
     <section class="vote-hero" id="monthly" data-subnav data-subnav-label="이달의 픽" aria-labelledby="monthly-title">
       <div class="ab-wrap vote-layout">
         <div class="vote-intro">
@@ -110,6 +122,8 @@
           <a href="#polls" class="ab-chip vote-jump">진행 중인 투표 <span aria-hidden="true">→</span></a>
         </div>
         <div class="vote-stage">
+          <!-- 부문 탭: 항목은 js/vote/page.js가 결과 데이터의 category에서 채운다. 비어 있는 동안 자리만 잡고, 부문이 1개면 hidden -->
+          <div class="vote-tabs" id="result-tabs" role="tablist" aria-label="부문"></div>
           <div id="podium" aria-live="polite" aria-atomic="true">결과를 불러오는 중입니다.</div>
           <div class="vote-month" hidden>
             <button id="older" aria-label="이전 결과" type="button">‹</button>
@@ -124,8 +138,20 @@
             </div>
             <button id="newer" aria-label="다음 결과" type="button">›</button>
           </div>
-          <small class="vote-demo" hidden>시안용 예시 데이터</small>
+          <p class="vote-asof"><span id="result-asof"></span><span class="vote-demo" hidden>시안용 예시 데이터</span></p>
         </div>
+      </div>
+    </section>
+    <!-- 그랜드픽: 아티스트별 뱃지 달성도. 목록·목표 개수는 data.js getGrandPick() -->
+    <section class="ab-sec" id="grand-pick" data-subnav data-subnav-label="그랜드픽" aria-labelledby="grand-title">
+      <div class="ab-wrap">
+        <header class="ab-head ab-head--center">
+          <p class="ab-eyebrow" lang="en">Grand Pick</p>
+          <h2 class="ab-h2" id="grand-title">그랜드픽</h2>
+          <p class="ab-lead">아티스트별 뱃지 달성 현황</p>
+        </header>
+        <div id="grand-list"></div>
+        <p class="vote-asof"><span id="grand-asof"></span><span class="vote-demo" hidden>시안용 예시 데이터</span></p>
       </div>
     </section>
     <section class="ab-sec" id="polls" data-subnav data-subnav-label="투표 목록" aria-labelledby="poll-title">
@@ -135,8 +161,8 @@
           <h2 class="ab-h2" id="poll-title">투표 목록</h2>
           <div class="vote-filter" role="group" aria-label="투표 상태">
             <button data-status="all" aria-pressed="true">전체</button>
-            <button data-status="open" aria-pressed="false">진행 중</button>
-            <button data-status="closed" aria-pressed="false">지난 투표</button>
+            <button data-status="open" aria-pressed="false"><svg class="vote-mark" aria-hidden="true" focusable="false"><use href="#vm-clock"/></svg>진행 중</button>
+            <button data-status="closed" aria-pressed="false"><svg class="vote-mark" aria-hidden="true" focusable="false"><use href="#vm-check"/></svg>지난 투표</button>
           </div>
         </header>
         <div id="poll-list" class="vote-grid" aria-live="polite"></div>
@@ -173,7 +199,7 @@
         </ul>
     <nav class="upf2-nav" aria-label="푸터 메뉴"><ul class="upf2-menu"><li><a href="vote.html" lang="en" aria-current="page">Vote</a></li><li><a href="portfolio.html" lang="en">Portfolio</a></li><li><a href="projects.html" lang="en">Projects</a></li><li><a href="about.html" lang="en">About</a></li></ul><ul class="upf2-policy"><li><a href="terms.html">이용약관</a></li><li><a href="privacy.html">개인정보처리방침</a></li></ul></nav>
     <div class="upf2-legal">
-      <p class="upf2-company">(주) 어헤드 코리아 <span lang="en">© 2022 AHEAD Korea Corp.</span></p>
+      <p class="upf2-company">(주)어헤드코리아 <span lang="en">© 2022 AHEAD Korea Corp.</span></p>
       <dl class="upf2-biz"><div><dt>주소</dt><dd>서울특별시 강남구 테헤란로20길 16 금정빌딩 9층</dd></div><div><dt>사업자등록번호</dt><dd>784-88-02180</dd></div><div><dt>통신판매업신고</dt><dd>제 2022-서울강남-05684 호</dd></div><div><dt>문의</dt><dd><a class="upf2-mail" href="mailto:help.upick@gmail.com">help.upick@gmail.com</a></dd></div></dl>
     </div>
   </div>

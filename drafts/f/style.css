@@ -729,14 +729,11 @@ html.no-upattern .c-flow {
    01 폰+설명 → 오른쪽, 02 설명+스트립 → 오른쪽, 03 설명+1위 폰 → 왼쪽. 설명 위치는 목업 앵커에서 계산되므로 앵커만 옮긴다.
    1440 넘는 폭에서는 폰·카드를 1440 비율보다 한 단계 더 키운다(12-10 사용자: 1920에서 목업·CHECK 카드가 작아 보임).
    --xw = 1440 넘는 폭(이하 0) → 모든 값이 폭에 대해 연속(구간 경계에서 튀지 않음). 1920: 폰 ≈ 381px(1440 비율이면 343), 카드 ≈ 292px,
-   카드 묶음 41% → 40%(커진 스트립 오른쪽 여백 유지), 1위 폰 72% → 74%(커진 간격만큼 03 설명이 리본 꼬리에 붙지 않게).
+   세 폰의 가로 자리는 맨 아래 '바깥 여백' 블록의 --pin-x가 정한다.
    cqw는 이 변수를 쓰는 자손(.c-phone·.c-card·.c-cards) 기준으로 풀리므로 = .c-flow__box 폭 */
 @media (min-width: 1280px) {
   .c-flow__box {
     --xw: max(0px, 100cqw - 1440px);
-    --a-vote-x: 30%;
-    --a-cards-x: calc(41% - var(--xw) * .04);
-    --a-win-x: calc(54% + var(--xw) * .02);   /* WIN 목업과 설명을 함께 왼쪽으로 이동 */
     --phone-w: calc(var(--ribbon-w) * .85 + var(--xw) * .08);
     --card-w: calc(14.5cqw + var(--xw) * .03);
   }
@@ -929,10 +926,14 @@ html.no-upattern .c-flow {
 @media (min-width: 768px) {
   .c-flow__box {
     --flow-ratio: 2.42;
+    /* 12-24 피드백: 폰 바깥 여백을 1440 기준 하나로(01 왼쪽 = 02 오른쪽 = 03 왼쪽). 세 폰 중심이 --pin-x를 좌우 대칭으로 나눠 쓴다.
+       30% = 01의 기존 자리(더 왼쪽이면 01 오른쪽이 빈다). 좁아지면 24%까지 이어서 줄어든다(1280 → 약 880) */
+    --pin-x: clamp(24%, calc(43vw - 166px), 30%);
+    --a-vote-x: var(--pin-x);
+    --a-cards-x: calc(100% - var(--pin-x) - var(--phone-w) * .5);
+    --a-win-x: var(--pin-x);
     --a-vote-y: 19.66%;
-    --a-cards-x: calc(76% - var(--phone-w) * .5);
     --a-cards-y: 31.5%;
-    --a-win-x: 26%;
     /* 12-23 피드백: 목업 2↔3 간격을 1↔2와 같게. CHECK 폰 중심 = cards-y + 폰 높이/2 → WIN 중심 = CHECK 중심 + (CHECK 중심 − VOTE 중심) */
     --a-win-y: calc(var(--a-cards-y) * 2 - var(--a-vote-y) + var(--phone-w) * 2.0992);
     --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);

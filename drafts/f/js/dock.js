@@ -9,6 +9,7 @@
 // - reduced-motion·영상 재생 중·포커스 진입·오류: 연출 없이 최종(정적) 상태.
 import { TIP } from './scroll.js';
 import { EASE } from './ease.js';
+import { AD_J, slatsFx } from './ad-slats.js';
 import { rollText } from './micro.js';   // 헤드라인 롤링(?micro=0·reduced-motion이면 글자만 바뀐다)
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -36,15 +37,18 @@ const easeInOut = bezier(.65, 0, .35, 1);   // 줌아웃 이동(old)
 //  C '점등 후 하강'(결정안 후보): 확대 없음(배율 ≤1). 0~15% 검은 오버레이(.c-reward__lamp) 0.08→0 점등 → 홀드 → 30~86% 하강·카드 반경 clip(A와 동일, 시작 배율만 1.0)
 //     → 86% 지점을 넘으면 크로스페이드 대신 시간 기반 180ms 교체(역스크롤은 반대로). 모바일은 clip 없이 같은 하강 + 점등(카드 자리에 맞물린 뒤 교체)
 //  D '마스크 리빌'(주력): 점등 없음. 배율 1 고정. 0~28% 프레임 clip을 사진 속 전광판 패널 모양(D_WIN)에서 전체로 열고(easeOut), 28~30% 홀드, 30~86% 하강. 모서리 반경은 D_R0(22px)에서 카드 반경까지 단조 증가(직각 구간 없음). 모바일은 점등 없이 정적 진입 + 하강/카드 수렴
-const AD_OUT = (() => { const v = new URLSearchParams(location.search).get('adout'); return v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h' || v === 'i' || v === 'old' ? v : 'a'; })();
+const AD_OUT = (() => { const v = new URLSearchParams(location.search).get('adout'); return v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k' || v === 'old' ? v : 'a'; })();
 const FG = AD_OUT === 'f' || AD_OUT === 'g';   // F 「무연출」·G 「뒤로 지나가는 리본」: 홀드 없이 전광판이 리본과 함께 흘러 들어오다 곧바로 하강(리본 끝을 프레임 뒤에서 잘라 보이게 하던 핀 구간이 없다)
 //  F: 리본은 처음부터 둥근 끝 그대로 위로 걷어 들인다(페더 0). G: ribbon.js가 경로를 전광판 뒤로 연장(오른쪽 화면 밖으로 빠짐)해서 걷지 않는다(데스크톱만, 모바일은 F와 같다)
 const H_ = AD_OUT === 'h';   // H 「타이틀 선행」: 크림 배경에 큰 헤드라인이 먼저 서고 → 사진이 아래서 올라와 21:9 크롭으로 앵커 → 60%부터 샤악(축소·하강)해 NYC 카드에 챡. 헤드라인은 같이 내려오며 최종 크기로 수렴
 const I_ = AD_OUT === 'i';   // I 「틴트 배경 + 인셋」: 전광판 구간만 짙은 남색 커튼(고정 레이어 opacity)이 깔리고 사진 가장자리가 남색에 녹는다. 타이틀은 사진 안쪽 위 흰색 → 하강하며 원래 자리·색으로 수렴. 배율 ≤1
-const CD = AD_OUT === 'c' || AD_OUT === 'd' || AD_OUT === 'e' || FG || H_ || I_;   // 확대 없는 연출 계열
+// J 「조각 점등」: 배율 1 고정. 리본이 닿으면 세로 조각이 색으로 차오르고(js/ad-slats.js, 채움은 scroll.js) → t J_ON0~J_ON1에 하나씩 비켜나며 사진이 켜진다 → 홀드 → E와 같은 하강
+//  J_ON0이 음수 = 화면에 고정되기 조금 전부터 켜지기 시작(색만 꽉 찬 채 머무는 구간을 줄인다). J_FULL 동안 채움 하한이 0→1(빠른 스크롤 대비)
+const J_ON0 = -.16, J_ON1 = .34, J_FULL = .08;
+const CD = AD_J || AD_OUT === 'c' || AD_OUT === 'd' || AD_OUT === 'e' || FG || H_ || I_;   // 확대 없는 연출 계열
 const F_START = .6, F_POW = 1.5;               // FG: 하강을 시작할 때 프레임 중심의 화면 높이 비율 · 위치 가중치 지수(작을수록 일찍 내려간다)
 const RIM = AD_OUT === 'e';                    // E '리본 착탄': 리본 끝 접점에서 보라→핑크 테두리 라인이 좌우로 번져 아래 중앙에서 만난다(0~28%) → 30%부터 하강(D와 동일). 점등·마스크 없음
-const MASKISH = AD_OUT === 'd' || RIM || FG || H_ || I_;        // D·E·F·G·H 공통: 교체 80ms, 리본 끝 페더 0
+const MASKISH = AD_J || AD_OUT === 'd' || RIM || FG || H_ || I_;        // D·E·F·G·H 공통: 교체 80ms, 리본 끝 페더 0
 const RIM_W = 3, RIM_WM = 2;                   // 라인 두께(데스크톱·모바일 px)
 const easeRim = bezier(.45, 0, .25, 1);          // 라인이 접점에서 서서히 번지기 시작해 끝에서 감속
 const LAMP_OP = .08, SWAP_MS = 180;            // 점등 시작 어두움 · 프레임->도킹 카드 교체 시간
@@ -63,7 +67,7 @@ const easeOut = bezier(...EASE.flow.match(/-?[\d.]+/g).map(Number));
 
 // 진행 구간(스크롤 t 0..1): 부풀기 -> 홀드 -> 줌아웃·이동 -> 크로스페이드
 const T_INFLATE = .15, T_HOLD = .30, T_MOVE = .86;
-const DESC0 = FG ? 0 : I_ ? .42 : T_HOLD;   // I: 남색 홀드를 길게(타이틀을 읽을 시간)   // 하강 시작 t
+const DESC0 = FG ? 0 : I_ || AD_J ? .42 : T_HOLD;   // I: 남색 홀드를 길게(타이틀을 읽을 시간)   // 하강 시작 t
 const FAN_MS = 650, FAN_STAGGER = 55, FAN_BACK = .6;
 // H: 구간(t) — 0~H_RISE0 헤드라인만 · H_RISE0~H_RISE1 사진이 아래서 올라온다 · ~H_DESC0 앵커 홀드 · H_DESC0~T_MOVE 샤악(축소·하강)→챡
 const H_RISE0 = .06, H_RISE1 = .30, H_DESC0 = .58;
@@ -73,6 +77,7 @@ export function mountDock({ scroll, ribbon } = {}) {
   const root = document.documentElement;
   // 첫 페인트 가림(index.html의 html.dock-pending)은 어떤 경로로 끝나든 반드시 푼다
   const reveal = () => root.classList.remove('dock-pending');
+  const skip = () => { reveal(); if (AD_J) slatsFx.finish(); };   // 연출을 붙이지 못한 경로: 사진이 조각에 가려진 채 남지 않게
   const scene = document.querySelector('[data-reward]');
   const frame = document.querySelector('[data-reward-frame]');
   const section = document.getElementById('fans');
@@ -81,16 +86,16 @@ export function mountDock({ scroll, ribbon } = {}) {
   const track = carousel?.querySelector('[data-reel-track]');
   const head = section?.querySelector('.c-sec__head');
   const main = document.getElementById('main');
-  if (!scene || !frame || !section || !carousel || !stage || !track || !main) { reveal(); return; }
-  if (typeof scroll?.onSection !== 'function' || typeof scroll?.onMeasure !== 'function') { reveal(); return; }
+  if (!scene || !frame || !section || !carousel || !stage || !track || !main) { skip(); return; }
+  if (typeof scroll?.onSection !== 'function' || typeof scroll?.onMeasure !== 'function') { skip(); return; }
   const slides = [...track.children];
-  if (slides.length < 4) { reveal(); return; }
+  if (slides.length < 4) { skip(); return; }
 
   const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
   const compactMq = matchMedia('(pointer: coarse), (max-width: 767px)');
   // 폰 폭: 영상 섹션 헤더를 숨기지 않는다(숨기면 자리만 남아 블롭 아래가 빈 띠가 됐다). 크로스페이드라 헤더와 겹치지 않는다
   const phoneMq = matchMedia('(max-width: 767px)');
-  if (reduceMq.matches) { reveal(); return; }   // 정적 최종 상태(CSS 기본값)
+  if (reduceMq.matches) { skip(); return; }   // 정적 최종 상태(CSS 기본값)
 
   let m = null;               // 측정 캐시(문서 좌표)
   let dockSlide = null;
@@ -114,6 +119,13 @@ export function mountDock({ scroll, ribbon } = {}) {
   if (I_) {
     navyEl = document.createElement('div'); navyEl.className = 'c-i-navy'; navyEl.setAttribute('aria-hidden', 'true'); (scene.closest('.c-flow') || document.body).appendChild(navyEl);   // 리본·씬이 있는 .c-flow(z 4) 스태킹 컨텍스트 안: 리본(0) < 커튼(6) < 씬(7)
     vigEl = document.createElement('i'); vigEl.className = 'c-reward__vig'; vigEl.setAttribute('aria-hidden', 'true'); frame.appendChild(vigEl);
+  }
+  if (AD_J && head) {   // 헤드라인 단어별 흐림 → 선명(css/ad-slats.css, .is-dock-wait가 떨어질 때 1회)
+    const title = head.querySelector('.c-sec__title');
+    if (title) title.replaceChildren(...title.textContent.trim().split(/\s+/).flatMap((w, i) => {
+      const s = document.createElement('span'); s.className = 'c-reel__w'; s.style.setProperty('--i', i); s.textContent = w;
+      return i ? [' ', s] : [s];
+    }));
   }
   // 교체(프레임 -> 도킹 카드): 스크롤 t에 안 묶고 시간으로. swapF 0=프레임 1=카드. 목표는 t>=T_MOVE 여부
   let swapF = 0, swapTo = 0, swapRaf = 0, swapPrev = 0, lastY = 0, hyPx = 0;
@@ -287,6 +299,7 @@ export function mountDock({ scroll, ribbon } = {}) {
     if (swapRaf) { cancelAnimationFrame(swapRaf); swapRaf = 0; }
     if (lamp) { lamp.remove(); lamp = null; }
     if (rim) { rim.svg.remove(); rim = null; }
+    if (AD_J) slatsFx.finish();
     if (navyEl) { navyEl.remove(); navyEl = null; }
     if (vigEl) { vigEl.remove(); vigEl = null; }
     if (I_) { scene.style.zIndex = ''; section.classList.remove('is-navy'); }
@@ -347,12 +360,16 @@ export function mountDock({ scroll, ribbon } = {}) {
         rimG = easeRim(clamp(t / D_OPEN));   // 0~28% 테두리 한 바퀴(좌우 각각 접점→아래 중앙), 28~30% 홀드
         rimOp = rimG > 0 ? (1 - clamp((t - T_HOLD) / ((T_MOVE - T_HOLD) * .4))).toFixed(3) : '0';   // 하강 초반(~.52)에 사라진다 → 착지 땐 라인 0
       }
+      if (AD_J) {
+        const tj = (y - m.yS) / m.R;   // 고정 전(음수)까지 쓰려고 자르지 않은 t
+        slatsFx.photo(clamp((tj - J_ON0) / (J_ON1 - J_ON0)), clamp((tj - J_ON0 + J_FULL) / J_FULL));
+      }
       if (lamp) lampOp = (LAMP_OP * (1 - easeOut(clamp(t / T_INFLATE)))).toFixed(3);
       if (mask && t < D_OPEN) {
         const e = 1 - easeOut(clamp(t / D_OPEN)), w = m.W * e, h = m.H * e;
         clip = `inset(${(h * D_WIN.t).toFixed(1)}px ${(w * D_WIN.r).toFixed(1)}px ${(h * D_WIN.b).toFixed(1)}px ${(w * D_WIN.l).toFixed(1)}px round ${D_R0}px)`;
-      } else if ((mask || ((RIM || I_) && !m.compact)) && t < DESC0) clip = `inset(0px round ${D_R0}px)`;   // 열림 끝~하강 전 홀드: clip을 비우지 않고 같은 반경으로 이어 붙인다(직각 구간 없음)
-      if (FG && !m.compact && t <= 0) clip = `inset(0px round ${D_R0}px)`;   // FG: 처음부터 둥근 모서리(22px) -> 하강에서 카드 반경까지 단조 증가
+      } else if ((mask || ((RIM || I_ || AD_J) && !m.compact)) && t < DESC0) clip = `inset(0px round ${D_R0}px)`;   // 열림 끝~하강 전 홀드: clip을 비우지 않고 같은 반경으로 이어 붙인다(직각 구간 없음)
+      if ((FG || AD_J) && !m.compact && t <= 0) clip = `inset(0px round ${D_R0}px)`;   // FG: 처음부터 둥근 모서리(22px) -> 하강에서 카드 반경까지 단조 증가
       if (t > 0) {
         const p = clamp((t - DESC0) / (T_MOVE - DESC0));
         let s = 1, u = 0;
@@ -401,7 +418,7 @@ export function mountDock({ scroll, ribbon } = {}) {
           const v = gDesk ? 0 : Math.min(0, vis - m.headGap - (m.headBottomN - y));
           if (v < -.5) hy = `translate3d(0,${v.toFixed(1)}px,0)`;
           wait = gDesk ? vis < m.headBottomN - y + 40 : t < (FG ? HEAD_IN_F : HEAD_IN);
-          if (FG && !wait && m.headBottomN - y + v - m.headH < NAV_SAFE) wait = true;   // FG: 헤더 윗변이 상단 내비 아래로 들어올 때까지 대기
+          if ((FG || AD_J) && !wait && m.headBottomN - y + v - m.headH < (AD_J ? Math.max(NAV_SAFE, m.cw * .06) : NAV_SAFE)) wait = true;   // FG·J: 헤더 윗변이 상단 내비 아래로 들어올 때까지 대기
         }
       } else { swapTo = 0; swapF = 0; }   // t<=0: 교체 상태 리셋(86% 뒤에서 위로 점프했다 다시 내려올 때 카드가 번쩍이지 않게)
     } else if (t > 0) {

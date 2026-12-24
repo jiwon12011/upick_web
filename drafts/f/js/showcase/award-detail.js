@@ -1,9 +1,8 @@
 import {externalAwards} from './award-data.js';
-import {renderCollabDetail} from './collab-detail.js';
 
 /* award-detail.html
    ?id={시상식 id}               → 시상식 상세: 히어로(포스터·정보) → 수상 부문 → 관련 소식 → 다른 시상식
-   ?type=collab&id={협업 id}     → 협업 프로젝트 상세(collab-detail.js로 넘김)
+   ?type=collab                  → 콜라보 상세는 없앴다(12/24). award-detail.html <head>에서 projects.html#collab으로 보냄
    &demo=1                       → 관련 소식이 비어 있을 때 '예시' 카드로 레이아웃 미리보기 */
 const root=document.querySelector('#award-detail');
 const params=new URLSearchParams(location.search);
@@ -170,11 +169,7 @@ function others(award){
 }
 
 /* 실행(상수 선언 뒤에 둬야 TDZ 없음) */
-if(type==='collab'){
- renderCollabDetail(root,id);
-}else{
- renderAward(externalAwards.find(item=>item.id===id));
-}
+if(type!=='collab')renderAward(externalAwards.find(item=>item.id===id));   // collab은 이동 중이라 그리지 않음
 
 // R6(F-R5-QA P3-1): 가로 스크롤 '다른 시상식'에서 반쯤 걸친 카드에 Tab하면 그 카드가 보이도록 줄을 넘김(scroll-snap mandatory가 기본 스크롤을 붙잡음)
 document.addEventListener('focusin', e => {

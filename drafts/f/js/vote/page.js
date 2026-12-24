@@ -1,6 +1,7 @@
 import { EASE } from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease-out)
 import { mountHero, monthPicker, glassTilt } from './hero.js';
-import { getMonthlyResults, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
+import { getMonthlyResults, getGrandPick, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
+import { node, mark, stateMark, statusLabel } from './marks.js';
 import { setupDetailV2, closeAnimated } from './detail-v2.js';
 
 // 상세는 v2가 기본. ?detail=v1 이면 이전 팝업.
@@ -18,15 +19,10 @@ const date = value => {
   return `${parts.year}.${parts.month}.${parts.day}`;
 };
 const period = poll => date(poll.start) + ' – ' + date(poll.end);
-const statusLabel = poll => poll.status === 'open' ? '진행 중' : '종료';
+/** 갱신 안내 한 형식: "YYYY.MM.DD 기준". 값이 없으면 빈 글자 */
+const asOf = value => value ? date(value) + ' 기준' : '';
+const appNote = (isDemo ? '시안용 예시 데이터 · ' : '') + '실제 투표는 유픽 앱에서 진행됩니다.';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-
-function node(tag, cls, text) {
-  const el = document.createElement(tag);
-  if (cls) el.className = cls;
-  if (text != null) el.textContent = text;
-  return el;
-}
 
 // Render plain color blocks until the service provides media URLs.
 // 배너(poll-banner)는 img를 처음부터 DOM에 넣는다 — 그래야 loading=lazy가 동작(분리된 img는 즉시 받음).
@@ -61,6 +57,39 @@ function retry(target, action) {
   target.replaceChildren(node('p',null,'정보를 불러오지 못했습니다.'),button);
 }
 
+// 부문 탭(ARIA tabs, 자동 활성화). ←/→·Home/End로 이동. 부문이 2개 미만이면 만들지 않는다.
+function categoryTabs(categories, onChange) {
+  const bar = $('#result-tabs');
+  const panel = $('#podium');
+  if (categories.length < 2) { bar.hidden = true; return; }
+  const tabs = categories.map(({id,name}, i) => {
+    const tab = node('button',null,name);
+    tab.type = 'button';
+    tab.id = 'result-tab-'+i;
+    tab.setAttribute('role','tab');
+    tab.setAttribute('aria-controls','podium');
+    tab.onclick = () => { select(i); onChange(id); };
+    return tab;
+  });
+  function select(i) {
+    tabs.forEach((tab,n) => { tab.setAttribute('aria-selected',String(n===i)); tab.tabIndex = n===i ? 0 : -1; });
+    panel.setAttribute('aria-labelledby',tabs[i].id);
+  }
+  bar.onkeydown = event => {
+    const now = tabs.indexOf(document.activeElement);
+    const to = {ArrowLeft:now-1,ArrowRight:now+1,Home:0,End:tabs.length-1}[event.key];
+    if (now < 0 || to == null) return;
+    event.preventDefault();
+    const tab = tabs[(to+tabs.length)%tabs.length];
+    tab.focus();
+    tab.click();
+  };
+  panel.setAttribute('role','tabpanel');
+  bar.replaceChildren(...tabs);
+  bar.hidden = false;
+  select(0);
+}
+
 async function monthly() {
   const podium = $('#podium');
   const select = $('#months');
@@ -70,8 +99,19 @@ async function monthly() {
       podium.textContent = '아직 확정된 결과가 없습니다.';
       return;
     }
-    function render(index) {
-      const { month, ranking } = results[index];
+    // 월 목록은 모든 부문의 합집합 → 부문을 바꿔도 보던 달이 유지된다. 없는 조합은 빈 상태로.
+    const months = [...new Set(results.map(row => row.month))].sort().reverse();
+    const categories = [...new Map(results.filter(row => row.category).map(row => [row.category.id,row.category])).values()];
+    let month = months[0];
+    let category = categories[0]?.id;
+    function render() {
+      const result = results.find(row => row.month===month && row.category?.id===category);
+      $('#result-asof').textContent = asOf(result?.updatedAt);
+      if (!result?.ranking.length) {
+        podium.replaceChildren(node('p','podium-empty',result ? '결과 집계 중입니다.' : '이 달에는 해당 부문의 결과가 없습니다.'));
+        return;
+      }
+      const { ranking } = result;
       const list = node('ol','podium-list');
       list.setAttribute('aria-label',month+' 이달의 픽');
       for (const {rank,artist,votes} of ranking.slice(0,3)) {
@@ -79,35 +119,73 @@ async function monthly() {
         const photo = media('place-photo',artist.image,artist.color);
         glassTilt(photo);
         photo.append(node('span','glass-sweep'),node('span','place-rank',rank+'위'));
-        item.append(photo,node('strong',null,artist.name),node('span','place-total',number.format(votes)+'표'));
+        item.append(photo,node('strong',null,artist.name),node('span','place-group',artist.group),node('span','place-total',number.format(votes)+'표'));
         list.append(item);
       }
-      podium.replaceChildren(ranking.length ? list : node('p',null,'결과 집계 중입니다.'));
+      podium.replaceChildren(list);
     }
-    monthPicker(results.map(result=>result.month),render);
+    categoryTabs(categories, id => { category = id; render(); });
+    monthPicker(months, index => { month = months[index]; render(); });
   } catch { retry(podium,monthly); }
+}
+
+// 그랜드픽: 아티스트 한 명 = 한 줄. 목표(goal)가 뱃지 칸 수가 된다.
+async function grandPick() {
+  const box = $('#grand-list');
+  try {
+    const { goal, updatedAt, artists } = await getGrandPick();
+    $('#grand-asof').textContent = asOf(updatedAt);
+    if (!artists.length) {
+      box.replaceChildren(node('p','vote-empty','아직 표시할 달성 현황이 없습니다.'));
+      return;
+    }
+    const list = node('ul','grand-list');
+    for (const {artist,badges} of artists) {
+      const row = node('li','grand-row');
+      row.dataset.state = badges >= goal ? 'done' : badges > 0 ? 'going' : 'none';
+      const name = node('span','grand-name');
+      name.append(node('strong',null,artist.name));
+      if (artist.group) name.append(node('span','vote-group',artist.group));
+      const cells = node('span','grand-badges');
+      cells.setAttribute('aria-hidden','true');
+      for (let i=0; i<goal; i++) cells.append(mark(i<badges ? 'badge' : 'badge-off'));
+      const count = node('span','grand-count');
+      count.append(node('span','sr-only',`뱃지 ${goal}개 중 ${badges}개`));
+      const figure = node('span','grand-figure');
+      figure.setAttribute('aria-hidden','true');
+      figure.append(node('b',null,badges),'/'+goal);
+      count.append(figure);
+      if (row.dataset.state==='done') {
+        const done = node('span','grand-done');
+        done.append(mark('check'),'달성');
+        count.append(done);
+      }
+      row.append(media('vote-face',artist.image,artist.color,artist.name.slice(-1)),name,cells,count);
+      list.append(row);
+    }
+    box.replaceChildren(list);
+  } catch { retry(box,grandPick); }
 }
 
 function card(poll, i = 0) {
   const link = node('a','poll-card');
   link.href = '#vote/'+encodeURIComponent(poll.id);
   const banner = media('poll-banner',poll.banner,poll.color,poll.bannerText,{lazy:i>=2});
-  const badge = node('span','poll-state',statusLabel(poll));
-  badge.dataset.status = poll.status;
-  const face = media('poll-avatar',poll.leader?.image,poll.leader?.color);
+  const face = media('poll-avatar',poll.leader?.image,poll.leader?.color,poll.leader?.name?.slice(-1));
+  face.querySelector('.vote-art-label')?.setAttribute('aria-hidden','true');
   const top = node('span','poll-art');
   top.append(banner,face);
   const info = node('span','poll-info');
   const summary = node('span','poll-summary');
   // 상태칩은 배너 밖 — 기간 줄 맨 앞(상세 팝업 .vd2-meta와 같은 방식). 배너 속 글자를 가리던 문제(F-SUB-R1-QA #8)
   const meta = node('span','poll-meta');
-  meta.append(badge,node('span',null,'투표기간 '+period(poll)));
+  meta.append(stateMark(poll),node('span',null,'투표기간 '+period(poll)));
   summary.append(node('strong',null,poll.title),meta);
   info.append(summary);
   if (poll.leader) {
     const lead = node('span','poll-lead');
     lead.append(node('span',null,poll.status==='open'?'현재 1위':'최종 1위'),node('b',null,poll.leader.name));
-
+    if (poll.leader.group) lead.append(node('span','vote-group',poll.leader.group));
     info.append(lead);
   }
   link.append(top,info);
@@ -218,9 +296,9 @@ async function route() {
     title.textContent=poll.title;
     const heading = poll.status==='open'?'투표 현황':'최종 결과';
     body.replaceChildren(node('small',null,statusLabel(poll)+' · '+period(poll)),title,
-      node('p',null,poll.description),appLink(poll),node('h3',null,heading),
+      ...(poll.description ? [node('p',null,poll.description)] : []),appLink(poll),node('h3',null,heading),
       poll.ranking.length ? rankingList(poll.ranking) : node('p',null,'아직 투표 결과가 없습니다.'),
-      node('small',null,isDemo?'시안용 예시 데이터 · 실제 투표는 유픽 앱에서 진행됩니다.':poll.updatedAt?'최근 갱신 '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(poll.updatedAt)) : ''));
+      node('small',null,[asOf(poll.updatedAt),appNote].filter(Boolean).join(' · ')));
   } catch {
     if (request===token) { retry(body,route); body.prepend(title); }
   }
@@ -247,8 +325,7 @@ async function routeV2(token) {
   try {
     const [poll] = await Promise.all([getPoll(decodeURIComponent(location.hash.slice(6))), listReady?.catch(()=>{})]);
     if (request!==token) return;
-    v2.render(poll,{ order:pollOrder, dir, first, media, appLink, period, statusLabel, number,
-      note:isDemo?'시안용 예시 데이터 · 실제 투표는 유픽 앱에서 진행됩니다.':poll.updatedAt?'최근 갱신 '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(poll.updatedAt)):'' });
+    v2.render(poll,{ order:pollOrder, dir, first, media, appLink, period, number, asOf:asOf(poll.updatedAt), note:appNote });
   } catch {
     if (request===token) { const box=dialog.querySelector('.vd2-board'); retry(box,route); }
   }
@@ -262,8 +339,9 @@ $('#poll-list').addEventListener('click',event=>{
   route();
 });
 window.addEventListener('hashchange',route);
-$('.vote-demo').hidden=!isDemo;
+document.querySelectorAll('.vote-demo').forEach(el => { el.hidden=!isDemo; });
 mountHero();
 monthly();
+grandPick();
 listReady = catalogue();
 route();
