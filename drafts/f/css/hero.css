@@ -182,13 +182,22 @@
   transform: translate3d(0, var(--h-y), 0);   /* 커튼: 카피가 먼저 위로 빠진다(opacity 페이드는 JS 인라인) */
 }
 /* 제목 디스플레이 폰트(index.html head #title-font, 제목 글자 서브셋). 못 받으면 Pretendard.
-   기본 Fredoka 600(둥근 끝 = UPICK 로고·젤리 U 결). 비교용 ?titlefont=… → html[data-titlefont]가 폰트·굵기·크기 배율(--tk)·자간을 함께 바꾼다.
+   기본 Nunito 800(12-24 사용자 선택, 둥근 끝 = UPICK 로고·젤리 U 결). 비교용 ?titlefont=… → html[data-titlefont]가 폰트·굵기·크기 배율(--tk)·자간을 함께 바꾼다.
    --tk는 폰트별 글자 폭 차이를 맞추는 배율(같은 줄 길이 ≈ 데스크톱 한 줄 / 모바일 두 줄 유지) */
-.c-hero__title { --tf: "Fredoka"; --tw: 600; --tk: 1.12; --tls: -.012em; }
+.c-hero__title { --tf: "Nunito"; --tw: 800; --tk: 1.06; --tls: -.025em; }
 [data-titlefont="unbounded"] .c-hero__title { --tf: "Unbounded"; --tw: 700; --tk: .8; --tls: -.035em; }
 [data-titlefont="bricolage"] .c-hero__title { --tf: "Bricolage Grotesque"; --tw: 800; --tk: 1.06; --tls: -.02em; }
 [data-titlefont="outfit"] .c-hero__title { --tf: "Outfit"; --tw: 700; --tk: 1.08; --tls: -.02em; }
 [data-titlefont="jakarta"] .c-hero__title { --tf: "Plus Jakarta Sans"; --tw: 800; --tk: 1; --tls: -.025em; }
+/* 12-24 3차 후보 */
+[data-titlefont="gabarito"] .c-hero__title { --tf: "Gabarito"; --tw: 700; --tk: 1.1; --tls: -.015em; }
+[data-titlefont="sora"] .c-hero__title { --tf: "Sora"; --tw: 700; --tk: .94; --tls: -.04em; }
+[data-titlefont="lexend"] .c-hero__title { --tf: "Lexend"; --tw: 600; --tk: .98; --tls: -.035em; }
+[data-titlefont="fredoka"] .c-hero__title { --tf: "Fredoka"; --tw: 600; --tk: 1.12; --tls: -.012em; }
+[data-titlefont="mplus"] .c-hero__title { --tf: "M PLUS Rounded 1c"; --tw: 800; --tk: 1; --tls: -.03em; }
+[data-titlefont="urbanist"] .c-hero__title { --tf: "Urbanist"; --tw: 800; --tk: 1.12; --tls: -.02em; }
+[data-titlefont="syne"] .c-hero__title { --tf: "Syne"; --tw: 700; --tk: 1; --tls: -.03em; }
+[data-titlefont="fraunces"] .c-hero__title { --tf: "Fraunces"; --tw: 600; --tk: 1.08; --tls: -.025em; }
 .c-hero__title {
   margin: 0;
   /* 하한 25 → 32(P2-1): 768에서 25px(×1.12 = 28)이 폰(33)보다 작던 역전 해소. 3.2vw가 32를 넘는 1000px부터는 기존 값 그대로(1440·1920 불변) */

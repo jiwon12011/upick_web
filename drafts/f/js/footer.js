@@ -50,6 +50,8 @@ function mountWorld(footer, logo) {
   let W = 0, H = 0, dpr = 1, scale = 1, unit = 1, bodies = [], built = false;
   let raf = 0, visible = false, calm = 0, dropping = 0, last = 0;
   const G = 2600;                                        // 중력(px/s², 1440 기준 · 폭에 비례)
+  const WALL_X = .43, WALL_H = .14;                      // 칸막이 위치·높이(폭 비율)
+  let awake = 0, acc = 0;                                // 깨어 있은 시간(s) · 남은 시간
   const FLOOR_GAP = 3;                                   // 바닥선(푸터 아래끝에서 살짝 위) → 아래로 잘리는 조각 없음
   const ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0, grab: null, lx: 0, ly: 0 };
   let seed = 1;
@@ -89,7 +91,7 @@ function mountWorld(footer, logo) {
       g.translate(bw / 2, bh / 2); g.scale(s, s); g.translate(-cx, -cy);
       g.fillStyle = fill; g.fill(path);
     });
-    return body(L.parts.map(([x, y, r]) => [x * s, y * s, r * s]), spr, cx * s, cy * s);
+    return Object.assign(body(L.parts.map(([x, y, r]) => [x * s, y * s, r * s]), spr, cx * s, cy * s), { letter: true });
   };
   // 잼: 부드러운 방사 그라데이션 구 + 살짝 기운 흰 하트 + 은은한 광
   const jamBody = (kind, r) => {
@@ -237,6 +239,76 @@ function mountWorld(footer, logo) {
     for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * .4; parts.push([Math.cos(a) * r * .74, Math.sin(a) * r * .74, r * .22]); }
     return body(parts, spr);
   };
+  // ---- 12-24 추가 소품: 하트 풍선 · 말풍선 · 확성기 · 코인 · 카메라 · 음표 · 선물(기존 팔레트만) ----
+  const grad = (g, x0, y0, x1, y1, a, b) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+  const rrect = (g, x, y, w, h, r, fill) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
+  const balloonBody = (r, a, b) => {
+    const spr = centered(r * 2.4, r * 2.6, (g) => {
+      heart(g, 0, -r * .08, r * 2.2, 0, grad(g, -r, -r, r, r, a, b));
+      g.fillStyle = b; g.beginPath(); g.moveTo(0, r * .72); g.lineTo(-r * .2, r * 1.08); g.lineTo(r * .2, r * 1.08); g.closePath(); g.fill();
+      gloss(g, r * .9, .55);
+    });
+    return body([[-r * .48, -r * .42, r * .58], [r * .48, -r * .42, r * .58], [0, r * .12, r * .6], [0, r * .72, r * .24]], spr);
+  };
+  const bubbleBody = (h, bg, fg) => {
+    const w = h * 1.5;
+    const spr = centered(w + 4, h * 1.3, (g) => {
+      rrect(g, -w / 2, -h / 2, w, h * .9, h * .42, bg);
+      g.beginPath(); g.moveTo(-w * .24, h * .32); g.lineTo(-w * .34, h * .58); g.lineTo(-w * .06, h * .38); g.closePath(); g.fill();
+      for (const k of [-1, 0, 1]) heart(g, k * w * .24, -h * .04, h * .28, 0, fg);
+    });
+    return Object.assign(body([[-w * .27, -h * .05, h * .45], [0, -h * .05, h * .45], [w * .27, -h * .05, h * .45]], spr), { flip: true });
+  };
+  const megaBody = (s) => {
+    const spr = centered(s * 1.6, s * 1.3, (g) => {
+      rrect(g, -s * .24, s * .1, s * .18, s * .42, s * .08, '#2B2140');
+      g.fillStyle = grad(g, -s * .5, -s * .4, s * .5, s * .4, C.peach, C.rose);
+      g.beginPath(); g.moveTo(-s * .5, -s * .17); g.lineTo(s * .42, -s * .46); g.lineTo(s * .42, s * .46); g.lineTo(-s * .5, s * .17); g.closePath(); g.fill();
+      rrect(g, -s * .66, -s * .2, s * .22, s * .4, s * .08, C.violet);
+      rrect(g, s * .36, -s * .52, s * .18, s * 1.04, s * .09, '#E6DCFF');
+    });
+    return body([[s * .3, 0, s * .46], [-s * .1, 0, s * .28], [-s * .47, 0, s * .2], [-s * .15, s * .36, s * .13]], spr);
+  };
+  const coinBody = (r) => {
+    const spr = centered(r * 2 + 4, r * 2 + 4, (g) => {
+      g.fillStyle = grad(g, -r, -r, r, r, '#FFE59A', '#F4B13F'); g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r * .1; g.beginPath(); g.arc(0, 0, r * .72, 0, Math.PI * 2); g.stroke();
+      heart(g, 0, r * .04, r * .9, -.12, '#fff');
+    });
+    return body([[0, 0, r]], spr);
+  };
+  const cameraBody = (h) => {
+    const w = h * 1.4;
+    const spr = centered(w + 4, h * 1.25, (g) => {
+      rrect(g, -w * .22, -h * .56, w * .34, h * .24, h * .08, '#8E78DA');
+      rrect(g, -w / 2, -h * .4, w, h * .88, h * .2, grad(g, 0, -h * .4, 0, h * .48, '#C9B9F6', C.violet));
+      g.fillStyle = '#2B2140'; g.beginPath(); g.arc(0, h * .04, h * .3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#E6DCFF'; g.beginPath(); g.arc(0, h * .04, h * .17, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-h * .05, -h * .02, h * .05, 0, Math.PI * 2); g.fill();
+      g.fillStyle = C.rose; g.beginPath(); g.arc(w * .32, -h * .2, h * .07, 0, Math.PI * 2); g.fill();
+    });
+    return body([[-w * .24, h * .04, h * .46], [w * .24, h * .04, h * .46], [0, h * .04, h * .46]], spr);
+  };
+  const noteBody = (s, fill) => {
+    const spr = centered(s * 1.2, s * 1.25, (g) => {
+      g.fillStyle = fill;
+      for (const [x, y] of [[-s * .27, s * .34], [s * .29, s * .24]]) { g.beginPath(); g.ellipse(x, y, s * .2, s * .16, -.35, 0, Math.PI * 2); g.fill(); }
+      rrect(g, -s * .17, -s * .4, s * .1, s * .76, s * .05, fill); rrect(g, s * .39, -s * .5, s * .1, s * .76, s * .05, fill);
+      g.beginPath(); g.moveTo(-s * .17, -s * .4); g.lineTo(s * .49, -s * .52); g.lineTo(s * .49, -s * .32); g.lineTo(-s * .17, -s * .2); g.closePath(); g.fill();
+    });
+    return body([[-s * .27, s * .34, s * .2], [s * .29, s * .24, s * .2], [-s * .12, -s * .05, s * .14], [s * .42, -s * .15, s * .14], [-s * .02, -s * .34, s * .15], [s * .28, -s * .4, s * .15]], spr);
+  };
+  const giftBody = (s) => {
+    const spr = centered(s + 8, s * 1.4, (g) => {
+      rrect(g, -s * .44, -s * .2, s * .88, s * .68, s * .1, grad(g, -s / 2, 0, s / 2, s / 2, C.rose, C.magenta));
+      rrect(g, -s * .5, -s * .34, s, s * .22, s * .08, '#F9A6C9');
+      g.fillStyle = '#FFE59A'; g.fillRect(-s * .08, -s * .34, s * .16, s * .82);
+      g.strokeStyle = '#FFE59A'; g.lineWidth = s * .09;
+      for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * s * .15, -s * .44, s * .15, s * .09, k * .45, 0, Math.PI * 2); g.stroke(); }
+    });
+    const k = s * .26;
+    return body([[0, s * .06, s * .42], [-k, -k * .6, s * .24], [k, -k * .6, s * .24], [-k, k, s * .22], [k, k, s * .22], [0, -s * .42, s * .14]], spr);
+  };
   const chipBody = (ch) => {
     const h = Math.max(28, 54 * scale), fs = h * .46;
     ctx.font = `800 ${fs}px Pretendard, system-ui, sans-serif`;
@@ -254,21 +326,22 @@ function mountWorld(footer, logo) {
     return Object.assign(body(parts, spr), { flip: true });
   };
 
-  // 더미 구성: 잼(크기 3종) + 유픽 아이템(왕관·투표권·응원봉·트로피·앱 아이콘·전광판·별) + 로고 글자 몇 개 + 칩 조금
+  // 더미 구성: 잼(크기 3종) + 유픽 아이템(왕관·투표권·응원봉·트로피·앱 아이콘·전광판·별·풍선·말풍선·확성기·코인·카메라·음표·선물) + 로고 글자 몇 개 + 칩 조금
   const make = () => {
     seed = 20221004;
     scale = Math.max(.3, Math.min(.62 * 1.25, W / 1440 * .62));
     unit = Math.max(.5, Math.min(1.25, W / 1440));
     const u = unit, wide = W >= 1024, mid = W >= 600;
-    const nJam = wide ? 12 : mid ? 7 : 6;
+    const nJam = wide ? 16 : mid ? 8 : 6;
     const letters = wide ? 'upick' : 'upk';
-    const items = wide ? ['crown', 'ticket', 'stick', 'trophy', 'crown', 'ticket', 'stick', 'app', 'board', 'star', 'app', 'star', 'star']
-      : mid ? ['crown', 'ticket', 'stick', 'trophy', 'app', 'board', 'star'] : ['crown', 'ticket', 'stick', 'app', 'star'];
+    const items = wide ? ['crown', 'ticket', 'stick', 'trophy', 'crown', 'ticket', 'stick', 'app', 'board', 'star', 'app', 'star', 'star',
+        'balloon', 'bubble', 'mega', 'coin', 'camera', 'note', 'gift', 'coin', 'balloon', 'bubble', 'coin', 'note', 'gift', 'coin']
+      : mid ? ['crown', 'ticket', 'stick', 'trophy', 'app', 'board', 'star', 'balloon', 'bubble', 'coin', 'gift', 'note'] : ['crown', 'ticket', 'stick', 'app', 'star', 'coin', 'note', 'bubble'];
     const chips = wide ? 4 : mid ? 2 : 1;
     const list = [];
     const JR = [46, 37, 29];
     for (let i = 0; i < nJam; i++) list.push(jamBody(i % 9 < 5 ? 'p' : 'b', JR[i % 3] * u * (.94 + rnd() * .12)));
-    let t = 0;
+    let t = 0, t2 = 0, t3 = 0, t4 = 0;
     for (const k of items) {
       if (k === 'crown') list.push(crownBody(44 * u));
       if (k === 'ticket') list.push(t++ % 2 ? ticketBody(50 * u, '#C9B9F6', '#3E2F7A') : ticketBody(50 * u, '#F9A6C9', '#fff'));
@@ -277,15 +350,23 @@ function mountWorld(footer, logo) {
       if (k === 'app') list.push(appBody(78 * u));
       if (k === 'board') list.push(boardBody(64 * u));
       if (k === 'star') list.push(starBody(36 * u));
+      if (k === 'balloon') list.push(t2++ % 2 ? balloonBody(40 * u, '#C9B9F6', '#8E78DA') : balloonBody(40 * u, C.peach, C.rose));
+      if (k === 'bubble') list.push(t3++ % 2 ? bubbleBody(54 * u, '#8E78DA', '#fff') : bubbleBody(54 * u, '#fff', C.rose));
+      if (k === 'mega') list.push(megaBody(70 * u));
+      if (k === 'coin') list.push(coinBody(27 * u));
+      if (k === 'camera') list.push(cameraBody(62 * u));
+      if (k === 'note') list.push(noteBody(66 * u, t4++ % 2 ? C.magenta : '#8E78DA'));
+      if (k === 'gift') list.push(giftBody(72 * u));
     }
     [...letters].forEach((k, i) => list.push(letterBody(k, LETTER_FILL[i % LETTER_FILL.length])));
     for (let i = 0; i < chips; i++) list.push(chipBody(CHIPS[i]));
     // 섞어서 위에서 차례로 떨어뜨린다: 가로 위치를 가운데로 모아(삼각 분포) 넓게 깔리지 않고 봉긋한 더미로
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    // ≥1024: 워드마크(왼쪽 열) 아래가 더 높게 쌓이도록 대부분을 왼쪽에 떨어뜨린다
     list.forEach((b, i) => {
-      const m = .5 + (rnd() + rnd() + rnd() - 1.5) * .4;
+      const m = !wide ? .5 + (rnd() + rnd() + rnd() - 1.5) * .4 : !b.letter && i % 8 < (W < 1280 ? 7 : 6) ? .02 + rnd() * .38 : .48 + rnd() * .5;   // 글자 조각은 워드마크와 헷갈리지 않게 오른쪽
       b.x = Math.max(b.R, Math.min(W - b.R, m * W));
-      b.y = -b.R - i * H * .055 - rnd() * 30;
+      b.y = -b.R - i * H * .038 - rnd() * 30;
       b.a = (rnd() - .5) * 1.2;
       b.w = (rnd() - .5) * 2;
     });
@@ -370,6 +451,15 @@ function mountWorld(footer, logo) {
           if (p.wx + p.r > W) resolve(b, null, 1, 0, p.wx + p.r - W, p.wx + p.r, p.wy, .5);
           if (dropping <= 0 && p.wy - p.r < 0) resolve(b, null, 0, -1, p.r - p.wy, p.wx, p.wy - p.r, .5);
         }
+        // ≥1024: 워드마크 오른쪽 끝에 보이지 않는 낮은 칸막이 — 왼쪽 더미가 흘러내리지 않고 워드마크 아래에 걸친다
+        if (W >= 1024 && b !== ptr.grab) {
+          const wx = W * WALL_X, left = b.x < wx;
+          for (const p of b.parts) {
+            if (p.wy < H - W * (W < 1280 ? .205 : WALL_H)) continue;
+            const pen = left ? p.wx + p.r - wx : wx - p.wx + p.r;
+            if (pen > 0 && Math.abs(p.wx - wx) < p.r) resolve(b, null, left ? 1 : -1, 0, pen, wx, p.wy, .3);
+          }
+        }
         if (ground) { b.w *= .97; b.vx *= .98; }          // 구름 저항: 잼(공)이 바닥을 끝없이 굴러 납작하게 퍼지지 않게
         updateParts(b);
       }
@@ -401,18 +491,24 @@ function mountWorld(footer, logo) {
   const energy = () => bodies.reduce((m, b) => Math.max(m, Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.w) * b.R), 0);
   const loop = (t) => {
     raf = 0;
-    const dt = Math.min(1 / 30, last ? (t - last) / 1000 : 1 / 60);
+    // 고정 간격(1/60) 풀이: 프레임이 흔들려도 같은 폭이면 같은 모양으로 쌓인다
+    acc += Math.min(1 / 20, last ? (t - last) / 1000 : 1 / 60);
     last = t;
-    for (let i = 0; i < 3; i++) step(dt / 3);
+    let dt = 0;
+    for (; acc >= 1 / 75; acc -= 1 / 60, dt += 1 / 60) {
+      for (let i = 0; i < 3; i++) step(1 / 180);
+      if (dropping > 0) dropping -= 1 / 60;
+    }
+    if (!dt) { raf = requestAnimationFrame(loop); return; }   // 고주사율: 이번 프레임은 건너뜀
     draw();
-    if (dropping > 0) dropping -= dt;
     const e = energy();
     calm = e < 45 && !ptr.grab && dropping <= 0 ? calm + 1 : 0;
-    if (calm > 40) { bodies.forEach((b) => { b.vx = b.vy = b.w = 0; }); last = 0; return; }   // 잠듦(포인터가 깨움)
+    awake += dt;
+    if (calm > 40 || (awake > 9 && !ptr.grab)) { bodies.forEach((b) => { b.vx = b.vy = b.w = 0; }); last = 0; return; }   // 잠듦(포인터가 깨움)
     if (visible && !document.hidden) raf = requestAnimationFrame(loop); else last = 0;
   };
   const wake = () => {
-    calm = 0;
+    calm = 0; awake = 0; acc = 0;
     if (!raf && built && visible && !document.hidden && !reduce.matches) raf = requestAnimationFrame(loop);
   };
   // 정적 한 장면: 화면 밖에서 미리 굴린다(처음엔 천장 없이 떨어뜨리고, 다 들어온 뒤 천장 켬)

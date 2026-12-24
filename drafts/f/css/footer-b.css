@@ -185,6 +185,9 @@
 /* 12-24: ≥1024 워드마크를 더미 쪽으로 내려 아랫부분만 살짝 겹치게. 오른쪽 열(메뉴·SNS·사업자 정보)은 제자리라 더미 위에 남는다.
    캔버스는 pointer-events 없음 → 클릭 그대로. 내림폭·더미 자리는 조각 크기(폭 비례)에 맞춰 vw */
 @media (min-width: 1024px) {
-  .upf2-head { position: relative; top: clamp(110px, 10.8vw, 207px); }
+  /* 워드마크는 더미(캔버스 z2) 앞: 아이템이 글자 뒤로 걸치고 글자는 읽힌다. 크림색 테두리로 분리 */
+  .upf2-inner { z-index: auto; }   /* 워드마크 z3이 캔버스 위로 나가도록 */
+  .upf2-head { position: relative; z-index: 3; top: clamp(54px, 5.3vw, 101px); }
+  .upf2-logo g[fill] { stroke: #FFFBE3; stroke-width: 12; stroke-linejoin: round; paint-order: stroke; }
   .upf2-pit { height: clamp(170px, 16vw, 310px); }
 }

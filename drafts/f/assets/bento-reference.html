@@ -290,33 +290,40 @@
     .card-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
     .card-copy { position:relative; z-index:3; }
     .card-copy h2 { font-size:20px; line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
-    .card-copy .handle { font-size:13px; line-height:1.3; font-weight:600; opacity:.65; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .card-copy .description { font-size:14px; line-height:1.5; font-weight:500; opacity:.78; margin-top:5px; word-break:keep-all; }
+    .card-copy .handle { font-size:13px; line-height:1.3; font-weight:600; opacity:.65; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-copy .description { font-size:15px; line-height:1.34; letter-spacing:-.015em; font-weight:500; opacity:.84; margin-top:8px; word-break:keep-all; }
     .social-content { color:#111318; }
     .social-content .motion-art { inset:56px 18px 78px; }
     /* 4열은 행이 낮아(칸 폭의 0.66) 위아래 inset만으론 일러스트가 작아진다 → 아이콘·링크 알약 사이 가운데 띠까지 올려 쓴다 */
     #bento-grid[data-cols="4"] .social-content .motion-art { inset:26px 52px 78px; }
     /* 행 높이를 칸 폭의 0.66으로 낮춰(4열) 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내렸다 */
     .wide-content { color:white; padding:22px 30px 20px; }
-    .wide-content .card-copy { max-width:51%; }
+    .wide-content .card-copy { max-width:54%; }
     .wide-content .card-copy h2 { font-size:24px; }
     .wide-content .motion-art { width:45%; height:60%; right:24px; top:28%; }
-    /* 12-24 피드백(통일): 다운로드 카드도 X·P!CKLE과 같은 .wide-content — 위 아이콘·알약, 아래 제목·한 줄·설명. 다른 건 알약이 스토어 둘이라는 것뿐 */
-    .wide-content--download { color:#111318; }
-    .wide-content--download .card-copy { max-width:60%; }
-    .wide-content--download .app-icon { display:block; width:100%; height:100%; border-radius:inherit; }
-    .wide-content--download .motion-art { width:36%; height:66%; right:24px; top:29%; }
-    /* 스토어 알약 = .corner-pill 그대로, 이름만 늘 펼쳐 둔다(화살표가 아니라 스토어 로고라 카드 호버 때 밀리지 않게) */
-    .bento-item .corner-pill.corner-pill--store { padding:0 13px; }
-    .bento-item .corner-pill.corner-pill--store svg { flex:none; transform:none; }
-    .bento-item .corner-pill.corner-pill--store .corner-pill-label { max-width:none; margin:0 0 0 6px; opacity:1; }
-    .bento-item .corner-pill.corner-pill--store:is(:hover, :focus-visible) { background:#1B1030; border-color:#1B1030; color:#fff; }   /* 상위 페이지 스토어 버튼 잉크 */
+    /* 12-24 사용자: 다운로드 카드만 완전히 다르게 — SNS 카드(파스텔 + 선 일러스트)와 달리
+       진한 브랜드 그라데이션 · 큰 제목 · 큰 스토어 버튼 · 카드 밖으로 솟는 젤리 U + 실제 앱 화면. 크기는 카드 폭(cqw) 비례 */
+    .dl { position:absolute; inset:0; z-index:2; color:#fff; }
+    .dl__body { position:relative; z-index:3; box-sizing:border-box; height:100%; padding:4.2cqw 4cqw 4cqw; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+    .dl__title { margin:0; font-size:max(27px, 6.4cqw); line-height:1; font-weight:800; letter-spacing:-.045em; white-space:nowrap; }
+    .dl__desc { margin:max(8px, 1.7cqw) 0 0; font-size:max(13px, 2.6cqw); line-height:1.34; font-weight:600; letter-spacing:-.02em; word-break:keep-all; }
+    .dl__stores { display:flex; gap:max(6px, 1.1cqw); pointer-events:auto; }
+    .dl__store { position:relative; display:inline-flex; align-items:center; gap:.5em; height:max(38px, 6.6cqw); padding:0 max(13px, 2.5cqw); border-radius:999px; background:#fff; color:#1B1030; font-size:max(13px, 2.2cqw); font-weight:800; letter-spacing:-.02em; white-space:nowrap; transition:background .25s ease, color .25s ease; }
+    .dl__store svg { flex:none; width:1.25em; height:1.25em; }
+    .dl__store::after { content:""; position:absolute; inset:-3px 0; }
+    @media (hover:hover) { .dl__store:hover { background:#1B1030; color:#fff; } }
+    .dl__clip { position:absolute; inset:0; overflow:hidden; border-radius:28px; pointer-events:none; }
+    .dl__phone { position:absolute; right:22cqw; top:14%; width:20cqw; transform:rotate(-9deg); transition:transform .6s var(--smooth-morph); }
+    .dl__phone img { display:block; width:100%; border:max(3px, .7cqw) solid #1B1030; border-radius:2.9cqw; box-shadow:0 2cqw 4cqw #2a0f5866; }
+    .dl__u { position:absolute; z-index:2; right:1.5cqw; bottom:4%; height:112%; width:auto; max-width:none; pointer-events:none; filter:drop-shadow(0 1.6cqw 2cqw #2a0f584d); transform:rotate(6deg); transition:transform .6s var(--smooth-morph); }
+    .bento-item:is(:hover, :focus-within, .is-tapped):not(.is-dragging) .dl__u { transform:translateY(-3%) rotate(2deg); }
+    .bento-item:is(:hover, :focus-within, .is-tapped):not(.is-dragging) .dl__phone { transform:translateY(-4%) rotate(-6deg); }
+    @media (prefers-reduced-motion:reduce) { .dl__u, .dl__phone { transition:none; } }
     .wide-content--pickle { color:#281325; }
     .wide-content--pickle .card-top > div:first-child { background:#fff4fa; color:#951047; }
     .wide-content--pickle .card-copy { max-width:60%; }
     .wide-content--pickle .motion-art { width:41%; height:61%; right:22px; top:23%; }
     @container (max-width:390px) {
-      .wide-content--download .motion-art { width:38%; right:10px; }
       .wide-content--pickle .motion-art { width:38%; right:11px; }
     }
     /* 포커스 링 = 상위 페이지(style.css)와 같은 핑크 + 흰 테 이중 링 */
@@ -327,7 +334,6 @@
     .dark-card .corner-pill:focus-visible { background:rgba(255,255,255,.22); }
     .corner-pill:focus-visible .corner-pill-label { max-width:84px; opacity:1; margin-right:6px; }
     .bento-item .corner-pill { flex-shrink:0; }
-    @media (pointer:coarse) { .corner-pill--store { position:relative; overflow:visible; } .corner-pill--store::after { content:""; position:absolute; inset:-5px 0; border-radius:999px; } }   /* 터치 태블릿 히트 44 */
     @container (max-width: 220px) {
       .social-content { padding:15px; }
       .social-content .card-top > div:first-child { width:30px; height:30px; border-radius:10px; }
@@ -357,8 +363,9 @@
       .social-content, .wide-content { padding: calc(1.67 * var(--u)); }
       .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
       .card-copy h2 { font-size: calc(1.39 * var(--u)); }
-      .card-copy .handle { font-size: calc(.9 * var(--u)); }
-      .card-copy .description { font-size: calc(.97 * var(--u)); }
+      /* 12-24: 제목 31 · 핸들 15.7 · 설명 19.5(1920). 핸들과 설명이 거의 같은 크기라 위계가 흐리던 것 정리 */
+      .card-copy .handle { font-size: calc(.84 * var(--u)); margin-top: calc(.4 * var(--u)); }
+      .card-copy .description { font-size: calc(1.04 * var(--u)); margin-top: calc(.55 * var(--u)); }
       .wide-content .card-copy h2 { font-size: calc(1.67 * var(--u)); }
 
     }
@@ -373,16 +380,10 @@
       .corner-pill-label { overflow: hidden; }
       .social-content .corner-pill { height: 32px; min-width: 32px; }
       .social-content .corner-pill-label { font-size: 13px; }
-      .corner-pill--store .corner-pill-label { font-size: 13px; }
     }
-    /* 아주 좁은 카드(320 화면): 스토어 알약 둘이 한 줄에 들어가게 로고를 빼고 이름만 남긴다.
-       X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
+    /* 아주 좁은 카드(320 화면): X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
     @media (max-width: 767px) {
-      @container (max-width: 330px) { .bento-item .corner-pill.corner-pill--store { padding: 0 10px; } }
       @container (max-width: 300px) {
-        .wide-content--download .card-actions { gap: 5px; }
-        .corner-pill--store svg { display: none; }
-        .bento-item .corner-pill.corner-pill--store .corner-pill-label { margin: 0; }
         .wide-content .card-copy .description { display: none; }
       }
     }
@@ -416,6 +417,51 @@
       letter-spacing: -.02em;   /* = 상위 --ls-copy(21px 이상) */
     }
     @media (max-width: 1369.98px) { .sec-head__lead { letter-spacing: -.01em; } }   /* = 상위 --ls-body(20px 이하, css/sections.css와 같은 경계) */
+    /* ===== 12-24 벤토 정렬 시스템 =====
+       카드 여백·아이콘·알약·글자·일러스트 자리를 변수 한 벌로 통일(위의 개별 값보다 우선). ≥1441은 --u → 1920 = 1440의 1.3배 */
+    :root { --pad:24px; --t:22px; --h:13px; --d:15px; --gh:6px; --gd:8px; --ib:40px; --ir:14px; --gl:20px; --pl:34px; --ar:14px; --lb:12px; }
+    @media (max-width:1199.98px) { :root { --pad:18px; --d:14px; } }
+    @media (min-width:1441px) {
+      :root { --pad:calc(1.67 * var(--u)); --t:calc(1.53 * var(--u)); --h:calc(.9 * var(--u)); --d:calc(1.04 * var(--u));
+        --gh:calc(.42 * var(--u)); --gd:calc(.55 * var(--u)); --ib:calc(2.78 * var(--u)); --ir:calc(.97 * var(--u));
+        --gl:calc(1.39 * var(--u)); --pl:calc(2.36 * var(--u)); --ar:calc(.97 * var(--u)); --lb:calc(.83 * var(--u)); }
+    }
+    @media (max-width:767px) { :root { --pad:16px; --t:18px; --h:13px; --d:13px; --gh:4px; --gd:7px; --ib:32px; --ir:11px; --gl:18px; --pl:32px; } }
+    /* 여백 */
+    .social-content, .wide-content, .dl__body { padding:var(--pad); }
+    /* 글자 */
+    .card-copy h2, .wide-content .card-copy h2 { font-size:var(--t); line-height:1.12; }
+    .card-copy .handle, .social-content .card-copy .handle { font-size:var(--h); line-height:1.3; margin-top:var(--gh); }
+    .card-copy .description, .wide-content .card-copy .description { font-size:var(--d); line-height:1.34; margin-top:var(--gd); }
+    .dl__desc { font-size:max(13px, 2.5cqw); }
+    .br-d { display:none; }
+    @media (min-width:1200px) { .br-d { display:inline; } }
+    /* 아이콘·알약 */
+    .bento-item .card-top > div:first-child { width:var(--ib); height:var(--ib); border-radius:var(--ir); background:rgba(255,255,255,.9); }
+    .bento-item.dark-card .card-top > div:first-child { background:rgba(255,255,255,.12); }
+    .bento-item .card-top > div:first-child svg { width:var(--gl); height:var(--gl); margin:0; }
+    .bento-item[data-id="xiaohongshu"] .card-top > div:first-child svg { scale:1.2; }
+    .bento-item .corner-pill { height:var(--pl); min-width:var(--pl); justify-content:center; }
+    .bento-item .corner-pill > svg { flex:none; width:var(--ar); height:var(--ar); }
+    .bento-item .corner-pill-label { font-size:var(--lb); }
+    /* 드래그 점: 흐름에서 빼 화살표를 여백선에 맞춘다 */
+    .card-actions, .social-content .card-actions { position:relative; gap:0; }
+    .card-actions > div:last-child { position:absolute; left:calc(100% + 5px); top:50%; translate:0 -50%; }
+    .drag-dots { opacity:0; }   /* 평소엔 숨기고 카드에 올렸을 때만(위 hover .65) */
+    /* 일러스트 자리 */
+    #bento-grid:is([data-cols="3"], [data-cols="4"]) .social-content .motion-art { inset:11% 20% 40%; }
+    .wide-content .motion-art, .wide-content--pickle .motion-art { width:44%; height:auto; right:var(--pad); top:30%; bottom:var(--pad); }
+    @media (max-width:767px) {
+      .social-content .motion-art { inset:44px 20px 50px; }
+      .dl__clip { border-radius:22px; }
+      .dl__u { height:66%; top:4%; bottom:auto; right:-4px; }
+      .dl__phone { right:2cqw; top:48%; width:20cqw; }
+    }
+    @container (max-width:300px) {
+      .dl__title { font-size:24px; }
+      .dl__u { height:50%; top:4%; bottom:auto; right:-4px; }
+      .dl__phone { display:none; }
+    }
   </style>
   <!-- Tailwind: Play CDN(런타임 JIT, 로드 시 long task 100~200ms) 대신 이 파일에서 쓰는 클래스만 미리 빌드한 정적 CSS.
        빌드: tailwindcss v3.4 · darkMode 'class' · fontFamily.sans = "Plus Jakarta Sans", Pretendard, …  · content = 이 파일.
@@ -475,20 +521,17 @@
         id: 'hero-download',
         w: 2,
         h: 1,
-        type: 'social-wide',
+        type: 'download',
         gradId: 'grad-hero',
         gradStops: [
-          { offset: '0%', color: '#FFE8DC' },
-          { offset: '48%', color: '#FFC7BA' },
-          { offset: '100%', color: '#FFB5D8' }
+          { offset: '0%', color: '#E0357F' },
+          { offset: '52%', color: '#B03FBF' },
+          { offset: '100%', color: '#6A48E0' }
         ],
         strokeColor: 'rgba(255, 255, 255, 0.7)',
         blobVariant: 0,
         title: 'Download UPICK',
-        handle: '글로벌 팬덤 플랫폼',
         desc: '유픽 앱에서 투표하고<br>실제 광고를 선물하세요!',
-        contentClass: 'wide-content--download',
-        iconSvg: '<img class="app-icon" src="../../../images/upick-app-icon.webp" width="44" height="44" alt="" decoding="async">',
         stores: [
           { id: 'google', name: 'Google Play', url: 'https://play.google.com/store/apps/details?id=com.aheadkorea.upick', iconSvg: `<svg aria-hidden="true" focusable="false" class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/><path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/><path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/><path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/></svg>` },
           { id: 'apple', name: 'App Store', url: 'https://apps.apple.com/kr/app/%EC%9C%A0%ED%94%BD-upick-%EA%B8%80%EB%A1%9C%EB%B2%8C-%ED%8C%AC%EB%8D%A4%ED%94%8C%EB%9E%AB%ED%8F%BC/id6443780271', iconSvg: `<svg aria-hidden="true" focusable="false" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/></svg>` }
@@ -509,7 +552,7 @@
         blobVariant: 1,
         title: 'X Updates',
         handle: '@UPICK_twt',
-        desc: '실시간 글로벌 투표 현황과 공식 이벤트 속보를 가장 먼저 확인하세요.',
+        desc: '실시간 글로벌 투표 현황과 공식 이벤트 속보를 <br class="br-d">가장 먼저 확인하세요.',
         pillText: 'Follow',
         url: 'https://x.com/UPICK_twt',
         iconSvg: `<svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
@@ -778,14 +821,14 @@
         gap = 18;
       } else {
         cols = 4;
-        gap = 16;
+        gap = Math.max(16, Math.round(containerWidth / 75));   // 1200 → 16 · 1500(1920 화면) → 20
       }
 
       const unitSize = (containerWidth - gap * (cols - 1)) / cols;
       // 행 높이는 칸 폭보다 낮게 잡아 섹션 세로 길이를 줄인다(4열 0.66, 2열 0.8).
       // 2열 1x1은 아주 좁은 폰(320)에서 일러스트 자리가 사라지지 않게 124px 아래로는 덜 줄인다.
       // 3열은 칸이 좁아(640에서 180px) 0.8배면 1x1 일러스트 띠가 사라진다 → 160px 아래로는 줄이지 않는다.
-      const rowSize = cols === 4 ? unitSize * 0.66 : cols === 3 ? Math.max(unitSize * 0.8, 160) : Math.max(unitSize * 0.8, Math.min(unitSize, 124));
+      const rowSize = cols === 4 ? unitSize * 0.73 : cols === 3 ? Math.max(unitSize * 0.8, 160) : Math.max(unitSize * 0.95, Math.min(unitSize, 124));
       // 카드별 행 하한: 행은 그 행에 걸친 카드 중 가장 큰 하한까지 늘어난다.
       // 다운로드·X·피클매거진은 같은 2×1 높이 하한.
       // (2열 188px: 320에서 정사각 133px이면 설명이 잘렸다 / 4열 162px: 984 근처에서 설명이 3줄로 감긴다).
@@ -886,22 +929,13 @@
       const note = (x,y,w,h,fill,heading,ink) => `<g transform="translate(${x} ${y})">${rect(0,0,w,h,8,fill)}<circle cx="13" cy="13" r="5" fill="${ink}" opacity=".65"/>${text(23,15,heading,7,ink)}${line(8,24,w-16,ink)}${line(8,31,w-28,ink)}</g>`;
       let art='', view='0 0 200 110';
       switch(card.id) {
-        case 'hero-download': {
-          view='0 0 220 300';
-          art = `<defs><radialGradient id="jam-p" cx="28%" cy="23%" r="85%"><stop stop-color="#ffe9f9"/><stop offset=".36" stop-color="#ffa9d8"/><stop offset="1" stop-color="#ee5299"/></radialGradient><radialGradient id="jam-b" cx="28%" cy="23%" r="85%"><stop stop-color="#eaf9ff"/><stop offset=".38" stop-color="#9dc8ff"/><stop offset="1" stop-color="#5c82e7"/></radialGradient><linearGradient id="phone-v" x2="1" y2="1"><stop stop-color="#fff7fa"/><stop offset="1" stop-color="#f3edff"/></linearGradient></defs>`+
-          P('--x:10px;--y:5px;--r:-10deg;--hx:13px;--hy:-5px;--hr:-5deg',`<g transform="translate(55 48)">${rect(0,0,125,232,23,'#272331')}${rect(5,5,115,222,19,'url(#phone-v)')}${rect(43,10,39,8,4,'#272331')}${text(15,38,'UPICK',13)}${rect(14,48,96,61,9,'#e3dcfa')}${text(22,64,'YOUR PICK',8,'#54488a')}${text(22,80,'Monthly Pick',11)}${rect(22,90,78,5,2.5,'#c9b9f6')}${rect(22,90,56,5,2.5,'#8e78da')}${rect(14,117,96,40,8,'#fff')}${rect(20,123,24,28,4,'#f5bbd2')}${line(50,130,46)}${line(50,139,33)}${rect(14,165,96,40,8,'#fff')}${rect(20,171,24,28,4,'#c6d8fc')}${line(50,178,44)}${line(50,187,32)}</g>`)+
-          P('--x:3px;--y:8px;--hx:-10px;--hy:-8px;--hs:1.08',`<circle cx="38" cy="186" r="27" fill="url(#jam-p)"/><path d="M38 199 C35 196 23 188 23 181 C23 173 33 170 38 177 C43 170 53 173 53 181 C53 188 41 196 38 199 Z" fill="#fff"/>`)+
-          P('--x:-4px;--y:8px;--hx:8px;--hy:-13px;--hs:1.08',`<circle cx="176" cy="48" r="22" fill="url(#jam-b)"/><path d="M176 58 C173 55 164 49 164 43 C164 37 172 35 176 40 C180 35 188 37 188 43 C188 49 179 55 176 58 Z" fill="#fff"/>`)+
-          P('--y:4px;--hy:-7px;--hr:15deg;--hs:1.12',star(36,81,'#fff7c5'));
-          break;
-        }
         // 소셜 일러스트는 제목과 겹치지 않게 viewBox y 4~92(회전 포함) 안에 둔다. 기본 기울기 ±4~7deg, 호버는 같은 방향 최대 ±14deg
         case 'twitter-x':
           art=P('--x:1px;--y:-3px;--r:-6deg;--hx:-9px;--hy:-10px;--hr:-12deg',note(24,22,118,56,'#555561','UPICK  /  NEWS','#dcdce4'))+
           P('--x:0px;--y:0px;--r:6deg;--hx:9px;--hy:2px;--hr:8deg',note(56,34,116,52,'#fff','UPICK  /  VOTE','#b6a9cc'))+
           P('--x:-3px;--r:6deg;--hx:10px;--hy:-8px;--hr:12deg',`<g transform="translate(148 8)">${rect(0,0,46,26,13,'#f9a6c9')}${heart(15,13.5,'#fff',.85)}${rect(30,11.8,9,2.4,1.2,'#fff')}${rect(33.3,8.5,2.4,9,1.2,'#fff')}</g>`); break;
         case 'pickle-magazine':
-          view='21 0 178 110';
+          view='21 0 170 110';
           art=P('--r:8deg;--hx:10px;--hy:-6px;--hr:14deg', `<g transform="translate(104 15)">
  <rect x="2" y="4" width="63" height="84" rx="8" fill="#b26c91" opacity=".18"/>
  <rect width="63" height="84" rx="7" fill="#fff9fc" stroke="#efd3e3" stroke-width="1.1"/>
@@ -954,7 +988,7 @@
         case 'xiaohongshu':
           art=P('--x:6px;--r:-6deg;--hx:-8px;--hy:-4px;--hr:-12deg',poster(40,10,73,76,'#edafbc','#d37a91','FAN LOG'))+P('--x:-6px;--r:6deg;--hx:9px;--hy:0px;--hr:12deg',`<g transform="translate(100 30)">${rect(0,0,56,56,5,'#fff7d6')}${text(8,15,'MY PICK',8,'#ad645e')}${line(8,24,40,'#dec3a7')}${line(8,31,33,'#dec3a7')}${line(8,39,37,'#dec3a7')}${heart(45,48,'#e98698',.85)}</g>`)+P('--x:0px;--r:-6deg;--hx:-8px;--hy:-5px;--hr:-12deg',rect(57,6,35,11,1,'#f191a6','opacity=".85"')); break;
       }
-      return `<div class="motion-art" aria-hidden="true"><svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg">${art}</svg></div>`;
+      return `<div class="motion-art" aria-hidden="true"><svg viewBox="${view}" preserveAspectRatio="${card.w > 1 ? 'xMaxYMid meet' : 'xMidYMid meet'}" xmlns="http://www.w3.org/2000/svg">${art}</svg></div>`;
     }
 
     function createCardElement(card) {
@@ -989,11 +1023,24 @@
 
       let innerContent = '';
 
-      if (card.type === 'social-wide') {
-        // 오른쪽 위 알약: 스토어 카드는 스토어마다 하나, 나머지는 채널 링크 하나
-        const actionsHtml = card.stores
-          ? card.stores.map(s => `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="corner-pill corner-pill--store" data-store="${s.id}" aria-label="${s.name}에서 UPICK 받기 (새 창)">${s.iconSvg}<span class="corner-pill-label">${s.name}</span></a>`).join('')
-          : `<a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title} (새 창)">
+      if (card.type === 'download') {
+        innerContent = `
+          <div class="dl">
+            <div class="dl__clip" aria-hidden="true"><div class="dl__phone"><img src="img/screen-vote-360.webp" width="360" height="780" alt="" decoding="async" draggable="false"></div></div>
+            <img class="dl__u" src="img/jelly-u-still.webp" alt="" aria-hidden="true" decoding="async" draggable="false">
+            <div class="dl__body">
+              <div>
+                <h2 class="dl__title" lang="en">${card.title}</h2>
+                <p class="dl__desc">${card.desc}</p>
+              </div>
+              <div class="dl__stores">
+                ${card.stores.map(s => `<a class="dl__store" href="${s.url}" target="_blank" rel="noopener noreferrer" data-store="${s.id}" aria-label="${s.name}에서 UPICK 받기 (새 창)">${s.iconSvg}<span>${s.name}</span></a>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (card.type === 'social-wide') {
+        const actionsHtml = `<a href="${card.url}" target="_blank" rel="noopener noreferrer" class="corner-pill" aria-label="${card.title} (새 창)">
               <span class="corner-pill-label">${card.pillText}</span>
               <svg class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="7" y1="17" x2="17" y2="7"></line>

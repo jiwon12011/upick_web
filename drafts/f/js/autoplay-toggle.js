@@ -22,8 +22,8 @@ function setState(paused,{persist=true}={}){
 }
 
 // 초기 상태(이 모듈 평가 시점 = 다른 모션 모듈의 mount보다 먼저 오도록 HTML에서 앞에 둔다)
-// 12/23: projects(Fan Mix)는 원판(NOW VOTING)을 뺐다 → 멈춤 버튼이 없으니 다른 페이지에서 저장된 'paused'를 물려받지 않는다(풀 방법이 없어서). 저감 모드만 따른다.
-const noDisc=!!document.querySelector('[data-page=projects]');
+// projects(12/23)·portfolio(12/24)는 원판을 뺐다 → 여기서 저장된 'paused'를 물려받으면 풀 방법이 없으니 저장값은 무시하고 저감 모드만 따른다. (projects는 시상식 줄에 별도 멈춤 버튼)
+const noDisc=!!document.querySelector('[data-page=projects],[data-page=portfolio]');
 if(!root.dataset.motion){
   const s=noDisc?null:stored();
   root.dataset.motion=(s?s==='paused':reduced)?'paused':'playing';
@@ -72,5 +72,4 @@ export function mountAutoplayToggle(host,variant='mix'){
 
 // 페이지별 자동 마운트
 // projects(Fan Mix) 원판은 12/23 요청으로 뺌. 되살리려면: mountAutoplayToggle(document.querySelector('[data-page=projects] .sc-mix'),'mix')
-const reelHost=document.querySelector('[data-page=portfolio] [data-hero-art]');
-if(reelHost)mountAutoplayToggle(reelHost,'reel');
+// portfolio(필름릴) 원판은 12/24 요청으로 뺌. 되살리려면: mountAutoplayToggle(document.querySelector('[data-page=portfolio] [data-hero-art]'),'reel')

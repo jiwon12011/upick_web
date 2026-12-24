@@ -66,14 +66,15 @@
   <!-- 렌더 차단 폰트 CSS를 GSAP 미리받기보다 먼저 요청 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <!-- 히어로 제목 "New world created by the choice U make" 전용 디스플레이 폰트(css/hero.css .c-hero__title). text= 로 제목 글자+공백만 서브셋(수 KB).
-       12-23 2차: 기본 Fredoka(UPICK 로고의 둥근 끝과 같은 결). 비교용 ?titlefont=unbounded | bricolage | outfit | jakarta(직전안) — 아래 스크립트가 href만 바꾸고 html[data-titlefont]로 크기·자간 보정(css/hero.css) -->
+       12-23 2차: 기본 Nunito 800(12-24 사용자 선택). 비교용 ?titlefont=fredoka(직전) | unbounded | bricolage | outfit | jakarta(직전안) — 아래 스크립트가 href만 바꾸고 html[data-titlefont]로 크기·자간 보정(css/hero.css) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" id="title-font" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&amp;display=swap&amp;text=%20NewworldcreatedbythechoiceUmake">
+  <link rel="stylesheet" id="title-font" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&amp;display=swap&amp;text=%20NewworldcreatedbythechoiceUmake">
   <script>
   (function () {
     try {
-      var F = { unbounded: 'Unbounded:wght@700', bricolage: 'Bricolage+Grotesque:opsz,wght@96,800', outfit: 'Outfit:wght@700', jakarta: 'Plus+Jakarta+Sans:wght@800' };
+      var F = { unbounded: 'Unbounded:wght@700', bricolage: 'Bricolage+Grotesque:opsz,wght@96,800', outfit: 'Outfit:wght@700', jakarta: 'Plus+Jakarta+Sans:wght@800',
+        gabarito: 'Gabarito:wght@700', sora: 'Sora:wght@700', lexend: 'Lexend:wght@600', fredoka: 'Fredoka:wght@600', mplus: 'M+PLUS+Rounded+1c:wght@800', urbanist: 'Urbanist:wght@800', syne: 'Syne:wght@700', fraunces: 'Fraunces:opsz,wght@144,600' };
       var k = new URLSearchParams(location.search).get('titlefont');
       if (!F[k]) return;
       document.documentElement.dataset.titlefont = k;
@@ -712,7 +713,7 @@
     <!-- 5 벤토: iframe(assets/bento-reference.html)이 전부 그린다. 높이 맞춤은 js/bento-frame.js -->
     <section class="c-bento-frame" aria-label="UPICK 벤토 그리드">
       <!-- src는 js/bento-frame.js가 첫 화면이 끝난 뒤 유휴 시간에 넣는다(스크롤 도중 iframe 첫 Layout이 long task가 되지 않게) -->
-      <iframe data-src="assets/bento-reference.html?v=1224-r6" title="UPICK 벤토 그리드" data-bento-frame></iframe>
+      <iframe data-src="assets/bento-reference.html?v=1224-r10" title="UPICK 벤토 그리드" data-bento-frame></iframe>
       <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
     </section>
     <!-- 메인에서 제외(2026-12-08), 서브페이지 재사용 예정 — ?alert=1로 확인 -->
