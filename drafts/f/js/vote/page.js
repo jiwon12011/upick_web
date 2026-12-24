@@ -129,7 +129,8 @@ async function monthly() {
   } catch { retry(podium,monthly); }
 }
 
-// 그랜드픽: 아티스트 한 명 = 한 줄. 목표(goal)가 뱃지 칸 수가 된다.
+// 그랜드픽: 아티스트 한 명 = 카드 한 장. 목표(goal)가 뱃지 칸 수 — 칸은 선으로 이어진 트랙(켜진 칸까지 금색 선).
+// 다 모은 카드는 CSS(data-state=done)가 금테로 구분하고, 화면 칩 대신 낭독 문장에만 '목표 달성'을 덧붙인다.
 async function grandPick() {
   const box = $('#grand-list');
   try {
@@ -142,30 +143,55 @@ async function grandPick() {
     const list = node('ul','grand-list');
     for (const {artist,badges} of artists) {
       const row = node('li','grand-row');
-      row.dataset.state = badges >= goal ? 'done' : badges > 0 ? 'going' : 'none';
+      const done = badges >= goal;
+      row.dataset.state = done ? 'done' : badges > 0 ? 'going' : 'none';
       const name = node('span','grand-name');
       name.append(node('strong',null,artist.name));
       if (artist.group) name.append(node('span','vote-group',artist.group));
-      const cells = node('span','grand-badges');
-      cells.setAttribute('aria-hidden','true');
-      for (let i=0; i<goal; i++) cells.append(mark(i<badges ? 'badge' : 'badge-off'));
       const count = node('span','grand-count');
-      count.append(node('span','sr-only',`뱃지 ${goal}개 중 ${badges}개`));
+      count.append(node('span','sr-only',`뱃지 ${goal}개 중 ${badges}개${done ? ', 목표 달성' : ''}`));
       const figure = node('span','grand-figure');
       figure.setAttribute('aria-hidden','true');
       figure.append(node('b',null,badges),'/'+goal);
       count.append(figure);
-      if (row.dataset.state==='done') {
-        const done = node('span','grand-done');
-        done.append(mark('check'),'달성');
-        count.append(done);
+      const cells = node('span','grand-badges');
+      cells.setAttribute('aria-hidden','true');
+      if (goal > 6) cells.dataset.many = '';   // 칸이 많으면 선 없이 줄바꿈(CSS)
+      for (let i=0; i<goal; i++) {
+        const slot = node('span', i<badges ? 'grand-slot is-on' : 'grand-slot');
+        slot.style.setProperty('--i',i);      // 선 채우기 지연(CSS grand-line)
+        slot.append(mark(i<badges ? 'badge' : 'badge-off'));
+        cells.append(slot);
       }
-      row.append(media('vote-face',artist.image,artist.color,artist.name.slice(-1)),name,cells,count);
+      row.append(media('vote-face',artist.image,artist.color,artist.name.slice(-1)),name,count,cells);
       list.append(row);
     }
     box.replaceChildren(list);
+    if (!motion.matches) grandReveal.observe(list);
   } catch { retry(box,grandPick); }
 }
+
+// 그랜드픽 등장(처음 보일 때 1회): 카드 올라오기 → 켜진 뱃지 차례로 채우기 + 앞 선 긋기(CSS).
+// from만 지정 + backwards — 애니메이션이 안 돌면 처음부터 끝 상태(기본 상태)가 그대로 보인다.
+const grandReveal = new IntersectionObserver(entries => {
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    grandReveal.unobserve(target);
+    if (motion.matches) continue;
+    [...target.children].forEach((row,i) => {
+      const delay = i*60;
+      row.animate([{opacity:0,translate:'0 16px'},{opacity:1,translate:'0 0'}],
+        {duration:420,delay,easing:EASE.out,fill:'backwards'});
+      row.style.setProperty('--d',delay+'ms');
+      row.classList.add('is-filling');
+      const on = row.querySelectorAll('.grand-slot.is-on .vote-mark');
+      on.forEach((badge,k) => badge.animate([{opacity:0,scale:.6},{opacity:1,scale:1}],
+        {duration:260,delay:delay+200+k*70,easing:EASE.out,fill:'backwards'}));
+      // 선 애니메이션이 끝나면 표식 정리(다시 그려지지 않게)
+      setTimeout(() => row.classList.remove('is-filling'), delay+200+on.length*70+300);
+    });
+  }
+},{threshold:.2});
 
 function card(poll, i = 0) {
   const link = node('a','poll-card');
