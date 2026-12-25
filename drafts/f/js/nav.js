@@ -5,7 +5,8 @@
 // 자체 scroll 리스너는 없다: onScroll(y)는 scroll.js 틱(main.js의 hero.onScroll)이 매 프레임 넘겨준다.
 // 본문 스크롤은 잠그지 않는다(iOS에서 body 고정은 위치 점프·주소창 흔들림을 만든다) → 열린 채로 스크롤하면 닫는다.
 const root = document.documentElement;
-const mobile = matchMedia('(max-width: 767px)');
+// 숨김 판정 대상 = 세로 폰(≤767) + 휴대폰 가로(터치·높이 ≤500 — 데스크톱 내비가 상시 고정되던 것, style.css C-2 블록과 같은 조건)
+const mobile = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 
 const HIDE_AFTER = 120;   // 이 위(히어로 상단)에서는 늘 보인다
 const TRAVEL = 24;        // 방향 전환 뒤 이만큼 움직여야 숨김/표시(손떨림·관성 끝 흔들림 무시)

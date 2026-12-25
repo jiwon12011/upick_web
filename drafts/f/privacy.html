@@ -109,7 +109,7 @@
     <div class="lg-body">
       <!-- 목차: 데스크톱은 왼쪽에 붙어 따라오고(sticky), 모바일은 접히는 상자. JS(js/legal.js)가 화면 폭에 맞춰 열고 닫고 현재 조항을 표시 -->
       <nav class="lg-toc" aria-label="목차">
-        <details class="lg-toc__box" open>
+        <details class="lg-toc__box">
           <summary class="lg-toc__sum">목차</summary>
           <ol class="lg-toc__list">
           <li><a href="#sec-1">1. 정보 수집</a></li>
@@ -126,6 +126,8 @@
           <li><a href="#sec-12">12. 개인정보 관련 불만사항 및 분쟁의 처리</a></li>
           </ol>
         </details>
+        <!-- 열림 여부를 첫 페인트 전에 정한다(MOBILE-OPT-PERF P0-1): HTML은 닫힘 = 모바일 기본, 데스크톱(≥1024)만 여기서 바로 연다. 모듈(js/legal.js)이 늦게 닫으면 본문이 튀었다(CLS 0.248) -->
+        <script>if (matchMedia('(min-width: 1024px)').matches) document.querySelector('.lg-toc__box').open = true;</script>
         <a class="lg-top lg-top--toc" href="#top"><span aria-hidden="true">↑</span>맨 위로</a>
       </nav>
       <article class="lg-doc" aria-labelledby="lg-doc-title">

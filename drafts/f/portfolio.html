@@ -8,6 +8,8 @@
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="js/showcase/portfolio-hero.js">   <!-- 히어로 릴(LCP) 모듈을 미리 받는다(page.js의 동적 import 한 왕복 단축). youtube-ads.js(원문 160KB)까지 미리 받으면 LCP −0.4s지만 FCP +0.6s(무압축 로컬)라 넣지 않음 -->
+  <link rel="preconnect" href="https://i.ytimg.com">   <!-- 히어로 릴 썸네일(LCP)·리스트 썸네일 도메인. 이미지라 crossorigin 없음 (MOBILE-OPT-PERF P0-3) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="../shared/base.css">

@@ -1,17 +1,12 @@
-/* 후반부 전환 ① 리워드 블롭 줌아웃 도킹 ② 영상 카드 덱 -> 부채. 로직은 js/dock.js.
+/* 후반부 전환 ① 전광판 축소 도킹 + 갈라진 제목 ② 영상 카드 덱 -> 부채. 로직은 js/dock.js.
    JS가 붙이는 클래스가 없으면(JS 실패·reduced-motion) 아래 규칙은 아무것도 하지 않는다 = 정적 최종 상태. */
 
-/* ---------- ① 줌 중: 그림자 filter 끄기(줌마다 blur 재계산 방지), 포인터 통과 ---------- */
+/* ---------- ① 축소·크로스페이드 중: 그림자 filter 끄기(줌마다 blur 재계산 방지), 포인터 통과 ---------- */
 .c-reward__frame.is-zooming { pointer-events: none; }
 .c-reward__frame.is-zooming .c-reward__vector { filter: none; transition: none; }
 /* 연출이 살아 있는 동안(dock.js inited~consumed) 그림자 filter 전환을 끈다: style.css의 transition: filter .5s가
    is-zooming 해제 때 1152×652 레이어에 blur 애니메이션을 돌리던 것 → 그림자는 즉시 복귀. (style.css와 같은 특이도, 뒤에 로드) */
 .c-reward__frame.is-dock-live .c-reward__vector { transition: none; }
-
-/* 광고 '소등' 오버레이: js/dock.js가 프레임 안에 <i class="c-reward__lamp">를 만들고 opacity만 스크럽한다.
-   프레임은 이미 position:absolute(style.css)라 기준 상자가 된다 → 프레임 transform·clip-path(둥근 모서리)를 그대로 따라간다.
-   z 1 = 벡터(z auto) 위, 그라데이션 선(::before z 4) 아래 */
-.c-reward__lamp { position: absolute; inset: calc(1 * var(--px)) 0; /* 벡터가 서브픽셀(약 .3px) 아래로 놓여 inset 0이면 윗변에 사진 밖 배경이 어두워지는 옅은 띠가 생겼다 -> 1px 안쪽 */ z-index: 1; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; }
 
 /* 모바일 하단 고정 CTA(css/mcta.css)는 전광판 → 캐러셀 전환 동안(.is-zooming: 진행 t > 0 ~ 연출 소비) 내려 둔다.
    전환 내내 섹션 제목·도킹 카드가 화면 아래쪽을 지나가 CTA에 가려졌다. 같은 숨김 값·전환을 쓰고, 연출이 끝나면 다시 올라온다 */
@@ -64,63 +59,46 @@
   .dock-pending [data-reward-frame] { opacity: 1; animation: none; }
 }
 
-/* I 「틴트 배경 + 인셋」(?adout=i): 전광판 구간만 크림 → 짙은 남색 커튼. 커튼은 고정 레이어의 opacity만(배경색 애니메이션 없음).
-   사진 가장자리 비네트는 미리 그려 둔 그라디언트 레이어의 opacity만 켠다(filter·mask 애니메이션 없음) → 사진 경계가 남색에 녹는다 */
-.c-i-navy { position: fixed; inset: 0; z-index: 6; background: #0b0b1a; opacity: 0; pointer-events: none; }
-.c-reward__vig {
-  position: absolute; inset: calc(1 * var(--px)) 0; z-index: 2; pointer-events: none; opacity: 0;
-  background:
-    linear-gradient(to bottom, #0b0b1a 0, rgba(11,11,26,.82) 20%, rgba(11,11,26,.45) 38%, rgba(11,11,26,0) 54%),
-    linear-gradient(to top, #0b0b1a 0, rgba(11,11,26,.55) 9%, rgba(11,11,26,0) 26%),
-    linear-gradient(to right, #0b0b1a 0, rgba(11,11,26,.55) 6%, rgba(11,11,26,0) 17%),
-    linear-gradient(to left, #0b0b1a 0, rgba(11,11,26,.55) 6%, rgba(11,11,26,0) 17%);
-}
-.c-reel.is-navy .c-sec__head :is(.c-sec__title, .c-sec__lead) { color: #fff; }
-.c-reel .c-sec__head :is(.c-sec__title, .c-sec__lead) { transition: color .3s var(--ease-flow); }
-
-/* ---------- 12-24 전광판 끝 장면 비교 시안(?adout=relay | iris | cols, js/ad-alt.js). 쿼리가 없으면 아래 클래스가 붙지 않는다 ---------- */
-/* 안 A relay: 대기 중(.is-dock-wait)에도 제목은 보인다(두 덩어리를 js/dock.js가 움직인다) — 아이브로우·리드만 숨었다가 착지 즈음 올라온다 */
+/* ---------- 「갈라진 제목」(js/dock.js relayApply): #fans 제목을 두 덩어리(.c-relay__p)로 나눠 전광판 위·아래에서 갈라졌다 카드 위로 모인다 ---------- */
+/* 대기 중(.is-dock-wait)에도 제목은 보인다(두 덩어리를 JS가 움직인다) — 아이브로우·리드만 숨었다가 착지 즈음 올라온다.
+   아이브로우·리드는 제목과 한 덩어리로 내려온다: translate = 제목 덩어리의 현재 세로 이동(--rl-dy, 스크롤에 직결·전환 없음),
+   페이드업 16px은 transform으로 따로(400ms 전환) → 착지 전에 먼저 떠서 제목과 겹치던 것 없음 */
 .c-reel.is-relay.is-dock-wait .c-sec__head { opacity: 1; translate: none; pointer-events: auto; }
-.c-reel.is-relay .c-sec__head > :not(.c-sec__title) { transition: opacity .4s var(--ease-flow), translate .4s var(--ease-flow); }
-.c-reel.is-relay.is-dock-wait .c-sec__head > :not(.c-sec__title) { opacity: 0; translate: 0 calc(16 * var(--px)); }
+.c-reel.is-relay .c-sec__head > :not(.c-sec__title) { translate: 0 var(--rl-dy, 0px); transition: opacity .4s var(--ease-flow), transform .4s var(--ease-flow); }
+.c-reel.is-relay.is-dock-wait .c-sec__head > :not(.c-sec__title) { opacity: 0; transform: translateY(calc(16 * var(--px))); }
 .c-relay__p { display: inline-block; transform-origin: 0 0; }
-/* 창 안 사진만 물러난다(1.35 → 1, 모바일 1.15 → 1). 기준점 = 사진 속 U 전광판 패널. 터치 기기의 '내부 확대 생략' 규칙보다 우선(클래스 하나 더) */
-.c-reward__frame.is-armed.is-relay .c-reward__vector image { scale: var(--pull, 1); transform-origin: 36% 34%; }
-@media (max-width: 767px) { .c-reward__frame.is-armed.is-relay .c-reward__vector image { transform-origin: 50% 36%; } }
+/* 좁은 데스크톱(마우스 768 등)에서 아래 덩어리가 오른쪽 여백에 멈춰 사진 가장자리에 걸치는 동안만 크림 후광(.is-halo, js/dock.js) */
+.c-reel.is-relay .c-relay__p { transition: text-shadow .2s var(--ease-flow); }
+.c-relay__p.is-halo { text-shadow: 0 0 calc(6 * var(--px)) rgb(255 250 236 / .95), 0 0 calc(18 * var(--px)) rgb(255 250 236 / .8); }
 
-/* 안 B iris: 접점(--ox, --oy) 중심 원형 창. 다 열리면(.is-docked) 기본 규칙(inset 0)으로 */
-.c-reward__frame.is-armed.is-iris:not(.is-docked) .c-reward__vector { clip-path: circle(var(--ir, 0px) at var(--ox, 50%) var(--oy, 0%)); }
-.c-reward__frame.is-iris::before { display: none; }   /* 기본의 가로 선 대신 링 */
-.c-alt-ring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; overflow: hidden; pointer-events: none; opacity: 0; }
-
-/* 안 C cols: 열 조각(사진 복제, 위치는 SVG image 상자와 같게 JS가 계산)이 아래에서 올라와 맞춰질 때까지 원본 벡터는 숨긴다 */
-.c-alt-cols { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; display: none; }
-.c-reward__frame.is-cols-live .c-alt-cols { display: block; }
-.c-reward__frame.is-cols-live .c-reward__vector { opacity: 0 !important; }
-.c-alt-cols > i { position: absolute; top: 0; bottom: 0; overflow: hidden; will-change: transform; }
-.c-alt-cols > i > b { position: absolute; background: #1b1030 center / cover no-repeat; }
-.c-reward__frame.is-cols::before { display: none; }
+/* ---------- 모바일·터치(크로스페이드 경로): 제목을 사진 위에 띄우지 않는다 → 착지 즈음 원래 자리에서 줄 마스크로 오른다 (.is-mask, js/dock.js) ----------
+   공용 등장 문법(css/reveal.css M1/M4)과 같은 값: 줄 마스크 105% → 0 · .9s --ease-flow · 줄(덩어리) 간격 80ms → 아이브로우 +.15s · 리드 +.23s · 컨트롤 +.3s(.6s --ease-out, 16px).
+   마스크는 덩어리마다 창(clip-path)과 글자가 같은 곡선으로 움직여(reveal.css rv-clip과 같은 그림) 창은 제자리에 있다 — 두 줄로 접히는 좁은 폭에서도 줄마다 마스크.
+   되감아 대기(.is-dock-wait)로 돌아가면 같은 길을 짧게(.35s, 지연 없음) 거꾸로 내려가 숨는다. 스크롤에 묶지 않은 시간 전환이라 히스테리시스는 JS(MASK_ON/OFF) */
+.c-reel.is-mask.is-dock-wait .c-sec__head { opacity: 1; translate: none; }
+.c-reel.is-mask .c-relay__p {
+  clip-path: inset(-.2em -.2em -.2em -.2em);
+  transition: transform .9s var(--ease-flow), clip-path .9s var(--ease-flow);
+}
+.c-reel.is-mask .c-relay__p + .c-relay__p { transition-delay: 80ms; }
+.c-reel.is-mask .c-sec__head > :not(.c-sec__title), .c-reel.is-mask .c-reel__controls {
+  transition: opacity .6s var(--ease-out) var(--mk-d, .15s), transform .6s var(--ease-out) var(--mk-d, .15s);
+}
+.c-reel.is-mask .c-sec__lead { --mk-d: .23s; }
+.c-reel.is-mask .c-reel__controls { --mk-d: .3s; translate: none; }
+.c-reel.is-mask.is-dock-wait .c-relay__p {
+  transform: translateY(105%);
+  clip-path: inset(0 -.2em 105% -.2em);
+  transition-duration: .35s;
+  transition-delay: 0s;
+}
+.c-reel.is-mask.is-dock-wait .c-sec__head > :not(.c-sec__title), .c-reel.is-mask.is-dock-wait .c-reel__controls {
+  opacity: 0;
+  transform: translateY(calc(16 * var(--px)));
+  transition-duration: .3s;
+  transition-delay: 0s;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .c-relay__p { transform: none !important; }
-  .c-alt-ring, .c-alt-cols { display: none !important; }
-  .c-reward__frame.is-cols-live .c-reward__vector { opacity: 1 !important; }
+  .c-relay__p { transform: none !important; clip-path: none !important; }
 }
-
-/* 개발용 시안 비교 토글(?adout=가 있을 때만, js/ad-alt.js). 왼쪽 아래 구석의 작은 알약 — 모바일은 하단 CTA를 피해 내비 아래 왼쪽 */
-.adc {
-  position: fixed; left: calc(12 * var(--px)); bottom: calc(12 * var(--px)); z-index: 9000;
-  display: inline-flex; align-items: center; gap: calc(2 * var(--px)); padding: calc(3 * var(--px));
-  border-radius: calc(99 * var(--px)); background: rgb(255 255 255 / .82);
-  -webkit-backdrop-filter: blur(calc(10 * var(--px))); backdrop-filter: blur(calc(10 * var(--px)));
-  box-shadow: inset 0 0 0 calc(1 * var(--px)) rgb(255 255 255 / .9), 0 calc(6 * var(--px)) calc(20 * var(--px)) calc(-8 * var(--px)) rgb(120 40 90 / .35);
-  font: 700 calc(11 * var(--px))/1 var(--font-body, system-ui); white-space: nowrap;
-}
-.adc__label { padding: 0 calc(6 * var(--px)) 0 calc(8 * var(--px)); color: #4A3A5C; letter-spacing: .02em; }
-.adc__btn { min-height: calc(32 * var(--px)); padding: 0 calc(10 * var(--px)); border: 0; border-radius: calc(99 * var(--px)); background: none; color: #2A1D45; font: inherit; cursor: pointer; }
-.adc__btn[aria-pressed="true"] { background: #1B1030; color: #fff; }
-.adc__btn:focus-visible { outline: calc(2 * var(--px)) solid #ed4f94; outline-offset: calc(1 * var(--px)); }
-@media (max-width: 767px) { .adc { top: calc(72 * var(--px)); bottom: auto; left: calc(8 * var(--px)); font-size: calc(10 * var(--px)); } .adc__btn { min-height: calc(36 * var(--px)); padding: 0 calc(8 * var(--px)); } }
-/* relay 모바일: 사진 안쪽 가장자리에 앉은 동안은 흰 글자(+ 옅은 그림자), 모이기 시작하면 원래 색으로 */
-.c-reel.is-relay .c-relay__p { transition: color .35s var(--ease-flow), text-shadow .35s var(--ease-flow); }
-.c-reel.is-relay-photo .c-relay__p { color: #fff; text-shadow: 0 calc(2 * var(--px)) calc(14 * var(--px)) rgb(10 6 20 / .45); }

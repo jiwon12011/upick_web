@@ -54,6 +54,24 @@
   ::view-transition-old(page-mark) { animation: pr-mark-out .18s var(--ease-out, ease) both; mix-blend-mode: normal; }
   @keyframes pr-mark-out { to { opacity: 0; transform: translateY(-8%); } }
 
+  /* 모바일(≤767, MOBILE-OPT-MOTION #8): 밑줄(nav-pick)은 메뉴 시트 안에 숨어 안 보이니 그룹 애니메이션 없음 ·
+     내비 바는 이름을 빼 root에 포함(버거 ≡/X 아이콘이 따로 겹쳐 보이던 프레임 제거) · 옛 화면 .22s · 제목 .4s 바로 시작.
+     같은 미디어 조건이 떠나는 문서·도착 문서 양쪽에 같이 걸린다(같은 뷰포트) → old/new 짝이 어긋나지 않는다 */
+  @media (max-width: 767px) {
+    .c-nav { view-transition-name: none; }
+    .c-nav__pick { view-transition-name: none; }
+    ::view-transition-group(nav-pick) { animation: none; }
+    ::view-transition-old(root) { animation-duration: .22s; }
+    ::view-transition-group(page-title) { animation-duration: .4s; }
+    ::view-transition-new(page-title) { animation-duration: .4s; animation-delay: 0s; }
+    ::view-transition-old(page-title) { animation-duration: .22s; }
+  }
+
+  /* About 도착(QA4 P1-2): 큰 제목이 글자 물결(css/reveal.css)이라 줄 단위 제목보다 늦게 읽힌다 → 옛 화면을 .42s 고른 곡선으로 걷어
+     물결 앞부분이 크로스페이드 사이로 보이게(빈 프레임 0). 데스크톱·모바일 공통(위 ≤767 .22s보다 선택자가 강하다). 옛 큰 제목은 page-mark로 이미 따로 빠진다.
+     QA5 P1-1: 표시는 <html data-page="about">(about.html 마크업) — 예전 html:has(.ab-hero[data-v])는 파싱 도중 걸려 진행 중 애니메이션의 길이·이징이 바뀌며 옛 화면이 다시 나타났다 */
+  html[data-page="about"]::view-transition-old(root) { animation-duration: .42s; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+
   @keyframes pr-fade-out { to { opacity: 0; } }
   @keyframes pr-pick-in { from { transform: scaleX(0); } }
   @keyframes pr-pick-out { to { transform: scaleX(0); } }

@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-page="about">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>회사 소개 | 어헤드코리아 · UPICK</title>
+  <!-- QA5 P1-1: 히어로 제목이 파싱될 때까지 첫 렌더를 막는다(Chrome 124+, 그 외 브라우저는 무시) → 전환 도착 시 거의 빈 문서가 먼저 그려지는 흰 구간 제거.
+       html[data-page="about"]은 page-relay.css의 About 도착 전환 길이 표시(파싱 도중 바뀌지 않게 head 단계 속성) -->
+  <link rel="expect" href="#ab-hero-title" blocking="render">
   <!-- 서브페이지(About). 랜딩 전용 스크립트(인트로·GSAP·리본·폰)는 싣지 않는다: 내비 + 언어 선택 + 푸터 + About 전용(about.css · about.js)
        sections.css = 섹션 토큰(--s-h2 · --s-sec-y · --s-max …)을 메인과 한 벌로 쓰려고 싣는다(규칙은 랜딩 섹션 클래스에만 걸려 여기선 토큰만 쓰임) -->
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">

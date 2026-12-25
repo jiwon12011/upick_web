@@ -65,7 +65,7 @@
   grid-template-columns: var(--lg-toc) minmax(0, var(--lg-col));
   justify-content: start;
   gap: var(--lg-gap);
-  padding: clamp(calc(40 * var(--px)), 4.5vw, calc(64 * var(--px))) var(--lg-pad) clamp(calc(80 * var(--px)), 9vw, calc(140 * var(--px)));
+  padding: clamp(calc(40 * var(--px)), 4.5vw, calc(64 * var(--px))) var(--lg-pad) var(--sec-y);   /* DETAIL-SWEEP LG-2: 아래 = 다른 페이지 마지막 섹션과 같은 --sec-y(1440 130 → 144 · 390 80 → 72) */
 }
 
 /* 목차 */
@@ -91,6 +91,7 @@
 
 /* 본문 */
 .lg-doc { font: 400 calc(16 * var(--px))/1.8 var(--font-body); color: #2A2040; word-break: keep-all; overflow-wrap: anywhere; }
+.lg-doc { text-wrap: pretty; }   /* DETAIL-SWEEP LG-1: 마지막 줄 한 단어 고아('…경우') 줄임 — 미지원 브라우저는 지금과 같음 */
 .lg-doc p { margin: 0; }
 .lg-doc a { color: var(--lg-accent); text-underline-offset: .2em; }
 /* 본문 링크 터치 히트 영역: 인라인 상하 패딩은 줄 배치를 바꾸지 않고 누를 수 있는 면적만 넓힌다(19px → 약 45px) */

@@ -670,29 +670,22 @@ html.no-upattern .c-flow {
   box-shadow: none;
 }
 .c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(24 * var(--px)) calc(30 * var(--px)) rgba(83, 43, 110, .12)); }
-/* 리본이 닿으면 가로 그라데이션 선이 먼저 펼쳐지고, 직사각형 이미지가 위아래로 열려 화면을 채운다. */
-.c-reward__frame.is-armed .c-reward__vector {
-  clip-path: inset(var(--clip-top, 50%) 0 var(--clip-bottom, 50%) 0);
-  opacity: 1;
-  transform-box: fill-box;
-  transform-origin: center;
-  translate: 0 var(--pop-y, 0px);
-  scale: var(--pop-scale, 1);
-}
-/* 이미지는 살짝 확대된 채 시작해 네모 화면으로 펼쳐지며 제자리로 */
-.c-reward__frame.is-armed .c-reward__vector image {
-  transform-box: fill-box;
-  transform-origin: var(--ox, 20%) var(--oy, 50%);
-  scale: calc(1.12 - var(--rv, 0) * .12);
-}
-.c-reward__frame.is-armed.is-docked .c-reward__vector { clip-path: inset(0); }
-.c-reward__frame.is-armed::before {
-  content:''; position:absolute; z-index:4; left:0; top:var(--oy,50%); width:100%; height:clamp(calc(5 * var(--px)),.75vw,calc(12 * var(--px)));
-  pointer-events:none; opacity:var(--line,0); transform:translateY(-50%) scaleX(var(--line,0)); transform-origin:left center;
-  background:linear-gradient(90deg,#ff9b63 0%,#ed4f94 48%,#9b70d6 100%); border-radius:calc(999 * var(--px));
-}
-/* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다 */
-.c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; }
+/* 리본이 닿으면 분할선에서 직사각형 사진이 위아래로 열린다(js/scroll.js renderDock). 창(clip)은 프레임에 — 프레임은 1배.
+   창 안 사진은 1.35(모바일 1.15) → 1로 물러난다: 벡터 요소 전체의 scale(JS 인라인, 합성)만 바뀐다. 도킹(.is-docked)·연출 축소(js/dock.js 인라인 clip)에서는 이 창을 쓰지 않는다 */
+/* 창 변수는 프레임 자신만 쓴다 → 상속 끔: 상속되면 매 프레임 SVG 자식까지 스타일이 바뀐 것으로 잡혀 사진 레이어를 다시 그렸다 */
+@property --clip-t { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+@property --clip-b { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+.c-reward__frame.is-armed:not(.is-docked) { clip-path: inset(var(--clip-t) 0 var(--clip-b)); }
+.c-reward__frame.is-armed .c-reward__vector { opacity: 1; }
+/* 물러나는 동안만: GPU 레이어 + overflow hidden(사진은 viewBox와 같은 상자라 잘리는 것 없음). overflow visible이면 배율이 바뀔 때마다
+   SVG 바깥 넘침 영역이 바뀐 것으로 잡혀 매 프레임 다시 그렸다(측정: 60프레임 중 37회 → 1회) */
+.c-reward__frame.is-armed.is-pulling .c-reward__vector { will-change: transform; overflow: hidden; }
+/* 분할선(js/scroll.js가 씬에 만드는 .c-reward__seam): 리본이 닿기 직전 접점 높이에 2px 잉크 선이 왼쪽부터 그어지고(opacity·scaleX),
+   사진이 열리기 시작하면(rv > 0) 사라진다 — 1~4px 사진 띠가 색 조각처럼 보이던 구간이 없다. 프레임(z 3) 위 */
+.c-reward__seam { position: absolute; z-index: 4; left: 0; top: 50%; width: 100%; height: calc(2 * var(--px)); background: #1b1030; opacity: 0; transform-origin: left center; pointer-events: none; }
+/* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다.
+   포인터도 통과: 물러나는 동안 벡터 상자는 1.35배로 프레임 밖까지 걸친다(보이는 건 clip 창뿐) → 위쪽 섹션 버튼(태블릿 U play Confirm 등)을 가로채지 않게 */
+.c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; pointer-events: none; }
 .c-reward__frame.is-armed .c-reward__vector { transition: filter .5s var(--ease-flow); }
 /* 도킹 한 방: .is-docked가 붙는 순간 1회. 젤리 안착(transform) + 핑크 글로우(별도 레이어 opacity/transform만, filter 애니메이션 없음).
    되감아 .is-docked가 빠지면 애니메이션이 사라져 자연 복귀, 다시 도킹하면 다시 1회 */
@@ -713,13 +706,10 @@ html.no-upattern .c-flow {
   28% { opacity: .85; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.04); }
 }
-@media (pointer: coarse) {
-  .c-reward__frame.is-armed .c-reward__vector image { scale: 1; }   /* 터치 기기: 내부 image 확대 애니메이션 생략 */
-}
 @media (prefers-reduced-motion: reduce) {
   /* 모션을 줄이면 직사각형 이미지의 최종 상태를 바로 보여 준다. */
-  .c-reward__frame .c-reward__vector { clip-path: none !important; opacity: 1 !important; scale: 1 !important; transition: none !important; }
-  .c-reward__frame .c-reward__vector image { scale: 1 !important; }
+  .c-reward__frame { clip-path: none !important; }
+  .c-reward__frame .c-reward__vector { opacity: 1 !important; scale: 1 !important; transition: none !important; }
   .c-reward__frame::after, .c-reward__frame .c-reward__vector { animation: none !important; }
 }
 .c-reward__vector image { width: 100%; height: 100%; }
@@ -946,4 +936,21 @@ html.no-upattern .c-flow {
    ::after는 밑줄이라 ::before를 히트 레이어로 */
 @media (pointer: coarse) and (min-width: 768px) {
   .c-nav__list a::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; }
+}
+
+/* 12/25 모바일 최적화 C-2: 휴대폰 가로(터치 + 높이 ≤500, 예 844×390). 폭이 768 이상이라 데스크톱 내비가 상시 고정돼 화면 높이의 ~15%를 가리던 것 →
+   내비·스토어 높이 40 + 모바일과 같은 '아래로 스크롤 시 숨김 / 위로 올리면 복귀'(판정 js/nav.js — 같은 조건 matchMedia).
+   스토어 버튼은 이 폭에선 메뉴 시트가 없어 유일한 앱 링크라 지우지 않고 내비와 함께 숨고 돌아온다(정보 손실 0). 히트는 ::before로 44.
+   ≤767(세로 폰)은 위 모바일 바 그대로. index 전용 장면(고정 해제 등)은 여기서 다루지 않는다 */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
+  :root { --nav-h: calc(40 * var(--px)); --store-h: calc(40 * var(--px)); }
+  .c-store__label { display: none; }
+  .c-store__btn { position: relative; width: var(--store-h); padding: 0; justify-content: center; }
+  .c-store__btn::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: var(--tap); height: var(--tap); translate: -50% -50%; }
+  .c-nav { transition: background-color .25s ease, border-color .25s ease, translate .4s var(--ease-flow); }
+  .c-store { transition: opacity .25s ease, visibility .25s, translate .4s var(--ease-flow); }
+  html.is-nav-hidden :is(.c-nav, .c-store) { translate: 0 calc(-100% - var(--nav-top) - calc(24 * var(--px))); }   /* 그림자까지 화면 밖으로(transform은 데스크톱 가운데 정렬이 쓰므로 translate로) */
+}
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .c-nav, .c-store { transition: none; }
 }

@@ -5,8 +5,6 @@ import { BRAND_STOPS, brandVar } from './brand.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TILE_DESKTOP = 560;   // 타일 높이(px): 모바일은 DPR3라 300으로 더 작게
 const TILE_MOBILE = 300;
-// 12-23 ?adout=g 「뒤로 지나가는 리본」(데스크톱): 리본 끝을 전광판 중심에서 멈추지 않고 전광판 뒤로 계속 내려 오른쪽 화면 밖으로 빼낸다(끝이 늘 미디어에 가려지거나 화면 밖). 다른 분기는 경로 그대로
-const EXT_G = new URLSearchParams(location.search).get('adout') === 'g';
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 // progressAt: 스크롤 1px당 선단 진행(경로 px) 상한. 가로로 긴 구간에서 선단이 튀지 않게 누르고, 밀린 만큼 세로 구간에서 따라잡는다.
 // 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)  (1.7 -> 1.55: 가로 구간 선두 가속이 줄고, 따라잡는 구간도 덜 급하다)
@@ -348,12 +346,8 @@ function desktopGeometry(root, origin, W, H) {
   // 두 모서리는 0.35~0.42로 낮춘다. 03 본문과의 간격은 예전과 같다(측정 확인).
 
   // WIN 폰 뒤에서 리워드 프레임으로 바로 이어지는 한 번의 완만한 하강 호로 끝낸다.
-  const baseEnd = [reward.x + reward.w * .46, reward.y + reward.h * .52];
-  pts.push(baseEnd);
-  if (EXT_G) {   // 전광판 뒤에서 완만한 엘보로 꺾여 오른쪽 화면 밖으로(y 단조 증가 유지: 진행 테이블 기울기 보호)
-    pts.push([reward.x + reward.w * .52, reward.y + reward.h * .60], [reward.x + reward.w * .70, reward.y + reward.h * .69], [reward.x + reward.w * .94, reward.y + reward.h * .76], [W + stroke * .5 + 40, reward.y + reward.h * .80]);
-  }
-  return finish(pts, smoothSegments(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6), baseEnd });
+  pts.push([reward.x + reward.w * .46, reward.y + reward.h * .52]);
+  return finish(pts, smoothSegments(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
 // 모바일: 같은 S를 투표폰 -> 카드 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
@@ -502,7 +496,6 @@ export function mountRibbon(container) {
   if (!container) return null;
   const root = container.closest('.c-flow') || container.parentElement;
   const mobileQuery = matchMedia('(max-width: 767px)');
-  let baseTotal = 0;
   let tiles = [], total = 1, drawn = 0, cap = Infinity, fadeS = 0, written = -1, key = '';
   let ys = [], lens = [], rys = [], boxTop = 0, visible = true, reach = 0;
   let onVisible = null;
@@ -552,7 +545,6 @@ export function mountRibbon(container) {
     get fairRatio() { return fairRatio; },   // 진단: 중심선 최소 곡률반경 / 반폭
     get buildMs() { return buildMs; },     // 진단: 중심선 페어링 소요(ms, 캐시 미스 때 값)
     get total() { return total; },
-    get baseTotal() { return baseTotal; },   // G에서만 total과 다르다(연장 전 끝). 연장 없으면 끝점이 total과 같아 dock.js 결과 동일
     get boxTop() { return boxTop; },
     get drawn() { return drawn; },
     resize, setDrawn, setCap, lengthAtY, destroy, setFront,
@@ -776,8 +768,6 @@ export function mountRibbon(container) {
       sl.push(len);
     }
     buildFx(geo);
-    baseTotal = 0;   // 경로 연장(G) 전 끝(전광판 중심)에 가장 가까운 샘플의 길이 = dock.js가 yS를 잡는 기준
-    if (geo.baseEnd) { let best = Infinity; for (let i = 0; i < pxs.length; i++) { const d = Math.hypot(pxs[i] - geo.baseEnd[0], pys[i] - geo.baseEnd[1]); if (d < best) { best = d; baseTotal = sl[i]; } } }
     // 타일 판정용 원본 y(압축 전). 수치 오차 정리: 단조 증가
     rys = []; let prevRaw = -Infinity;
     for (const y of sy) { prevRaw = Math.max(prevRaw + 0.001, y); rys.push(prevRaw); }

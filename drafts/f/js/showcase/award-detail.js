@@ -45,20 +45,39 @@ function renderAward(award){
    return;
  }
  document.title=award.name+' | UPICK';
- root.append(hero(award),winners(award),news(award),others(award));
+ // DETAIL-SWEEP AD-1: 수상자·소식이 둘 다 비면 정보 없는 상자 두 개 대신 한 블록(상자 하나)으로
+ const body=!award.winners.length&&!(award.news||[]).length&&!demo?[pending()]:[winners(award),news(award)];
+ root.append(hero(award),...body,others(award));
+}
+
+/* 데이터 0일 때 쓰는 문장 = 기존 문구 그대로(새 콘텐츠 없음) */
+const EMPTY_WINNERS='투표 부문과 결과가 공개되면 이곳에 업데이트됩니다.';
+const EMPTY_NEWS='시상식 관련 기사와 소식이 정리되는 대로 이곳에 소개할게요.';
+/* 한쪽만 비었을 때: 상자·점선 없이 머리 아래 한 줄(빈 상태 한 벌 — portfolio .sc-empty · vote .vote-empty와 같은 문법) */
+const note=text=>h('p',{class:'ad-note'},text);
+
+function pending(){
+ const sec=h('section',{class:'ad-sec ad-sec--empty','aria-labelledby':'ad-pending-h'});
+ const head=sectionHead('Winners · News','수상자 · 관련 소식');
+ head.querySelector('h2').id='ad-pending-h';
+ sec.append(head,h('div',{class:'ad-empty'},h('strong',{},'수상자 발표 대기 중'),h('p',{},EMPTY_WINNERS+' '+EMPTY_NEWS)));
+ return sec;
 }
 
 // 큰 원본을 줄인 포스터(-1000h: 카드용)는 상세 히어로에서 -1600h도 후보로(레티나 데스크톱 464px 표시 → 약 930px 필요)
-function posterSrcset(src){
+// posterLarge: [경로, 폭] — -1600h가 없는 포스터(원본이 그보다 작음)는 데이터에서 큰 후보를 직접 준다
+function posterSrcset(award){
+ const src=award.poster;
  if(!/-1000h\.webp$/.test(src))return {};
- return {srcset:src+' 708w, '+src.replace('-1000h.webp','-1600h.webp')+' 1132w',sizes:'(max-width:767px) 90vw, 33vw'};
+ const [big,bigW]=award.posterLarge||[src.replace('-1000h.webp','-1600h.webp'),1132];
+ return {srcset:src+' 708w, '+big+' '+bigW+'w',sizes:'(max-width:767px) 90vw, 33vw'};
 }
 
 function hero(award){
  const status=voteStatus(award);
  const poster=h('figure',{class:'ad-poster'},
    award.poster
-     ?h('img',{src:award.poster,alt:award.posterAlt||award.name+' 포스터',width:600,height:800,decoding:'async',fetchpriority:'high',...posterSrcset(award.poster)})
+     ?h('img',{src:award.poster,alt:award.posterAlt||award.name+' 포스터',width:600,height:800,decoding:'async',fetchpriority:'high',...posterSrcset(award)})
      :h('span',{class:'ad-poster__empty','aria-hidden':'true'},'POSTER'));
  const period=award.voteStart
    ?h('span',{},
@@ -95,7 +114,8 @@ function winners(award){
  head.querySelector('h2').id='ad-winners-h';
  sec.append(head);
  if(!award.winners.length){
-   sec.append(h('div',{class:'ad-empty'},h('strong',{},'수상자 발표 대기 중'),h('p',{},'투표 부문과 결과가 공개되면 이곳에 업데이트됩니다.')));
+   sec.classList.add('ad-sec--empty');
+   sec.append(note(EMPTY_WINNERS));
    return sec;
  }
  const list=h('ol',{class:'ad-winners'});
@@ -127,9 +147,8 @@ function news(award){
  const isDemo=!items.length&&demo;
  if(isDemo)items=[1,2,3].map(n=>({title:'예시 기사 제목 '+n+' — 실제 기사로 교체될 자리입니다',source:'언론사명',date:award.voteEnd||'',url:'',thumb:''}));
  if(!items.length){
-   sec.append(h('div',{class:'ad-empty'},
-     h('strong',{},'관련 소식 준비 중'),
-     h('p',{},'시상식 관련 기사와 소식이 정리되는 대로 이곳에 소개할게요.')));
+   sec.classList.add('ad-sec--empty');
+   sec.append(note(EMPTY_NEWS));
    return sec;
  }
  const list=h('ul',{class:'ad-news'});

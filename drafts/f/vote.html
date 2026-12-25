@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/vote.css">
-  <link rel="stylesheet" href="css/grand-pick.css">   <!-- 그랜드픽 컴팩트 3안(a 한 줄 · b 표 · c 좌우, 기본 c) + 개발용 비교 토글 ?gp=a|b|c — js/vote/grand-pick.js -->
+  <link rel="stylesheet" href="css/grand-pick.css">   <!-- 그랜드픽: C 좌우 분할 고정 — js/vote/grand-pick.js -->
   <!-- 상세 v2(기본): 규칙은 .detail-v2 / .vd2-on 아래에만 있음. 이전 팝업은 ?detail=v1 -->
   <link rel="stylesheet" href="css/vote-detail-v2.css">
   <link rel="stylesheet" href="css/poster-relay.css">   <!-- Poster Relay(M2): 카드 배너 → 상세 배너 이어짐(같은 문서 View Transition, js/vote/detail-v2.js) -->
@@ -122,36 +122,26 @@
       <div class="ab-wrap vote-layout">
         <div class="vote-intro">
           <h1 class="ab-hero__eyebrow">투표 <span lang="en">Vote</span></h1>
-          <h2 id="monthly-title" lang="en"><span>MONTHLY</span><span>PICK</span></h2>
+          <h2 id="monthly-title" lang="en"><span><b>MONTHLY</b></span><span><b>PICK</b></span></h2>   <!-- <b> = 줄 마스크 상승 대상. 마크업에 미리 넣어 JS(hero.js) 로드 전 첫 프레임부터 오른다(QA4 P1-2: 도착 빈 화면) -->
           <p>팬들이 직접 뽑은 <strong>이달의 픽</strong></p>
           <a href="#polls" class="ab-chip vote-jump">진행 중인 투표 <span aria-hidden="true">→</span></a>
         </div>
         <div class="vote-stage">
-          <!-- 부문 탭: 항목은 js/vote/page.js가 결과 데이터의 category에서 채운다. 비어 있는 동안 자리만 잡고, 부문이 1개면 hidden -->
-          <div class="vote-tabs" id="result-tabs" role="tablist" aria-label="부문"></div>
           <!-- CLS 0: 데이터가 오기 전 빈 단상(같은 구조·보이지 않음)으로 높이를 예약 — js/vote/page.js render()가 통째로 바꾼다 -->
           <div id="podium" aria-live="polite" aria-atomic="true"><span class="sr-only">결과를 불러오는 중입니다.</span><ol class="podium-list is-skeleton" aria-hidden="true"><li class="place place-1"><span class="place-photo"></span><strong>&nbsp;</strong><span class="place-group">&nbsp;</span><span class="place-total">&nbsp;</span></li><li class="place place-2"><span class="place-photo"></span><strong>&nbsp;</strong><span class="place-group">&nbsp;</span><span class="place-total">&nbsp;</span></li><li class="place place-3"><span class="place-photo"></span><strong>&nbsp;</strong><span class="place-group">&nbsp;</span><span class="place-total">&nbsp;</span></li></ol></div>
-          <div class="vote-month" hidden>
-            <button id="older" aria-label="이전 결과" type="button">‹</button>
-            <button id="months" type="button" aria-expanded="false" aria-controls="month-panel"></button>
-            <div id="month-panel" role="group" aria-label="결과 월 선택" hidden>
-              <div class="year-row">
-                <button id="past-year" type="button" aria-label="이전 연도">‹</button>
-                <strong id="result-year"></strong>
-                <button id="next-year" type="button" aria-label="다음 연도">›</button>
-              </div>
-              <div id="month-options"></div>
-            </div>
-            <button id="newer" aria-label="다음 결과" type="button">›</button>
-          </div>
-          <p class="vote-asof"><span id="result-asof"></span><span class="vote-demo" hidden>시안용 예시 데이터</span></p>
+          <!-- 부문 탭(단상 아래): 항목은 js/vote/page.js가 결과 데이터의 category에서 채운다. 비어 있는 동안 한 줄 자리만 잡고, 부문이 1개면 hidden.
+               한 줄에 안 들어가면(실제 부문 이름 길이로 측정) 2열로 접는다 — data-wrap -->
+          <div class="vote-tabs" id="result-tabs" role="tablist" aria-label="부문"></div>
+          <!-- 결과는 가장 최신 달 하나만: "YYYY년 M월 결과 · MM.DD 기준" (js/vote/page.js) -->
+          <p class="vote-asof vote-period" id="result-asof"></p>
+          <p class="vote-asof vote-refresh"><span>1시간마다 갱신됩니다</span><span class="vote-demo" hidden>시안용 예시 데이터</span></p>
         </div>
       </div>
     </section>
     <!-- 그랜드픽: 아티스트별 뱃지 달성도. 목록·목표 개수는 data.js getGrandPick() -->
     <section class="ab-sec" id="grand-pick" data-subnav data-subnav-label="그랜드픽" aria-labelledby="grand-title">
       <div class="ab-wrap">
-        <header class="ab-head ab-head--center">
+        <header class="ab-head">
           <p class="ab-eyebrow" lang="en">Grand Pick</p>
           <h2 class="ab-h2" id="grand-title">그랜드픽</h2>
           <p class="ab-lead">아티스트별 뱃지 달성 현황</p>

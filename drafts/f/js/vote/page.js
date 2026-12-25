@@ -1,5 +1,5 @@
 import { EASE } from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease-out)
-import { mountHero, monthPicker, glassTilt } from './hero.js';
+import { mountHero, glassTilt } from './hero.js';
 import { getMonthlyResults, getGrandPick, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
 import { node, mark, stateMark, statusLabel } from './marks.js';
 import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
@@ -90,32 +90,49 @@ function categoryTabs(categories, onChange) {
   bar.replaceChildren(...tabs);
   bar.hidden = false;
   select(0);
+  fitTabs(bar);
 }
 
+// 한 줄 세그먼트가 폭에 안 들어가면 2열(data-wrap)로 접는다. 기준 = 실제 부문 이름이 그려진 폭(고정 브레이크포인트 아님).
+// 측정은 한 줄 상태로 되돌린 뒤 같은 프레임 안에서 → 깜빡임 없음. 폭은 창 크기·웹폰트 로드로만 바뀐다.
+function fitTabs(bar) {
+  const fit = () => {
+    delete bar.dataset.wrap;
+    if (bar.scrollWidth > bar.clientWidth + 1) bar.dataset.wrap = '';
+  };
+  let frame = 0;
+  addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); });
+  document.fonts?.ready.then(fit);
+  fit();
+}
+
+// "2026.12.01" → 같은 해면 "12.01"만(연도는 앞의 "YYYY년 M월 결과"에 이미 있음)
+const shortDate = (value, year) => { const text = date(value); return text.startsWith(year+'.') ? text.slice(5) : text; };
+
+// 히어로는 가장 최신 달 결과 하나만(12/25 피드백: 월 선택 제거). 부문 탭으로만 바뀐다.
 async function monthly() {
   const podium = $('#podium');
-  const select = $('#months');
   try {
     const results = await getMonthlyResults();
     if (!results.length) {
       podium.textContent = '아직 확정된 결과가 없습니다.';
       return;
     }
-    // 월 목록은 모든 부문의 합집합 → 부문을 바꿔도 보던 달이 유지된다. 없는 조합은 빈 상태로.
-    const months = [...new Set(results.map(row => row.month))].sort().reverse();
+    const month = results.map(row => row.month).sort().at(-1);
+    const [year,mon] = month.split('-');
     const categories = [...new Map(results.filter(row => row.category).map(row => [row.category.id,row.category])).values()];
-    let month = months[0];
     let category = categories[0]?.id;
     function render() {
       const result = results.find(row => row.month===month && row.category?.id===category);
-      $('#result-asof').textContent = asOf(result?.updatedAt);
+      $('.vote-refresh').classList.add('is-ready');   // 예시 표기(vote-demo) 결정 뒤에 보여서 글자가 옆으로 밀리지 않게(CLS 0)
+      $('#result-asof').textContent = `${year}년 ${Number(mon)}월 결과` + (result?.updatedAt ? ' · ' + shortDate(result.updatedAt, year) + ' 기준' : '');
       if (!result?.ranking.length) {
-        podium.replaceChildren(node('p','podium-empty',result ? '결과 집계 중입니다.' : '이 달에는 해당 부문의 결과가 없습니다.'));
+        podium.replaceChildren(node('p','podium-empty',result ? '결과 집계 중입니다.' : '이번 달에는 해당 부문의 결과가 없습니다.'));
         return;
       }
       const { ranking } = result;
       const list = node('ol','podium-list');
-      list.setAttribute('aria-label',month+' 이달의 픽');
+      list.setAttribute('aria-label',`${year}년 ${Number(mon)}월 이달의 픽`);
       for (const {rank,artist,votes} of ranking.slice(0,3)) {
         const item = node('li','place place-'+rank);
         const photo = media('place-photo',artist.image,artist.color);
@@ -127,11 +144,11 @@ async function monthly() {
       podium.replaceChildren(list);
     }
     categoryTabs(categories, id => { category = id; render(); });
-    monthPicker(months, index => { month = months[index]; render(); });
+    render();
   } catch { retry(podium,monthly); }
 }
 
-// 그랜드픽: 데이터·빈 상태·재시도만 여기서. 그리기·등장 모션·시안 비교 토글(리더보드 / 수집판, ?gp=a|b)은 ./grand-pick.js
+// 그랜드픽: 데이터·빈 상태·재시도만 여기서. 그리기·등장 모션은 ./grand-pick.js
 async function grandPick() {
   const box = $('#grand-list');
   try {
@@ -187,7 +204,7 @@ async function catalogue() {
       const visible = polls.filter(poll => key==='all'||poll.status===key);
       pollOrder = (visible.length ? visible : polls).map(poll => poll.id);
       list.replaceChildren(...visible.map(card));
-      if (!visible.length) list.append(node('p',null,'해당하는 투표가 없습니다.'));
+      if (!visible.length) list.append(node('p','vote-empty','해당하는 투표가 없습니다.'));   // 빈 상태 한 벌(css/grand-pick.css .vote-empty)
       revealCards(list.querySelectorAll(':scope > a'));
     }
     buttons.forEach(b => { b.onclick=()=>filter(b.dataset.status); });

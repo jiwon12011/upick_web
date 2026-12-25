@@ -21,17 +21,28 @@ function pick(count){
   return out;
 }
 
-function tile(item,cls){
+// load: 'now'(기본) · 'first'(가장 먼저 = LCP 후보, fetchpriority high) · 'later'(src를 data-src에 두고 나중에 넣음)
+function tile(item,cls,load='now'){
   const box=document.createElement('span');
   box.className=cls;
   const img=document.createElement('img');
   img.alt='';
   img.draggable=false;
   img.decoding='async';
-  img.src=thumb(item.id);
+  if(load==='first')img.fetchPriority='high';
+  if(load==='later')img.dataset.src=thumb(item.id);
+  else img.src=thumb(item.id);
   img.onerror=()=>img.remove(); // 썸네일이 없으면 파스텔 바탕만 남긴다
   box.append(img);
   return box;
+}
+
+// 모바일 히어로(MOBILE-OPT-PERF P0-3): 첫 줄 말고는 페이지 load 뒤에 받는다 → 첫 줄 썸네일(LCP)이 폰트·나머지 썸네일과 대역폭을 나누지 않는다.
+// 그동안 나머지 줄은 타일의 파스텔 바탕이 보인다(썸네일 실패 때와 같은 모습).
+function fillLater(root){
+  const fill=()=>root.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src')});
+  if(document.readyState==='complete')setTimeout(fill,0);
+  else addEventListener('load',fill,{once:true});
 }
 
 // 화면 밖이거나 탭이 숨겨지거나 자동 재생 멈춤(js/autoplay-toggle.js · html[data-motion=paused])이면 멈춘다.
@@ -45,7 +56,10 @@ function whileVisible(el,onChange){
 
 /* ── A. 필름 릴 마퀴 ───────────────────────────────────────── */
 function mountReel(art){
-  const ROWS=4,PER_ROW=7;
+  // 모바일(≤767): 타일 36cqw × 4장 한 벌(≈154cqw)이면 상자 폭(100cqw) + 짝수 줄 어긋남(19cqw)을 덮어 화면은 그대로 → 28장 대신 16장만 받는다.
+  // 데스크톱은 그대로 7장 × 4줄 · 즉시 로드.
+  const mobile=matchMedia('(max-width: 767px)').matches;
+  const ROWS=4,PER_ROW=mobile?4:7;
   const items=pick(ROWS*PER_ROW);
   const reel=document.createElement('div');
   reel.className='sc-reel';
@@ -58,7 +72,8 @@ function mountReel(art){
     track.className='sc-reel__track';
     // 줄마다 시작점을 어긋나게 + 같은 묶음을 한 번 더 붙여 -50%에서 끊김 없이 이어진다.
     const set=items.slice(r*PER_ROW,(r+1)*PER_ROW);
-    for(const item of [...set,...set])track.append(tile(item,'sc-reel__tile'));
+    const load=!mobile?'now':r===0?'first':'later';
+    for(const item of [...set,...set])track.append(tile(item,'sc-reel__tile',load));
     row.append(track);
     reel.append(row);
     if(!reduced){
@@ -70,6 +85,7 @@ function mountReel(art){
     }
   }
   art.append(reel);
+  if(mobile)fillLater(reel);
   if(reduced||!anims.length)return;
 
   // 호버 시 감속 정지 / 벗어나면 다시 가속 (playbackRate를 rAF로 보간)

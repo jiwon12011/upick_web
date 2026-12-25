@@ -8,8 +8,11 @@
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const hasIO = 'IntersectionObserver' in window;
-const MARGIN = '0px 0px -15% 0px';   // 등장 시작선 하나(D4): 화면 아래 15% 위
-const MAX_STEP = 6;
+// 모바일(≤767, MOBILE-OPT-MOTION #9): 엄지 플릭 한 번(≈90vh)에 카드 3~4장이 한꺼번에 들어오므로 선을 낮추고(8%) 누적을 4장까지만 —
+// 마지막 카드가 .9초 뒤에야 서던 것을 ≈.57초로(간격 40ms·.45s·12px는 css/reveal.css). 판정은 로드 때 한 번(IO rootMargin은 고정값)
+const MOBILE = matchMedia('(max-width: 767px)').matches;
+const MARGIN = MOBILE ? '0px 0px -8% 0px' : '0px 0px -15% 0px';   // 등장 시작선 하나(D4): 화면 아래 15%(모바일 8%) 위
+const MAX_STEP = MOBILE ? 3 : 6;   // --rv-i 상한(0부터) — 모바일 최대 4장, 데스크톱 기존 그대로
 root.classList.add('ab-js');
 
 const show = (els) => els.forEach((el, i) => { el.style.setProperty('--rv-i', String(Math.min(i, MAX_STEP))); el.classList.add('is-in'); el.__rvOnIn?.(el); });

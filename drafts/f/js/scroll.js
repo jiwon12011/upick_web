@@ -1,12 +1,12 @@
 import { dev } from './dev.js';
-import { AD_J, slatsFx } from './ad-slats.js';   // 전광판 조각 점등(?adout=j)
-import { AD_ALT, altFx, revealState } from './ad-alt.js';   // 전광판 끝 장면 비교 시안(?adout=relay|iris|cols). 기본값은 아래 기존 경로 그대로
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
 // 한 엔진(이 파일)이 리본·X 카드·리워드 리빌·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
 export const TIP = 0.70;     // 리본 선두가 따라가는 화면 높이 비율
+// 전광판 리빌 상태(renderDock → js/dock.js 제목 덩어리). 같은 tick에서 renderDock이 먼저 돈다(render: renderRibbon → sections)
+export const revealState = { on: false, rv: 0, oy: .5 };
 const LEAD = 0.35;           // 선두-목표 최대 차이 (vh × 흐름 상한 k = 길이 단위)
 const POSE = { rx: 2.5, ry: 10, rz: 3 };   // 폰 스크롤 자세 진폭(deg). 모바일은 x0.7
 const TAU = { fine: 0.14, coarse: 0.09 };   // drawn 추종 시간상수(s). 데스크톱은 currentY 추종(0.14)과 한 박자. 터치(모바일)는 손가락 스크롤에 자세가 늦게 따라와 굼뜨므로 .09로 빠르게
@@ -295,12 +295,24 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     return clamp(at(tipY), 0, ribbon.total);
   }
 
-  // 선단이 광고 프레임에 닿으면 그라데이션 선이 먼저 길게 펴지고, 직사각형 이미지가 위아래로 확장된다.
-  // 시간 transition이 아니라 drawn에 직결(스크럽) —
-  // 리본이 쭉 그려지는 속도 그대로 이미지가 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
+  // 전광판 리빌(「갈라진 제목」): 리본 선단이 접점 PRE 화면 앞에 오면 접점 높이에 2px 잉크 분할선이 왼쪽부터 그어지고, 그 선에서 사진이 위아래로 열린다.
+  // (열리기 시작한 1~4px 사진 띠가 색 조각처럼 보이지 않게 rv .02까지는 사진 0 · 선만, 그 뒤 사진이 선을 대신한다)
+  // 창(프레임)은 끝까지 1배 — 확대·화면 꽉 채움 없음. 창 안 사진만 1+amp → 1로 물러난다(카메라가 뒤로 빠지는 느낌).
+  // 시간 transition이 아니라 drawn에 직결(스크럽): 리본 속도 그대로 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
+  // 물러남은 합성만: SVG <image> scale(매 프레임 사진 재래스터) 대신 벡터 요소 전체를 CSS scale(will-change → GPU 레이어 배율만)로 키운다.
+  //  창(열림 clip)은 배율이 안 걸리는 프레임에 둔다 → 다 열린 뒤 물러나는 동안엔 clip도 그대로라 다시 그릴 것이 없다.
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
+  // 벡터에는 사용자 정의 속성을 쓰지 않는다: 상속되는 변수가 바뀌면 SVG 자식(image) 스타일이 바뀐 것으로 잡혀 매 프레임 다시 그렸다(레이어 paintCount +1/프레임).
+  // scale·transform-origin을 인라인으로 직접 → 합성 단계의 배율만 바뀐다
+  const VEC_PROPS = ['scale', 'transform-origin'];
+  const FRAME_VARS = ['--clip-t', '--clip-b'];   // 프레임: 열림 창(@property inherits:false — 자식 SVG로 내려가지 않는다)
+  // 분할선은 씬(프레임의 부모, 같은 상자) 안 전용 요소 하나(.c-reward__seam): 프레임의 열림 창(clip) 밖이라 잘리지 않고, 값은 그 요소에만 직접 쓴다
+  // (프레임에 상속 변수를 쓰면 SVG가 매 프레임 다시 그려졌다). 무장 동안 프레임은 진입 모션 배율·이동이 꺼져(style.css .is-armed) 씬과 같은 자리다
+  let seamEl = null, seamKey = '';
+  const PRE = .12;                                   // 리빌 시작: 접점 0.12화면 앞(쌓여 있던 제목 두 덩어리 사이에서 열린다)
+  const PULL = { amp: .35, ampM: .15, o: [.36, .34], oM: [.5, .36] };   // 물러남 폭(데스크톱·모바일) · 기준점(프레임 비율) = 사진 속 U 전광판 패널
   let revealKey = '', armedFor = null, rewardTop = 0;
   function renderDock() {
     if (!rewardFrame) return;
@@ -309,107 +321,46 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     // 가까우면(앵커 점프 포함) ribbon.contact 읽기가 그 자리에서 동기 계산 -> 보이기 전에 항상 올바른 상태.
     if (!reduced && !forceFull && ribbon?.contactPending && targetY + viewportHeight * 2 < rewardTop) return;
     const c = reduced || forceFull ? null : ribbon?.contact;
-    if (!c || reduced || forceFull) {
-      if (AD_J) slatsFx.finish();
-      if (AD_ALT) altFx.off(rewardFrame);
-      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked', 'is-alt', 'is-' + AD_ALT); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale','--pop-y'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
+    if (!c) {
+      revealState.on = false;
+      if (revealKey !== 'off') {
+        rewardFrame.classList.remove('is-armed', 'is-docked', 'is-pulling');
+        VEC_PROPS.forEach((name) => rewardVec.style.removeProperty(name));
+        FRAME_VARS.forEach((name) => rewardFrame.style.removeProperty(name));
+        seamEl?.remove(); seamEl = null; seamKey = '';
+        revealKey = 'off';
+      }
       return;
     }
     if (armedFor !== c || !rewardFrame.classList.contains('is-armed')) {
       armedFor = c;
-      rewardVec.style.setProperty('--ox', (c.ox * 100).toFixed(1) + '%');
-      rewardVec.style.setProperty('--oy', (c.oy * 100).toFixed(1) + '%');
-      rewardVec.style.setProperty('--rr', c.radius.toFixed(3) + '%');
-      if (!rewardFrame.classList.contains('is-armed')) rewardVec.style.setProperty('--rv', '0');
+      if (!seamEl) { seamEl = document.createElement('i'); seamEl.className = 'c-reward__seam'; seamEl.setAttribute('aria-hidden', 'true'); rewardFrame.parentElement.appendChild(seamEl); }
+      seamEl.style.top = (c.oy * 100).toFixed(2) + '%';
       rewardFrame.classList.add('is-armed');
+      revealKey = '';
     }
-    if (AD_J) {
-      // J 「조각 점등」: 확대·선·위아래 열림 없음(배율 1 고정). 리본 선단이 윗변에 닿은 순간부터 끝까지 조각이 색으로 차오른다
-      const g = clamp((drawn - c.len) / Math.max(1, ribbon.total - c.len));
-      if (revealKey !== 'j') {
-        for (const [k, v] of [['--pop-scale', '1'], ['--pop-y', '0px'], ['--rv', '1'], ['--line', '0'], ['--clip-top', '0%'], ['--clip-bottom', '0%']]) rewardVec.style.setProperty(k, v);
-        revealKey = 'j';
-      }
-      const fw = Math.max(1, rewardFrame.clientWidth);
-      slatsFx.fill(rewardFrame, c.ox, g, ribbon.stroke / fw, rewardFrame.clientHeight / fw);
-      return;
-    }
-    if (AD_ALT) { renderAlt(c); return; }
-    // 접점보다 약 1.2 화면 위에서 시작해 리본 이동과 함께 천천히 펼친다.
-    // 전광판이 화면을 채우는 구간을 충분히 확보하고, 역스크롤에서도 같은 경로로 돌아간다.
-    // 모바일(≤767)은 1위 폰이 전광판 바로 위에 쌓여 있어 1.2 화면이면 폰이 화면에 다 들어오기 전에 전광판이 덮는다
-    // (390 실측: 폰이 100% 보이는 구간 전체가 덮임) → 0.5 화면으로 늦춰 폰·WINNER 카드를 먼저 보여 준 뒤 채운다.
-    const preRoll = innerWidth < 768 ? 0.5 : 1.2;
-    const end = ribbon.total, start = Math.max(0, c.len - viewportHeight * preRoll);
-    const t = clamp((drawn - start) / Math.max(1, end - start));
-    const frameWidth = Math.max(1, rewardFrame.clientWidth), frameHeight = Math.max(1, rewardFrame.clientHeight);
-    const coverScale = Math.max(innerWidth / frameWidth, viewportHeight / frameHeight) * 1.04;
-    let popScale = 1;
-    const snapScale = coverScale * 1.025;
-    if (t >= .26 && t < .56) popScale = 1 + (snapScale - 1) * smoothstep((t - .26) / .30);
-    else if (t >= .56 && t < .64) popScale = snapScale - (snapScale - coverScale) * smoothstep((t - .56) / .08);
-    else if (t >= .64 && t < .70) popScale = coverScale;
-    else if (t >= .70 && t < .98) popScale = coverScale - (coverScale - 1) * smoothstep((t - .70) / .28);
-    rewardVec.style.setProperty('--pop-scale', popScale.toFixed(4));
-    const frameRect = rewardFrame.getBoundingClientRect();
-    const frameCenterY = frameRect.top + frameHeight * .5;
-    let visualCenterY = frameCenterY;
-    if (t < .56) {
-      const zoomAmount = coverScale > 1 ? Math.min(1, clamp((popScale - 1) / (coverScale - 1))) : 0;
-      visualCenterY += (viewportHeight * .5 - frameCenterY) * zoomAmount;
-    } else if (t < .70) visualCenterY = viewportHeight * .5;
-    else if (t < .94) visualCenterY = viewportHeight * (.5 + .12 * smoothstep((t - .70) / .24));
-    else if (t < 1) visualCenterY = viewportHeight * .62 + (frameCenterY - viewportHeight * .62) * smoothstep((t - .94) / .06);
-    const popY = visualCenterY - frameCenterY;
-    rewardVec.style.setProperty('--pop-y', `${popY.toFixed(2)}px`);
-    const key = t.toFixed(4);
-    if (key === revealKey) return;
-    revealKey = key;
-    // 선이 먼저 가로로 펼쳐지고 사각 이미지로 이어진다. 이미지는 뷰포트를 채운 뒤 프레임 크기로 돌아온다.
-    // 단조 증가·스크롤 직결·되감기 유지.
-    const rv = t < .44 ? smoothstep(t / .44) : 1;
-    rewardVec.style.setProperty('--rv', rv.toFixed(4));
-    const line = t < .08 ? smoothstep(t / .08) : t < .19 ? 1 - smoothstep((t - .08) / .11) : 0;
-    rewardVec.style.setProperty('--line', line.toFixed(4));
-    const originY = c.oy * 100;
-    rewardVec.style.setProperty('--clip-top', `${(originY * (1 - rv)).toFixed(3)}%`);
-    rewardVec.style.setProperty('--clip-bottom', `${((100 - originY) * (1 - rv)).toFixed(3)}%`);
-    rewardFrame.classList.toggle('is-docked', t >= 1);
-  }
-
-  // 비교 시안(js/ad-alt.js): 확대(pop) 구간 없음 — 프레임은 끝까지 1배. 진행은 기본과 같이 리본 drawn에 직결(되감으면 그대로 되돌아온다)
-  //  relay: 기본의 '선 → 위아래로 열림'을 리본이 접점 0.12화면 앞에 왔을 때 시작(쌓여 있던 제목 두 덩어리 사이에서 열린다) + 창 안 사진만 1.35 → 1(모바일 1.15)
-  //  iris·cols: 리본 선단이 접점에 닿는 순간부터 끝까지 g 0 → 1(iris는 접점 바로 앞 .04화면부터 링이 앞서 나간다)
-  const ALT_PRE = { relay: .12, iris: .04, cols: .4 };
-  function renderAlt(c) {
-    const vh = viewportHeight, end = ribbon.total;
-    if (!rewardFrame.classList.contains('is-alt')) {
-      rewardFrame.classList.add('is-alt', 'is-' + AD_ALT);
-      for (const [k, v] of [['--pop-scale', '1'], ['--pop-y', '0px']]) rewardVec.style.setProperty(k, v);
-    }
-    const start = Math.max(0, c.len - vh * ALT_PRE[AD_ALT]);
+    const start = Math.max(0, c.len - viewportHeight * PRE), end = ribbon.total;
     const g = clamp((drawn - start) / Math.max(1, end - start));
-    let rv = 1, line = 0;
-    if (AD_ALT === 'relay') {
-      rv = g < .14 ? 0 : g < .74 ? smoothstep((g - .14) / .6) : 1;
-      line = g < .14 ? smoothstep(g / .14) : g < .3 ? 1 - smoothstep((g - .14) / .16) : 0;
-      const amp = mobileQuery.matches ? .15 : .35;
-      const back = 1 - Math.pow(1 - g, 2.2);   // 열리는 동안 크게 물러나고 끝에서 천천히 멈춘다
-      rewardVec.style.setProperty('--pull', (1 + amp * (1 - back)).toFixed(4));
-    } else {
-      rv = AD_ALT === 'iris' ? g : 1;   // iris: 사진 1.12 → 1(기본 이미지 규칙, 창 모양은 css circle) · cols: 원본 벡터는 처음부터 다 열린 1배(열 조각이 덮고 있다가 교체)
-      altFx.render(rewardFrame, rewardVec, g, rewardFrame.clientWidth, rewardFrame.clientHeight, c.ox, c.oy);
-    }
-    revealState.on = true; revealState.rv = rv; revealState.ox = c.ox; revealState.oy = c.oy;
-    const key = `${AD_ALT}|${rv.toFixed(4)}|${line.toFixed(4)}`;
+    const rv = g < .14 ? 0 : g < .74 ? clamp((smoothstep((g - .14) / .6) - .02) / .98) : 1;
+    const seam = g <= 0 ? 0 : g < .14 ? smoothstep(g / .14) : rv > 0 ? 0 : 1;
+    const mob = mobileQuery.matches;
+    const back = 1 - Math.pow(1 - g, 2.2);   // 열리는 동안 크게 물러나고 끝에서 천천히 멈춘다
+    const s = 1 + (mob ? PULL.ampM : PULL.amp) * (1 - back);
+    revealState.on = true; revealState.rv = rv; revealState.oy = c.oy;
+    const key = `${rv.toFixed(4)}|${seam.toFixed(4)}|${s.toFixed(4)}|${+mob}`;
     if (key !== revealKey) {
       revealKey = key;
-      rewardVec.style.setProperty('--rv', rv.toFixed(4));
-      rewardVec.style.setProperty('--line', line.toFixed(4));
-      const originY = c.oy * 100;
-      rewardVec.style.setProperty('--clip-top', `${(originY * (1 - rv)).toFixed(3)}%`);
-      rewardVec.style.setProperty('--clip-bottom', `${((100 - originY) * (1 - rv)).toFixed(3)}%`);
+      // 창(프레임 inset %): 위 = 접점 선에서 위로 열린 만큼, 아래 = 아래로 열린 만큼
+      const [ox, oy] = mob ? PULL.oM : PULL.o;
+      const pct = (v) => `${(v * 100).toFixed(3)}%`;
+      rewardFrame.style.setProperty('--clip-t', pct(c.oy * (1 - rv)));
+      rewardFrame.style.setProperty('--clip-b', pct((1 - c.oy) * (1 - rv)));
+      rewardVec.style.scale = s.toFixed(4);
+      rewardVec.style.transformOrigin = `${pct(ox)} ${pct(oy)}`;
     }
+    const sk = seam.toFixed(4);
+    if (sk !== seamKey) { seamKey = sk; seamEl.style.opacity = sk; seamEl.style.transform = `translateY(-50%) scaleX(${sk})`; }
+    rewardFrame.classList.toggle('is-pulling', g > 0 && g < 1);   // 물러나는 동안만 벡터를 GPU 레이어로(will-change) — 끝나면 1배로 다시 선명하게 래스터
     rewardFrame.classList.toggle('is-docked', g >= 1);
   }
 

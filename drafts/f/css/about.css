@@ -815,11 +815,9 @@ html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition:
   .ab-values__list { grid-template-columns: repeat(2, minmax(0, 1fr)); perspective: calc(900 * var(--px)); }
   .ab-value { min-height: calc(300 * var(--px)); }
 
-  /* 언론: 2열 + 셋째 카드는 두 칸 가로형 · 리스트 날짜 숨김 */
-  .ab-news { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ab-news > li:nth-child(3) { grid-column: 1 / -1; }
-  .ab-news > li:nth-child(3) .ab-news__card { flex-direction: row; }
-  .ab-news > li:nth-child(3) .ab-news__thumb { flex: 0 0 44%; aspect-ratio: auto; }
+  /* 언론: 3열(≥1024와 같은 세로 카드 · 개수와 무관) · 리스트 날짜 숨김.
+     DETAIL-SWEEP AB-1: 예전 2열 + 셋째만 두 칸 가로형 → 같은 목록 안에 카드 모양이 두 벌이었다 */
+  .ab-news { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ab-press__row { grid-template-columns: calc(120 * var(--px)) minmax(0, 1fr) calc(44 * var(--px)); }
   .ab-press__date { display: none; }
 }
@@ -1057,4 +1055,30 @@ html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition:
 @media (prefers-reduced-motion:reduce){
  .ab-hero__toc a.ab-chip,.sc-hero .sc-links a.ab-chip,.vote-hero .vote-jump.ab-chip{transition:none}
  @media (hover: hover) { .ab-hero__toc a.ab-chip:is(:hover,:active), .sc-hero .sc-links a.ab-chip:is(:hover,:active), .vote-hero .vote-jump.ab-chip:is(:hover,:active) {transform:none} }
+}
+
+/* =================== 12/25 모바일 최적화(MOBILE-OPT-DESIGN §2-6) — ≤767 전용, 데스크톱 변화 0 =================== */
+/* 핵심가치: 쌓이는 큰 카드(스티키) → 2×2 격자. 큰 파스텔 번호 → 13px 라벨, 아이콘 칩 56 → 32. 가치명·설명은 그대로 */
+@media (max-width: 767px) {
+  .ab-values__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(12 * var(--px)); }
+  .ab-value {
+    position: relative; top: auto;
+    grid-template-rows: auto 1fr auto auto;
+    min-height: calc(170 * var(--px));
+    padding: calc(16 * var(--px));
+    border-radius: calc(20 * var(--px));
+    box-shadow:
+      inset 0 calc(1 * var(--px)) 0 color-mix(in srgb, var(--ab-surface) 85%, transparent),
+      0 calc(16 * var(--px)) calc(28 * var(--px)) calc(-24 * var(--px)) color-mix(in srgb, var(--ab-shade) 42%, transparent);
+  }
+  .ab-value + .ab-value { margin-top: 0; }
+  .ab-value__no {
+    align-self: center; margin: 0; padding: 0;
+    background: none; color: color-mix(in srgb, var(--ab-ink) 80%, var(--ab-ink-sub));   /* 면 아래 대비 4.5:1 — 설명 글자와 같은 색 */
+    font: 700 calc(13 * var(--px))/1 var(--font-body); letter-spacing: .04em;
+  }
+  .ab-value__icon { width: calc(32 * var(--px)); height: calc(32 * var(--px)); }
+  .ab-value__icon svg { width: calc(18 * var(--px)); height: calc(18 * var(--px)); }
+  .ab-value__title { margin-top: calc(14 * var(--px)); font-size: calc(22 * var(--px)); font-weight: 700; }
+  .ab-value__desc { margin-top: calc(8 * var(--px)); padding-top: calc(8 * var(--px)); font-size: calc(13 * var(--px)); line-height: 1.45; }
 }

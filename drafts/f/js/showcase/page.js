@@ -5,6 +5,7 @@ import {enableHoverPreview} from './hover-preview.js';
 import {youtubeAds} from './youtube-ads.js';
 import {campaigns, awards, thanks, collaborations} from './data.js';
 import {revealCards, revealGroup} from '../reveal.js';   // 섹션 머리·카드 등장 공용(M4)
+import {markOffscreen} from '../inview.js';   // 화면 밖 무한 장식 정지(.is-offscreen)
 
 const $ = selector => document.querySelector(selector);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -235,18 +236,16 @@ function portfolio(){
     next.onclick=()=>go(currentPage+1);
     nav.append(next);
   }
-  // D7(12/25) 검색 결과 없음 — 목록 자리를 높이 고정 블록으로 채워 푸터가 튀어 오르지 않게. 칩은 실제 동작(검색어 지우기 · 분류까지 전체로)만
+  // D7(12/25) 검색 결과 없음 — 칩은 실제 동작(검색어 지우기 · 분류까지 전체로)만.
+  // DETAIL-SWEEP CM-1: 빈 상태 한 벌 = 한 줄 문장 + 필요한 칩(vote .vote-empty · 시상식 상세 .ad-note와 같은 모양). 큰 그림·예약 높이 없음
   function emptyState(term){
     const box=element('div','sc-empty');
-    const art=element('img','sc-empty__art');
-    art.src='assets/img/jelly-u-still.webp';art.alt='';art.width=523;art.height=640;art.decoding='async';
     const actions=element('div','sc-empty__actions');
     const chip=(label,run)=>{const b=element('button','ab-chip',label);b.type='button';b.onclick=run;return b};
     if(term)actions.append(chip('검색어 지우기',()=>{search.value='';filter();search.focus()}));
     if(selected!=='전체')actions.append(chip('전체 보기',()=>{selected='전체';search.value='';filter();buttons[0].focus()}));
-    box.append(art,
-      element('p','sc-empty__title',term?'“'+term+'” 검색 결과가 없어요':'이 분류에는 아직 사례가 없어요'),
-      element('p','sc-empty__sub','다른 아티스트 이름이나 분류로 찾아보세요.'),
+    box.append(
+      element('p','sc-empty__title',(term?'“'+term+'” 검색 결과가 없어요.':'이 분류에는 아직 사례가 없어요.')+' 다른 아티스트 이름이나 분류로 찾아보세요.'),
       actions);
     return box;
   }
@@ -256,12 +255,17 @@ function portfolio(){
 
 function projects(){
   import('./project-mix.js').then(({mountMix})=>mountMix());
+  markOffscreen(document.querySelector('.project-mix'));   // 히어로 디스크 회전·티켓 둥실은 화면 밖이면 정지(모바일, css/showcase.css · MOBILE-OPT-MOTION #10)
   const awardGrid=$('#award-projects');
   const entries=[...externalAwards].sort((a,b)=>b.sortDate.localeCompare(a.sortDate));
   const awardPrev=$('[data-award-prev]'), awardNext=$('[data-award-next]');
   const awardViewport=awardGrid?.closest('.award-carousel__viewport');
   const awardMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const awardVisibleCount=()=>window.matchMedia('(max-width:980px)').matches?2:4;
+  // 모바일(≤767, MOBILE-OPT-MOTION #4): 전체 목록을 네이티브 가로 스크롤(scroll-snap, 카드 72% · css/showcase.css)로 — 손가락으로 넘기고
+  // 자동 롤링은 없다(손가락 아래서 카드가 바뀌어 잘못 탭하던 문제). 보이는 수 = 전체 → 아래 transform 이동·자동 롤링·멈춤 버튼은 저절로 빠진다
+  // 휴대폰 가로(터치·높이 ≤500 = js/nav.js와 같은 '모바일', QA4 P2-2)도 같은 스와이프 — 844×390에서 손가락으로 넘어가지 않던 것
+  const awardSwipe=window.matchMedia('(max-width:767px), (pointer:coarse) and (max-height:500px)');
+  const awardVisibleCount=()=>awardSwipe.matches?entries.length:window.matchMedia('(max-width:980px)').matches?2:4;
   let awardIndex=0;
   let awardVisible=awardVisibleCount(),awardBusy=false,awardRunId=0;
   const AWARD_GAP_MS=4500,AWARD_AUTO_MS=900,AWARD_MOVE_MS=560;   // 자동 간격 · 자동 이동 · 화살표 이동(= css .award-catalogue)
@@ -300,6 +304,7 @@ function projects(){
     awardGrid.style.transition='none';
     awardGrid.style.transform='translate3d(0,0,0)';
     awardGrid.replaceChildren();
+    if(awardViewport&&awardViewport.scrollLeft)awardViewport.scrollLeft=0;   // 모바일 ↔ 데스크톱 폭 전환 시 스와이프 위치 초기화
     awardVisible=awardVisibleCount();
     for(let offset=0;offset<Math.min(awardVisible+1,entries.length);offset++){
       const index=(awardIndex+offset)%entries.length;
@@ -372,8 +377,16 @@ function projects(){
       if(!finish)done();
     }else window.setTimeout(done,duration+140);
   }
-  awardPrev?.addEventListener('click',()=>{moveAwards(-1);scheduleAwards()});
-  awardNext?.addEventListener('click',()=>{moveAwards(1);scheduleAwards()});
+  // 모바일 화살표 = 보조: 카드 한 장만큼 네이티브 스크롤(끝에서 누르면 반대쪽 끝으로)
+  function nudgeAwards(direction){
+    const v=awardViewport,max=v.scrollWidth-v.clientWidth;
+    let left=v.scrollLeft+direction*awardStep();
+    if(direction>0&&v.scrollLeft>=max-2)left=0;
+    else if(direction<0&&v.scrollLeft<=2)left=max;
+    v.scrollTo({left,behavior:awardMotion.matches?'auto':'smooth'});
+  }
+  awardPrev?.addEventListener('click',()=>{if(awardSwipe.matches&&awardViewport)return nudgeAwards(-1);moveAwards(-1);scheduleAwards()});
+  awardNext?.addEventListener('click',()=>{if(awardSwipe.matches&&awardViewport)return nudgeAwards(1);moveAwards(1);scheduleAwards()});
   fillAwards();
 
   // ── 시상식 자동 롤링: 4.5초마다 한 칸. 타이머는 awardTimer 하나뿐 — 상태가 바뀔 때마다 scheduleAwards()가 지우고 다시 건다.
@@ -442,43 +455,62 @@ function projects(){
     let data;try{data=typeof event.data==='string'?JSON.parse(event.data):event.data}catch{return}
     if(data?.info?.playerState===1){frame._playing=true;clearTimeout(frame._showTimer);frame._showTimer=setTimeout(()=>previewShow(frame),PREVIEW_SHOW_AFTER_PLAY)}
   });
+  // 데이터 개수에 맞춘 자리(12/25 Thanks 높이 점검): 3개 이상 = 이전·가운데·다음 / 2개 = 가운데·다음 / 1개 = 가운데만
+  // (예전엔 [-1,0,1] 고정이라 1~2개일 때 같은 영상이 두세 번 그려졌다). 레이아웃은 data-count로 CSS가 받는다
+  const thanksOffsets=total>=3?[-1,0,1]:total===2?[0,1]:total?[0]:[];   // 0개 = [] → data-count "0"(섹션은 아래에서 숨김)
+  track.dataset.count=String(thanksOffsets.length);
+  // 카드(링크)는 넘길 때만 새로 그리고, 화면 진입/이탈·자동재생 토글은 가운데 카드의 미리보기 iframe만 붙였다 뗀다
+  // (DETAIL-SWEEP: 예전엔 IO 경계마다 카드를 통째로 다시 그려, 카드에 있던 키보드 포커스가 body로 빠졌다)
+  function syncPreview(){
+    const center=track.querySelector('.sc-message.is-center');
+    if(!center)return;
+    const current=center.querySelector('iframe.thanks-preview');
+    const want=inView&&!reduced&&!autoplayPaused();
+    if(!want){if(current){clearTimeout(current._showTimer);current.remove()}return}
+    if(current)return;
+    const item=thanksVideos[active];
+    const preview=element('iframe','thanks-preview');
+    preview.title=item.title+' 미리보기';
+    // 장식용 미리보기 — 키보드·보조기기에서 빼서 링크 안 인터랙티브 중첩을 없앤다(F-SUB-R1-QA #2)
+    preview.tabIndex=-1;
+    preview.setAttribute('aria-hidden','true');
+    preview.inert=true; // tabindex=-1만으론 플레이어 내부 버튼까지 막지 못하는 브라우저가 있어 함께
+    preview.allow='autoplay; encrypted-media';
+    preview.referrerPolicy='strict-origin-when-cross-origin';
+    // 플레이어 UI 최소화(F-R3 QA P3-3): 관련 영상 같은 채널만(rel=0)·주석 끔·전체화면 버튼 끔·한 곡 반복(끝 화면 추천 썸네일 방지)
+    const params=new URLSearchParams({autoplay:1,mute:1,controls:0,playsinline:1,disablekb:1,rel:0,iv_load_policy:3,modestbranding:1,fs:0,loop:1,playlist:item.id,enablejsapi:1,origin:location.origin});
+    preview.src='https://www.youtube.com/embed/'+item.id+'?'+params;
+    watchPreview(preview);
+    center.append(preview);
+  }
   function renderThanks(animate=false){
-    const cards=[-1,0,1].map(offset=>{
+    const cards=thanksOffsets.map(offset=>{
       const item=thanksVideos[(active+offset+total)%total];
       const card=media(item,'sc-message');
       card.append(element('strong',null,item.title));
-      if(offset===0){
-        card.classList.add('is-center');
-        if(inView&&!reduced&&!autoplayPaused()){
-          const preview=element('iframe','thanks-preview');
-          preview.title=item.title+' 미리보기';
-          // 장식용 미리보기 — 키보드·보조기기에서 빼서 링크 안 인터랙티브 중첩을 없앤다(F-SUB-R1-QA #2)
-          preview.tabIndex=-1;
-          preview.setAttribute('aria-hidden','true');
-          preview.inert=true; // tabindex=-1만으론 플레이어 내부 버튼까지 막지 못하는 브라우저가 있어 함께
-          preview.allow='autoplay; encrypted-media';
-          preview.referrerPolicy='strict-origin-when-cross-origin';
-          // 플레이어 UI 최소화(F-R3 QA P3-3): 관련 영상 같은 채널만(rel=0)·주석 끔·전체화면 버튼 끔·한 곡 반복(끝 화면 추천 썸네일 방지)
-          const params=new URLSearchParams({autoplay:1,mute:1,controls:0,playsinline:1,disablekb:1,rel:0,iv_load_policy:3,modestbranding:1,fs:0,loop:1,playlist:item.id,enablejsapi:1,origin:location.origin});
-          preview.src='https://www.youtube.com/embed/'+item.id+'?'+params;
-          watchPreview(preview);
-          card.append(preview);
-        }
-      }
+      if(offset===0)card.classList.add('is-center');
       if(animate&&!reduced){
         card.animate([{opacity:.55,translate:'10px 0'},{opacity:offset===0?1:.75,translate:'0 0'}],
           {duration:480,delay:(offset+1)*45,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'});
       }
       return card;
     });
+    const hadFocus=track.contains(document.activeElement);
     track.replaceChildren(...cards);
+    if(hadFocus)track.querySelector('.is-center')?.focus({preventScroll:true});   // 넘김 중에도 포커스가 body로 빠지지 않게
+    syncPreview();
   }
   function move(dir){
-    if(!total)return;
+    if(total<2)return;
     active=(active+dir+total)%total;
     renderThanks(true);
   }
-  arrows($('#thanks-nav'),'감사 인사',move);
+  if(total>1)arrows($('#thanks-nav'),'감사 인사',move);   // 넘길 게 없으면 화살표 줄을 만들지 않음(빈 칸이 :empty로 접힘)
+  else if(!total){
+    // 빈 상태: 제목만 남은 띠 대신 섹션째 숨기고, 이 섹션을 가리키는 바로가기 칩·사이드 레일 항목도 뺀다(레일은 subpage.js가 먼저 그림)
+    track.closest('section').hidden=true;
+    document.querySelectorAll('a[href="#thanks"]').forEach(link=>(link.closest('li')||link).remove());
+  }
   track.addEventListener('pointerenter',()=>{hovering=true});
   track.addEventListener('pointerleave',()=>{hovering=false});
   track.addEventListener('focusin',()=>{focused=true});
@@ -486,13 +518,13 @@ function projects(){
   const visibility=new IntersectionObserver(([entry])=>{
     inView=entry.isIntersecting;
     clearInterval(autoTimer);
-    renderThanks();
-    if(inView&&!reduced)autoTimer=setInterval(()=>{
+    syncPreview();   // 카드는 그대로(포커스 유지) — 미리보기만
+    if(inView&&!reduced&&total>1)autoTimer=setInterval(()=>{
       if(!hovering&&!focused&&!document.hidden&&!autoplayPaused())move(1);
     },7000);
   },{threshold:.25});
   if(total){renderThanks();visibility.observe(track)}
-  document.addEventListener('upick:autoplay',()=>{if(total&&inView)renderThanks()});   // 미리보기 영상 내리기/다시 붙이기
+  document.addEventListener('upick:autoplay',()=>{if(total)syncPreview()});   // 미리보기 영상 내리기/다시 붙이기
 
   for(const item of collaborations){
     // 상세 페이지 없음(12/24): 이미지 + 제목·앨범·기간만, 링크 아님

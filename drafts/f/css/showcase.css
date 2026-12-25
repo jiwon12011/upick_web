@@ -583,15 +583,25 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  .showcase .case-pagination:has(.page-gap ~ .page-gap) button:not([aria-current]):not(:first-child):not(:last-child):not(:nth-child(2)):not(:nth-last-child(2)){display:none}
 }
 /* Keep the thanks cards aligned without a scrolling track. */
+/* 12/25 Thanks 높이 점검: 예전 scale(1.17) 가운데 카드용으로 남아 있던 트랙 안쪽 여백(위 24·아래 18)을 걷어냄 →
+   화살표↔카드 간격·카드↔섹션 끝 간격이 #awards(뷰포트 실효 위 4·아래 10)와 같아진다. 섹션 상하 패딩은 아래 #thanks.ab-sec(tight 토큰) 참고.
+   자르지 않음(overflow:visible) — 예전 clip은 바깥 카드의 포커스 링(3+3px)을 잘랐다. 넘김 애니메이션 translate 10px은 .ab-wrap 좌우 여백 안이라 가로 넘침 없음 */
 #messages{
  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr);
- align-items:center;gap:clamp(calc(12 * var(--px)),2vw,calc(32 * var(--px)));overflow:clip;
- scroll-snap-type:none;padding:calc(24 * var(--px)) 0 calc(18 * var(--px));
+ align-items:center;gap:clamp(calc(12 * var(--px)),2vw,calc(32 * var(--px)));overflow:visible;
+ scroll-snap-type:none;padding:calc(4 * var(--px)) 0 calc(10 * var(--px));
 }
+/* 1~2개여도 3장일 때와 같은 칸(1fr 1.24fr 1fr + gap)을 그대로 쓰고 가운데 카드만 가운데 칸에 못 박는다(QA5 P2-2) →
+   카드 크기·섹션 높이가 3장일 때와 같고, 2개면 [빈칸 | 가운데 | 다음]이라 오른쪽 끝이 화살표 줄(오른쪽 끝)과 맞는다.
+   (예전 38%·31%는 gap을 빼지 않아 가운데 카드가 456 vs 437로 커지고, 카드 쌍이 가운데 정렬돼 화살표와 어긋났다) 모바일(≤767)은 아래에서 한 장 */
+@media(min-width:768px){#messages .sc-message.is-center{grid-column:2}}
+#thanks-nav:empty{display:none}   /* 영상 1개 = 화살표 없음 → 빈 줄(40+14px)도 접는다 */
 #messages .sc-message{width:100%;transform:none;opacity:.75;min-width:0}
 #messages .sc-message.is-center{transform:none;opacity:1;z-index:1}
+/* 이름 = 한 줄 말줄임(카드 높이 통일). 전체 이름은 링크 aria-label·DOM 텍스트에 그대로 남는다 */
+#messages .sc-message strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 @media(max-width:767px){
- #messages{grid-template-columns:minmax(0,1fr)}
+ #messages,#messages[data-count]{grid-template-columns:minmax(0,1fr)}   /* [data-count] 규칙보다 무겁게 — 모바일은 늘 한 장 */
  #messages .sc-message:not(.is-center){display:none}
  #messages .sc-message.is-center{width:min(100%,calc(520 * var(--px)));justify-self:center}
 }
@@ -643,6 +653,9 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 /* #collab 등 작은 섹션 = 토큰 */
 #collab.ab-sec{--ab-sec-y:var(--sec-y-tight,clamp(calc(64 * var(--px)),7.5vw,calc(120 * var(--px))))}
 /* (F-SUB-R1 PJ-2) #thanks 하단만 .7배로 줄이던 규칙 제거 — 교대 배경 띠의 위아래 두께를 같게 */
+/* (12/25 Thanks 높이) 카드 한 줄짜리 띠 = '작은 섹션' → #collab과 같은 tight 토큰을 위·아래 똑같이(띠 두께 대칭은 유지).
+   기본 --sec-y(1440≈143)면 콘텐츠 ≈470에 패딩 ≈290이라 띠가 텅 비어 보였다 */
+#thanks.ab-sec{--ab-sec-y:var(--sec-y-tight,clamp(calc(64 * var(--px)),7.5vw,calc(120 * var(--px))))}
 /* 폴더 커버 플레이스홀더 라벨 하한 12px */
 .sc-folder-cover>span:last-child{font-size:max(calc(12 * var(--px)),.75em)}
 /* P3-8 모바일: 가운데 정렬 섹션 머리에서 제목만 왼쪽에 붙던 것(#thanks) → 제목 가운데 + 화살표는 아래 */
@@ -676,6 +689,10 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .portfolio-feature .feature-caption p{text-wrap:pretty}
 /* QA #9 검색칸: input이 라벨 높이(모바일 44)를 꽉 채우게 — 보이는 알약 크기 그대로 */
 .sc-search input{align-self:stretch}
+/* QA5 P2-3: 포커스 링은 알약(라벨)에 — 입력칸 자체 링은 알약 높이를 거의 채워 위아래로 삐져나오고 오른쪽 테두리를 가로질렀다.
+   입력칸에 포커스가 있으면(키보드·마우스 모두) 라벨이 링을 그리므로 키보드 포커스 표시는 그대로 보장된다 */
+.sc-search:focus-within{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
+.sc-search input:focus-visible{outline:none}
 /* QA #6 콜라보 카드 자리표시: 기울어진 테두리가 제목·부제를 가로지르던 것 → 글자 블록 위에서 페이드 */
 .sc-folder-cover::before{-webkit-mask-image:linear-gradient(180deg,#000 22%,transparent 46%);mask-image:linear-gradient(180deg,#000 22%,transparent 46%)}
 
@@ -720,6 +737,9 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 }
 /* R-02: iOS는 16px 미만 입력칸에 포커스하면 화면을 확대한다 → 터치·좁은 화면은 16px 이상 */
 @media(max-width:1180px),(pointer:coarse){.sc-search input{font-size:max(16px,.9em);padding-block:.55em}}   /* 글자가 커진 만큼 위아래 여백을 줄여 칸 높이는 44 그대로 */
+/* QA4 P2-5: 입력칸 자체도 44 — 라벨(겉 44) 안에서 위아래 테두리 1px씩 겹쳐 늘린다(투명 배경·테두리 없음). 겉 크기·글자 위치 그대로.
+   같은 미디어(≤1180·터치)라 데스크톱(>1180, 마우스) 검색칸은 손대지 않음 */
+@media(max-width:1180px),(pointer:coarse){.sc-search input{min-height:var(--tap);margin-block:calc(-1 * var(--px))}}
 
 /* =================== D7 (12/25) 검색 결과 없음 — js/showcase/page.js emptyState() =================== */
 /* 목록 자리를 높이 고정으로 채운다(푸터가 튀어 오르지 않게). 정지 젤리 U(기존 에셋) · 제목 · 보조 · 실제 동작 칩만 */
@@ -736,3 +756,52 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 @media (max-width:767px){.sc-empty{min-height:calc(320 * var(--px))}.sc-empty__title{font-size:calc(19 * var(--px))}}
 /* D7 404(404.html): 히어로 문장 한국어 단어 중간 끊김 방지 */
 .nf-hero .sc-copy{word-break:keep-all}
+
+/* =================== 12/25 모바일 최적화(MOBILE-OPT-DESIGN §2-3 · C-4) — ≤767 전용, 데스크톱 변화 0 =================== */
+@media(max-width:767px){
+ /* 아카이브: 1열 큰 카드 → 2열 격자(사진 16:10 · 제목 2줄 말줄임 · 장소 1줄). 상세는 카드 탭으로 그대로 */
+ #cases.sc-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(20 * var(--px)) calc(12 * var(--px))}
+ #cases > :not(.sc-case) {grid-column:1/-1}   /* 검색 결과 없음 블록(.sc-empty)은 두 칸 전체 */
+ #cases .sc-case img,#cases .sc-case video,#cases .sc-case .case-light {aspect-ratio:16/10;border-radius:calc(14 * var(--px))}
+ #cases .sc-info {margin-top:calc(10 * var(--px));gap:calc(4 * var(--px));padding-bottom:0}
+ #cases .sc-info strong {font-size:calc(14 * var(--px));font-weight:600;line-height:1.35;-webkit-line-clamp:2;line-clamp:2}
+ #cases .sc-info span {font-size:calc(12 * var(--px));line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* 터치 44: 분류 필터 칩 · 캐러셀(시상식·감사 인사) ‹ › 멈춤 — 겉보기도 44, '유튜브에서 보기' 링크 높이 44 */
+ #countries button:not(.ab-chip) {min-height:var(--tap)}
+ :is(.sc-arrows,.award-carousel__controls) button:not(.ab-chip) {min-width:var(--tap);min-height:var(--tap)}   /* (0,2,1) = 위 .sc-arrows 40 규칙과 같은 무게, 뒤에 와서 이김 */
+ .feature-watch {display:inline-block;padding-block:calc(12 * var(--px))}
+}
+
+/* =================== 12/25 모바일 모션(MOBILE-OPT-MOTION #4·#10) — ≤767 + 휴대폰 가로(터치·높이 ≤500, QA4 P2-2 · js/nav.js와 같은 조건), 데스크톱 변화 0 =================== */
+@media(max-width:767px),(pointer:coarse) and (max-height:500px){
+ /* 시상식 캐러셀: transform 이동 → 네이티브 가로 스와이프(award-detail .ad-others와 같은 패턴). 카드 72% = 다음 카드가 28% 보여 넘길 수 있음을 알린다.
+    JS(js/showcase/page.js)는 모바일에서 전체 목록을 그리고 자동 롤링을 하지 않는다. 화살표는 보조(scrollBy 한 장) */
+ .award-carousel__viewport{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--ab-pad-x,calc(20 * var(--px)));margin-inline:calc(-1 * var(--ab-pad-x,calc(20 * var(--px))));padding-inline:var(--ab-pad-x,calc(20 * var(--px)));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .award-carousel__viewport::-webkit-scrollbar{display:none}
+ .showcase .award-catalogue{transform:none!important;transition:none;will-change:auto}
+ .showcase .award-catalogue>.award-card{flex:0 0 72%;scroll-snap-align:start}
+ /* 히어로 디스크 회전·티켓 둥실: 화면 밖이면 정지(js/inview.js markOffscreen) */
+ .project-mix.is-offscreen :is(.disc,.pass){animation-play-state:paused}
+}
+/* 휴대폰 가로: 카드 72%면 2:3 포스터가 화면 높이(≤500)의 두 배 → 40%(다음 카드가 보이는 2.4장) */
+/* QA5 P2-1: 40%만으론 844×390 카드 312×556(화면보다 김) → 높이 기준 상한도 함께: 포스터(2:3) 높이 = 화면 높이 − 190(제목·기간 줄 ≈125 + 고정 내비 ≈55 + 여유) → 카드 전체가 내비 아래 한 화면에 */
+@media(pointer:coarse) and (max-height:500px){.showcase .award-catalogue>.award-card{flex-basis:min(40%,calc((100svh - 190 * var(--px)) * 2 / 3))}}
+
+/* =================== 12/25 DETAIL-SWEEP(_audit/DETAIL-SWEEP.md) =================== */
+/* PF-1 피처 → 아카이브: 카드형 시절 margin-bottom(clamp 36~80)이 섹션 패딩에 더해져 같은 배경(#FFFDFB) 두 섹션 사이가 ≈350(1440) 빈 면이었다.
+   margin 0 + 아래 패딩을 tight 토큰으로 — vote #grand-pick(같은 배경 다음 섹션 앞)과 같은 리듬 */
+.portfolio-feature:not([hidden]){margin-bottom:0}
+#portfolio-feature.ab-sec{padding-bottom:var(--sec-y-tight)}
+/* PF-4 아카이브 카드 높이 통일: 제목 1줄/2줄 때문에 같은 행에서 445/478 → 모든 폭 2줄 자리 고정 + 2줄 말줄임(전체 제목은 카드 aria-label에 그대로) */
+#cases .sc-info strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2lh}
+/* CM-1 · PF-3 빈 상태 한 벌(vote .vote-empty · 시상식 상세 .ad-note와 같은 모양): 큰 예약 높이(420) 없이 한 줄 문장(가운데 · 보조 잉크) + 실제 동작 칩만, 위아래 48 */
+.sc-empty{min-height:0;justify-content:flex-start;gap:0;padding:calc(48 * var(--px)) calc(16 * var(--px))}
+.sc-empty .sc-empty__title{color:var(--ab-ink-sub);font:500 calc(16 * var(--px))/1.6 var(--font-body);letter-spacing:var(--ls-body,-.01em);text-wrap:balance}
+@media (max-width:767px){.sc-empty{min-height:0}.sc-empty .sc-empty__title{font-size:calc(15 * var(--px))}}
+/* NF-1 404: ≥768 서브 히어로 줄 맞춤용 두 줄 예약(1.8×)이 한 줄짜리 '404' 아래 빈 띠(1440 ≈130)를 만들었다 — 404는 메뉴 순환 페이지가 아니라 예약 불필요 */
+.sc-hero.nf-hero .sc-mark{min-height:0}
+@media(min-width:1024px){.showcase .sc-hero.nf-hero{min-height:max(calc(520 * var(--px)),72svh)}}   /* 예약을 걷은 만큼 히어로도 내용 높이에 가깝게(한 화면 꽉 채운 빈 아래쪽 제거) */
+/* Thanks to 이름 기준선: 가운데 카드가 커서 세로 가운데 정렬이면 옆 카드 이름이 24px 위 → 카드 바닥 정렬로 이름 줄 세 개가 같은 y */
+#messages{align-items:end}
+/* 390: 섹션 머리(가운데)와 같은 축 — 카드 한 장의 이름도 가운데 */
+@media(max-width:767px){#messages .sc-message strong{text-align:center}}

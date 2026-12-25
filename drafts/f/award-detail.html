@@ -25,7 +25,7 @@
   <script type="module" src="js/subpage.js"></script>
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/about.css">
-  <link rel="stylesheet" href="css/showcase.css">
+  <!-- css/showcase.css 링크 제거(MOBILE-OPT-PERF P1-1): 이 페이지에서 걸리는 규칙은 .showcase 글자 크기·포커스 링·.award-detail h1/img/dl뿐이고, 모두 award-detail.css·공통 규칙이 같은 값으로 덮어 막고/안 막고 화면이 픽셀 동일(390·1440, 상세 3종) — 렌더 차단 CSS만 줄었다 -->
   <link rel="stylesheet" href="css/award-detail.css">
   <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
   <link rel="stylesheet" href="css/micro.css">

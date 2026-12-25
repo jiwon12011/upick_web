@@ -52,6 +52,7 @@ const scroll = mountScroll({
 });
 mountBreath({ scroll, jelly });             // 원판 회전 구간(.c-breath pin, GSAP 불필요). U 물들임은 jelly.tint — 히어로 바로 아래라 즉시
 markOffscreen(heroWrap);                    // 화면 밖이면 .is-offscreen: 히어로 무한 CSS 애니메이션 정지
+markOffscreen(document.querySelector('[data-upf]'));   // 푸터 빛줄기: 모바일은 진입 때 1회(css/footer-b.css, MOBILE-OPT-MOTION #10)
 
 // ---- 지연 마운트(perf): 첫 화면(히어로·원판) 아래 모듈은 유휴 시간에 붙인다 ----
 // 로드 직후 메인 스레드 평가가 짧아지고(390@4x 약 -40ms), 측정 읽기도 유휴 시점의 깨끗한 레이아웃에서 한다.

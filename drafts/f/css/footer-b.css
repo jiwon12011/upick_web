@@ -44,6 +44,12 @@
 @media (prefers-reduced-motion: no-preference) {
   /* 빛줄기 샤라락: 0.9초 동안 쓸고 지나간 뒤 잠깐 쉬고 다시 — 무한 반복 */
   .upf2-shine { animation: upf2-shine 3.2s cubic-bezier(.45, 0, .25, 1) .6s infinite; }
+  /* 모바일(≤767, MOBILE-OPT-MOTION #10): 무한 반복 대신 푸터에 들어올 때마다 한 번. 화면 밖(.is-offscreen, js/inview.js)이면 animation:none으로
+     되감아 두었다가 다시 들어오면 처음부터 — JS 타이머 없이 클래스 하나로 재트리거 */
+  @media (max-width: 767px) {
+    .upf2-shine { animation-iteration-count: 1; }
+    [data-upf].is-offscreen .upf2-shine { animation: none; }
+  }
 }
 @keyframes upf2-shine { 0% { transform: translateX(calc(-260 * var(--px))); } 30%, 100% { transform: translateX(calc(720 * var(--px))); } }
 @keyframes upf2-boing { 0%, 100% { transform: none; } 30% { transform: translateY(-14%) scale(.94, 1.06); } 60% { transform: translateY(0) scale(1.08, .92); } }

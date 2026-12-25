@@ -61,7 +61,8 @@
 /* 작은 폰: 바를 조금 낮춰 화면을 덜 가린다 */
 @media (max-width: 380px) { .m-cta__btn { height: calc(48 * var(--px)); } .m-cta__icon { width: calc(28 * var(--px)); height: calc(28 * var(--px)); } }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .m-cta, html.is-mcta-on:not(.is-nav-open) .m-cta { transform: none; }
+  /* 움직임 없이 즉시 숨김/표시(흐름·전광판 장면 숨김 포함) */
+  .m-cta, html.is-mcta-on:not(.is-nav-open) .m-cta { transform: none; transition: none; }
   .m-cta__btn:active { scale: none; }   /* 누름은 색만 */
 }
 

@@ -73,7 +73,8 @@ export const externalAwards = [
     period: '12월 26일 ~ 1월 29일',
     voteStart: '2025-12-26',
     voteEnd: '2026-01-29',
-    poster: 'assets/img/awards/d-awards-2026.webp',
+    poster: 'assets/img/awards/d-awards-2026-1000h.webp',   // 카드용 축소본(707×1000 q70, 165→63KB). 원본이 1390h라 -1600h 대신 원본을 상세용 큰 후보로
+    posterLarge: ['assets/img/awards/d-awards-2026.webp', 983],
     posterAlt: '제2회 디 어워즈 포스터',
     sortDate: '2026-02-11',
     source: 'https://namu.wiki/w/디%20어워즈',

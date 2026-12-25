@@ -26,8 +26,6 @@
   if (reduced) { try { sessionStorage.removeItem(KEY); } catch (e) {} return; }
   var TITLE = false;   // ?pt=title 비교안. 모듈은 이 모드일 때만 주입
   try { TITLE = new URLSearchParams(location.search).get('pt') === 'title' && d.getAttribute('data-micro') !== 'off'; } catch (e) {}
-  // [비교용] ?abch=1 → About 히어로 AHEAD/KOREA를 예전처럼 글자마다 35ms 간격으로(css/reveal.css). 기본 = 한 줄이 함께(줄 마스크, 다른 서브와 같은 문법)
-  try { if (new URLSearchParams(location.search).get('abch') === '1') d.classList.add('rv-ch'); } catch (e) {}
 
   // ── Pick Relay(css/page-relay.css): 크로스 도큐먼트 View Transitions 지원 브라우저면 이 파일의 JS 페이드는 쓰지 않는다(소유자 하나).
   //    여기서는 ① 현재 탭 밑줄 요소 주입 ② 화면 밖 제목은 이름 빼기 ③ 인트로 재생 로드·title 비교안이면 전환 건너뛰기만 한다.
@@ -66,7 +64,7 @@
       if (!e.viewTransition) return;
       if (d.classList.contains('intro-on')) { e.viewTransition.ready.catch(function () {}); e.viewTransition.skipTransition(); return; }   // ready 거부(AbortError)는 의도된 것 — 콘솔 에러로 남지 않게
       ensurePick(); fitTitle();
-      // 도착 동기화(css/reveal.css): 히어로 제목·리드·칩 시작을 +.14s → 옛 화면이 반쯤 걷힌 뒤에 오른다.
+      // 도착 동기화(css/reveal.css): 히어로 제목·리드·칩 시작을 +.06s(About 글자 물결은 -.1s) → 옛 화면이 걷히는 순간 오르기 시작한다(QA4 P1-2).
       // 클래스는 떼지 않는다 — 진행 중인 등장의 delay가 바뀌면 그 자리에서 튄다(첫 렌더 전이라 지금 붙이는 건 안전)
       d.classList.add('pr-arrive');
     };

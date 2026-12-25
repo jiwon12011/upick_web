@@ -17,6 +17,9 @@
   var KEY = 'upick:poster', NAME = 'award-poster', TTL = 4000;
   var HERO = '#award-detail .ad-poster';
   var named = [];
+  // 모바일(≤767, MOBILE-OPT-MOTION #7): 포스터 이름 없이 화면 전체 크로스페이드 .24s(css/poster-relay.css html.pv-fade).
+  // 작은 화면은 이동 거리가 짧아 얻는 게 적고, 도착 포스터가 디코드 전이면 빈 상자·흰 프레임이 비행 내내 보였다
+  var mob = function () { try { return matchMedia('(max-width: 767px)').matches; } catch (e) { return false; } };
 
   function idOf(href) {
     try {
@@ -57,7 +60,7 @@
     if (id) el = id === idOf(location.href) ? null : cardFor(id);          // 카드 → 상세
     else if (pageIs(dest, 'projects.html')) { id = idOf(location.href); el = id && document.querySelector(HERO); if (!onScreen(el)) el = null; }   // 상세 → 목록(뒤로·목록 칩)
     if (!el) return;
-    name(el);
+    if (!mob()) name(el);
     try { sessionStorage.setItem(KEY, JSON.stringify({ id: id, t: Date.now() })); } catch (err) {}
   });
 
@@ -66,11 +69,17 @@
     var s = null;
     try { s = JSON.parse(sessionStorage.getItem(KEY)); sessionStorage.removeItem(KEY); } catch (err) {}
     if (!e.viewTransition || !s || !s.id || Date.now() - s.t > TTL || d.classList.contains('intro-on')) return;
+    if (mob()) {
+      d.classList.add('pv-fade');
+      var off = function () { d.classList.remove('pv-fade'); };
+      e.viewTransition.finished.then(off, off);
+      return;
+    }
     var el = heroFor(s.id) || cardFor(s.id);
     if (!onScreen(el)) return;
     name(el);
     e.viewTransition.finished.then(clear, clear);
   });
 
-  window.addEventListener('pageshow', function (e) { if (e.persisted) clear(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { clear(); d.classList.remove('pv-fade'); } });
 })();

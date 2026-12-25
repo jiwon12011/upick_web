@@ -607,7 +607,8 @@ function mountWorld(footer, logo) {
     if (reduce.matches || !built || job) return;
     const [x, y] = local(e);
     ptr.x = x; ptr.y = y; ptr.t = e.timeStamp;
-    if (e.pointerType === 'touch') { kick(x, y, 0, -1800, 80); return; }
+    // 링크·버튼 탭은 이동이 목적 — 더미를 튀기고 물리를 다시 깨우지 않는다(MOBILE-OPT-MOTION #11)
+    if (e.pointerType === 'touch') { if (!e.target.closest('a, button')) kick(x, y, 0, -1800, 80); return; }
     if (e.target.closest('a, button')) return;
     const b = hit(x, y);
     if (!b) return;

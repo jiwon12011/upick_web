@@ -1,11 +1,12 @@
 // 투표 상세 v2 (기본) — 데스크톱 2단 모달 · 모바일 바텀시트. 이전 팝업은 vote.html?detail=v1.
-// 구조: 데스크톱 = 2단 모달(왼쪽 배너·제목·CTA / 오른쪽 현황), 모바일(≤767) = 바텀시트.
+// 구조: 데스크톱 = 2단 모달(왼쪽 배너·제목·CTA / 오른쪽 현황), 모바일(≤767 + 터치 가로 높이 ≤500) = 바텀시트.
 // 같은 #vote/<id> 해시 주소를 쓰고, 이전·다음은 replaceState로 넘겨 '뒤로'가 곧 닫기가 되게 한다.
 
 import { node, mark, ring, stateMark } from './marks.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const sheet = matchMedia('(max-width: 767px)');
+// 바텀시트 기준 = 내비(js/nav.js)와 같은 '모바일': 세로 폰(≤767) + 휴대폰 가로(터치·높이 ≤500, QA4 P2-1 — 844×390·667×375에서 데스크톱 팝업으로 열리던 것)
+const sheet = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 
 
 function iconButton(cls, label, glyph) {
@@ -83,22 +84,59 @@ export function setupDetailV2(dialog, { close, go }) {
     drag.dy = Math.max(0, e.clientY - drag.y);
     dialog.style.translate = `0 ${drag.dy}px`;
   });
-  const endDrag = () => {
-    if (!drag) return;
-    const { dy, t } = drag; drag = null;
+  // 손을 뗄 때 판정(바·내용 영역 공용): 110px 넘게 또는 40px+빠르게(.6px/ms) 내리면 닫기, 아니면 제자리로
+  const release = (dy, t) => {
     const speed = dy / Math.max(1, performance.now() - t);
     dialog.style.transition = '';
     if (dy > 110 || (dy > 40 && speed > .6)) close();
     else dialog.style.translate = '';
   };
+  const endDrag = () => {
+    if (!drag) return;
+    const { dy, t } = drag; drag = null;
+    release(dy, t);
+  };
   bar.addEventListener('pointerup', endDrag);
   bar.addEventListener('pointercancel', endDrag);
 
+  // 내용 영역에서도 끌어내려 닫기(MOBILE-OPT-MOTION #12): 내용이 맨 위(scrollTop 0)일 때 아래로 끄는 손가락만 시트가 받는다.
+  // 위로 밀거나 이미 스크롤된 상태에서 시작한 손가락은 끝까지 스크롤에 맡긴다(한 제스처 = 주인 하나).
+  // 포인터 이벤트는 브라우저가 스크롤을 잡는 순간 pointercancel로 끊겨서, 터치 이벤트로 받고 시트가 잡을 때만 preventDefault.
+  let pull = null;
+  scroll.addEventListener('touchstart', e => {
+    if (!sheet.matches || e.touches.length !== 1 || !dialog.open || dialog.classList.contains('is-closing')) { pull = null; return; }
+    const p = e.touches[0];
+    pull = { x: p.clientX, y: p.clientY, t: performance.now(), dy: 0, mode: scroll.scrollTop > 0 ? 'scroll' : null };
+  }, { passive: true });
+  scroll.addEventListener('touchmove', e => {
+    if (!pull || pull.mode === 'scroll') return;
+    const p = e.touches[0], dx = p.clientX - pull.x, dy = p.clientY - pull.y;
+    if (!pull.mode) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (dy <= 0 || Math.abs(dx) > dy || scroll.scrollTop > 0) { pull.mode = 'scroll'; return; }
+      pull.mode = 'sheet'; pull.y = p.clientY; pull.t = performance.now();   // 판정 거리(6px)만큼 튀지 않게 여기서 0부터
+      dialog.style.transition = 'none';
+    }
+    e.preventDefault();
+    pull.dy = Math.max(0, p.clientY - pull.y);
+    dialog.style.translate = `0 ${pull.dy}px`;
+  }, { passive: false });
+  const endPull = () => {
+    if (!pull) return;
+    const { mode, dy, t } = pull; pull = null;
+    if (mode === 'sheet') release(dy, t);
+  };
+  scroll.addEventListener('touchend', endPull);
+  scroll.addEventListener('touchcancel', endPull);
+
+  let openedAt = 0;
   return {
     /** 불러오는 동안: 처음 열 때만 스켈레톤, 이전·다음 중엔 기존 내용 유지 */
     loading(first) {
       shell.setAttribute('aria-busy', 'true');
       if (!first) return;
+      openedAt = performance.now();
+      delete shell.dataset.fill;
       count.textContent = '';
       nav.hidden = true;
       poster.replaceChildren(node('div', 'vd2-skel vd2-skel--banner'), node('div', 'vd2-skel'), node('div', 'vd2-skel vd2-skel--short'));
@@ -179,6 +217,12 @@ export function setupDetailV2(dialog, { close, go }) {
 
       live.textContent = `${count.textContent ? count.textContent + ', ' : ''}${poll.title}`;
       if (scrolled) { scrolled = false; scroll.scrollTop = 0; board.scrollTop = 0; }
+      // 모바일 시트: 탭 즉시 열린 시트 안에서 스켈레톤 → 내용으로 .24s 페이드(데이터가 한 프레임 넘게 늦었을 때만, css/vote-detail-v2.css)
+      if (ctx.first && sheet.matches && !reduce.matches && performance.now() - openedAt > 50) {
+        shell.dataset.fill = '';
+        void shell.offsetWidth;
+        shell.dataset.fill = 'in';
+      }
       if (ctx.dir && !reduce.matches) {
         shell.dataset.swap = '';
         void shell.offsetWidth;
@@ -286,6 +330,13 @@ function start(cls, from, update) {
 
 /** 카드 클릭으로 열기. update = 팝업을 열고 내용을 그린 뒤 끝나는 Promise(page.js route) */
 export function relayOpen(dialog, card, update) {
+  // 모바일 바텀시트(MOBILE-OPT-MOTION #5): 릴레이(스냅숏·데이터 대기 최대 350ms 동안 화면이 멈춤) 없이 탭 즉시 스크림·시트 슬라이드.
+  // 시트가 슬라이드의 주인이고 포스터·현황은 시트 안에서 채워진다(render의 data-fill)
+  if (sheet.matches) {
+    dialog.style.transformOrigin = '';
+    dialog.classList.remove('pv-origin', 'pv-relayed');
+    return update();
+  }
   const from = card?.querySelector('.poll-banner');
   if (!from || !canRelay() || !onScreen(from)) {
     const done = update();
@@ -320,13 +371,22 @@ export function relayOpen(dialog, card, update) {
 
 /** 닫기: 포스터가 지금 보고 있는 투표의 카드 자리로. 전환을 시작했으면 true(done은 전환 안에서 부름) */
 function relayClose(dialog, done) {
+  if (sheet.matches) return false;   // 모바일: 시트가 아래로 내려가며 닫힌다(vd2-sheet-out .26s) — 여는 길과 같은 주인
   const from = detailPoster(dialog);
   if (!from || !canRelay() || !onScreen(from)) return false;
   const to = cardPoster(dialog.dataset.pollId);
   document.querySelectorAll('.pv-src').forEach(el => el.classList.remove('pv-src'));
-  start('pv-close', from, () => {
+  const vt = start('pv-close', from, () => {
     done();   // 그사이 다시 열렸으면(is-closing 해제) done이 아무것도 하지 않는다
     if (!dialog.open && to && onScreen(to)) to.classList.add(POSTER);   // 돌아갈 카드가 화면 밖이면 포스터는 제자리에서 사라진다
+  });
+  // 포커스 복원 대비(QA3 P2-4): 닫힘 전환 중의 클릭은 문서 루트(HTML)에 맞아 dialog.close()가 돌려 둔 포커스를 BODY로 떨어뜨린다
+  // (빠르게 열고 닫기 반복). 전환이 끝나거나 건너뛰어진 뒤에도 닫힌 채이고 포커스가 BODY면 이 투표의 카드로 되돌린다
+  const card = to?.closest('a.poll-card');
+  vt.finished.catch(() => {}).then(() => {
+    if (dialog.open || !card?.isConnected) return;
+    const ae = document.activeElement;
+    if (!ae || ae === document.body || ae === html) card.focus({ preventScroll: true });
   });
   return true;
 }

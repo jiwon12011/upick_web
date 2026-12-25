@@ -76,7 +76,7 @@ export function globe(el) {
     if (now-last < 32) return
     last = now
     const t = reduced.matches ? 0 : (now-start)/1000
-    const size = Math.min(1800,Math.round(cw*devicePixelRatio))
+    const size = Math.min(1800,Math.round(cw*Math.min(2,devicePixelRatio)))   // DPR 상한 2(젤리 U·푸터와 같은 규칙, MOBILE-OPT-PERF P2-1): 3x 폰 771²→514², 채우기 −56%
     if (!size) return
     if (canvas.width !== size) canvas.width = canvas.height = size
     c.setTransform(size/1000,0,0,size/1000,size/2,size/2)

@@ -30,10 +30,8 @@ export function mountReel(root) {
   // 양옆에 앞뒤 카드가 살짝 보여 넘길 수 있다는 게 읽히고, dock.js 도킹 칸(원본 2번 카드)과도 맞는다.
   const swipeMq = matchMedia('(max-width: 767px)');
   const stageEl = root.querySelector('[data-reel-stage]');
-  // 시작 카드: 12-23 adout=c/d는 전광판 사진과 같은 장소(NYC) 카드. 그 외 분기는 기존 2번 카드(분기 확정 뒤 전체로 넓힐 때 이 줄만 고친다)
-  const PHONE_START = /^[cdjk]$/.test(new URLSearchParams(location.search).get("adout") || "") ? Math.max(1, MEDIA.findIndex((x) => x[2] === "nyc-times-square")) : 1;
   const centerSecond = () => {
-    const slide = track.children[PHONE_START];
+    const slide = track.children[1];
     if (!swipeMq.matches || !stageEl || !slide) return;
     const s = stageEl.getBoundingClientRect(), b = slide.getBoundingClientRect();
     stageEl.scrollLeft += (b.left + b.width / 2) - (s.left + stageEl.clientWidth / 2);
