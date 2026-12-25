@@ -3,15 +3,15 @@
    모바일 ≤767: 바텀시트 — 상단 바(끌어서 닫기·이전/다음) / 본문 스크롤 / 하단 고정 CTA */
 
 #poll-detail.vd2-on {
-  --vd2-pad: clamp(20px, 2.2vw, 32px);
-  width: min(1040px, 92vw); max-width: none; height: min(680px, 88svh); max-height: none;
-  border-radius: 28px; overflow: hidden;
+  --vd2-pad: clamp(calc(20 * var(--px)), 2.2vw, calc(32 * var(--px)));
+  width: min(calc(1040 * var(--px)), 92vw); max-width: none; height: min(calc(680 * var(--px)), 88svh); max-height: none;
+  border-radius: calc(28 * var(--px)); overflow: hidden;
   background: var(--ab-bg);
-  box-shadow: 0 40px 90px -30px #1d102a80, 0 0 0 1px #ffffff40 inset;
-  font-size: clamp(15px, 1.05vw, 17px);
+  box-shadow: 0 calc(40 * var(--px)) calc(90 * var(--px)) calc(-30 * var(--px)) #1d102a80, 0 0 0 calc(1 * var(--px)) #ffffff40 inset;
+  font-size: clamp(calc(15 * var(--px)), 1.05vw, calc(17 * var(--px)));
 }
 #poll-detail.vd2-on::backdrop { background: #1d1228a6 }
-@media (min-width: 768px) and (hover: hover) { #poll-detail.vd2-on::backdrop { backdrop-filter: blur(6px) } }
+@media (min-width: 768px) and (hover: hover) { #poll-detail.vd2-on::backdrop { backdrop-filter: blur(calc(6 * var(--px))) } }
 #poll-detail.vd2-on #detail-body { padding: 0; height: 100% }
 #poll-detail.vd2-on .vd2-title:focus { outline: 0 }
 
@@ -24,40 +24,40 @@
 }
 .vd2-scroll { display: contents }
 .vd2-poster { grid-area: poster; padding: var(--vd2-pad) var(--vd2-pad) 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none }
-.vd2-board { grid-area: board; padding: 0 var(--vd2-pad) var(--vd2-pad); overflow: auto; overscroll-behavior: contain; border-left: 1px solid var(--ab-rule) }
-.vd2-bar { grid-area: bar; border-left: 1px solid var(--ab-rule) }
-.vd2-actions { grid-area: actions; padding: 16px var(--vd2-pad) var(--vd2-pad) }
+.vd2-board { grid-area: board; padding: 0 var(--vd2-pad) var(--vd2-pad); overflow: auto; overscroll-behavior: contain; border-left: calc(1 * var(--px)) solid var(--ab-rule) }
+.vd2-bar { grid-area: bar; border-left: calc(1 * var(--px)) solid var(--ab-rule) }
+.vd2-actions { grid-area: actions; padding: calc(16 * var(--px)) var(--vd2-pad) var(--vd2-pad) }
 
 /* ── 상단 바: 순번 · 이전/다음 · 닫기 ── */
-.vd2-bar { display: flex; align-items: center; gap: 6px; padding: 18px calc(var(--vd2-pad) - 6px) 8px var(--vd2-pad) }
+.vd2-bar { display: flex; align-items: center; gap: calc(6 * var(--px)); padding: calc(18 * var(--px)) calc(var(--vd2-pad) - calc(6 * var(--px))) calc(8 * var(--px)) var(--vd2-pad) }
 .vd2-grab { display: none }
 .vd2-count { margin-right: auto; font-weight: 700; font-size: .88em; letter-spacing: .02em; color: var(--ab-ink-sub); font-variant-numeric: tabular-nums }
-.vd2-nav { display: flex; gap: 4px }
+.vd2-nav { display: flex; gap: calc(4 * var(--px)) }
 .vd2-nav[hidden] { display: none }
 #poll-detail.vd2-on .vd2-icon {
-  position: static; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  position: static; display: grid; place-items: center; width: calc(44 * var(--px)); height: calc(44 * var(--px)); border-radius: 50%;
   background: transparent !important; color: var(--ab-ink); transition: background .2s;
 }
-#poll-detail.vd2-on .vd2-icon svg { width: 22px; height: 22px }
-#poll-detail.vd2-on .vote-close { background: var(--ab-lav) !important; margin-left: 4px }
+#poll-detail.vd2-on .vd2-icon svg { width: calc(22 * var(--px)); height: calc(22 * var(--px)) }
+#poll-detail.vd2-on .vote-close { background: var(--ab-lav) !important; margin-left: calc(4 * var(--px)) }
 @media (hover: hover) { #poll-detail.vd2-on .vd2-icon:enabled:hover { background: var(--ab-accent-soft) !important } }
 #poll-detail.vd2-on .vd2-icon:disabled { opacity: .25 }
 
 /* ── 왼쪽: 배너와 기본 정보 ── */
 .vd2-art { position: relative }
-.vd2-art .poll-banner { border-radius: 20px }
-.vd2-art .vote-art-label { font-size: clamp(22px, 2.6vw, 40px); text-align: center; padding: 0 .6em }
+.vd2-art .poll-banner { border-radius: calc(20 * var(--px)) }
+.vd2-art .vote-art-label { font-size: clamp(calc(22 * var(--px)), 2.6vw, calc(40 * var(--px))); text-align: center; padding: 0 .6em }
 
 .vd2-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25em .6em; margin: 1.3em 0 0; font-size: .86em; color: var(--ab-ink-sub) }
 /* 상태 표시(아이콘 + D-n)는 메타 줄 맨 앞. 모양은 css/vote.css .poll-state */
-.vd2-meta .poll-state { height: 30px; font-size: max(13px, 1em); margin-right: .3em }
+.vd2-meta .poll-state { height: calc(30 * var(--px)); font-size: max(calc(13 * var(--px)), 1em); margin-right: .3em }
 .vd2-meta b { font-weight: 650; color: var(--ab-ink); font-variant-numeric: tabular-nums }
-#poll-detail.vd2-on .vd2-title { margin: .45em 0 0; font-size: clamp(22px, 1.9vw, 30px); line-height: 1.28; letter-spacing: -.035em; word-break: keep-all; text-wrap: balance }
+#poll-detail.vd2-on .vd2-title { margin: .45em 0 0; font-size: clamp(calc(22 * var(--px)), 1.9vw, calc(30 * var(--px))); line-height: 1.28; letter-spacing: -.035em; word-break: keep-all; text-wrap: balance }
 .vd2-desc { margin: .7em 0 0; line-height: 1.6; color: var(--ab-ink-sub); word-break: keep-all }
 /* ≥768 2단: 배너는 위, 메타·제목·설명 묶음은 단 아래(CTA 바로 위)로 — 설명↔CTA 사이 170~260px 빈칸이 배너 아래로 옮겨 간다(F-SUB-R1 VD-1).
    내용이 넘치면 auto 여백은 0이 되고 단이 그대로 스크롤된다 */
 @media (min-width: 768px) {
-  .vd2-poster { display: flex; flex-direction: column; padding-bottom: 12px }
+  .vd2-poster { display: flex; flex-direction: column; padding-bottom: calc(12 * var(--px)) }
   .vd2-poster > * { flex-shrink: 0 }
   .vd2-meta { margin-top: auto; padding-top: 1.3em }
 }
@@ -71,97 +71,97 @@
   .vd2-art .poll-banner::before {
     content: ""; position: absolute; z-index: -1; inset: -10%;
     background: var(--vd2-art-img, none) center / cover no-repeat;
-    filter: blur(36px) saturate(1.35); transform: scale(1.3);
+    filter: blur(calc(36 * var(--px))) saturate(1.35); transform: scale(1.3);
   }
   .vd2-art .poll-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; background: rgb(255 255 255 / .10) }
   /* R5(F-R4 R4-1): 이미지를 칸 가장자리에 붙이지 않고 24px 안쪽에 '놓인 포스터'로 — 위아래 띠가 레터박스 대신 깔아 둔 바탕으로 읽힘.
      width/height auto + max-* 라 img 상자 = 실제 이미지 모양 → 반경 14·그림자가 이미지 모서리에 그대로 먹는다(contain 빈 여백 없음) */
   #poll-detail.vd2-on .vd2-art .poll-banner > img {
-    inset: 24px; margin: auto; width: auto; height: auto;
-    max-width: calc(100% - 48px); max-height: calc(100% - 48px);
-    object-fit: contain; border-radius: 14px;
-    filter: drop-shadow(0 18px 28px rgb(20 10 30 / .28));
+    inset: calc(24 * var(--px)); margin: auto; width: auto; height: auto;
+    max-width: calc(100% - calc(48 * var(--px))); max-height: calc(100% - calc(48 * var(--px)));
+    object-fit: contain; border-radius: calc(14 * var(--px));
+    filter: drop-shadow(0 calc(18 * var(--px)) calc(28 * var(--px)) rgb(20 10 30 / .28));
   }
   .vd2-meta { margin-top: 0 }
 }
 /* 768~1023: 한 단(390 바텀시트와 같은 순서 — 배너 → 메타·제목·설명 → 실시간 현황, CTA는 아래 고정). 가운데 모달은 그대로.
    2단이면 왼쪽 단 폭 302 → 배너가 작고 아래 233px가 비며, 상위 3 카드가 눌렸다(F-R3 R3-4 ①) */
 @media (min-width: 768px) and (max-width: 1023px) {
-  #poll-detail.vd2-on { width: min(640px, 90vw); height: auto; max-height: 88svh }
+  #poll-detail.vd2-on { width: min(calc(640 * var(--px)), 90vw); height: auto; max-height: 88svh }
   #poll-detail.vd2-on #detail-body { height: auto }
   .vd2 { display: flex; flex-direction: column; height: auto; max-height: 88svh }
   .vd2-scroll { display: block; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain }
   .vd2-poster, .vd2-board, .vd2-bar { overflow: visible; border: 0 }
-  .vd2-poster { display: block; padding: 4px var(--vd2-pad) 0 }
+  .vd2-poster { display: block; padding: calc(4 * var(--px)) var(--vd2-pad) 0 }
   .vd2-meta { margin-top: 0; padding-top: 1.3em }
-  .vd2-board { padding: 28px var(--vd2-pad) 24px }
-  .vd2-actions { border-top: 1px solid var(--ab-rule) }
+  .vd2-board { padding: calc(28 * var(--px)) var(--vd2-pad) calc(24 * var(--px)) }
+  .vd2-actions { border-top: calc(1 * var(--px)) solid var(--ab-rule) }
 }
 
 /* ── 오른쪽: 현황 ── */
-.vd2-board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; margin: 4px 0 16px }
+.vd2-board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; margin: calc(4 * var(--px)) 0 calc(16 * var(--px)) }
 #poll-detail.vd2-on .vd2-board-head h3 { margin: 0; font-size: 1.12em; letter-spacing: -.03em }
-.vd2-asof { font-size: max(12px, .78em); color: var(--ab-ink-sub); font-variant-numeric: tabular-nums }
+.vd2-asof { font-size: max(calc(12 * var(--px)), .78em); color: var(--ab-ink-sub); font-variant-numeric: tabular-nums }
 /* 앱 투표 화면과 같은 한 줄 목록: 순위 · 링 사진 · 뱃지+이름+그룹 / 득표수. 하트(투표 버튼)는 웹에서 투표할 수 없어 넣지 않는다 */
 .vd2-list { list-style: none; margin: 0; padding: 0 }
 .vd2-row {
-  --ring: 56px;
-  display: grid; align-items: center; grid-template-columns: 32px auto minmax(0, 1fr); gap: 2px 14px;
-  padding: 8px 0; border-top: 1px solid var(--ab-rule);
+  --ring: calc(56 * var(--px));
+  display: grid; align-items: center; grid-template-columns: calc(32 * var(--px)) auto minmax(0, 1fr); gap: calc(2 * var(--px)) calc(14 * var(--px));
+  padding: calc(8 * var(--px)) 0; border-top: calc(1 * var(--px)) solid var(--ab-rule);
 }
 .vd2-rank { grid-row: 1 / 3; position: relative; display: grid; place-items: center; font-variant-numeric: tabular-nums }
-.vd2-rank b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; font-weight: 760; color: var(--ab-ink-sub) }
+.vd2-rank b { display: grid; place-items: center; width: calc(28 * var(--px)); height: calc(28 * var(--px)); border-radius: 50%; font-size: calc(14 * var(--px)); font-weight: 760; color: var(--ab-ink-sub) }
 .vd2-row[data-rank] .vd2-rank b { background: var(--ab-lav); color: var(--ab-ink) }
 .vd2-row[data-rank="1"] .vd2-rank b { background: var(--ab-accent-ink); color: #fff }
-.vd2-rank .vote-mark--crown { position: absolute; bottom: calc(50% + 16px); width: 19px; height: 16px }
+.vd2-rank .vote-mark--crown { position: absolute; bottom: calc(50% + calc(16 * var(--px))); width: calc(19 * var(--px)); height: calc(16 * var(--px)) }
 .vd2-row .vote-ring { grid-row: 1 / 3 }
 .vd2-who { align-self: end; display: flex; align-items: center; gap: .4em; min-width: 0 }
 .vd2-who > * { flex: none }
 .vd2-who strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.06em; font-weight: 700; letter-spacing: -.03em }
 .vd2-who .vote-group { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.vd2-who .vote-mark--badge { width: 19px; height: 21px }
+.vd2-who .vote-mark--badge { width: calc(19 * var(--px)); height: calc(21 * var(--px)) }
 .vd2-votes { grid-column: 3; align-self: start; font-size: .92em; font-variant-numeric: tabular-nums; color: var(--ab-ink-sub) }
-.vd2-note, .vd2-empty { margin: 18px 0 0; font-size: .8em; color: var(--ab-ink-sub); line-height: 1.6 }
+.vd2-note, .vd2-empty { margin: calc(18 * var(--px)) 0 0; font-size: .8em; color: var(--ab-ink-sub); line-height: 1.6 }
 
 /* ── CTA: 공유(보조) + 앱에서 투표하기(주) ── */
-.vd2-actions { position: relative; display: flex; gap: 10px; align-items: center }
-#poll-detail.vd2-on .vd2-share-btn { flex: none; width: 56px; height: 56px; background: var(--ab-lav) !important }
-#poll-detail.vd2-on .vd2-cta { flex: 1; margin: 0; min-height: 56px; padding: 0 1.4em; font-size: 1.02em }
+.vd2-actions { position: relative; display: flex; gap: calc(10 * var(--px)); align-items: center }
+#poll-detail.vd2-on .vd2-share-btn { flex: none; width: calc(56 * var(--px)); height: calc(56 * var(--px)); background: var(--ab-lav) !important }
+#poll-detail.vd2-on .vd2-cta { flex: 1; margin: 0; min-height: calc(56 * var(--px)); padding: 0 1.4em; font-size: 1.02em }
 .vd2-toast {
-  position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; white-space: nowrap;
-  padding: .55em 1.1em; border-radius: 99px; background: #2a1f37; color: #fff; font-size: .84em; font-weight: 600;
+  position: absolute; left: 50%; bottom: calc(100% + calc(4 * var(--px))); translate: -50% 0; white-space: nowrap;
+  padding: .55em 1.1em; border-radius: calc(99 * var(--px)); background: #2a1f37; color: #fff; font-size: .84em; font-weight: 600;
 }
 
 /* 스켈레톤 (처음 열 때) */
-.vd2-skel { height: 1.2em; border-radius: 10px; background: var(--ab-lav); margin-top: 1em; width: 70% }
-.vd2-skel--banner { aspect-ratio: 1.67; height: auto; width: 100%; margin: 0; border-radius: 20px }
+.vd2-skel { height: 1.2em; border-radius: calc(10 * var(--px)); background: var(--ab-lav); margin-top: 1em; width: 70% }
+.vd2-skel--banner { aspect-ratio: 1.67; height: auto; width: 100%; margin: 0; border-radius: calc(20 * var(--px)) }
 .vd2-skel--short { width: 45% }
 
 /* ── 모바일: 바텀시트 ── */
 @media (max-width: 767px) {
   #poll-detail.vd2-on {
-    --vd2-pad: 20px;
-    width: 100%; height: auto; max-height: 92svh; margin: auto 0 0; border-radius: 24px 24px 0 0;
-    font-size: 15px;
+    --vd2-pad: calc(20 * var(--px));
+    width: 100%; height: auto; max-height: 92svh; margin: auto 0 0; border-radius: calc(24 * var(--px)) calc(24 * var(--px)) 0 0;
+    font-size: calc(15 * var(--px));
   }
   .vd2 { display: flex; flex-direction: column; height: auto; max-height: 92svh }
   .vd2-scroll { display: block; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain }
   .vd2-poster, .vd2-board { overflow: visible; border: 0 }
-  .vd2-poster { padding: 4px var(--vd2-pad) 0 }
-  .vd2-board { padding: 28px var(--vd2-pad) 24px }
+  .vd2-poster { padding: calc(4 * var(--px)) var(--vd2-pad) 0 }
+  .vd2-board { padding: calc(28 * var(--px)) var(--vd2-pad) calc(24 * var(--px)) }
   .vd2-bar {
-    position: relative; border: 0; padding: 18px 10px 6px var(--vd2-pad); touch-action: none; cursor: grab;
+    position: relative; border: 0; padding: calc(18 * var(--px)) calc(10 * var(--px)) calc(6 * var(--px)) var(--vd2-pad); touch-action: none; cursor: grab;
   }
-  .vd2-grab { display: block; position: absolute; top: 7px; left: 50%; translate: -50% 0; width: 40px; height: 5px; border-radius: 9px; background: #d9cfe0 }
-  #poll-detail.vd2-on .vd2-title { font-size: 22px }
+  .vd2-grab { display: block; position: absolute; top: calc(7 * var(--px)); left: 50%; translate: -50% 0; width: calc(40 * var(--px)); height: calc(5 * var(--px)); border-radius: calc(9 * var(--px)); background: #d9cfe0 }
+  #poll-detail.vd2-on .vd2-title { font-size: calc(22 * var(--px)) }
 
   .vd2-actions {
-    padding: 12px var(--vd2-pad) calc(12px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--ab-bg) 86%, transparent); backdrop-filter: blur(14px);
-    border-top: 1px solid var(--ab-rule);
+    padding: calc(12 * var(--px)) var(--vd2-pad) calc(calc(12 * var(--px)) + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--ab-bg) 86%, transparent); backdrop-filter: blur(calc(14 * var(--px)));
+    border-top: calc(1 * var(--px)) solid var(--ab-rule);
   }
-  #poll-detail.vd2-on .vd2-share-btn { width: 52px; height: 52px }
-  #poll-detail.vd2-on .vd2-cta { min-height: 52px }
+  #poll-detail.vd2-on .vd2-share-btn { width: calc(52 * var(--px)); height: calc(52 * var(--px)) }
+  #poll-detail.vd2-on .vd2-cta { min-height: calc(52 * var(--px)) }
 }
 
 /* ── 모션 ── */
@@ -179,21 +179,32 @@
     #poll-detail.vd2-on.is-closing { animation: vd2-sheet-out .26s cubic-bezier(.4, 0, 1, 1) both }
   }
 }
-@keyframes vd2-in { from { opacity: 0; translate: 0 18px; scale: .97 } }
-@keyframes vd2-out { to { opacity: 0; translate: 0 10px; scale: .98 } }
+@keyframes vd2-in { from { opacity: 0; translate: 0 calc(18 * var(--px)); scale: .97 } }
+@keyframes vd2-out { to { opacity: 0; translate: 0 calc(10 * var(--px)); scale: .98 } }
 @keyframes vd2-fade { from { opacity: 0 } }
 @keyframes vd2-sheet-in { from { translate: 0 100% } }
 @keyframes vd2-sheet-out { to { translate: 0 100% } }
-@keyframes vd2-swap-next { from { opacity: 0; translate: 18px 0 } }
-@keyframes vd2-swap-prev { from { opacity: 0; translate: -18px 0 } }
+@keyframes vd2-swap-next { from { opacity: 0; translate: calc(18 * var(--px)) 0 } }
+@keyframes vd2-swap-prev { from { opacity: 0; translate: calc(-18 * var(--px)) 0 } }
 
 /* 반응형 정리(RESPONSIVE-AUDIT 12/23): 실데이터 메타 하한 12px */
 
-.vd2-count { font-size: max(12px, .88em) }
+.vd2-count { font-size: max(calc(12 * var(--px)), .88em) }
 
 /* R5-2: ≥1024 오른쪽 단 맨 아래 안내 문구를 왼쪽 CTA 바닥선에 맞춤 */
 @media (min-width: 1024px) {
   #poll-detail.vd2-on .vd2-board { display: flex; flex-direction: column }
   #poll-detail.vd2-on .vd2-board > * { flex-shrink: 0 }
-  #poll-detail.vd2-on .vd2-note { margin-top: auto; padding-top: 18px }
+  #poll-detail.vd2-on .vd2-note { margin-top: auto; padding-top: calc(18 * var(--px)) }
+}
+
+/* 12/24 모바일 가로(RESP-QA R-09 ③): 높이 ≤500(667×375·844×390)에서 머리·하단 CTA가 화면을 다 먹어 내용이 약 200px만 보이던 것 →
+   시트를 화면 높이까지 쓰고 머리·CTA를 한 단계 줄인다(버튼은 44 유지) */
+@media (orientation: landscape) and (max-height: 500px) {
+  #poll-detail.vd2-on, #poll-detail.vd2-on .vd2 { max-height: calc(100svh - 8px) }
+  #poll-detail.vd2-on .vd2-bar { padding-top: 12px; padding-bottom: 2px }
+  #poll-detail.vd2-on .vd2-title { font-size: 18px }
+  #poll-detail.vd2-on .vd2-actions { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)) }
+  #poll-detail.vd2-on .vd2-share-btn { width: 44px; height: 44px }
+  #poll-detail.vd2-on .vd2-cta { min-height: 44px }
 }

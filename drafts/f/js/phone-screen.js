@@ -238,9 +238,10 @@ function mountVoteDemo(root, api) {
 // 화면 안에서만 시연한다. 사용자가 만지면 멈추고, 마지막 조작 5초 뒤에 다시 돈다(12-24).
 // limit표가 쌓이면 fade 대상을 잠깐 흐렸다가 restore()로 처음 값부터 다시(숫자 튐이 안 보이게).
 const RESUME_MS = 5000;
-function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade }) {
+// first = 처음 보이자마자 한 번만 빠르게(WINNER S1: 멈춘 뒤 무반응 1.9s → 탭 큐 ≤120ms · 첫 표 ≤350ms). io = 보임 판정(기본 .55)
+function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade, first = null, io = { threshold: .55 } }) {
   if (!('IntersectionObserver' in window)) return { pause() {}, count() {} };
-  let seen=false, holdUntil=0, timer=0, cue=null, turn=0, votes=0;
+  let seen=false, holdUntil=0, timer=0, cue=null, turn=0, votes=0, primed=!first;
   const steps=rowIndex===0 ? [0,1,0,2,1,0] : [3,2,1,4,3,2,1,5];
   // 타이머는 언제나 하나(timer): 새로 걸기 전에 clear
   function clear(){
@@ -262,6 +263,8 @@ function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade }) 
     cue.className='ps-tapcue';
     cue.setAttribute('aria-hidden','true');
     button.append(cue);
+    const cueMs=primed ? 1100 : first.cue;
+    primed=true;
     timer=setTimeout(()=>{
       clear();
       if(!active())return;
@@ -270,7 +273,7 @@ function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade }) 
         turn++;
       }
       timer=setTimeout(play,2200);
-    },1100);
+    },cueMs);
   }
   function reset(){
     votes=0;
@@ -284,16 +287,16 @@ function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade }) 
   }
   function sync(){
     clear();
-    if(active())timer=setTimeout(play,Math.max(700,holdUntil-performance.now()));
+    if(active())timer=setTimeout(play,Math.max(primed ? 700 : first.delay,holdUntil-performance.now()));
   }
   function pause(){
     holdUntil=performance.now()+RESUME_MS;
     sync();
   }
   new IntersectionObserver(entries=>{
-    seen=entries.at(-1).intersectionRatio>=.55;
+    seen=entries.at(-1).isIntersecting&&entries.at(-1).intersectionRatio>=io.threshold;
     sync();
-  },{threshold:.55}).observe(root);
+  },io).observe(root);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);
   root.addEventListener('pointerdown',pause);
@@ -473,7 +476,9 @@ function mountWinnerDemo(root, api) {
   };
 
   // 자동 시연: 2·3위 행 하트로 순위 바꾸기를 반복(투표 폰과 같은 탭 큐·타이밍). '팡'은 crown.auto()가 처음 한 번만
-  const autoDemo = mountAutoDemo(root, vote, reduced, 0, { limit: 6, restore, fade: [list, heroPhoto, hero.querySelector('.ps-best__name'), heroCount] });
+  // S1: 1440×900에선 폰 아래가 접힘선 밑이라 .55에 늦게 닿았다 → .3 + 아래 8% 여유, 첫 탭은 바로(왕관은 여전히 첫 팡 뒤)
+  const autoDemo = mountAutoDemo(root, vote, reduced, 0, { limit: 6, restore, fade: [list, heroPhoto, hero.querySelector('.ps-best__name'), heroCount],
+    first: { delay: 120, cue: 230 }, io: { threshold: .3, rootMargin: '0px 0px -8% 0px' } });
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-vote]');
     if (!button || !list.contains(button)) return;

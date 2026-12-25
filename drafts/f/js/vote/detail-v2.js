@@ -54,6 +54,12 @@ export function setupDetailV2(dialog, { close, go }) {
   body.replaceChildren(shell);
 
   let order = [], index = -1;
+  // 스크롤 초기화는 실제로 스크롤된 적이 있을 때만(RESP-PERF P2-1): scrollTop 쓰기는 그 자리에서 강제 레이아웃을 일으킨다.
+  // scrollTop이 바뀌면(사용자·앵커링·초기화 모두) scroll 이벤트가 오므로 읽기 없이 표시만 해 둔다.
+  let scrolled = false, focusRaf = 0;
+  const markScrolled = () => { scrolled = true; };
+  scroll.addEventListener('scroll', markScrolled, { passive: true });
+  board.addEventListener('scroll', markScrolled, { passive: true });
   prev.onclick = () => index > 0 && go(order[index - 1], 'prev');
   next.onclick = () => index < order.length - 1 && go(order[index + 1], 'next');
   // keydown은 document에서 — 다시 그리는 중 포커스가 잠깐 BODY로 빠져도 ←/→가 계속 먹게(F-SUB-R1-QA #1).
@@ -111,6 +117,7 @@ export function setupDetailV2(dialog, { close, go }) {
       prev.disabled = index <= 0;
       next.disabled = index >= order.length - 1;
       count.textContent = index < 0 ? '' : `${index + 1} / ${order.length}`;
+      dialog.dataset.pollId = poll.id;   // 닫을 때 포스터가 돌아갈 카드(이전·다음으로 바뀐 투표 기준) — relayClose
 
       // 왼쪽(모바일 위): 배너 → 상태·기간 → 제목 → 설명(서버가 줄 때만)
       const art = node('div', 'vd2-art');
@@ -171,20 +178,33 @@ export function setupDetailV2(dialog, { close, go }) {
       actions.replaceChildren(share, cta);
 
       live.textContent = `${count.textContent ? count.textContent + ', ' : ''}${poll.title}`;
-      scroll.scrollTop = 0;
-      board.scrollTop = 0;
+      if (scrolled) { scrolled = false; scroll.scrollTop = 0; board.scrollTop = 0; }
       if (ctx.dir && !reduce.matches) {
         shell.dataset.swap = '';
         void shell.offsetWidth;
         shell.dataset.swap = ctx.dir;
       }
-      if (ctx.first) title.focus({ preventScroll: true });
+      // 포커스 이동은 다음 프레임 시작(rAF)으로 미룬다: render 중간에 focus()를 부르면 그 자리에서 스타일·레이아웃을 한 번 더 강제했다.
+      // rAF에서는 프레임 렌더링과 한 번에 계산된다. 그 사이 사용자가 포커스를 옮겼으면(Tab 등) 건드리지 않는다.
+      // ←/→는 document keydown, Esc는 dialog 기본 동작이라 포커스가 한 프레임 늦어도 키보드 동작은 같다.
+      let target = null;
+      if (ctx.first) target = title;
       else if (keep) {
         // 누른 화살표 버튼이 살아 있으면 그대로, 끝에서 disabled가 되면 반대 버튼, 그 밖엔 새 제목.
-        const target = (was === prev || was === next)
+        const t = (was === prev || was === next)
           ? (!was.disabled ? was : (was === next ? prev : next))
           : title;
-        (target.disabled ? title : target).focus({ preventScroll: true });
+        target = t.disabled ? title : t;
+      }
+      cancelAnimationFrame(focusRaf);
+      if (target && target !== document.activeElement) {
+        const from = document.activeElement;
+        focusRaf = requestAnimationFrame(() => {
+          focusRaf = 0;
+          const now = document.activeElement;
+          if (!dialog.open || !target.isConnected || (now !== from && now !== document.body)) return;
+          target.focus({ preventScroll: true });
+        });
       }
     }
   };
@@ -204,14 +224,109 @@ export function closeAnimated(dialog) {
   // 닫히는 중에 다시 열리면(page.js가 is-closing을 떼면) 닫지 않는다.
   const done = () => {
     if (!dialog.classList.contains('is-closing')) return;
-    dialog.classList.remove('is-closing');
+    dialog.classList.remove('is-closing', 'pv-relayed', 'pv-origin');
     dialog.style.translate = '';
     dialog.close();
   };
   dialog.classList.add('is-closing');
   if (reduce.matches) return done();
+  if (relayClose(dialog, done)) return;   // Poster Relay: 포스터가 카드 자리로 돌아가며 닫힘(지원 브라우저)
   let fired = false;
   const once = () => { if (!fired) { fired = true; done(); } };
   dialog.addEventListener('animationend', e => e.target === dialog && once(), { once: true });
   setTimeout(once, 400);
+}
+
+/* ── Poster Relay (M2, css/poster-relay.css) ──
+   열기: 누른 카드 배너 → 상세 배너로 커지며 이어짐 / 닫기(× · Esc · 뒤로 · 끌어내리기): 같은 카드 자리로 돌아감.
+   같은 문서 View Transition. 포스터 하나에만 이름(.pv-poster → poll-poster), 그동안 다른 이름(내비·제목)은 html.pv-on이 끈다.
+   미지원 브라우저는 카드 중심을 transform-origin으로 삼아 그 자리에서 커지는 팝업(.pv-origin). reduced-motion은 둘 다 없음 */
+const POSTER = 'pv-poster';
+const html = document.documentElement;
+const wide = matchMedia('(min-width: 1024px)');
+let relaying = null;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const canRelay = () => typeof document.startViewTransition === 'function' && !reduce.matches
+  && document.visibilityState === 'visible' && !html.classList.contains('intro-on');
+function onScreen(el) {
+  const r = el?.getBoundingClientRect();
+  return !!r && r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+}
+function clearPosters() { document.querySelectorAll('.' + POSTER).forEach(el => el.classList.remove(POSTER)); }
+/** 상세 쪽 포스터: ≥1024는 흐린 바탕 위에 '놓인' 이미지 자체, 그 밖(또는 이미지 없음·로드 실패)은 배너 상자. 불러오는 중이면 스켈레톤 */
+function detailPoster(dialog) {
+  const box = dialog.querySelector('.vd2-art .poll-banner') || dialog.querySelector('.vd2-skel--banner');
+  const img = box?.querySelector(':scope > img');
+  return wide.matches && img ? img : box;
+}
+function cardPoster(id) {
+  if (!id) return null;
+  const href = '#vote/' + encodeURIComponent(id);
+  for (const a of document.querySelectorAll('#poll-list a.poll-card')) if (a.getAttribute('href') === href) return a.querySelector('.poll-banner');
+  return null;
+}
+function start(cls, from, update) {
+  relaying?.skipTransition();
+  clearPosters();
+  html.classList.remove('pv-open', 'pv-close');
+  html.classList.add('pv-on', cls);
+  from.classList.add(POSTER);
+  const vt = document.startViewTransition(async () => { from.classList.remove(POSTER); await update(); });
+  relaying = vt;
+  vt.ready.catch(() => {});
+  vt.updateCallbackDone.catch(() => {});
+  vt.finished.catch(() => {}).then(() => {
+    if (relaying !== vt) return;   // 다음 전환이 이미 시작됨 — 그쪽이 정리한다
+    relaying = null;
+    html.classList.remove('pv-on', 'pv-open', 'pv-close');
+    clearPosters();
+  });
+  return vt;
+}
+
+/** 카드 클릭으로 열기. update = 팝업을 열고 내용을 그린 뒤 끝나는 Promise(page.js route) */
+export function relayOpen(dialog, card, update) {
+  const from = card?.querySelector('.poll-banner');
+  if (!from || !canRelay() || !onScreen(from)) {
+    const done = update();
+    // 폴백(S11): 카드 중심에서 커지게. update가 동기 구간에서 showModal까지 했으므로 지금 팝업 자리를 잴 수 있다
+    if (from && !reduce.matches && dialog.open && dialog.classList.contains('vd2-on')) {
+      const c = from.getBoundingClientRect(), b = dialog.getBoundingClientRect();
+      dialog.style.transformOrigin = `${c.left + c.width / 2 - b.left}px ${c.top + c.height / 2 - b.top}px`;
+      dialog.classList.add('pv-origin');
+    }
+    return done;
+  }
+  dialog.style.transformOrigin = '';
+  dialog.classList.remove('pv-origin');
+  const vt = start('pv-open', from, async () => {
+    dialog.classList.add('pv-relayed');
+    from.classList.add('pv-src');   // 배경막 아래 남은 원래 카드 배너를 잠깐 비운다 — 날아가는 포스터와 두 장으로 겹쳐 보이지 않게
+    // 데이터가 늦으면(실서버) 화면을 오래 붙잡지 않는다: 350ms 뒤엔 스켈레톤 배너로 착지하고 내용은 그 뒤 채워진다
+    await Promise.race([update(), wait(350)]);
+    const to = detailPoster(dialog);
+    if (!to) return;
+    to.classList.add(POSTER);
+    const img = to.tagName === 'IMG' ? to : to.querySelector('img');
+    if (img?.decode) await Promise.race([img.decode().catch(() => {}), wait(200)]);   // 빈 상자로 착지하지 않게(같은 주소라 보통 즉시)
+  });
+  vt.finished.catch(() => {}).then(() => {   // 착지 뒤 카드 배너는 배경막 아래에서 조용히 돌아온다
+    if (!from.classList.contains('pv-src')) return;
+    from.classList.remove('pv-src');
+    from.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  });
+  return vt.updateCallbackDone.catch(() => {});
+}
+
+/** 닫기: 포스터가 지금 보고 있는 투표의 카드 자리로. 전환을 시작했으면 true(done은 전환 안에서 부름) */
+function relayClose(dialog, done) {
+  const from = detailPoster(dialog);
+  if (!from || !canRelay() || !onScreen(from)) return false;
+  const to = cardPoster(dialog.dataset.pollId);
+  document.querySelectorAll('.pv-src').forEach(el => el.classList.remove('pv-src'));
+  start('pv-close', from, () => {
+    done();   // 그사이 다시 열렸으면(is-closing 해제) done이 아무것도 하지 않는다
+    if (!dialog.open && to && onScreen(to)) to.classList.add(POSTER);   // 돌아갈 카드가 화면 밖이면 포스터는 제자리에서 사라진다
+  });
+  return true;
 }

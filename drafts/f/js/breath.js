@@ -22,6 +22,7 @@
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
 import { EASE } from './ease.js';
 import { dev } from './dev.js';
+import { mountTally, runTally, setTally } from './tally.js';   // 지표 숫자 = 자릿수 세로 롤(집계판). 실패하면 아래 텍스트 카운트로
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
@@ -80,35 +81,54 @@ export function mountBreath({ scroll, jelly }) {
   const hint = scene.querySelector('.c-breath__hint');
   const arm = scene.querySelector('.c-breath__arm');
   const bigU = scene.querySelector('.c-breath__card--4 .c-stat__row');   // 마지막 흡수 순간 U와 같이 출렁이는 칸4 숫자
-  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라와 수평에 가까워지면(|φ| ≤ 14°) 0 → 목표값(easeOutQuart). 쓰는 건 숫자 텍스트뿐(rAF 하나로 같이).
+  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라오는 중(|φ| ≤ 30°)에 0 → 목표값 롤(1100ms) → 판이 정면에 올 때 최종값이 서서 머문다(M6).
+  //   보조 숫자(.c-stat__sub, 예 12,093,953명)는 굴리지 않는다(작은 글자가 굴러 판독 불가였음) — 큰 숫자가 선 뒤 +80ms에 opacity .6s.
+  //   모바일 static은 칸마다 90ms 시차(세 숫자가 한꺼번에 굴러 소란스럽던 것).
   // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 50°) 0으로 접어 되돌아올 때 다시 센다.
   // reduced·모바일 static은 처음부터 최종값(statFinalAll). 스크린리더는 .c-stat__sr의 최종값만 읽고 보이는 숫자는 aria-hidden. [미리보기] ?statsfinal=1 → 즉시 완료(검수용)
-  const STAT_MS = dev.get('statsfinal') ? 1 : 1600;
+  const STAT_MS = dev.get('statsfinal') ? 1 : 1100;
   const statEls = [...scene.querySelectorAll('[data-stat]')].map((el) => ({
     el,
-    vals: [...el.querySelectorAll('[data-count-to]')].map((n) => ({ to: Number(n.dataset.countTo) || 0, out: n.querySelector('[data-count-val]'), txt: '' })),
+    vals: [...el.querySelectorAll('[data-count-to]')].map((n) => { const out = n.querySelector('[data-count-val]'); const sub = n.closest('.c-stat__sub'); return { to: Number(n.dataset.countTo) || 0, out, txt: '', sub, tl: sub ? null : mountTally(out, n.dataset.final) }; }),
     run: false, done: false, t0: 0,
   }));
   let statRaf = 0;
-  const statWrite = (s, e) => s.vals.forEach((v) => { const t = Math.round(v.to * e).toLocaleString('en-US'); if (v.out && t !== v.txt) { v.txt = t; v.out.textContent = t; } });
+  // 집계 롤(v.tl): 0·최종값은 즉시 상태로, 굴리기는 statStart의 WAAPI 한 번(프레임마다 쓰지 않는다). 롤을 못 만든 값만 예전처럼 텍스트 카운트
+  const statWrite = (s, e) => s.vals.forEach((v) => {
+    if (v.sub) { if (e <= 0 || e >= 1) { v.fade?.cancel(); v.fade = null; v.sub.style.opacity = e >= 1 ? '' : '0'; } return; }   // 보조 숫자 = 글자 그대로, 보임/숨김만
+    if (v.tl) { if (e <= 0 || e >= 1) setTally(v.tl, e >= 1 ? 1 : 0); return; }
+    const t = Math.round(v.to * e).toLocaleString('en-US'); if (v.out && t !== v.txt) { v.txt = t; v.out.textContent = t; }
+  });
   function statTick(now) {
     let busy = false;
     statEls.forEach((s) => {
       if (!s.run || s.done) return;
       const t = clamp((now - s.t0) / STAT_MS);
-      statWrite(s, 1 - Math.pow(1 - t, 4));
+      const e = 1 - Math.pow(1 - t, 4);
+      s.vals.forEach((v) => { if (!v.tl && !v.sub) statWrite({ vals: [v] }, e); });   // 롤 값은 WAAPI가 굴리는 중 — 여기선 끝 시각만 잰다
       if (t < 1) busy = true; else s.done = true;
     });
     statRaf = busy ? requestAnimationFrame(statTick) : 0;
   }
-  const statStart = (s) => { if (s.run) return; s.run = true; s.done = false; if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; } s.t0 = performance.now() + 120; if (!statRaf) statRaf = requestAnimationFrame(statTick); };
+  const statStart = (s, lag = 0) => {
+    if (s.run) return; s.run = true; s.done = false;
+    if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; }
+    const delay = 120 + lag;
+    s.t0 = performance.now() + delay;
+    s.vals.forEach((v) => {
+      if (!v.sub) { runTally(v.tl, { duration: STAT_MS, delay }); return; }
+      v.sub.style.opacity = '';   // 큰 숫자가 눈에 선 시점(flow 곡선 70% ≈ 위치 99%) + 80ms에 들어온다 — 끝 시각(100%)까지 기다리면 판이 이미 돌아 나간다
+      v.fade = v.sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: delay + STAT_MS * 0.7 + 80, easing: EASE.out, fill: 'backwards' });
+    });
+    if (!statRaf) statRaf = requestAnimationFrame(statTick);
+  };
   const statZero = (s) => { s.run = false; s.done = false; statWrite(s, 0); };
   cards.forEach((c) => { c.stat = statEls.find((s) => s.el === c.el) || null; });   // 칸 ↔ 지표(칸1 문구 칸은 지표 없음)
   const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
   // 모바일 static(12-15 사용자: "숫자 모션 없는 거 아쉬움"): 원판이 없으니 각 칸이 화면에 절반쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
   // 렌더 전 첫 칠에서 숫자가 최종값으로 번쩍이지 않게 관찰 시작 때 0으로 접는다. reduced는 여전히 최종값.
   const statIO = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
-    ents.forEach((en) => { if (!en.isIntersecting) return; const s = statEls.find((x) => x.el === en.target); if (s) statStart(s); statIO.unobserve(en.target); });
+    ents.forEach((en) => { if (!en.isIntersecting) return; const s = statEls.find((x) => x.el === en.target); if (s) statStart(s, statEls.indexOf(s) * 90); statIO.unobserve(en.target); });   // 3열 90ms 시차
   }, { threshold: 0.5 }) : null;
   const statMobile = () => {
     if (!statIO) { statFinalAll(); return; }
@@ -252,7 +272,7 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
-      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 14) statStart(st); else if (ap > 50 && st.run) statZero(st); }
+      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 30) statStart(st); else if (ap > 50 && st.run) statZero(st); }
       // 칸3: pin 끝(p .9–1)에 따로 빠진다(끝 θ 150에서도 각도 페이드만으로는 ~.4가 남아 잘린 글자가 보였다). 원근 scale은 각도 기준 그대로
       const o = i === 3 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);

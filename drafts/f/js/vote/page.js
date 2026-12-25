@@ -2,7 +2,9 @@ import { EASE } from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ea
 import { mountHero, monthPicker, glassTilt } from './hero.js';
 import { getMonthlyResults, getGrandPick, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
 import { node, mark, stateMark, statusLabel } from './marks.js';
-import { setupDetailV2, closeAnimated } from './detail-v2.js';
+import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
+import { mountGrandPick } from './grand-pick.js';
+import { revealCards } from '../reveal.js';   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
 
 // 상세는 v2가 기본. ?detail=v1 이면 이전 팝업.
 const detailV2 = new URLSearchParams(location.search).get('detail')!=='v1'; // 기본 = 새 상세(v2). 이전 팝업 비교: ?detail=v1
@@ -129,8 +131,7 @@ async function monthly() {
   } catch { retry(podium,monthly); }
 }
 
-// 그랜드픽: 아티스트 한 명 = 카드 한 장. 목표(goal)가 뱃지 칸 수 — 칸은 선으로 이어진 트랙(켜진 칸까지 금색 선).
-// 다 모은 카드는 CSS(data-state=done)가 금테로 구분하고, 화면 칩 대신 낭독 문장에만 '목표 달성'을 덧붙인다.
+// 그랜드픽: 데이터·빈 상태·재시도만 여기서. 그리기·등장 모션·시안 비교 토글(리더보드 / 수집판, ?gp=a|b)은 ./grand-pick.js
 async function grandPick() {
   const box = $('#grand-list');
   try {
@@ -140,58 +141,9 @@ async function grandPick() {
       box.replaceChildren(node('p','vote-empty','아직 표시할 달성 현황이 없습니다.'));
       return;
     }
-    const list = node('ul','grand-list');
-    for (const {artist,badges} of artists) {
-      const row = node('li','grand-row');
-      const done = badges >= goal;
-      row.dataset.state = done ? 'done' : badges > 0 ? 'going' : 'none';
-      const name = node('span','grand-name');
-      name.append(node('strong',null,artist.name));
-      if (artist.group) name.append(node('span','vote-group',artist.group));
-      const count = node('span','grand-count');
-      count.append(node('span','sr-only',`뱃지 ${goal}개 중 ${badges}개${done ? ', 목표 달성' : ''}`));
-      const figure = node('span','grand-figure');
-      figure.setAttribute('aria-hidden','true');
-      figure.append(node('b',null,badges),'/'+goal);
-      count.append(figure);
-      const cells = node('span','grand-badges');
-      cells.setAttribute('aria-hidden','true');
-      if (goal > 6) cells.dataset.many = '';   // 칸이 많으면 선 없이 줄바꿈(CSS)
-      for (let i=0; i<goal; i++) {
-        const slot = node('span', i<badges ? 'grand-slot is-on' : 'grand-slot');
-        slot.style.setProperty('--i',i);      // 선 채우기 지연(CSS grand-line)
-        slot.append(mark(i<badges ? 'badge' : 'badge-off'));
-        cells.append(slot);
-      }
-      row.append(media('vote-face',artist.image,artist.color,artist.name.slice(-1)),name,count,cells);
-      list.append(row);
-    }
-    box.replaceChildren(list);
-    if (!motion.matches) grandReveal.observe(list);
+    mountGrandPick(box, { goal, artists }, media);
   } catch { retry(box,grandPick); }
 }
-
-// 그랜드픽 등장(처음 보일 때 1회): 카드 올라오기 → 켜진 뱃지 차례로 채우기 + 앞 선 긋기(CSS).
-// from만 지정 + backwards — 애니메이션이 안 돌면 처음부터 끝 상태(기본 상태)가 그대로 보인다.
-const grandReveal = new IntersectionObserver(entries => {
-  for (const {target,isIntersecting} of entries) {
-    if (!isIntersecting) continue;
-    grandReveal.unobserve(target);
-    if (motion.matches) continue;
-    [...target.children].forEach((row,i) => {
-      const delay = i*60;
-      row.animate([{opacity:0,translate:'0 16px'},{opacity:1,translate:'0 0'}],
-        {duration:420,delay,easing:EASE.out,fill:'backwards'});
-      row.style.setProperty('--d',delay+'ms');
-      row.classList.add('is-filling');
-      const on = row.querySelectorAll('.grand-slot.is-on .vote-mark');
-      on.forEach((badge,k) => badge.animate([{opacity:0,scale:.6},{opacity:1,scale:1}],
-        {duration:260,delay:delay+200+k*70,easing:EASE.out,fill:'backwards'}));
-      // 선 애니메이션이 끝나면 표식 정리(다시 그려지지 않게)
-      setTimeout(() => row.classList.remove('is-filling'), delay+200+on.length*70+300);
-    });
-  }
-},{threshold:.2});
 
 function card(poll, i = 0) {
   const link = node('a','poll-card');
@@ -218,14 +170,7 @@ function card(poll, i = 0) {
   return link;
 }
 
-const reveal = new IntersectionObserver(entries => {
-  for (const {target,isIntersecting} of entries) {
-    if (!isIntersecting) continue;
-    reveal.unobserve(target);
-    if (!motion.matches) target.animate([{opacity:0,translate:'0 24px'},{opacity:1,translate:'0 0'}],
-      {duration:540,easing:EASE.out});
-  }
-});
+// 카드 등장 = 공용(js/reveal.js · css/reveal.css): 화면 아래 15% 선, 16px .6s --ease-out, 같은 순간 들어온 카드끼리 60ms 간격
 
 async function catalogue() {
   const list = $('#poll-list');
@@ -241,10 +186,9 @@ async function catalogue() {
       buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.status===key)));
       const visible = polls.filter(poll => key==='all'||poll.status===key);
       pollOrder = (visible.length ? visible : polls).map(poll => poll.id);
-      reveal.disconnect();
       list.replaceChildren(...visible.map(card));
       if (!visible.length) list.append(node('p',null,'해당하는 투표가 없습니다.'));
-      for (const link of list.children) reveal.observe(link);
+      revealCards(list.querySelectorAll(':scope > a'));
     }
     buttons.forEach(b => { b.onclick=()=>filter(b.dataset.status); });
     const initialStatus = new URLSearchParams(location.search).get('status');
@@ -362,12 +306,19 @@ $('#poll-list').addEventListener('click',event=>{
   if (!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
   event.preventDefault();
   history.pushState({voteOverlay:true},'',link.href);
-  route();
+  // Poster Relay(M2): 누른 카드의 배너가 상세 배너로 커지며 열린다(./detail-v2.js). v1 팝업은 기존대로
+  if (detailV2) relayOpen(dialog,link,route);
+  else route();
 });
 window.addEventListener('hashchange',route);
 document.querySelectorAll('.vote-demo').forEach(el => { el.hidden=!isDemo; });
 mountHero();
 monthly();
+// 단상의 무한 반짝임(podium-shine·crown)은 화면 밖에서 멈춘다 — CSS .vote-stage.is-offscreen
+{
+  const stage = $('.vote-stage');
+  if (stage) new IntersectionObserver(([entry]) => stage.classList.toggle('is-offscreen', !entry.isIntersecting)).observe(stage);
+}
 grandPick();
 listReady = catalogue();
 route();

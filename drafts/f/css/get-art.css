@@ -28,7 +28,7 @@
 /* sections.css의 .get-art img(이전 큰 아이콘 규칙: 54%·회전·입술 그림자·둥실)을 폰 화면에서는 끈다 */
 .get-art .get-phone img { position: static; display: block; width: 100%; height: 100%; aspect-ratio: auto; rotate: none; box-shadow: none; animation: none; border-radius: 5.6cqw; object-fit: cover; }
 /* 다이내믹 아일랜드 */
-.get-phone::after { content: ""; position: absolute; left: 50%; top: 3cqw; width: 11cqw; height: 3.2cqw; translate: -50% 0; border-radius: 99px; background: #000; }
+.get-phone::after { content: ""; position: absolute; left: 50%; top: 3cqw; width: 11cqw; height: 3.2cqw; translate: -50% 0; border-radius: calc(99 * var(--px)); background: #000; }
 
 /* 앞(1위) 폰 기본 자세 = B(1대): 오른쪽으로 살짝 기울임 */
 .get-phone--front { rotate: 7deg; z-index: 2; }

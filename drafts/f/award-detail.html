@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>if (new URLSearchParams(location.search).get('type') === 'collab') location.replace('projects.html#collab');</script>   <!-- 없앤 콜라보 상세의 옛 주소 → 목록 섹션으로 -->
   <title>프로젝트 | UPICK</title>
 
@@ -19,16 +19,23 @@
   <link rel="stylesheet" href="css/subnav.css">
   <link rel="stylesheet" href="css/cursor.css">
   <script type="module" src="js/lang.js"></script>
+  <!-- RESP-PERF2 P2-3: H1을 그리는 상세 모듈을 subpage.js(내비·푸터 그래프)보다 먼저 — 모듈은 문서 순서로 실행돼서 뒤에 두면 footer.js 도착까지 H1이 밀린다 -->
+  <link rel="modulepreload" href="js/showcase/award-data.js">
+  <script type="module" src="js/showcase/award-detail.js"></script>
   <script type="module" src="js/subpage.js"></script>
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/showcase.css">
   <link rel="stylesheet" href="css/award-detail.css">
-  <script type="module" src="js/showcase/award-detail.js"></script>
   <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
   <link rel="stylesheet" href="css/micro.css">
+  <link rel="stylesheet" href="css/press.css">   <!-- 1차 CTA 누름 .97 + 링 · 호버 상승 버튼 -2 / 카드 -3 통일(각 페이지 css 뒤) -->
+  <link rel="stylesheet" href="css/page-relay.css">   <!-- Pick Relay 페이지 전환(View Transitions). 미지원은 js/page-transition.js 폴백 -->
+  <link rel="stylesheet" href="css/reveal.css">   <!-- 공용 등장 문법: 서브 히어로 제목 줄 마스크 · 섹션 머리·카드 등장(js/reveal.js). 페이지 css 뒤 -->
   <script type="module" src="js/micro.js"></script>   <!-- 글자 롤링 호버 · rollText · 이메일 복사 반응 -->
   <script src="js/page-transition.js"></script>   <!-- 서브페이지 간 페이지 전환(GSAP): 본문만 나가고 들어옴. 네비 고정 · reduced-motion이면 끔 -->
+  <link rel="stylesheet" href="css/poster-relay.css">   <!-- Poster Relay(M2): 시상식 카드 포스터 ↔ 상세 포스터(교차 문서 View Transition) -->
+  <script src="js/poster-relay.js"></script>   <!-- 누른 포스터에만 이름 부여 — pagereveal 전에 등록돼야 해서 head 일반 스크립트 -->
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>

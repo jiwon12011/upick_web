@@ -3,7 +3,7 @@
 :root {
   /* 큰 화면 완화 단위(독립 블록 전용): 1440 이하는 1vw 그대로, 넘는 폭은 증가분의 3/4만(1920 ≈ 1.25배), 상한 20px.
      글자·섹션 여백·내비처럼 따로 노는 요소만 쓴다. 서로 맞물린 장면(히어로·원판·리본·폰·카드·리워드 장면·인트로)은 1440 비율 그대로 vw */
-  --vw: min(20px, calc(min(1vw, 14.4px) + max(0px, (1vw - 14.4px) * .75)));
+  --vw: min(calc(20 * var(--px)), calc(min(1vw, calc(14.4 * var(--px))) + max(0px, (1vw - calc(14.4 * var(--px))) * .75)));
   --ink: #1B1030;
   --ink-sub: #4A3A5C;
   --pink: #FF5FA2;
@@ -19,7 +19,7 @@
   --ease-jelly: linear(0, .058, .2, .383, .572, .745, .889, .997, 1.07, 1.111, 1.126, 1.122, 1.106, 1.084, 1.06, 1.038, 1.018, 1.003, .993, .987, .984, .984, .986, .989, .992, .995, .997, .999, 1.001, 1.001, 1);
 
   /* 리본 토큰(ribbon.js 고정값과 같은 값 — 참고·연동용) */
-  --ribbon-w: clamp(210px, 21vw, 490px);   /* 1440=302px, 1920=403px(화면 비율 유지). js/ribbon.js desktopGeometry stroke와 동일 */
+  --ribbon-w: clamp(calc(210 * var(--px)), 21vw, calc(490 * var(--px)));   /* 1440=302px, 1920=403px(화면 비율 유지). js/ribbon.js desktopGeometry stroke와 동일 */
   --ribbon-c0: #FF9B63; /* 리본 시작색 = 전환 화면 첫 색 */
 
   --font-body: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -45,9 +45,9 @@ html { overflow-x: clip; }
 
 .sr-only {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+  width: calc(1 * var(--px));
+  height: calc(1 * var(--px));
+  margin: calc(-1 * var(--px));
   padding: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
@@ -59,19 +59,19 @@ html { overflow-x: clip; }
 :where(a, button):focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
-  box-shadow: 0 0 0 6px #fff;
+  box-shadow: 0 0 0 calc(6 * var(--px)) #fff;
 }
 
 .c-skip {
   position: fixed;
   left: 50%;
-  top: 8px;
+  top: calc(8 * var(--px));
   z-index: 100;
-  padding: 10px 16px;
-  border-radius: 999px;
+  padding: calc(10 * var(--px)) calc(16 * var(--px));
+  border-radius: calc(999 * var(--px));
   background: var(--ink);
   color: #fff;
-  font: 600 14px/1 var(--font-body);
+  font: 600 calc(14 * var(--px))/1 var(--font-body);
   text-decoration: none;
   transform: translate(-50%, -150%);
 }
@@ -79,16 +79,16 @@ html { overflow-x: clip; }
 /* 건너뛰기 → #main(tabindex=-1)으로 포커스가 옮겨진다. 본문 전체에 링이 그려지지 않게(다음 Tab은 본문 첫 대상부터) */
 #main:focus { outline: none; }
 /* 보이는 알약(34px)은 그대로, 터치 히트 영역만 44px로 */
-.c-skip::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); translate: 0 -50%; }
+.c-skip::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, calc(44 * var(--px))); translate: 0 -50%; }
 
 /* =================== 고정 UI =================== */
 /* ---------- 글래스 네비 ---------- */
 /* 데스크톱 고정 UI 크기(1440 = 네비 top 20·높이 52 / 스토어 높이 46, 세로 중심 y=46 공유). 1440 비율(--vw)로 함께 커지고 줄며,
    높이 하한 44px = 터치 타깃. 스토어 top은 이 셋에서 계산 → 중심선이 어느 폭에서도 맞물린다. 모바일(≤767)은 아래 px 블록이 덮는다 */
 :root {
-  --nav-top: max(14px, calc(1.39 * var(--vw)));
-  --nav-h: max(44px, calc(3.61 * var(--vw)));
-  --store-h: max(44px, calc(3.19 * var(--vw)));
+  --nav-top: max(calc(14 * var(--px)), calc(1.39 * var(--vw)));
+  --nav-h: max(calc(44 * var(--px)), calc(3.61 * var(--vw)));
+  --store-h: max(calc(44 * var(--px)), calc(3.19 * var(--vw)));
 }
 .c-nav {
   position: fixed;
@@ -98,14 +98,14 @@ html { overflow-x: clip; }
   /* 1440 = 560. 100% - 760px는 스토어(글자 하한 때문에 비율보다 덜 줄어듦)와의 충돌 가드라 px 유지.
      width가 아니라 min-width: 내용(탭 라벨 + 언어 버튼)이 더 길면 알약이 내용만큼 늘어난다 — 1180~1250에서 Portfolio·Projects·KO가
      넘쳤던 문제, 그리고 나중에 번역으로 라벨 길이가 바뀌어도 안전. 평소(1440 등)엔 내용이 더 짧아 기존 폭 그대로 */
-  min-width: min(calc(38.9 * var(--vw)), calc(100% - 760px));
+  min-width: min(calc(38.9 * var(--vw)), calc(100% - calc(760 * var(--px))));
   height: var(--nav-h);
-  border: 1px solid rgba(255, 255, 255, .7);
-  border-radius: 999px;
+  border: calc(1 * var(--px)) solid rgba(255, 255, 255, .7);
+  border-radius: calc(999 * var(--px));
   background: rgba(255, 255, 255, .74);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: 0 8px 24px -8px rgba(27, 16, 48, .18), inset 0 1px 0 rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(calc(14 * var(--px))) saturate(1.4);
+  backdrop-filter: blur(calc(14 * var(--px))) saturate(1.4);
+  box-shadow: 0 calc(8 * var(--px)) calc(24 * var(--px)) calc(-8 * var(--px)) rgba(27, 16, 48, .18), inset 0 calc(1 * var(--px)) 0 rgba(255, 255, 255, .8);
   transform: translateX(-50%);
   transition: background-color .25s ease, border-color .25s ease;
 }
@@ -130,10 +130,10 @@ html { overflow-x: clip; }
 .c-nav__list a {
   position: relative;
   display: block;
-  padding: max(10px, calc(.69 * var(--vw))) 2px;   /* 하한 10: 태블릿(768)에서 링크 터치 높이가 35px 아래로 줄지 않게 */
-  border-radius: 4px;
+  padding: max(calc(10 * var(--px)), calc(.69 * var(--vw))) calc(2 * var(--px));   /* 하한 10: 태블릿(768)에서 링크 터치 높이가 35px 아래로 줄지 않게 */
+  border-radius: calc(4 * var(--px));
   color: var(--ink);
-  font: 600 max(14px, calc(1.04 * var(--vw)))/1 var(--font-body);
+  font: 600 max(calc(14 * var(--px)), calc(1.04 * var(--vw)))/1 var(--font-body);
   text-decoration: none;
   transition: color .25s ease;
 }
@@ -142,14 +142,14 @@ html { overflow-x: clip; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 3px;
-  height: 2px;
-  border-radius: 2px;
+  bottom: calc(3 * var(--px));
+  height: calc(2 * var(--px));
+  border-radius: calc(2 * var(--px));
   background: var(--pink);
   transform: scaleX(0);
   transition: transform .2s ease;
 }
-.c-nav__list a:hover::after { transform: scaleX(1); }
+@media (hover: hover) { .c-nav__list a:hover::after { transform: scaleX(1); } }
 /* 홈 워드마크(히어로 개편 전 임시): 메뉴 링크와 같은 크기·색, 굵기·자간만 달리해 구분 */
 .c-nav__home a { font-weight: 800; letter-spacing: .08em; }
 /* 메인에 있을 때(index.html만 홈 링크에 aria-current="page")는 워드마크를 브랜드 그라데이션 글자로.
@@ -163,7 +163,7 @@ html { overflow-x: clip; }
   -webkit-text-fill-color: transparent;
   transition: background-position .8s var(--ease-flow);
 }
-.c-nav__home a[aria-current="page"]:hover { background-position: 100% 0; }
+@media (hover: hover) { .c-nav__home a[aria-current="page"]:hover { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .c-nav__home a[aria-current="page"] { transition: none; }
 }
@@ -176,10 +176,10 @@ html { overflow-x: clip; }
 .c-store {
   position: fixed;
   top: calc(var(--nav-top) + (var(--nav-h) - var(--store-h)) / 2);
-  right: max(40px, calc(2.78 * var(--vw)));   /* ≤1440은 40 그대로, 넓은 화면만 비율. 768~1179는 아래에서 --content-gutter(네비 left와 짝) */
+  right: max(calc(40 * var(--px)), calc(2.78 * var(--vw)));   /* ≤1440은 40 그대로, 넓은 화면만 비율. 768~1179는 아래에서 --content-gutter(네비 left와 짝) */
   z-index: 50;
   display: flex;
-  gap: max(8px, calc(.56 * var(--vw)));
+  gap: max(calc(8 * var(--px)), calc(.56 * var(--vw)));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -187,19 +187,19 @@ html { overflow-x: clip; }
 .c-store__btn {
   display: flex;
   align-items: center;
-  gap: max(8px, calc(.56 * var(--vw)));
+  gap: max(calc(8 * var(--px)), calc(.56 * var(--vw)));
   height: var(--store-h);
-  padding: 0 max(16px, calc(1.11 * var(--vw)));
-  border-radius: 999px;
+  padding: 0 max(calc(16 * var(--px)), calc(1.11 * var(--vw)));
+  border-radius: calc(999 * var(--px));
   background: var(--ink);
   color: #fff;
   text-decoration: none;
-  box-shadow: 0 8px 20px -10px rgba(27, 16, 48, .55);
+  box-shadow: 0 calc(8 * var(--px)) calc(20 * var(--px)) calc(-10 * var(--px)) rgba(27, 16, 48, .55);
   transition: background-color .2s ease;
 }
-.c-store__btn:hover { background: #2E1F4A; }
-.c-store__btn svg { flex: none; width: max(16px, calc(1.25 * var(--vw))); height: max(16px, calc(1.25 * var(--vw))); fill: currentColor; }
-.c-store__label { font: 700 max(12px, calc(.9 * var(--vw)))/1 var(--font-body); white-space: nowrap; }
+@media (hover: hover) { .c-store__btn:hover { background: #2E1F4A; } }
+.c-store__btn svg { flex: none; width: max(calc(16 * var(--px)), calc(1.25 * var(--vw))); height: max(calc(16 * var(--px)), calc(1.25 * var(--vw))); fill: currentColor; }
+.c-store__label { font: 700 max(calc(12 * var(--px)), calc(.9 * var(--vw)))/1 var(--font-body); white-space: nowrap; }
 /* 다운로드 섹션이 보이는 동안 고정 스토어를 숨긴다(클래스는 sections.js가 html에 토글) */
 .c-store { transition: opacity .25s ease, visibility .25s; }
 html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
@@ -207,14 +207,14 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* 768~1179: 가운데 정렬을 풀고 왼쪽 여백 ~ 스토어 사이에 끼운다. 좌우 여백 = 콘텐츠 여백 토큰(--content-gutter, 768~1023 = 32 · 1024~1179 = 56, R5) —
    콘텐츠 시작 32 vs 네비 40이 어긋나던 문제(F-R2 QA P3-4). 스토어 오른쪽도 같은 값(좌우 대칭). 서브페이지도 같은 파일·같은 토큰 */
 @media (max-width: 1179px) and (min-width: 768px) {
-  .c-nav { left: var(--content-gutter); right: 380px; width: auto; transform: none; }
+  .c-nav { left: var(--content-gutter); right: calc(380 * var(--px)); width: auto; transform: none; }
   .c-store { right: var(--content-gutter); }
-  .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 16px; }   /* 글자는 기본 max(14px, 1.04 --vw) */
+  .c-nav__list { justify-content: space-evenly; gap: 0; padding: 0 calc(16 * var(--px)); }   /* 글자는 기본 max(14px, 1.04 --vw) */
 }
 @media (max-width: 1023px) and (min-width: 768px) {
   .c-store__label { display: none; }
-  .c-store__btn { width: 52px; padding: 0; justify-content: center; }
-  .c-nav { right: 180px; }
+  .c-store__btn { width: calc(52 * var(--px)); padding: 0; justify-content: center; }
+  .c-nav { right: calc(180 * var(--px)); }
 }
 
 /* 모바일 메뉴 버튼·시트·스크림은 ≤767 전용(index.html 사본 마크업). 768 이상은 위 데스크톱 네비 그대로 */
@@ -225,29 +225,29 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
    아래로 스크롤하면 바가 위로 빠지고(html.is-nav-hidden), 위로 스크롤하면 돌아온다 — 판정은 scroll.js 틱 훅(새 scroll 리스너 없음) */
 @media (max-width: 767px) {
   .c-nav {
-    top: 12px;
-    left: 12px;
-    right: 12px;
+    top: calc(12 * var(--px));
+    left: max(calc(12 * var(--px)), env(safe-area-inset-left, 0px));   /* 노치(가로) 아래로 안 들어가게 — 노치 없으면 12 */
+    right: max(calc(12 * var(--px)), env(safe-area-inset-right, 0px));
     width: auto;
-    height: 44px;
+    height: calc(44 * var(--px));
     transform: none;
     transition: background-color .25s ease, border-color .25s ease, transform .4s var(--ease-flow);
   }
-  html.is-nav-hidden .c-nav { transform: translateY(calc(-100% - 24px)); }   /* 그림자까지 화면 밖으로 */
+  html.is-nav-hidden .c-nav { transform: translateY(calc(-100% - calc(24 * var(--px)))); }   /* 그림자까지 화면 밖으로 */
   html.is-nav-open .c-nav { background: #fff; }
 
   /* 바 안 목록은 홈 워드마크만 남긴다(섹션 링크는 시트 사본). 스토어 원 버튼도 바에서 뺀다 → 시트·하단 CTA가 맡는다 */
-  .c-nav__list { justify-content: flex-start; gap: 0; padding: 0 0 0 16px; }
+  .c-nav__list { justify-content: flex-start; gap: 0; padding: 0 0 0 calc(16 * var(--px)); }
   .c-nav__list > li:not(.c-nav__home, .c-lang) { display: none; }   /* 언어 선택(.c-lang)은 바에 남는다 → 메뉴 버튼 왼쪽(css/lang.css) */
   .c-store { display: none; }
-  .c-nav__home a { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 0; font-size: 15px; letter-spacing: .12em; }
+  .c-nav__home a { display: flex; align-items: center; gap: calc(8 * var(--px)); height: calc(44 * var(--px)); padding: 0 calc(12 * var(--px)) 0 0; font-size: calc(15 * var(--px)); letter-spacing: .12em; }
   .c-nav__home a::after { content: none; }
   /* 로고 u 글리프(브랜드 그라데이션, 마스크). 이름은 aria-label "upick 맨 위로" */
   .c-nav__home a::before {
     content: "";
     flex: none;
-    width: 14px;
-    height: 17px;
+    width: calc(14 * var(--px));
+    height: calc(17 * var(--px));
     background: linear-gradient(135deg, #FF9B63, #FF6F8E 40%, #E96AB4 72%, #B99BF2);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 52 138 172'%3E%3Cpath d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle cx='118' cy='78.78' r='24.38'/%3E%3C/svg%3E") center / contain no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 52 138 172'%3E%3Cpath d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle cx='118' cy='78.78' r='24.38'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -256,13 +256,13 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   /* 메뉴 버튼: 히트 44×44(알약 오른쪽 끝을 꽉 채움), 보이는 원 36 = 잉크(스토어 버튼과 같은 결). 줄 2개 → X */
   .c-nav__menu {
     position: absolute;
-    top: -1px;
-    right: -1px;
+    top: calc(-1 * var(--px));
+    right: calc(-1 * var(--px));
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: calc(44 * var(--px));
+    height: calc(44 * var(--px));
     margin: 0;
     padding: 0;
     border: 0;
@@ -271,28 +271,28 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .c-nav__menu:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+  .c-nav__menu:focus-visible { outline: var(--focus-ring); outline-offset: calc(-1 * var(--px)); }
   .c-nav__burger {
     position: relative;
-    width: 36px;
-    height: 36px;
+    width: calc(36 * var(--px));
+    height: calc(36 * var(--px));
     border-radius: 50%;
     background: var(--ink);
-    box-shadow: 0 6px 14px -8px rgba(27, 16, 48, .6);
+    box-shadow: 0 calc(6 * var(--px)) calc(14 * var(--px)) calc(-8 * var(--px)) rgba(27, 16, 48, .6);
     transition: transform .5s var(--ease-jelly);
   }
   .c-nav__burger i {
     position: absolute;
-    top: 17px;
-    left: 11px;
-    width: 14px;
-    height: 2px;
-    border-radius: 2px;
+    top: calc(17 * var(--px));
+    left: calc(11 * var(--px));
+    width: calc(14 * var(--px));
+    height: calc(2 * var(--px));
+    border-radius: calc(2 * var(--px));
     background: #fff;
     transition: transform .35s var(--ease-flow);
   }
-  .c-nav__burger i:first-child { transform: translateY(-3.5px); }
-  .c-nav__burger i:last-child { transform: translateY(3.5px); }
+  .c-nav__burger i:first-child { transform: translateY(calc(-3.5 * var(--px))); }
+  .c-nav__burger i:last-child { transform: translateY(calc(3.5 * var(--px))); }
   .c-nav__menu[aria-expanded="true"] .c-nav__burger i:first-child { transform: rotate(45deg); }
   .c-nav__menu[aria-expanded="true"] .c-nav__burger i:last-child { transform: rotate(-45deg); }
 
@@ -300,20 +300,20 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
      본문 스크롤은 잠그지 않는다(iOS body 고정의 점프·주소창 문제 회피) → 스크림 탭·스크롤·Esc·링크로 닫힌다(js/nav.js) */
   .c-nav__sheet {
     position: absolute;
-    top: calc(100% + 8px);
-    left: -1px;
-    right: -1px;
+    top: calc(100% + calc(8 * var(--px)));
+    left: calc(-1 * var(--px));
+    right: calc(-1 * var(--px));
     display: block;
-    max-height: calc(100svh - 76px - max(12px, env(safe-area-inset-bottom)));
-    padding: 8px;
+    max-height: calc(100svh - calc(76 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)));
+    padding: calc(8 * var(--px));
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-radius: 28px;
+    border-radius: calc(28 * var(--px));
     background: #fff;
-    box-shadow: 0 0 0 1px rgba(27, 16, 48, .06), 0 28px 56px -20px rgba(27, 16, 48, .42);
+    box-shadow: 0 0 0 calc(1 * var(--px)) rgba(27, 16, 48, .06), 0 calc(28 * var(--px)) calc(56 * var(--px)) calc(-20 * var(--px)) rgba(27, 16, 48, .42);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-8px) scale(.97);
+    transform: translateY(calc(-8 * var(--px))) scale(.97);
     transform-origin: 100% 0;
     transition: opacity .18s ease, transform .3s var(--ease-flow), visibility 0s linear .3s;
   }
@@ -324,41 +324,41 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     transition: opacity .2s ease, transform .55s var(--ease-jelly), visibility 0s;
   }
   .c-nav__links, .c-nav__stores { margin: 0; padding: 0; list-style: none; }
-  .c-nav__links li + li { border-top: 1px solid rgba(27, 16, 48, .07); }
+  .c-nav__links li + li { border-top: calc(1 * var(--px)) solid rgba(27, 16, 48, .07); }
   .c-nav__links a {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    min-height: 56px;
-    padding: 0 14px;
-    border-radius: 16px;
+    gap: calc(12 * var(--px));
+    min-height: calc(56 * var(--px));
+    padding: 0 calc(14 * var(--px));
+    border-radius: calc(16 * var(--px));
     color: var(--ink);
     text-decoration: none;
-    font: 800 24px/1 var(--font-body);
+    font: 800 calc(24 * var(--px))/1 var(--font-body);
     letter-spacing: -.02em;
     -webkit-tap-highlight-color: transparent;
   }
-  .c-nav__links a small { color: var(--ink-sub); font: 600 13px/1 var(--font-body); letter-spacing: 0; }
+  .c-nav__links a small { color: var(--ink-sub); font: 600 calc(13 * var(--px))/1 var(--font-body); letter-spacing: 0; }
   .c-nav__links a:active { background: rgba(255, 95, 162, .1); }
-  .c-nav__links a:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }   /* 패널 안쪽(넘침 잘림)이라 안으로 그린다 */
-  .c-nav__stores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .c-nav__links a:focus-visible { outline: var(--focus-ring); outline-offset: calc(-3 * var(--px)); }   /* 패널 안쪽(넘침 잘림)이라 안으로 그린다 */
+  .c-nav__stores { display: grid; grid-template-columns: 1fr 1fr; gap: calc(8 * var(--px)); margin-top: calc(8 * var(--px)); }
   .c-nav__store {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    height: 52px;
-    border-radius: 999px;
+    gap: calc(8 * var(--px));
+    height: calc(52 * var(--px));
+    border-radius: calc(999 * var(--px));
     background: var(--ink);
     color: #fff;
     text-decoration: none;
-    font: 700 14px/1 var(--font-body);
+    font: 700 calc(14 * var(--px))/1 var(--font-body);
     white-space: nowrap;
   }
   .c-nav__store:active { background: #2E1F4A; }
   .c-nav__store:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-  .c-nav__store svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
+  .c-nav__store svg { flex: none; width: calc(18 * var(--px)); height: calc(18 * var(--px)); fill: currentColor; }
 
   /* 스크림: 시트 뒤 화면을 살짝 눌러 시트에 시선을 모으고, 탭하면 닫힌다(네비 50 바로 아래) */
   .c-nav__scrim {
@@ -402,7 +402,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   --flow-glow: linear-gradient(#0000, #0000);
   /* 패턴 타일(220 정사각, U 2개를 -25° 로 엇갈려 배치, 주황 4.5%). 12-10 사용자: U를 더 크게·더 연하게·주황으로(주황 4.5%).
      타일 크기는 폭 비율(1440 ≈ 360px → U 높이 약 150px, 좁은 폰은 하한 220px) */
-  --upattern-size: max(220px, calc(25 * var(--vw)));
+  --upattern-size: max(calc(220 * var(--px)), calc(25 * var(--vw)));
   --upattern-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23FF8A3D' fill-opacity='.045'%3E%3Cg transform='translate(55 55) rotate(-25) scale(.52) translate(-77 -138)'%3E%3Cpath d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle cx='118' cy='78.78' r='24.38'/%3E%3C/g%3E%3Cg transform='translate(165 165) rotate(-25) scale(.52) translate(-77 -138)'%3E%3Cpath d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle cx='118' cy='78.78' r='24.38'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 html.no-upattern .c-flow {
@@ -428,15 +428,15 @@ html.no-upattern .c-flow {
   --a-win-x: 54%;   --a-win-y: 70%;   /* WIN 목업과 설명을 왼쪽으로 모으고 리본이 뒤로 지나갈 여백을 둔다 */
   /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
   /* 목업 ↔ 설명 간격은 폰 크기에 비례(12-10: 폰을 키운 1920에서 글이 붙어 보임). 1440 ≈ 51px, 1920 ≈ 76px */
-  --step-gap: max(44px, calc(var(--phone-w) * .2));
-  --step-w: clamp(380px, 26.4cqw, 560px);
+  --step-gap: max(calc(44 * var(--px)), calc(var(--phone-w) * .2));
+  --step-w: clamp(calc(380 * var(--px)), 26.4cqw, calc(560 * var(--px)));
   --a-s1-x: calc(var(--a-vote-x) + var(--phone-w) * .69 + var(--step-gap));
   --a-s1-y: var(--a-vote-y);
   --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w));
   --a-s2-y: calc(var(--a-cards-y) + var(--step-cards-half, 18cqw));
   --a-s3-x: calc(var(--a-win-x) - var(--phone-w) * .615 - var(--step-gap) - var(--step-w));
   --a-s3-y: var(--a-win-y);
-  --phone-w: max(190px, calc(var(--ribbon-w) * .85));   /* 리본 굵기에 비례(1440=257, 1920=343, 모바일은 190 하한) */
+  --phone-w: max(calc(190 * var(--px)), calc(var(--ribbon-w) * .85));   /* 리본 굵기에 비례(1440=257, 1920=343, 모바일은 190 하한) */
   --card-w: 14.5cqw;
 
   position: relative;
@@ -446,7 +446,7 @@ html.no-upattern .c-flow {
 }
 /* F-R2 P2-2: 스텝 02 글 → 폰 거리(1440 ≈ 180, 01·03 ≈ 100) — 리본이 글·폰 사이를 지나가서 리본 여유를 남기는 +40까지만 당긴다(+80은 글 끝이 리본에 닿음) */
 @media (min-width: 1280px) {
-  .c-flow__box { --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w) + 40px); }
+  .c-flow__box { --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w) + calc(40 * var(--px))); }
 }
 
 .c-ribbon {
@@ -468,7 +468,7 @@ html.no-upattern .c-flow {
   display: grid;
   grid-template-columns: 1fr;
   justify-items: start;
-  row-gap: clamp(20px, 1.39cqw, 28px);
+  row-gap: clamp(calc(20 * var(--px)), 1.39cqw, calc(28 * var(--px)));
   width: var(--step-w);
   contain: layout;   /* 타이핑 중 글자 opacity가 바깥 레이아웃에 영향 없게 */
   font-family: var(--font-body);
@@ -479,34 +479,34 @@ html.no-upattern .c-flow {
 .c-step__badge {
   display: grid;
   place-items: center;
-  width: clamp(72px, 5cqw, 96px);
+  width: clamp(calc(72 * var(--px)), 5cqw, calc(96 * var(--px)));
   aspect-ratio: 1;
   border-radius: 50%;
   background: linear-gradient(145deg, #F0589E, #D63F8C);
-  box-shadow: 0 10px 20px -8px rgba(214, 63, 140, .5);
+  box-shadow: 0 calc(10 * var(--px)) calc(20 * var(--px)) calc(-8 * var(--px)) rgba(214, 63, 140, .5);
   color: #fff;
-  font: 800 clamp(28px, 1.94cqw, 38px)/1 var(--font-body);
+  font: 800 clamp(calc(28 * var(--px)), 1.94cqw, calc(38 * var(--px)))/1 var(--font-body);
   letter-spacing: .02em;
   font-variant-numeric: tabular-nums;
 }
 .c-step__title {
-  margin: 0 0 -4px;   /* 제목-설명 16px (row-gap 20 - 4) */
+  margin: 0 0 calc(-4 * var(--px));   /* 제목-설명 16px (row-gap 20 - 4) */
   min-height: 1.1em;
   color: var(--ink);
-  font: 800 clamp(34px, 3.334vw, 64px)/1.1 var(--font-body);   /* H2(63px)보다 한 단계 아래: 1440 = 48 · 1920 = 64 */
+  font: 800 clamp(calc(34 * var(--px)), 3.334vw, calc(64 * var(--px)))/1.1 var(--font-body);   /* H2(63px)보다 한 단계 아래: 1440 = 48 · 1920 = 64 */
   letter-spacing: -.02em;
   text-transform: none;
   white-space: nowrap;
-  scroll-margin-top: 120px;
+  scroll-margin-top: calc(120 * var(--px));
 }
 /* 네비 Win: 제목은 1위 폰 위쪽 끝보다 아래라, 폰 머리까지 보이게 여유를 더 준다(cqw = 박스 폭) */
-.c-step--win .c-step__title { scroll-margin-top: calc(96px + 19cqw); }
+.c-step--win .c-step__title { scroll-margin-top: calc(calc(96 * var(--px)) + 19cqw); }
 .c-step__desc {
   max-width: 30ch;
   min-height: calc(3 * 1.55em);   /* 타이핑 전후 높이 동일 */
   margin: 0;
   color: var(--ink-sub);
-  font: 500 clamp(22px, 1.53cqw, 30px)/1.55 var(--font-body);   /* 상한 26 → 30: 1920에서 커진 폰·카드와 비율 맞춤(1920 ≈ 29) */
+  font: 500 clamp(calc(22 * var(--px)), 1.53cqw, calc(30 * var(--px)))/1.55 var(--font-body);   /* 상한 26 → 30: 1920에서 커진 폰·카드와 비율 맞춤(1920 ≈ 29) */
   word-break: keep-all;
   text-wrap: balance;   /* 끝 어절 한 개만 다음 줄로 떨어지지 않게 */
 }
@@ -516,9 +516,9 @@ html.no-upattern .c-flow {
 /* ---------- 02 CHECK 5칸 미터(js/meter.js): 라벨 + 세그먼트 5칸. 치수는 이 장면 규칙대로 cqw ----------
    칸 채움 = ::after scaleX(0→1) 한 장(transform만). is-armed 뒤에만 --ease-jelly 전환(첫 적용 때 튀지 않게), reduced는 전환 없음 */
 .c-meter { display: flex; align-items: center; gap: .9cqw; margin-top: .3cqw; }
-.c-meter__label { color: var(--ink-sub); font: 800 clamp(11px, .8cqw, 16px)/1 var(--font-body); letter-spacing: .14em; white-space: nowrap; }
+.c-meter__label { color: var(--ink-sub); font: 800 clamp(calc(11 * var(--px)), .8cqw, calc(16 * var(--px)))/1 var(--font-body); letter-spacing: .14em; white-space: nowrap; }
 .c-meter__segs { display: flex; gap: .4cqw; }
-.c-meter__segs i { position: relative; width: 2.6cqw; height: max(8px, .9cqw); border-radius: 999px; background: rgba(27, 16, 48, .1); }
+.c-meter__segs i { position: relative; width: 2.6cqw; height: max(calc(8 * var(--px)), .9cqw); border-radius: calc(999 * var(--px)); background: rgba(27, 16, 48, .1); }
 .c-meter__segs i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #FF9B63, #E96AB4); transform: scaleX(0); transform-origin: 0 50%; }
 .c-meter__segs i.is-on::after { transform: none; }
 .c-meter.is-armed .c-meter__segs i::after { transition: transform .7s var(--ease-jelly) calc(var(--i) * .08s); }
@@ -526,11 +526,11 @@ html.no-upattern .c-flow {
 @media (prefers-reduced-motion: reduce) { .c-meter.is-armed .c-meter__segs i::after { transition: none; } }
 
 @media (min-width: 768px) and (max-width: 1279px) {
-  .c-flow__box { --step-w: clamp(240px, 26vw, 332px); }
-  .c-step { row-gap: 16px; }
-  .c-step__badge { width: 56px; font-size: 22px; }
-  .c-step__title { font-size: clamp(32px, 3.334vw, 48px); }   /* 1280 경계에서 기본값(3.334vw)과 이어지게 */
-  .c-step__desc { font-size: 18px; }
+  .c-flow__box { --step-w: clamp(calc(240 * var(--px)), 26vw, calc(332 * var(--px))); }
+  .c-step { row-gap: calc(16 * var(--px)); }
+  .c-step__badge { width: calc(56 * var(--px)); font-size: calc(22 * var(--px)); }
+  .c-step__title { font-size: clamp(calc(32 * var(--px)), 3.334vw, calc(48 * var(--px))); }   /* 1280 경계에서 기본값(3.334vw)과 이어지게 */
+  .c-step__desc { font-size: calc(18 * var(--px)); }
 }
 
 /* ---------- 폰 배치: 중심을 앵커에 맞춘다(margin %도 박스 폭 기준이라 width와 같은 단위) ---------- */
@@ -554,10 +554,10 @@ html.no-upattern .c-flow {
   margin: 0;
   padding: 1.1cqw;
   list-style: none;
-  border: 1px solid rgba(27, 16, 48, .06);
+  border: calc(1 * var(--px)) solid rgba(27, 16, 48, .06);
   border-radius: 1.4cqw;
   background: rgba(255, 255, 255, .88);
-  box-shadow: 0 24px 48px -28px rgba(59, 47, 143, .35);
+  box-shadow: 0 calc(24 * var(--px)) calc(48 * var(--px)) calc(-28 * var(--px)) rgba(59, 47, 143, .35);
   overflow: clip;   /* 카드 등장(오른쪽에서 밀려 들어옴, scroll.js) 중 FINAL 카드가 흰 패널 밖으로 넘치던 것 → 패널 안에서만 보인다(QA 데스크톱) */
 }
 .c-card {
@@ -568,7 +568,7 @@ html.no-upattern .c-flow {
 }
 .c-card__post {
   overflow: hidden;
-  border: 1px solid rgba(27, 16, 48, .08);
+  border: calc(1 * var(--px)) solid rgba(27, 16, 48, .08);
   border-radius: 1cqw;
   background: #fff;
 }
@@ -577,7 +577,7 @@ html.no-upattern .c-flow {
   align-items: center;
   gap: .5cqw;
   padding: .7cqw .8cqw;
-  font-size: clamp(10px, .9cqw, 19px);
+  font-size: clamp(calc(10 * var(--px)), .9cqw, calc(19 * var(--px)));
   line-height: 1.2;
 }
 .c-card__icon {
@@ -619,15 +619,15 @@ html.no-upattern .c-flow {
 }
 .c-card__pill {
   padding: .35cqw 1.2cqw;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   background: #E4E1FF;
   color: #3B2F8F;
-  font: 700 clamp(11px, .85cqw, 17px)/1.2 var(--font-body);
+  font: 700 clamp(calc(11 * var(--px)), .85cqw, calc(17 * var(--px)))/1.2 var(--font-body);
   letter-spacing: .04em;
 }
 .c-card__cap {
   color: var(--ink-sub);
-  font: 500 clamp(11px, .85cqw, 17px)/1.3 var(--font-body);
+  font: 500 clamp(calc(11 * var(--px)), .85cqw, calc(17 * var(--px)))/1.3 var(--font-body);
 }
 
 /* =================== 리워드: 빌보드 블롭 벡터(사진 리빌·도킹, js/dock.js · js/scroll.js) =================== */
@@ -636,14 +636,14 @@ html.no-upattern .c-flow {
 .c-reward {
   position: relative;
   /* #reward는 섹션 앵커: 상단 패딩을 빼고 프레임을 고정 내비 하단 + 비율 여백(1440=32px)에 놓는다. 내비가 큰 화면에서 커져도 같이 따라간다 */
-  scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 2.22 * var(--vw) - clamp(40px, calc(5 * var(--vw)), 80px));
+  scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 2.22 * var(--vw) - clamp(calc(40 * var(--px)), calc(5 * var(--vw)), calc(80 * var(--px))));
   /* 하단은 캐러셀 상단 패딩(--s-sec-y)과 합쳐 1440 기준 프레임 끝 → 아이브로우 ≈ 200px */
-  padding: clamp(40px, calc(5 * var(--vw)), 80px) 0 clamp(40px, calc(4 * var(--vw)), 80px);
+  padding: clamp(calc(40 * var(--px)), calc(5 * var(--vw)), calc(80 * var(--px))) 0 clamp(calc(40 * var(--px)), calc(4 * var(--vw)), calc(80 * var(--px)));
 }
 .c-reward__scene {
   --frame-h: 86%;   /* 프레임 높이(나머지는 지지대) */
   position: relative;
-  width: min(1280px, 92vw);
+  width: min(calc(1280 * var(--px)), 92vw);
   aspect-ratio: 16 / 9;
   margin: 0 auto;
 }
@@ -652,24 +652,24 @@ html.no-upattern .c-flow {
   inset: 0 0 auto;
   z-index: 3;
   height: var(--frame-h);
-  padding: 14px;
-  border-radius: 28px;
+  padding: calc(14 * var(--px));
+  border-radius: calc(28 * var(--px));
   background: linear-gradient(160deg, #2A1D45, #1B1030);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 40px 80px -30px rgba(27, 16, 48, .35);
+  box-shadow: inset 0 0 0 calc(1 * var(--px)) rgba(255, 255, 255, .12), 0 calc(40 * var(--px)) calc(80 * var(--px)) calc(-30 * var(--px)) rgba(27, 16, 48, .35);
 }
 
 /* 리워드 끝 장면: 전광판은 직사각형 프레임으로 펼쳐진다 */
 /* 데스크톱은 화면 폭의 62%로 1440·1920 같은 비율(1440 → 893px, 1920 → 1190px). 80vw는 과하게 커 보여 약 22% 줄였다.
    태블릿 쪽은 780px 아래로 줄지 않되 92vw를 넘지 않고, 낮은 화면에선 높이(78svh)로 멈춘다.
    리본·윤곽 경로는 JS가 씬 박스를 실측하므로 크기만 바꿔도 따라온다 */
-.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; width: min(92vw, max(780px, 62vw), 78svh * 1709 / 967); }
+.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; width: min(92vw, max(calc(780 * var(--px)), 62vw), 78svh * 1709 / 967); }
 .c-reward__frame {
   padding: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
-.c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(83, 43, 110, .12)); }
+.c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(24 * var(--px)) calc(30 * var(--px)) rgba(83, 43, 110, .12)); }
 /* 리본이 닿으면 가로 그라데이션 선이 먼저 펼쳐지고, 직사각형 이미지가 위아래로 열려 화면을 채운다. */
 .c-reward__frame.is-armed .c-reward__vector {
   clip-path: inset(var(--clip-top, 50%) 0 var(--clip-bottom, 50%) 0);
@@ -687,9 +687,9 @@ html.no-upattern .c-flow {
 }
 .c-reward__frame.is-armed.is-docked .c-reward__vector { clip-path: inset(0); }
 .c-reward__frame.is-armed::before {
-  content:''; position:absolute; z-index:4; left:0; top:var(--oy,50%); width:100%; height:clamp(5px,.75vw,12px);
+  content:''; position:absolute; z-index:4; left:0; top:var(--oy,50%); width:100%; height:clamp(calc(5 * var(--px)),.75vw,calc(12 * var(--px)));
   pointer-events:none; opacity:var(--line,0); transform:translateY(-50%) scaleX(var(--line,0)); transform-origin:left center;
-  background:linear-gradient(90deg,#ff9b63 0%,#ed4f94 48%,#9b70d6 100%); border-radius:999px;
+  background:linear-gradient(90deg,#ff9b63 0%,#ed4f94 48%,#9b70d6 100%); border-radius:calc(999 * var(--px));
 }
 /* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다 */
 .c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; }
@@ -733,7 +733,7 @@ html.no-upattern .c-flow {
    cqw는 이 변수를 쓰는 자손(.c-phone·.c-card·.c-cards) 기준으로 풀리므로 = .c-flow__box 폭 */
 @media (min-width: 1280px) {
   .c-flow__box {
-    --xw: max(0px, 100cqw - 1440px);
+    --xw: max(0px, 100cqw - calc(1440 * var(--px)));
     --phone-w: calc(var(--ribbon-w) * .85 + var(--xw) * .08);
     --card-w: calc(14.5cqw + var(--xw) * .03);
   }
@@ -747,20 +747,20 @@ html.no-upattern .c-flow {
    왕관(css/decor.css)은 --a-win-x/y를 읽는다 → 1위 폰이 박스 마지막 자식이라 박스 아래 기준으로 계산해 넘긴다 */
 @media (max-width: 767px) {
   .c-flow__box {
-    --phone-w: clamp(200px, 62vw, 280px);
+    --phone-w: clamp(calc(200 * var(--px)), 62vw, calc(280 * var(--px)));
     --phone-h: calc(var(--phone-w) * 2.0992);   /* 폰 높이 = 폭 × 713.74/340 */
     --phone-crop: .2;                            /* 아래 20%는 레이아웃에서 빼고 마스크로 녹인다 */
     --box-pb: 0px;   /* 12-10 모바일 2차: 1위 폰 잘림선 = 박스 바닥(리워드가 바로 이어 올라온다) */
     --a-win-x: 56%;
     --a-win-y: calc(100% - var(--box-pb) - var(--phone-h) * (.5 - var(--phone-crop)));
-    --card-w: min(340px, calc(100cqw / 1.18 - 12px));   /* 약 1.18장 보임(카드+간격 12 = 화면/1.18): 다음 카드가 살짝 */
+    --card-w: min(calc(340 * var(--px)), calc(100cqw / 1.18 - calc(12 * var(--px))));   /* 약 1.18장 보임(카드+간격 12 = 화면/1.18): 다음 카드가 살짝 */
     aspect-ratio: auto;
     display: flex;
     flex-direction: column;
-    padding: 24px 0 var(--box-pb);
+    padding: calc(24 * var(--px)) 0 var(--box-pb);
   }
   .c-part { display: flex; flex-direction: column; }
-  .c-part + .c-part { margin-top: 20px; }
+  .c-part + .c-part { margin-top: calc(20 * var(--px)); }
 
   /* 단계 설명: 흐름 속 카드. 배지·제목 한 줄, 본문 아래(빈 min-height 제거 — 글자는 opacity만 바뀌어 높이 불변) */
   .c-step {
@@ -769,33 +769,33 @@ html.no-upattern .c-flow {
     transform: none;
     grid-template-columns: auto 1fr;
     align-items: center;
-    column-gap: 12px;
-    row-gap: 8px;
+    column-gap: calc(12 * var(--px));
+    row-gap: calc(8 * var(--px));
     width: auto;
     max-width: none;
-    margin: 0 20px;   /* 12-10 모바일 2차: 화면 좌우 20px 고정(기존 4%) */
-    padding: 14px 18px 16px;
-    border: 1px solid rgba(255, 255, 255, .7);
-    border-radius: 22px;
+    margin: 0 calc(20 * var(--px));   /* 12-10 모바일 2차: 화면 좌우 20px 고정(기존 4%) */
+    padding: calc(14 * var(--px)) calc(18 * var(--px)) calc(16 * var(--px));
+    border: calc(1 * var(--px)) solid rgba(255, 255, 255, .7);
+    border-radius: calc(22 * var(--px));
     background: rgba(255, 251, 227, .62);   /* 12-10 사용자: 불투명하면 리본이 잘린 것처럼 보임 → 반투명으로 리본 선이 살짝 비치게(배지는 크림 테로 분리) */
-    box-shadow: 0 8px 24px -14px rgb(45 27 58 / .25);
+    box-shadow: 0 calc(8 * var(--px)) calc(24 * var(--px)) calc(-14 * var(--px)) rgb(45 27 58 / .25);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다 */
   }
   .c-step > :not(.c-step__badge, .c-step__title) { grid-column: 1 / -1; }
   /* 배지: 리본(분홍 계열) 위에서도 원이 묻히지 않게 한 톤 짙게(흰 글자 대비 ≈ 5:1) + 크림 테로 분리 */
   .c-step__badge {
-    width: 40px;
-    font-size: 16px;
+    width: calc(40 * var(--px));
+    font-size: calc(16 * var(--px));
     background: linear-gradient(145deg, #D9478F, #B82E76);
-    box-shadow: 0 0 0 2px #FFFBE3, 0 6px 12px -5px rgba(184, 46, 118, .55);
+    box-shadow: 0 0 0 calc(2 * var(--px)) #FFFBE3, 0 calc(6 * var(--px)) calc(12 * var(--px)) calc(-5 * var(--px)) rgba(184, 46, 118, .55);
   }
-  .c-step__title { margin: 0; font-size: 24px; scroll-margin-top: 96px; }
-  .c-step--win .c-step__title { scroll-margin-top: 96px; }
-  .c-step__desc { max-width: none; min-height: 0; font-size: 15px; }
-  .c-meter { gap: 3cqw; margin-top: 2px; }
-  .c-meter__label { font-size: 13px; }
+  .c-step__title { margin: 0; font-size: calc(24 * var(--px)); scroll-margin-top: calc(96 * var(--px)); }
+  .c-step--win .c-step__title { scroll-margin-top: calc(96 * var(--px)); }
+  .c-step__desc { max-width: none; min-height: 0; font-size: calc(15 * var(--px)); }
+  .c-meter { gap: 3cqw; margin-top: calc(2 * var(--px)); }
+  .c-meter__label { font-size: calc(13 * var(--px)); }
   .c-meter__segs { gap: 1.2cqw; }
-  .c-meter__segs i { width: 7cqw; height: 8px; }
+  .c-meter__segs i { width: 7cqw; height: calc(8 * var(--px)); }
 
   /* 폰: 흐름 속 가운데(1위 폰은 리본 왼쪽 레인이 보이게 살짝 오른쪽). 아래 20%는 마스크로 크림에 녹이고 그만큼 레이아웃에서 뺀다
      (마스크는 3D 문맥 밖 상자에만 → 슬래브 preserve-3d는 그대로) */
@@ -803,7 +803,7 @@ html.no-upattern .c-flow {
     position: relative;
     left: auto; top: auto;
     flex: none;
-    margin: 12px auto calc(var(--phone-h) * var(--phone-crop) * -1);
+    margin: calc(12 * var(--px)) auto calc(var(--phone-h) * var(--phone-crop) * -1);
   }
   /* 아래 20% 페이드: 기울어진 폰 테두리가 상자 밖으로 나가므로, 원근 상자(.phone-wrap)를 위 6%·양옆 15% 넓히고 거기에 마스크를 건다
      (상자 폭에 마스크/클립을 걸면 양옆 테두리가 잘렸다). .phone은 원래 자리로 되돌려 크기·원근은 그대로 */
@@ -823,10 +823,10 @@ html.no-upattern .c-flow {
   .c-cards {
     position: relative;
     left: auto; top: auto;
-    gap: 12px;
+    gap: calc(12 * var(--px));
     width: auto;
-    margin: 12px 0 0;
-    padding: 4px 16px 18px;
+    margin: calc(12 * var(--px)) 0 0;
+    padding: calc(4 * var(--px)) calc(16 * var(--px)) calc(18 * var(--px));
     border: 0;
     border-radius: 0;
     background: none;
@@ -834,54 +834,54 @@ html.no-upattern .c-flow {
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 16px;
+    scroll-padding-inline: calc(16 * var(--px));
     scrollbar-width: none;
     touch-action: pan-x pan-y;
   }
   .c-cards::-webkit-scrollbar { display: none; }
   .c-card {
     flex: none;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid rgba(27, 16, 48, .06);
-    border-radius: 20px;
+    gap: calc(10 * var(--px));
+    padding: calc(10 * var(--px));
+    border: calc(1 * var(--px)) solid rgba(27, 16, 48, .06);
+    border-radius: calc(20 * var(--px));
     background: rgba(255, 255, 255, .94);
-    box-shadow: 0 14px 28px -20px rgba(59, 47, 143, .45);
+    box-shadow: 0 calc(14 * var(--px)) calc(28 * var(--px)) calc(-20 * var(--px)) rgba(59, 47, 143, .45);
     scroll-snap-align: start;
   }
-  .c-card__post { border-radius: 14px; }
-  .c-card__head { gap: 8px; padding: 10px 12px; font-size: 14px; }
-  .c-card__icon { width: 24px; font-size: 13px; border-radius: 7px; }
+  .c-card__post { border-radius: calc(14 * var(--px)); }
+  .c-card__head { gap: calc(8 * var(--px)); padding: calc(10 * var(--px)) calc(12 * var(--px)); font-size: calc(14 * var(--px)); }
+  .c-card__icon { width: calc(24 * var(--px)); font-size: calc(13 * var(--px)); border-radius: calc(7 * var(--px)); }
   .c-card__who { font-weight: 600; }
-  .c-card__x { width: 16px; }
+  .c-card__x { width: calc(16 * var(--px)); }
   .c-card__img { aspect-ratio: 16 / 10; }
-  .c-card__meta { flex-direction: row; justify-content: center; gap: 8px; }
-  .c-card__pill { padding: 4px 12px; font-size: 13px; }
-  .c-card__cap { font-size: 14px; }
+  .c-card__meta { flex-direction: row; justify-content: center; gap: calc(8 * var(--px)); }
+  .c-card__pill { padding: calc(4 * var(--px)) calc(12 * var(--px)); font-size: calc(13 * var(--px)); }
+  .c-card__cap { font-size: calc(14 * var(--px)); }
 }
 
 /* 리워드·리본 토큰 모바일 */
 @media (max-width: 767px) {
   :root { --ribbon-w: 18vw; }   /* js/ribbon.js mobileGeometry stroke(W × .18)와 동일. 26vw는 화면을 덮었다 */
-  .c-reward { scroll-margin-top: 48px; padding-top: 24px; }   /* 내비 하단 56 + 여유 16 - 섹션 패딩 24 */
+  .c-reward { scroll-margin-top: calc(48 * var(--px)); padding-top: calc(24 * var(--px)); }   /* 내비 하단 56 + 여유 16 - 섹션 패딩 24 */
   .c-reward__frame { padding: 0; border-radius: 0; }
   /* 12-10 사용자: 모바일 전광판은 세로 블롭. 가로 블롭(1709:967)은 390에서 326×184(화면 높이 22%)로 답답했다.
      viewBox 900×1200(3:4)과 같은 비율 — 블롭 윤곽·사진 크롭은 index.html 스크립트가 바꾼다(데스크톱 그대로).
      폭은 화면 거의 전부(좌우 8px, 블롭 볼록부만 닿고 나머진 안쪽으로 들어가 여백처럼 보인다), 낮은 화면은 높이 68svh에서 멈춘다.
      390×844 → 374×499(59%) · 360×740 → 344×459(62%) · 320×568 → 290×386(68%) · 430×932 → 414×552(59%) */
-  .c-reward__scene { aspect-ratio: 3 / 4; width: min(100vw - 2 * var(--content-gutter, 20px), 68svh * 3 / 4); }   /* 12-15 A안: 블롭 → 둥근 사각 카드(윤곽은 index.html data-d-m). 좌우 = 콘텐츠 여백 20(F-R1 P2-7, 예전 92vw = 390에서 16/15) */
+  .c-reward__scene { aspect-ratio: 3 / 4; width: min(100vw - 2 * var(--content-gutter, calc(20 * var(--px))), 68svh * 3 / 4); }   /* 12-15 A안: 블롭 → 둥근 사각 카드(윤곽은 index.html data-d-m). 좌우 = 콘텐츠 여백 20(F-R1 P2-7, 예전 92vw = 390에서 16/15) */
   /* 12-23 세로 크롭(578×770) 왼쪽 가장자리 간판 글자('Apple Music' → 'usic')가 반쯤 잘려 보였다.
      이미지 상자(viewBox 900×1200 단위, CSS가 width/height 속성보다 우선)를 4/3배로 키우고 오른쪽 끝을 맞춰 원본 왼쪽 225 단위를 프레임 밖으로 민다.
      135만 밀면 'usic'은 빠지지만 그 아래 왼쪽 'pelé' 간판이 반쯤 잘렸다 → 둘 다 빠지는 225. 세로 여분 400은 위 1/3 · 아래 2/3(군중)에서 던다.
      대가: 표시 밀도 1.61x → 1.21x(파일 교체 없이 가능한 범위). U 전광판이 화면 중심이 된다 */
   .c-reward__vector { overflow: hidden; }   /* 커진 상자가 viewBox 밖으로 넘친 부분을 자른다(리빌 clip-path가 없는 정적·reduced-motion 상태에서도) */
-  .c-reward__vector image { x: -300px; y: -133px; width: 1200px; height: 1600px; }
+  .c-reward__vector image { x: -300px; y: -133px; width: 1200px; height: 1600px; }   /* SVG 사용자 단위(viewBox 900×1200 기준) — --px 변환 대상 아님 */
   /* 아래 여백: 리워드 아래 패딩 + 캐러셀 상단 패딩이 겹쳐 블롭 밑이 크게 비었다 → 리워드 쪽 하단 패딩 0
      (모바일은 영상 섹션 헤더도 숨기지 않는다 — js/dock.js) */
   .c-reward { padding-bottom: 0; }
   /* 12-10 모바일 2차: 1위 폰(아래 20% 크림으로 녹음)과 블롭 사이 빈 띠(~250px) → 블롭을 폰 페이드 구간까지 끌어올린다.
      리본 접점은 js/ribbon.js가 씬 박스를 실측하므로 그대로 따라온다(.c-reward는 z-index 없음 → 프레임 z3이 리본 위) */
-  .c-reward { margin-top: 24px; }   /* 12-11 사용자: -48은 블롭이 폰 페이드와 겹쳐 보였다 → 폰이 다 녹은 뒤 여백을 두고 시작 */
+  .c-reward { margin-top: calc(24 * var(--px)); }   /* 12-11 사용자: -48은 블롭이 폰 페이드와 겹쳐 보였다 → 폰이 다 녹은 뒤 여백을 두고 시작 */
 }
 
 /* 리본 끝 hand-off: 쐐기(깔때기)·블롭 둘레 테두리 선은 쓰지 않는다(마크업·규칙 제거).
@@ -889,14 +889,14 @@ html.no-upattern .c-flow {
 
 /* Wide desktop navigation, continuous from the 1440 layout. */
 @media(min-width:1441px){
-  :root {--nav-h:clamp(52px,calc(4.16667vw - 8px),76px)}
-  .c-nav {--vw: min(1vw,20px)}
+  :root {--nav-h:clamp(calc(52 * var(--px)),calc(4.16667vw - calc(8 * var(--px))),calc(76 * var(--px)))}
+  .c-nav {--vw: min(1vw,calc(20 * var(--px)))}
 }
 
 /* Main flow links and long titles */
 .c-step--vote .c-step__title { white-space: normal; }
-.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: 48px; padding: .65em 1.2em; border: 1px solid #ce4686; border-radius: 999px; color: #a72f6b; font-size: clamp(14px, 1.05vw, 20px); font-weight: 700; text-decoration: none; background: #fff; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 바탕 불투명(F-R1 P2-8: 768에서 반투명 #fff8 아래로 리본 분홍이 비쳤다) */
-.c-step__link:hover, .c-step__link:focus-visible { background: #a72f6b; color: white; }
+.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: calc(48 * var(--px)); padding: .65em 1.2em; border: calc(1 * var(--px)) solid #ce4686; border-radius: calc(999 * var(--px)); color: #a72f6b; font-size: clamp(calc(14 * var(--px)), 1.05vw, calc(20 * var(--px))); font-weight: 700; text-decoration: none; background: #fff; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 바탕 불투명(F-R1 P2-8: 768에서 반투명 #fff8 아래로 리본 분홍이 비쳤다) */
+.c-step__link:focus-visible { background: #a72f6b; color: white; } @media (hover: hover) { .c-step__link:hover { background: #a72f6b; color: white; } }
 /* 눌림 = 스토어 버튼과 같은 결(scale, .12s), 놓으면 젤리 복귀. reduced-motion은 크기 변화 없음 */
 .c-step__link:active { scale: .97; transition-duration: .2s, .2s, .12s; }
 @media (prefers-reduced-motion: reduce) { .c-step__link:active { scale: none; } }
@@ -904,21 +904,21 @@ html.no-upattern .c-flow {
    버튼은 설명에 붙되 숨은 조금 더(행 간격 + 8). 768~1023은 좁은 폭에서 3줄로 꺾이므로 기존 3줄 유지 */
 @media (min-width: 1024px) {
   .c-step__desc { min-height: calc(2 * 1.55em); }
-  .c-step__link { margin-top: 8px; }
+  .c-step__link { margin-top: calc(8 * var(--px)); }
 }
 @media (min-width: 768px) and (max-width: 923px) {
-  .c-flow__box { --step-w: clamp(220px, 26vw, 240px); }
-  .c-step__title { font-size: 30px; }   /* P2-2: 설명 폭 220에서 32px 'MONTHLY PICK'이 넘쳐 3줄 → 30px로 'MONTHLY PICK' / '/ 1PICK' 두 줄(390 24px보다는 큼) */
+  .c-flow__box { --step-w: clamp(calc(220 * var(--px)), 26vw, calc(240 * var(--px))); }
+  .c-step__title { font-size: calc(30 * var(--px)); }   /* P2-2: 설명 폭 220에서 32px 'MONTHLY PICK'이 넘쳐 3줄 → 30px로 'MONTHLY PICK' / '/ 1PICK' 두 줄(390 24px보다는 큼) */
 }
 /* P3-2: 768~1023 좁은 설명 폭에서 마지막 어절만 떨어지던 줄('주어져요!') — balance가 <br> 뒤 구간엔 안 먹어 pretty로 끝줄 고아만 막는다 */
 @media (min-width: 768px) and (max-width: 1023px) { .c-step__desc { text-wrap: pretty; } }
 /* R5(F-R4 R4-9): 03 WINNER 설명만 3줄('글로벌한 광고의 / 기회가 주어져요!')이던 것 → 03 칸만 296으로 넓혀 01·02처럼 2줄.
    03은 1위 폰 오른쪽 빈 자리(768 x389~685, 여백 736 안)라 리본·폰과 겹치지 않는다 */
-@media (min-width: 768px) and (max-width: 1023px) { .c-step--win { width: max(var(--step-w), 296px); } }
+@media (min-width: 768px) and (max-width: 1023px) { .c-step--win { width: max(var(--step-w), calc(296 * var(--px))); } }
 /* F-R1 P2-8: 768~943에서 02 설명 둘째 줄 끝('해보세요!')이 리본 위에 걸렸다(768 겹침 36% · 900 1%, 화면 실측).
    리본 왼쪽 레인 안으로 폭에 비례해 민다: 768 −96px → 900 −24px → 944부터 0. (실측: 768 −96에서 겹침 0%) */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .c-step--check { margin-left: min(0px, max(-96px, calc(54.5vw - 514.6px))); }
+  .c-step--check { margin-left: min(0px, max(calc(-96 * var(--px)), calc(54.5vw - calc(514.6 * var(--px))))); }
 }
 @media (max-width: 767px) { .c-step { grid-template-columns: auto minmax(0, 1fr); } }
 
@@ -928,7 +928,7 @@ html.no-upattern .c-flow {
     --flow-ratio: 2.42;
     /* 12-24 피드백: 폰 바깥 여백을 1440 기준 하나로(01 왼쪽 = 02 오른쪽 = 03 왼쪽). 세 폰 중심이 --pin-x를 좌우 대칭으로 나눠 쓴다.
        30% = 01의 기존 자리(더 왼쪽이면 01 오른쪽이 빈다). 좁아지면 24%까지 이어서 줄어든다(1280 → 약 880) */
-    --pin-x: clamp(24%, calc(43vw - 166px), 30%);
+    --pin-x: clamp(24%, calc(43vw - calc(166 * var(--px))), 30%);
     --a-vote-x: var(--pin-x);
     --a-cards-x: calc(100% - var(--pin-x) - var(--phone-w) * .5);
     --a-win-x: var(--pin-x);
@@ -940,4 +940,10 @@ html.no-upattern .c-flow {
     /* WIN이 올라간 만큼 박스 아래를 당겨 1위 폰 → 리워드 여백은 그대로(이전 win-y 70%와의 차이, 높이% → 폭% = × flow-ratio) */
     margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio));
   }
+}
+
+/* 12/24 터치(RESP-QA R-05): 터치 태블릿(768~1180)은 데스크톱 내비를 쓰는데 링크 높이 24~34 → 겉보기 그대로 히트만 44.
+   ::after는 밑줄이라 ::before를 히트 레이어로 */
+@media (pointer: coarse) and (min-width: 768px) {
+  .c-nav__list a::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; }
 }

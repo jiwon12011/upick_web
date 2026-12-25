@@ -11,7 +11,7 @@ html.has-cursor :fullscreen,
 html.has-cursor :fullscreen * { cursor: auto !important; }
 
 .u-cursor {
-  --cu: max(.85px, calc(var(--vw) / 14.4));
+  --cu: max(calc(.85 * var(--px)), calc(var(--vw) / 14.4));
   --grad: linear-gradient(135deg, #FF9B63, #FF6F8E 36%, #E96AB4 68%, #B99BF2);
   position: fixed;
   left: 0;

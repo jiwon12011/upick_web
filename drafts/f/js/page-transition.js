@@ -9,6 +9,8 @@
    - 메인 index는 인트로가 재생되는 로드(html.intro-on)면 들어오는 전환 생략(인트로가 곧 등장 연출).
    - bfcache 복귀(pageshow persisted)면 숨김·애니메이션을 즉시 원상복구. reduced-motion이면 아무것도 하지 않는다(그냥 이동).
    - 안전장치: WAAPI 미지원·JS 에러여도 링크는 그대로 동작(이동은 타이머로 보장), 숨김은 늦어도 .4s 뒤 페이드 시작.
+   - Pick Relay(12-24): 크로스 도큐먼트 View Transitions 지원 브라우저(Chrome·Edge 126+, Safari 18.2+)는 css/page-relay.css가 전환을 맡고
+     이 파일은 밑줄 요소 주입·제목 이름 정리·인트로 로드 건너뛰기만 한다. 아래 WAAPI 페이드는 미지원 브라우저(Firefox 등) 폴백.
    - 비교안 ?pt=title(Title Relay, js/pt-title.js): h1 글자가 목적지 제목으로 굴러 바뀐 뒤 페이드·이동, 도착 페이지 h1은 굴러 들어온다.
      모드는 저장하지 않고 내부 이동 URL에 pt=title을 이어 붙여 유지한다. ?micro=0이면 꺼지고 기본 페이드. 쿼리가 없으면 기존과 동일. */
 (function () {
@@ -24,6 +26,77 @@
   if (reduced) { try { sessionStorage.removeItem(KEY); } catch (e) {} return; }
   var TITLE = false;   // ?pt=title 비교안. 모듈은 이 모드일 때만 주입
   try { TITLE = new URLSearchParams(location.search).get('pt') === 'title' && d.getAttribute('data-micro') !== 'off'; } catch (e) {}
+  // [비교용] ?abch=1 → About 히어로 AHEAD/KOREA를 예전처럼 글자마다 35ms 간격으로(css/reveal.css). 기본 = 한 줄이 함께(줄 마스크, 다른 서브와 같은 문법)
+  try { if (new URLSearchParams(location.search).get('abch') === '1') d.classList.add('rv-ch'); } catch (e) {}
+
+  // ── Pick Relay(css/page-relay.css): 크로스 도큐먼트 View Transitions 지원 브라우저면 이 파일의 JS 페이드는 쓰지 않는다(소유자 하나).
+  //    여기서는 ① 현재 탭 밑줄 요소 주입 ② 화면 밖 제목은 이름 빼기 ③ 인트로 재생 로드·title 비교안이면 전환 건너뛰기만 한다.
+  //    pagereveal은 첫 렌더 전에 등록돼야 해서 head의 일반 스크립트(이 파일)에 둔다.
+  var VT = false;
+  try { VT = 'CSSViewTransitionRule' in window && 'onpagereveal' in window; } catch (e) {}
+  if (VT && !TITLE) {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    var PICK = '.c-nav__list > li:not(.c-nav__home) > a[aria-current="page"]';
+    var H1S = 'h1.ab-hero__eyebrow, h1.lg-title';
+    var ensurePick = function () {
+      var a = document.querySelector(PICK);
+      if (!a || a.querySelector('.c-nav__pick')) return;
+      var i = document.createElement('i');
+      i.className = 'c-nav__pick'; i.setAttribute('aria-hidden', 'true');
+      a.appendChild(i); a.classList.add('has-pick');
+    };
+    // 제목이 화면에 (조금이라도) 보일 때만 릴레이 — 스크롤해 내려간 페이지에서 떠나면 제목이 화면 밖에서 날아오지 않게
+    var fitTitle = function () {
+      var h = document.querySelector(H1S);
+      if (!h) return;
+      h.classList.remove('pr-off');
+      var r = h.getBoundingClientRect();
+      if (!r.height || r.bottom <= 0 || r.top >= innerHeight) h.classList.add('pr-off');
+    };
+    // 큰 디스플레이 제목(MONTHLY PICK · ON THE SCREEN · AHEAD KOREA · 시상식 이름): 떠날 때 화면에 보이면 옛 화면(root)에서 떼어
+    // 따로 빨리 걷는다(page-relay.css page-mark, .18s) → 새 제목이 오를 때 옛 큰 제목 잔상과 겹치지 않는다(QA Q2-05)
+    var MARKS = '#monthly-title, .sc-mark, .ab-hero__mark, .ad .ad-title';
+    var markOut = function () {
+      var m = document.querySelector(MARKS);
+      if (!m) return;
+      var r = m.getBoundingClientRect();
+      if (r.height && r.bottom > 0 && r.top < innerHeight) m.classList.add('pr-mark-out');
+    };
+    var veil = function (e) {   // 메인 인트로가 재생되는 로드: 인트로가 곧 등장 연출 → 전환 없이 바로
+      if (!e.viewTransition) return;
+      if (d.classList.contains('intro-on')) { e.viewTransition.ready.catch(function () {}); e.viewTransition.skipTransition(); return; }   // ready 거부(AbortError)는 의도된 것 — 콘솔 에러로 남지 않게
+      ensurePick(); fitTitle();
+      // 도착 동기화(css/reveal.css): 히어로 제목·리드·칩 시작을 +.14s → 옛 화면이 반쯤 걷힌 뒤에 오른다.
+      // 클래스는 떼지 않는다 — 진행 중인 등장의 delay가 바뀌면 그 자리에서 튄다(첫 렌더 전이라 지금 붙이는 건 안전)
+      d.classList.add('pr-arrive');
+    };
+    window.addEventListener('pagereveal', veil);
+    // 모바일 메뉴 시트에서 누른 이동: 시트를 .1s 안에 걷고(nav.js가 닫기 전 캡처 단계에서 빠른 닫힘을 건다),
+    // 옛 화면 스냅샷 직전(pageswap)엔 시트·스크림을 확실히 지운다 → 전환은 페이지끼리만 교차(시트가 반투명으로 같이 남지 않게)
+    window.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.c-nav__sheet a[href]')) d.classList.add('pr-snap');
+    }, true);
+    window.addEventListener('pageswap', function (e) {
+      if (!e.viewTransition) return;
+      ensurePick(); fitTitle(); markOut();
+      if (d.classList.contains('pr-snap')) d.classList.add('pr-gone');
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensurePick, { once: true });
+    else ensurePick();
+    window.addEventListener('pageshow', function (e) {   // bfcache 복귀: 떠날 때 뺀 제목 이름 원복
+      if (!e.persisted) return;
+      var h = document.querySelector(H1S); if (h) h.classList.remove('pr-off');
+      var m = document.querySelector('.pr-mark-out'); if (m) m.classList.remove('pr-mark-out');
+      d.classList.remove('pr-snap', 'pr-gone');
+    });
+    return;
+  }
+  // ?pt=title 비교안은 기존 JS 릴레이를 쓰므로 브라우저 전환은 건너뛴다
+  if (VT && TITLE) {
+    var skip = function (e) { if (e.viewTransition) { e.viewTransition.ready.catch(function () {}); e.viewTransition.skipTransition(); } };
+    window.addEventListener('pageswap', skip);
+    window.addEventListener('pagereveal', skip);
+  }
   var REL_OUT_MS = 150, TITLE_IN_MS = 250;
 
   var anims = [];

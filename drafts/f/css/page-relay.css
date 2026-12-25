@@ -1,0 +1,89 @@
+/* Pick Relay — 페이지 간 이동 연출(크로스 도큐먼트 View Transitions). 모든 페이지 <head>에 링크(양쪽 문서가 같이 옵트인해야 동작).
+   - 흰 프레임 0: 브라우저가 옛 화면을 새 페이지 첫 렌더까지 붙잡고 있다가 넘긴다. 본문을 투명하게 꺼 두는 JS 페이드는 지원 브라우저에서 끈다(js/page-transition.js).
+   - 배경(root): 새 페이지는 처음부터 그대로 깔리고, 옛 화면이 그 위에서 .32s 걷힌다 → 크로스페이드. 새 페이지 제목 리빌이 흐린 막 아래 겹치지 않는다.
+   - 내비 알약(site-nav)·스토어(site-store)는 제자리 고정. '선택됨' 밑줄(nav-pick, js/page-transition.js가 현재 탭에 <i class="c-nav__pick"> 주입)이 누른 메뉴로 미끄러진다.
+   - 서브 히어로 h1(page-title): 같은 자리에서 옛 제목은 위로 빠지고 새 제목이 아래에서 올라온다(줄 마스크). 화면 밖에 있던 제목은 JS가 이름을 빼서 날아오지 않게.
+   - 메인 index의 인트로가 재생되는 로드는 JS가 전환을 건너뛴다(인트로가 곧 등장 연출). 새로고침은 원래 전환 대상이 아니다.
+   - reduced-motion: 옵트인 자체를 하지 않는다 → 즉시 이동. 미지원(Firefox 등): 이 파일은 잠들고 page-transition.js 페이드 폴백.
+   이징 = 토큰(--ease-flow · --ease-out · --ease-jelly, style.css / css/tokens.css). 합성(transform·opacity)만. */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  .c-nav { view-transition-name: site-nav; }
+  .c-store { view-transition-name: site-store; }
+  .c-nav__pick { view-transition-name: nav-pick; }
+  :is(h1.ab-hero__eyebrow, h1.lg-title):not(.pr-off) { view-transition-name: page-title; }
+  .pr-off { view-transition-name: none !important; }
+
+  /* 배경: 새 화면은 그대로 깔고(애니메이션 없음) 옛 화면만 위에서 걷는다. plus-lighter 합성을 끄고 옛 것을 위로 */
+  ::view-transition-old(root),
+  ::view-transition-new(root) { mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(root) { z-index: 1; animation: pr-fade-out .32s var(--ease-out, ease) both; }
+
+  /* 고정 UI: 그룹 이동 없이 짧게 교체(같은 마크업이라 거의 같은 그림) */
+  ::view-transition-group(site-nav),
+  ::view-transition-group(site-store) { animation-duration: .32s; animation-timing-function: var(--ease-out, ease); }
+
+  /* 선택됨 밑줄: 위치·폭이 누른 메뉴로 미끄러진다(젤리 = 브랜드 오브젝트 이징). 한쪽에만 있으면(메인·약관) 가운데서 펼쳐지고 접힌다 */
+  ::view-transition-group(nav-pick) { animation-duration: .6s; animation-timing-function: var(--ease-jelly, var(--ease-flow)); }
+  ::view-transition-old(nav-pick),
+  ::view-transition-new(nav-pick) { animation: none; mix-blend-mode: normal; height: 100%; }
+  ::view-transition-new(nav-pick):only-child { animation: pr-pick-in .45s var(--ease-flow) both; }
+  ::view-transition-old(nav-pick):only-child { animation: pr-pick-out .25s var(--ease-out, ease) both; }
+
+  /* 제목: 그룹(자리·크기)은 기본 보간, 그림은 늘이지 않고 원래 크기 그대로(왼쪽 정렬) → 줄 마스크 안에서 위로 교대 */
+  ::view-transition-group(page-title) { animation-duration: .56s; animation-timing-function: var(--ease-flow); }
+  ::view-transition-image-pair(page-title) { overflow: clip; }
+  ::view-transition-old(page-title),
+  ::view-transition-new(page-title) { width: auto; height: auto; mix-blend-mode: normal; }
+  ::view-transition-old(page-title) { animation: pr-title-out .32s var(--ease-out, ease) both; }
+  ::view-transition-new(page-title) { animation: pr-title-in .56s var(--ease-flow) .06s both; }
+
+  /* 도착 제목 깜빡임 방지(vote): MONTHLY/PICK은 js/vote/hero.js가 <b>로 감싼 뒤에야 마스크 상승(word-in)이 걸린다 →
+     감싸기 전 첫 렌더에 검은 평문 제목이 한 번 보였다가 사라지고 다시 올라왔다(예전엔 JS 페이드가 본문을 가려 안 보였음).
+     감싸기 전에는 비워 두고, JS가 늦거나 실패해도 1.2s 뒤엔 평문이 보이게(애니메이션 끝나면 원래 불투명도) */
+  #monthly-title > span:not(:has(> b)) { animation: pr-hold 1.2s step-end; }
+  @keyframes pr-hold { from, to { opacity: 0; } }
+
+  /* 옛 큰 디스플레이 제목(js/page-transition.js가 pageswap에서 .pr-mark-out): root에서 떼어 .18s 만에 위로 걷는다.
+     새 페이지엔 같은 이름이 없어 옛 것만 있는 그룹 → 새 제목(css/reveal.css, +.14s 줄 마스크)이 오를 땐 이미 비어 있다(QA Q2-05) */
+  .pr-mark-out { view-transition-name: page-mark; }
+  ::view-transition-group(page-mark) { animation: none; }
+  ::view-transition-old(page-mark) { animation: pr-mark-out .18s var(--ease-out, ease) both; mix-blend-mode: normal; }
+  @keyframes pr-mark-out { to { opacity: 0; transform: translateY(-8%); } }
+
+  @keyframes pr-fade-out { to { opacity: 0; } }
+  @keyframes pr-pick-in { from { transform: scaleX(0); } }
+  @keyframes pr-pick-out { to { transform: scaleX(0); } }
+  @keyframes pr-title-out { to { transform: translateY(-60%); opacity: 0; } }
+  @keyframes pr-title-in { from { transform: translateY(70%); opacity: 0; } 40% { opacity: 1; } }
+}
+
+/* 현재 탭 밑줄의 실체(가상 요소 ::after는 전환에 이름을 줄 수 없어 요소로). 모양·자리 = style.css .c-nav__list a::after 그대로 */
+.c-nav__pick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(3 * var(--px, 1px));
+  height: calc(2 * var(--px, 1px));
+  border-radius: calc(2 * var(--px, 1px));
+  background: var(--pink);
+  pointer-events: none;
+}
+.c-nav__list a.has-pick::after { content: none; }
+
+/* 언어 버튼 자리 미리 잡기: js/lang.js(모듈)가 hidden을 풀기 전 첫 렌더엔 메뉴가 KO 없이 가운데 정렬됐다가 한 번 옆으로 밀렸다.
+   전환의 새 화면 스냅샷이 바로 그 첫 렌더라 내비 글자가 두 겹으로 어긋나 보였다 → JS가 켜진 환경에선 자리만 먼저 잡아 둔다(보이진 않음) */
+@media (scripting: enabled) {
+  .c-nav .c-lang[hidden] { display: flex; visibility: hidden; }
+}
+@media (forced-colors: active) { .c-nav__pick { background: LinkText; } }
+
+/* 모바일 메뉴 시트에서 이동(js/page-transition.js): 빠른 닫힘(.1s) → 스냅샷 직전 완전히 지움 */
+html.pr-snap .c-nav__sheet, html.pr-snap .c-nav__scrim { transition: opacity .1s ease, visibility 0s linear .1s !important; }
+html.pr-gone .c-nav__sheet, html.pr-gone .c-nav__scrim { opacity: 0 !important; visibility: hidden !important; transition: none !important; }
+/* 메뉴 아이콘도 같이: X → ≡ 전환(.35s)이 스냅샷에 반쯤 걸려 새 ≡와 반투명으로 겹치던 프레임(QA Q2-06) → .1s 안에 끝내고, 스냅샷 직전엔 최종 모양으로 */
+html.pr-snap .c-nav__burger, html.pr-snap .c-nav__burger i { transition-duration: .1s !important; }
+html.pr-gone .c-nav__burger, html.pr-gone .c-nav__burger i { transition: none !important; }

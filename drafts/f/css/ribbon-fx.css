@@ -36,15 +36,15 @@
   box-sizing: border-box;
 }
 .c-rring__dot {
-  border: max(3px, calc(var(--r) * .26)) solid var(--c);
+  border: max(calc(3 * var(--px)), calc(var(--r) * .26)) solid var(--c);
   background: #FFF9F3;
-  box-shadow: 0 0 0 max(2px, calc(var(--r) * .1)) rgba(255, 255, 255, .55);
+  box-shadow: 0 0 0 max(calc(2 * var(--px)), calc(var(--r) * .1)) rgba(255, 255, 255, .55);
   opacity: .38;
   transform: scale(.52);
   transition: transform .28s cubic-bezier(.4, 0, .6, 1), opacity .28s ease;
 }
 .c-rring__wave {
-  border: max(2px, calc(var(--r) * .14)) solid var(--c);
+  border: max(calc(2 * var(--px)), calc(var(--r) * .14)) solid var(--c);
   opacity: 0;
 }
 .c-rring.is-on .c-rring__dot {

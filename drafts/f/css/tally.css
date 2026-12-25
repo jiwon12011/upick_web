@@ -1,0 +1,32 @@
+/* 집계 롤(js/tally.js) — 자릿수마다 숫자 띠 한 줄 창. 창 높이 = 줄 높이(1lh), 띠는 translateY %만 움직인다(합성).
+   inline-flex 세로 = 기준선이 첫 줄("0") 기준 → 띠가 굴러도 옆 단위 글자와 기준선이 그대로. tabular 숫자라 폭 고정 */
+.tl { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-col {
+  display: inline-flex;
+  flex-direction: column;
+  height: 1.2em;            /* lh 미지원 대비 */
+  height: 1lh;
+  clip-path: inset(.08em -.08em);                       /* lh 미지원 대비 */
+  clip-path: inset(calc((1lh - .84em) / 2) -.08em);     /* 창 = 숫자 글리프(≈.72em) 둘레 .84em만 — 줄 높이 여백으로 이웃 숫자가 비치지 않게 */
+  vertical-align: baseline;
+  /* 굴러가는 동안만 위아래 가장자리 페이드(M6): 지나가는 숫자가 창 끝에서 반으로 싹둑 잘리지 않고 흐려지며 사라진다.
+     멈춰 있을 땐 --tl-f 0%(= 마스크 없음과 같은 그림) → 최종 숫자는 또렷. 합성 마스크라 레이아웃 비용 없음 */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--tl-f), #000 calc(100% - var(--tl-f)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--tl-f), #000 calc(100% - var(--tl-f)), transparent);
+}
+@property --tl-f { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+/* 롤 중(js/tally.js .is-rolling): 창 = 한 줄 전체(1lh)로 넓히고 그 안 24%씩을 페이드 → 안착 직전(80%)에 클래스가 빠지며 .3s 동안 또렷해진다 */
+.tl.is-rolling .tl-col { --tl-f: 24%; clip-path: inset(0 -.08em); }
+.tl-strip { display: block; white-space: pre; text-align: center; }
+.tl-sep { display: inline; }
+/* 0 상태: 앞자리 0·콤마는 옅게 — 마지막 자리 "0"만 또렷(집계판 빈 칸). 굴러가기 시작하면 바로 짙어진다 */
+.tl.is-zero > :not(:last-child) { opacity: .22; }
+.tl > * { transition: opacity .35s var(--ease-out, ease); }
+.tl > .tl-col { transition: opacity .35s var(--ease-out, ease), --tl-f .3s var(--ease-out, ease); }
+@media (prefers-reduced-motion: reduce) { .tl > *, .tl > .tl-col { transition: none; } }
+/* 그라데이션 글자 안(js/tally.js paintHost): 조상 마스크를 끄고 조각마다 같은 그라데이션을 자리만큼 밀어 칠한다 */
+.tl-host { background: none !important; }
+.tl-host .tl-strip, .tl-host .tl-sep, .tl-host > :not(img):not(:has(.tl)) {
+  background-repeat: repeat-y;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+}

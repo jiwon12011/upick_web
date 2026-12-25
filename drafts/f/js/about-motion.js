@@ -49,6 +49,9 @@ async function load() {
     const gsap = gm.gsap || gm.default;
     const ST = sm.ScrollTrigger || sm.default;
     gsap.registerPlugin(ST);
+    // 대기 중 ticker 공회전 줄이기(RESP-PERF P2-4): GSAP 기본은 마지막 애니메이션 뒤 120프레임(≈2s) 더 돌다 잠든다 → 30프레임.
+    // 새 트윈·scrub·quickTo는 GSAP가 스스로 ticker를 깨우므로 연출은 그대로다. (about 페이지에서 GSAP를 쓰는 건 이 파일뿐)
+    gsap.config({ autoSleep: 30 });
     ST.config({ ignoreMobileResize: true });
 
     mountHero(gsap);

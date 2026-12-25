@@ -36,7 +36,7 @@
 }
 .updemo__store {
   margin-left: auto;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   padding: calc(5 * var(--du)) calc(9 * var(--du));
   background: linear-gradient(#ffc04b, #ff719c);
   color: #20151b;
@@ -85,7 +85,7 @@
 .updemo__meta > :first-child {
   padding: calc(3 * var(--du)) calc(10 * var(--du));
   background: #7356eb;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   color: #fff;
 }
 .updemo__title { margin-top: calc(8 * var(--du)) !important; font-size: calc(16 * var(--du)); font-weight: 700; }
@@ -97,11 +97,11 @@
   margin-top: calc(15 * var(--du));
   font-size: calc(13 * var(--du));
 }
-.updemo__bar { flex: 1; height: calc(10 * var(--du)); border-radius: 99px; overflow: hidden; background: #303030; }
+.updemo__bar { flex: 1; height: calc(10 * var(--du)); border-radius: calc(99 * var(--px)); overflow: hidden; background: #303030; }
 .updemo__bar i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); width: var(--progress, 73%); transition: width .65s var(--ease-out); }
 .updemo__hearts { position:absolute; z-index:2; left:0; right:0; top:calc(55% + 8 * var(--du)); height:calc(48 * var(--du)); overflow:visible; pointer-events:none; }
-.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 2px 8px #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) var(--ease-out) both; }
-@keyframes updemo-heart-pop { 0% { opacity:0; transform:translate3d(-50%,8px,0) scale(.45) rotate(-12deg); } 18% { opacity:1; } 72% { opacity:1; } 100% { opacity:0; transform:translate3d(calc(-50% + 8px),-42px,0) scale(1.18) rotate(12deg); } }
+.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 calc(2 * var(--px)) calc(8 * var(--px)) #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) var(--ease-out) both; }
+@keyframes updemo-heart-pop { 0% { opacity:0; transform:translate3d(-50%,calc(8 * var(--px)),0) scale(.45) rotate(-12deg); } 18% { opacity:1; } 72% { opacity:1; } 100% { opacity:0; transform:translate3d(calc(-50% + calc(8 * var(--px))),calc(-42 * var(--px)),0) scale(1.18) rotate(12deg); } }
 .updemo__details {
   margin-top: calc(15 * var(--du));
   padding: calc(13 * var(--du)) calc(16 * var(--du));
@@ -117,7 +117,7 @@
   margin: calc(12 * var(--du)) auto 0;
   padding: calc(9 * var(--du));
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   background: var(--mint);
   color: #09271d;
   font-size: calc(15 * var(--du));
@@ -133,7 +133,7 @@
   padding: calc(15 * var(--du)) calc(14 * var(--du)) calc(27 * var(--du));
   border-radius: calc(20 * var(--du)) calc(20 * var(--du)) 0 0;
   background: #292929;
-  box-shadow: 0 -1000px 0 1000px #0009, 0 -5px 20px #0005;
+  box-shadow: 0 calc(-1000 * var(--px)) 0 calc(1000 * var(--px)) #0009, 0 calc(-5 * var(--px)) calc(20 * var(--px)) #0005;
   color: #fff;
   font-size: calc(12 * var(--du));
 }
@@ -152,8 +152,8 @@
 .updemo__total { justify-content: flex-end; margin: calc(15 * var(--du)) 0; color: var(--mint); font-size: calc(16 * var(--du)); }
 .updemo__actions button {
   flex: 1;
-  border: 1px solid #777;
-  border-radius: 999px;
+  border: calc(1 * var(--px)) solid #777;
+  border-radius: calc(999 * var(--px));
   padding: calc(9 * var(--du));
   background: #101010;
   color: #fff;
@@ -233,12 +233,12 @@
 .updemo__sheet-head { margin-top: calc(-4 * var(--du)); }
 .updemo__gauge-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: calc(7 * var(--du)); color: #cfcfcf; font-size: calc(11 * var(--du)); }
 .updemo__gauge-head b { color: var(--mint); font-size: calc(17 * var(--du)); font-weight: 800; font-variant-numeric: tabular-nums; }
-.updemo__gauge-bar { position: relative; display: block; height: calc(12 * var(--du)); border-radius: 99px; background: #3a3a3a; }
+.updemo__gauge-bar { position: relative; display: block; height: calc(12 * var(--du)); border-radius: calc(99 * var(--px)); background: #3a3a3a; }
 .updemo__gauge-bar > i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); box-shadow: 0 0 calc(10 * var(--du)) #29f3b255; }
 .updemo__gauge-hearts { position: absolute; top: 50%; left: 73%; width: 0; height: 0; pointer-events: none; }
 .updemo__gauge-hearts .updemo__heart {
   position: absolute; left: 0; bottom: 0; color: #ff58aa; font-size: calc(14 * var(--du)); font-style: normal; line-height: 1;
-  text-shadow: 0 2px 8px #ff58aa66;
+  text-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) #ff58aa66;
   animation: updemo-gauge-heart .9s var(--heart-delay, 0ms) var(--ease-out) both;
 }
 @keyframes updemo-gauge-heart {
@@ -257,3 +257,21 @@
   .updemo [data-updemo-join].is-filling .updemo__join-heart i { animation: none; }
   .updemo__gauge-hearts { display: none; }
 }
+
+/* 12/24 iOS 입력 확대 방지(RESP-QA R-03): 입력은 16px 실제 글자 + transform 축소(--k = 목업 글자 / 16, js/uplay-demo.js).
+   칸(.updemo__field)이 예전 입력 상자 자리·모양을 그대로 맡는다(흰 바탕·반경·높이 = 옆 잔액 칸과 같은 줄 높이) */
+.updemo__entry .updemo__field { flex: 1; align-self: stretch; position: relative; min-width: 0; padding: 0; overflow: hidden; background: #fff; }
+.updemo__entry .updemo__field input {
+  position: absolute; left: 0; top: 0;
+  width: calc(100% / var(--k, 1)); height: calc(100% / var(--k, 1));
+  padding: 0 calc(9 * var(--du) / var(--k, 1)); border-radius: 0; background: none;
+  font-size: 16px; transform: scale(var(--k, 1)); transform-origin: 0 0;
+}
+/* 터치 히트 44(R-03·R-06): Join(375~414에서 38~42) · ALL(27~32). ALL은 왼쪽이 입력칸이라 오른쪽(시트 여백)으로만 넓힌다 */
+.updemo [data-updemo-join], .updemo [data-updemo-all] { position: relative; }
+.updemo [data-updemo-join]::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; }
+/* 12/25 Q2-02: ALL은 오른쪽(시트 여백 14du)만으로는 모자라(390에서 37) 왼쪽 틈(gap 8du)까지 — 입력칸과는 겹치지 않는다 */
+.updemo [data-updemo-all]::after { content: ""; position: absolute; left: calc(-8 * var(--du)); right: calc(-14 * var(--du)); top: 50%; height: max(100%, var(--tap)); translate: 0 -50%; }
+/* Cancel·Confirm(높이 27~31): 위아래로만 넓힌다(폭은 이미 79 이상, 좌우로 넓히면 둘이 겹침). 폰이 3D로 기울어 화면 투영이 줄어드는 몫 +6 */
+.updemo__actions button { position: relative; }
+.updemo__actions button::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, calc(var(--tap) + calc(6 * var(--px)))); translate: 0 -50%; }

@@ -45,8 +45,8 @@
   content: "";
   position: absolute;
   z-index: 0;
-  inset: auto 0 -1px;
-  height: clamp(160px, 30svh, 340px);   /* 넉넉히: 히어로 하단이 아치 바깥 톤(--paper-lo)으로 길게 녹아 경계선이 안 보이게 */
+  inset: auto 0 calc(-1 * var(--px));
+  height: clamp(calc(160 * var(--px)), 30svh, calc(340 * var(--px)));   /* 넉넉히: 히어로 하단이 아치 바깥 톤(--paper-lo)으로 길게 녹아 경계선이 안 보이게 */
   /* 띠는 shade 위에 칠해지므로 shade와 같은 어두움(--c-d)을 색에 직접 섞는다 → 아래 ::before(inset 그림자 --bd, 같은 값)와 같은 톤. 안 섞으면 띠만 밝은 가로선 + 아래 면이 회색으로 단차 */
   --seam-c: color-mix(in srgb, var(--paper-lo), rgb(27 16 48) calc(var(--c-d, 0) * 100%));
   background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--seam-c) 40%, transparent) 46%, var(--seam-c) 100%);
@@ -75,7 +75,7 @@
 }
 .c-hero__sp {
   position: absolute;
-  width: max(3px, calc(var(--vw) * var(--s, .4)));
+  width: max(calc(3 * var(--px)), calc(var(--vw) * var(--s, .4)));
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(closest-side, #fff 0%, rgba(214, 206, 252, .8) 42%, rgba(214, 206, 252, 0) 100%);
@@ -201,7 +201,7 @@
 .c-hero__title {
   margin: 0;
   /* 하한 25 → 32(P2-1): 768에서 25px(×1.12 = 28)이 폰(33)보다 작던 역전 해소. 3.2vw가 32를 넘는 1000px부터는 기존 값 그대로(1440·1920 불변) */
-  font: var(--tw) calc(clamp(32px, 3.2vw, 60px) * var(--tk))/1.05 var(--tf), var(--font-body);
+  font: var(--tw) calc(clamp(calc(32 * var(--px)), 3.2vw, calc(60 * var(--px))) * var(--tk))/1.05 var(--tf), var(--font-body);
   letter-spacing: var(--tls);
   color: var(--ink);
   text-wrap: balance;
@@ -252,14 +252,14 @@
   left: var(--spark-x, 50%);
   top: var(--spark-y, 50%);
   color: #E96AB4;
-  font: 800 clamp(18px, 2.2vw, 30px)/1 var(--font-body);
+  font: 800 clamp(calc(18 * var(--px)), 2.2vw, calc(30 * var(--px)))/1 var(--font-body);
   opacity: 0;
   pointer-events: none;
 }
-.c-jelly__spark--1 { --dx: -44px; --dy: -56px; color: #FF9B63; }
-.c-jelly__spark--2 { --dx: 48px; --dy: -48px; color: #B99BF2; }
-.c-jelly__spark--3 { --dx: -52px; --dy: 44px; color: #FF6F8E; }
-.c-jelly__spark--4 { --dx: 54px; --dy: 40px; color: #FFB85C; }
+.c-jelly__spark--1 { --dx: calc(-44 * var(--px)); --dy: calc(-56 * var(--px)); color: #FF9B63; }
+.c-jelly__spark--2 { --dx: calc(48 * var(--px)); --dy: calc(-48 * var(--px)); color: #B99BF2; }
+.c-jelly__spark--3 { --dx: calc(-52 * var(--px)); --dy: calc(44 * var(--px)); color: #FF6F8E; }
+.c-jelly__spark--4 { --dx: calc(54 * var(--px)); --dy: calc(40 * var(--px)); color: #FFB85C; }
 .c-jelly__play.is-playing .c-jelly__spark {
   animation: jelly-spark-pop .72s var(--ease-flow) both;
 }
@@ -294,7 +294,7 @@
   height: calc(var(--jw, 0px) * .725);
   transform: translate(-50%, -50%);
   overflow: visible;
-  filter: drop-shadow(0 4px 6px rgba(233, 106, 180, .3));
+  filter: drop-shadow(0 calc(4 * var(--px)) calc(6 * var(--px)) rgba(233, 106, 180, .3));
   transition: opacity .35s var(--ease-flow);
 }
 .c-jelly.is-gl .c-jelly__fallback { opacity: 0; }
@@ -325,7 +325,7 @@
      히어로 shade와 같은 --c-d(jelly-hero curtain()이 여기에도 쓴다)로 함께 어두워진다. stage가 sticky라 pin 내내 모서리를 덮는다 */
   /* pin 끝(p .9–1)에 ::before가 --bo로 투명해지면 이 크림(--paper)이 드러나 다음 섹션(.c-flow 크림)과 끊김 없이 이어진다 */
   background-color: var(--paper);
-  --dd: clamp(26px, 2.6vw, 4.2svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
+  --dd: clamp(calc(26 * var(--px)), 2.6vw, 4.2svh);   /* 색점 지름(js/breath.js measure와 같은 식) */
   /* 원판 윗변 = 문구 원과 같은 중심의 진짜 원호(타원 border-radius는 위가 납작해 보였다).
      --rt 문구 원 반지름 · --ct 문구 정점 · --lip 화면 위 ~ 원판 꼭대기 여백(그 위로 히어로 배경이 이어진다) */
   --rt: 90vw;
@@ -385,9 +385,9 @@
   /* 원판 면 = 원(중심 50%, 정점+R_t). 바깥은 투명 → 뒤 ::before(히어로 배경)가 보인다.
      가장자리: 선 없이 위로 아주 옅게 번지는 그림자만(히어로 → 원판 경계선이 안 보이게 1px 밝은 테는 뺐다). pin 끝 배경이 크림이 될 때(--bo 1→0) 함께 사라진다 */
   background: radial-gradient(circle at 50% calc(var(--ct) + var(--rt)),
-    var(--paper) calc(var(--disc-r) - .5px),
-    rgb(45 27 58 / calc(.04 * var(--bo, 1))) calc(var(--disc-r) + .5px),
-    rgb(45 27 58 / 0) calc(var(--disc-r) + 36px));
+    var(--paper) calc(var(--disc-r) - calc(.5 * var(--px))),
+    rgb(45 27 58 / calc(.04 * var(--bo, 1))) calc(var(--disc-r) + calc(.5 * var(--px))),
+    rgb(45 27 58 / 0) calc(var(--disc-r) + calc(36 * var(--px))));
 }
 /* 판 면 층(원 안으로만 clip). 무늬(background)는 크림 LP 스킨(.is-creamlp)이 채운다 */
 .c-breath__stage::before {
@@ -439,11 +439,11 @@
     radial-gradient(ellipse 55% 38% at 50% calc(var(--lip) + 14svh), rgb(255 253 248 / .6), transparent 72%),
     /* 홈 없는 가장자리 띠 + 테 실선 */
     radial-gradient(circle at var(--o),
-      transparent calc(var(--disc-r) - 3vw), #EFE8F3 calc(var(--disc-r) - 3vw + 1px),
+      transparent calc(var(--disc-r) - 3vw), #EFE8F3 calc(var(--disc-r) - 3vw + calc(1 * var(--px))),
       #EFE8F3 var(--disc-r)),   /* 판 끝 잉크 실선은 뺐다(경계선 안 보이게) */
     /* 홈 */
     repeating-radial-gradient(circle at var(--o),
-      rgb(45 27 58 / 0) 0 calc(1.4vw - 1px), rgb(45 27 58 / .06) calc(1.4vw - 1px) 1.4vw);
+      rgb(45 27 58 / 0) 0 calc(1.4vw - calc(1 * var(--px))), rgb(45 27 58 / .06) calc(1.4vw - calc(1 * var(--px))) 1.4vw);
 }
 .c-breath.is-creamlp .c-breath__arm { filter: drop-shadow(0 .18vw .35vw rgb(45 27 58 / .16)); }
 .c-breath__cards { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -464,7 +464,7 @@
   rotate: 84deg;
   opacity: 0;
   text-align: center;
-  font: 800 clamp(24px, 3.4vw, 72px)/1.12 var(--font-body);
+  font: 800 clamp(calc(24 * var(--px)), 3.4vw, calc(72 * var(--px)))/1.12 var(--font-body);
   letter-spacing: -.045em;
   color: var(--ink);
   text-wrap: balance;
@@ -474,22 +474,22 @@
 /* ---------- 지표 칸(.c-stat): 원판 문구 칸 3개 자리. 라벨 → 큰 숫자(브랜드 그라데이션) → 작은 줄. 크기는 --vw 배율(1440 = 기준), px는 clamp 하한만.
    카운트는 js/breath.js가 [data-count-val] 텍스트만 쓴다. .c-stat__val::after = 최종값 폭 유령(visibility:hidden, 높이 0) → 폭 고정 */
 /* 칸1 문구 칸(.c-lede, 원래 "글로벌 팬덤 플랫폼 UPICK" 둘째 칸의 마크업·강조 그대로): 작은 라벨 + 큰 그라데이션 UPICK. 크기는 지표 숫자(8vw)와 결을 맞춘다 */
-.c-lede { width: max-content; max-width: 92vw; font: 800 max(35px, calc(5 * var(--vw)))/1.12 var(--font-body); letter-spacing: -.045em; color: var(--s-ink, var(--ink)); }
-.c-lede span { display: block; margin-bottom: .2em; color: #5E5469; font-size: max(15px, .3em); font-weight: 700; letter-spacing: .04em; }
+.c-lede { width: max-content; max-width: 92vw; font: 800 max(calc(35 * var(--px)), calc(5 * var(--vw)))/1.12 var(--font-body); letter-spacing: -.045em; color: var(--s-ink, var(--ink)); }
+.c-lede span { display: block; margin-bottom: .2em; color: #5E5469; font-size: max(calc(15 * var(--px)), .3em); font-weight: 700; letter-spacing: .04em; }
 .c-lede strong { display: inline-block; font-size: 1.6em; font-weight: 850; letter-spacing: -.055em; line-height: 1; background: linear-gradient(100deg, #F2692E, #EE4C78, #CC4D9E, #8C6BE0); color: transparent; -webkit-background-clip: text; background-clip: text; }
 .c-stat { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 92vw; font: 700 1rem/1.2 var(--font-body); letter-spacing: 0; color: var(--s-ink, var(--ink)); }
-.c-stat__sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-stat__sr { position: absolute; width: calc(1 * var(--px)); height: calc(1 * var(--px)); margin: calc(-1 * var(--px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .c-stat p { margin: 0; }
-.c-stat__label { font-size: clamp(15px, calc(1.45 * var(--vw)), 30px); font-weight: 700; letter-spacing: .02em; color: var(--s-ink-sub, #4A3A5C); }
+.c-stat__label { font-size: clamp(calc(15 * var(--px)), calc(1.45 * var(--vw)), calc(30 * var(--px))); font-weight: 700; letter-spacing: .02em; color: var(--s-ink-sub, #4A3A5C); }
 .c-stat__row {
   position: relative; display: flex; align-items: baseline; justify-content: center; gap: .06em;
   margin-top: calc(.5 * var(--vw)) !important;
-  font-size: max(56px, calc(8 * var(--vw))); font-weight: 850; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums;
+  font-size: max(calc(56 * var(--px)), calc(8 * var(--vw))); font-weight: 850; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums;
   background: linear-gradient(100deg, #F2692E, #EE4C78, #CC4D9E, #8C6BE0);
   color: transparent; -webkit-background-clip: text; background-clip: text;
 }
 .c-stat__unit { font-size: .42em; font-weight: 850; letter-spacing: -.02em; }
-.c-stat__sub { margin-top: calc(.7 * var(--vw)) !important; font-size: clamp(14px, calc(1.3 * var(--vw)), 26px); font-weight: 600; letter-spacing: 0; color: var(--s-ink-sub, #4A3A5C); font-variant-numeric: tabular-nums; }
+.c-stat__sub { margin-top: calc(.7 * var(--vw)) !important; font-size: clamp(calc(14 * var(--px)), calc(1.3 * var(--vw)), calc(26 * var(--px))); font-weight: 600; letter-spacing: 0; color: var(--s-ink-sub, #4A3A5C); font-variant-numeric: tabular-nums; }
 .c-stat__val { display: inline-grid; justify-items: end; }
 .c-stat__val > * { grid-area: 1 / 1; }
 .c-stat__val::after { content: attr(data-final); grid-area: 1 / 1; visibility: hidden; height: 0; overflow: hidden; }
@@ -498,13 +498,13 @@
 .c-breath.is-stat-obj .c-stat__obj { display: block; }
 /* 고정 아이브로(제목 h2): 원판 위 정점 위쪽에 가만히. 판 층과 같이 --si·--bo로 */
 /* 제목(h2 "글로벌 팬덤 플랫폼"): 화면에서는 뺐다(사용자 결정) — 섹션 이름(aria-labelledby)으로만 남긴다 */
-.c-breath .c-breath__eyebrow { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-breath .c-breath__eyebrow { position: absolute; width: calc(1 * var(--px)); height: calc(1 * var(--px)); margin: calc(-1 * var(--px)); padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .c-breath.is-wiped .c-breath__eyebrow { visibility: hidden; }
 .c-breath.is-live .c-breath__card,
 .c-breath.is-live .c-breath__dot { will-change: rotate, opacity, scale; }
 /* 색점 7개: 버튼(hit area) = 회전 단위, 안쪽 <i> = 보이는 점(흡수 비행은 WAAPI translate·scale·opacity). 그림자는 정적 */
 /* 색점 줄: 유저 국가 칸(.c-breath__card--4) 안, 힌트 아래 가로 한 줄·가운데 → 칸과 같이 들어오고(회전·불투명도) 같이 나간다 */
-.c-breath__dots { display: flex; justify-content: center; align-items: center; gap: calc(.5 * var(--vw)); margin-top: calc(.2 * var(--vw)); pointer-events: none; translate: calc(var(--n, 0) * -.5 * (max(44px, 3.2vw) + .5 * var(--vw))) 0; transition: translate .4s var(--ease-flow); }   /* 왼쪽부터 흡수되면 남은 점이 가운데로 슬라이드(--n = 흡수 수, js) */
+.c-breath__dots { display: flex; justify-content: center; align-items: center; gap: calc(.5 * var(--vw)); margin-top: calc(.2 * var(--vw)); pointer-events: none; translate: calc(var(--n, 0) * -.5 * (max(calc(44 * var(--px)), 3.2vw) + .5 * var(--vw))) 0; transition: translate .4s var(--ease-flow); }   /* 왼쪽부터 흡수되면 남은 점이 가운데로 슬라이드(--n = 흡수 수, js) */
 .c-breath__hint { display: none; }
 /* 데스크톱 힌트: 유저 국가 칸(.c-breath__card--4) 안, 숫자 아래 가운데(다른 칸의 작은 줄 자리) → 칸과 함께 돈다. 아직 흡수 안 된 색점이 화면에 있는 동안만(.is-on, js) */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
@@ -512,7 +512,7 @@
     display: block;
     margin: calc(.9 * var(--vw)) 0 0 !important;
     text-align: center;
-    font: 700 clamp(14px, calc(1.2 * var(--vw)), 22px)/1.3 var(--font-body);   /* 다른 칸 작은 줄(.c-stat__sub)과 같은 결 */
+    font: 700 clamp(calc(14 * var(--px)), calc(1.2 * var(--vw)), calc(22 * var(--px)))/1.3 var(--font-body);   /* 다른 칸 작은 줄(.c-stat__sub)과 같은 결 */
     letter-spacing: .01em;
     color: #5E5469;   /* 크림·반투명 흰 판 위 4.5:1 이상(#756B7E는 리본이 비치면 약했다) */
     white-space: nowrap;
@@ -537,7 +537,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: max(44px, 3.2vw);   /* 누르는 영역(보이는 점은 안쪽 i = --dd) */
+  width: max(calc(44 * var(--px)), 3.2vw);   /* 누르는 영역(보이는 점은 안쪽 i = --dd) */
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
@@ -561,15 +561,15 @@
     radial-gradient(circle at 32% 28%, rgb(255 255 255 / .75) 0 14%, transparent 15%),
     radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--c) 70%, #fff) 0, var(--c) 55%, var(--e) 130%);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--e) 55%, transparent),
+    0 0 0 calc(1 * var(--px)) color-mix(in srgb, var(--e) 55%, transparent),
     inset 0 calc(var(--dd) * -.08) calc(var(--dd) * .14) rgb(0 0 0 / .14),
     inset 0 calc(var(--dd) * .05) calc(var(--dd) * .1) rgb(255 255 255 / .55),
     0 calc(var(--dd) * .18) calc(var(--dd) * .4) calc(var(--dd) * -.04) color-mix(in srgb, var(--e) 40%, transparent);
 }
-.c-breath__dot:focus-visible { outline: max(2px, .14vw) solid var(--ink); outline-offset: .3vw; }
+.c-breath__dot:focus-visible { outline: max(calc(2 * var(--px)), .14vw) solid var(--ink); outline-offset: .3vw; }
 /* 발견성: 정점에 가까울수록 커지는 건 <i>의 scale(js), 호버·다음 차례 펄스는 transform(따로 합성되어 서로 덮지 않음) */
 .c-breath__dot i { transition: transform .22s cubic-bezier(.34, 1.56, .64, 1); }
-.c-breath__dot:hover i { transform: scale(1.25); }
+@media (hover: hover) { .c-breath__dot:hover i { transform: scale(1.25); } }
 .c-breath__dot.is-next i { animation: c-breath-pulse 1.6s ease-in-out infinite; }
 @keyframes c-breath-pulse { 50% { transform: scale(1.15); } }
 /* 낮은 가로 화면(데스크톱 모드): 칸을 조금 올려 색점 힌트·정점과 겹치지 않게(js/breath.js 문구 원 정점도 같은 값) */
@@ -581,33 +581,33 @@
   /* 낮은 화면(320×568~640)에서 제목이 테마 토글(.ht-switch: 아래 16 + 높이 54)에 붙지 않게 아래 한도: 간격 ≥ 24px.
      제목 높이 = 2줄 × 1.05 × 글자 크기. 테마별 top(css/hero-theme.css)도 같은 --copy-max로 자른다 */
   /* 12-10 모바일 2차: 제목이 섹션 h2보다 작았다(390 = 24.96px) → 30–36px. 첫 화면 nav↔U 빈칸을 줄이려 카피·U 홈을 6% 올린다(74 → 68%, js/jelly-hero.js 홈 .71 → .65) */
-  .c-hero__copy { --copy-max: calc(100% - 28px - max(12px, env(safe-area-inset-bottom)) - 54px - 28px - 2.1 * clamp(30px, 8.4vw, 36px)); top: min(68%, var(--copy-max)); padding: 0 max(10px, 3.5vw); }   /* 토글 bottom(아래 규칙)과 같은 값. 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
-  .c-hero__title { font-size: calc(clamp(30px, 8.4vw, 36px) * min(var(--tk), 1)); }   /* 배율 >1 폰트도 모바일은 원래 크기 한도(아래 --copy-max 계산과 같은 값) */
+  .c-hero__copy { --copy-max: calc(100% - calc(28 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)) - calc(54 * var(--px)) - calc(28 * var(--px)) - 2.1 * clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px)))); top: min(68%, var(--copy-max)); padding: 0 max(calc(10 * var(--px)), 3.5vw); }   /* 토글 bottom(아래 규칙)과 같은 값. 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
+  .c-hero__title { font-size: calc(clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px))) * min(var(--tk), 1)); }   /* 배율 >1 폰트도 모바일은 원래 크기 한도(아래 --copy-max 계산과 같은 값) */
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
   /* 모바일(12-10 사용자): 원판·카드 덱·응원색 칩·pin 없이 '소개 한 장'. 일반 흐름(height auto) — 스크롤 연출 없음.
      [U 자리(.c-breath__u-slot, 빈 상자)] → 아이브로 → 제목 → 서브 → 아래 여백 → .c-flow(같은 --paper라 이음매 없음).
      히어로에서 따라온 젤리 U가 이 자리에 내려앉아 문서와 함께 올라간다(js/jelly-hero.js layout·pose: 슬롯 바닥 문서 좌표).
      위 모서리만 둥근 크림 시트가 히어로 하단(라벤더)에 28px 겹쳐 올라온다(모서리 바깥 = 히어로가 비친다) */
-  .c-breath { height: auto; margin-top: -28px; padding: 0; background: none; }
+  .c-breath { height: auto; margin-top: calc(-28 * var(--px)); padding: 0; background: none; }
   .c-breath::before,
   .c-breath .c-breath__stage::before,
   .c-breath .c-breath__arm,
   .c-breath__dots { display: none !important; }   /* 판 층·톤암·응원색 칩: 데스크톱 전용(접근성 트리·탭 순서에서도 빠진다) */
   .c-breath__stage {
-    --pad-t: clamp(28px, 9vw, 40px);
+    --pad-t: clamp(calc(28 * var(--px)), 9vw, calc(40 * var(--px)));
     position: static;
     height: auto;
     margin: 0;
-    padding: var(--pad-t) 24px clamp(40px, 12vw, 56px);
-    border-radius: 28px 28px 0 0;
+    padding: var(--pad-t) calc(24 * var(--px)) clamp(calc(40 * var(--px)), 12vw, calc(56 * var(--px)));
+    border-radius: calc(28 * var(--px)) calc(28 * var(--px)) 0 0;
     text-align: center;
     /* U 뒤 은은한 원(정적, 중심 = U 자리 가운데) → 아래는 평평한 --paper로 .c-flow와 이어진다 */
     background:
       radial-gradient(72vw 56vw at 50% calc(var(--pad-t) + min(29vw, 13.5svh)), rgb(255 168 146 / .22), rgb(205 170 245 / .14) 55%, rgb(205 170 245 / 0) 78%),
       var(--paper);
-    box-shadow: 0 -10px 40px -24px rgb(45 27 58 / .18);
+    box-shadow: 0 calc(-10 * var(--px)) calc(40 * var(--px)) calc(-24 * var(--px)) rgb(45 27 58 / .18);
   }
-  .c-breath__u-slot { display: block; width: 100%; height: min(58vw, 27svh); margin: 0 auto 20px; }
+  .c-breath__u-slot { display: block; width: 100%; height: min(58vw, 27svh); margin: 0 auto calc(20 * var(--px)); }
   .c-breath__cards { position: static; display: flex; flex-direction: column; align-items: center; pointer-events: auto; }
   .c-breath__card {
     position: static;
@@ -622,15 +622,15 @@
   /* 아이브로(DOM은 제목 뒤 — 데스크톱 원판 순서 — 라 order로 위에) */
   /* 아이브로: 섹션 아이브로(.c-sec__eyebrow, css/sections.css)와 같은 색·자간·크기(--s-eyebrow-c는 :root 토큰) */
   /* 칸1 문구: 지표 3열 위 한 줄 아이브로 결(원래 모바일 문구 칸과 같은 스타일) */
-  .c-lede { grid-column: 1 / -1; width: auto; max-width: none; margin: 0 0 14px; font: 700 13px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); text-align: center; }
+  .c-lede { grid-column: 1 / -1; width: auto; max-width: none; margin: 0 0 calc(14 * var(--px)); font: 700 calc(13 * var(--px))/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--s-eyebrow-c); text-align: center; }
   .c-lede span { display: inline; margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
   .c-lede strong { display: inline; font-size: 1em; letter-spacing: inherit; line-height: inherit; }
   /* 지표 3개: 한 줄 3열(소개 한 장 안). 값은 최종값 고정(js statsFinal), 오브젝트는 숨김 */
   .c-breath__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vw; width: 100%; }
-  .c-stat { width: auto; max-width: none; padding: 0 0 2px; align-self: start; }
-  .c-stat__label { font-size: clamp(12px, 3.3vw, 14px); }
-  .c-stat__row { margin-top: 1.6vw !important; font-size: clamp(30px, 9.4vw, 40px); }
-  .c-stat__sub { margin-top: 1.4vw !important; font-size: clamp(11px, 2.9vw, 13px); }
+  .c-stat { width: auto; max-width: none; padding: 0 0 calc(2 * var(--px)); align-self: start; }
+  .c-stat__label { font-size: clamp(calc(12 * var(--px)), 3.3vw, calc(14 * var(--px))); }
+  .c-stat__row { margin-top: 1.6vw !important; font-size: clamp(calc(30 * var(--px)), 9.4vw, calc(40 * var(--px))); }
+  .c-stat__sub { margin-top: 1.4vw !important; font-size: clamp(calc(11 * var(--px)), 2.9vw, calc(13 * var(--px))); }
   .c-stat__obj, .c-breath.is-stat-obj .c-stat__obj { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -658,7 +658,7 @@
   .c-breath__dots { transition: none; translate: none; }
   .c-breath__dot { cursor: default; }   /* 정적: 칸3 안 가로 줄 그대로(장식) */
   .c-breath__dot i { transition: none; }
-  .c-breath__dot:hover i { transform: none; }
+  @media (hover: hover) { .c-breath__dot:hover i { transform: none; } }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   /* 모바일 정적: 같은 소개 한 장. U는 히어로에 그대로 있으니(js/jelly-hero.js pose) U 자리는 접는다. 위 reduced 규칙(150svh·mask·카드 top)을 되돌린다 */
@@ -669,8 +669,8 @@
 }
 /* 낮은 가로 화면(667×375 등): 카피가 80%(hero-theme.css)에 한 줄로 앉는다 → 큰 제목(36px)은 두 줄로 넘어 소개 시트에 잘린다. 이전 크기 유지 */
 @media (max-width: 767px) and (max-height: 500px) and (orientation: landscape) {
-  .c-hero__copy { --copy-max: calc(100% - 28px - max(12px, env(safe-area-inset-bottom)) - 54px - 28px - 2.1 * clamp(24px, 6.4vw, 30px)); }
-  .c-hero__title { font-size: calc(clamp(24px, 6.4vw, 30px) * min(var(--tk), 1)); }
+  .c-hero__copy { --copy-max: calc(100% - calc(28 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)) - calc(54 * var(--px)) - calc(28 * var(--px)) - 2.1 * clamp(calc(24 * var(--px)), 6.4vw, calc(30 * var(--px)))); }
+  .c-hero__title { font-size: calc(clamp(calc(24 * var(--px)), 6.4vw, calc(30 * var(--px))) * min(var(--tk), 1)); }
 }
 
 /* 히어로 맨 아래 받침: 앞줄 구름 아래를 --paper-lo 단색으로 받쳐(위는 부드럽게 투명) 구름 틈으로 노을이 비치거나 stage 하단 경계가 보이지 않게.

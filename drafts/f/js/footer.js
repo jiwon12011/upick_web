@@ -509,7 +509,7 @@ function mountWorld(footer, logo) {
   };
   const wake = () => {
     calm = 0; awake = 0; acc = 0;
-    if (!raf && built && visible && !document.hidden && !reduce.matches) raf = requestAnimationFrame(loop);
+    if (!raf && built && !job && visible && !document.hidden && !reduce.matches) raf = requestAnimationFrame(loop);
   };
   // 정적 한 장면: 화면 밖에서 미리 굴린다(처음엔 천장 없이 떨어뜨리고, 다 들어온 뒤 천장 켬)
   const settle = () => {
@@ -517,14 +517,43 @@ function mountWorld(footer, logo) {
     bodies.forEach((b) => { b.vx = b.vy = b.w = 0; });
     draw();
   };
+  // 같은 정착(settle과 같은 700×3 스텝·같은 순서 = 같은 더미)을 유휴 시간에 나눠 돈다(RESP-PERF P1-2: 회전·창 드래그 때 동기 settle이 긴 작업 124~218ms).
+  // 새 더미(next)를 따로 굴리는 동안 화면에는 기존 더미(x 비율 이동)가 그대로 보이고, 다 정착하면 한 번에 바꿔 그린다.
+  let job = 0, jobW = 0, seq = 0;                           // job = 진행 중인 정착 id(0 = 없음)
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 120 }) : (f) => setTimeout(f, 16);
+  const settleLater = (next) => {
+    const id = job = ++seq, cur = bodies;
+    jobW = W;
+    let i = 0;
+    const run = () => {
+      if (id !== job) return;
+      const t0 = performance.now();
+      bodies = next;
+      do { dropping = i < 400 ? 1 : 0; for (let k = 0; k < 3; k++) step(1 / 180); i++; } while (i < 700 && (i % 20 || performance.now() - t0 < 8));
+      if (i < 700) { bodies = cur; idle(run); return; }
+      next.forEach((b) => { b.vx = b.vy = b.w = 0; });
+      job = 0; draw(); wake();
+    };
+    idle(run);
+  };
+  const rebuild = () => {                                   // make()는 bodies를 바꾸므로 기존 더미를 잠시 되돌려 둔다
+    if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
+    const cur = bodies; make(); const next = bodies; bodies = cur; built = true;
+    settleLater(next);
+  };
 
+  // 캔버스 픽셀 예산 ≈3.2MP(RESP-PERF P1-1): 2560@2 = 7.1MP·4K@2 = 10.7MP였다. 1440@2(≈3.1MP)·모바일은 지금처럼 DPR 2 그대로
+  const PX_BUDGET = 3.2e6;
+  let needRebuild = false;
   const resize = () => {
     const nW = footer.clientWidth, nH = footer.clientHeight;
     if (!nW || !nH) return false;
-    dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(nW * dpr); canvas.height = Math.round(nH * dpr);
-    if (built && Math.abs(nW - W) / W > .1) built = false;   // 폭이 크게 바뀌면 크기·개수를 새로(정착된 더미로)
-    else if (built) { const sx = nW / W; bodies.forEach((b) => { b.x *= sx; b.y += nH - H; updateParts(b); }); }
+    dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(PX_BUDGET / (nW * nH)));
+    const cw = Math.round(nW * dpr), ch = Math.round(nH * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }   // 같은 크기면 다시 할당하지 않는다
+    needRebuild = built && Math.abs(nW - W) / W > .1;      // 폭이 크게 바뀌면 크기·개수를 새로(정착된 더미로)
+    // 기존 더미는 x 비율로 옮겨 둔다(작은 변화는 이것으로 끝, 큰 변화는 새 더미가 정착할 때까지 이 모습이 보인다)
+    if (built) { const sx = nW / W; bodies.forEach((b) => { b.x *= sx; b.y += nH - H; updateParts(b); }); }
     W = nW; H = nH;
     return true;
   };
@@ -534,7 +563,7 @@ function mountWorld(footer, logo) {
       make();
       if (reduce.matches) { settle(); return; }
       dropping = 3;                                        // 첫 진입: 떨어지는 3초는 천장 없음 · 잠들지 않음
-    }
+    } else if (needRebuild) { draw(); rebuild(); return; }
     draw(); wake();
   };
 
@@ -545,7 +574,7 @@ function mountWorld(footer, logo) {
   document.addEventListener('visibilitychange', () => { if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; last = 0; } else wake(); });
   reduce.addEventListener('change', () => { if (!built) return; if (raf) { cancelAnimationFrame(raf); raf = 0; } if (reduce.matches) settle(); else wake(); });
   let rT = 0;
-  new ResizeObserver(() => { if (!W) return; clearTimeout(rT); rT = setTimeout(() => { if (!resize()) return; if (!built) { make(); settle(); } else draw(); wake(); }, 120); }).observe(footer);
+  new ResizeObserver(() => { if (!W) return; clearTimeout(rT); rT = setTimeout(() => { if (!resize()) return; if (!built) { make(); settle(); } else if (needRebuild || (job && W !== jobW)) rebuild(); else { draw(); wake(); } }, 120); }).observe(footer);
 
   /* 포인터: 푸터 어디서든(캔버스는 pointer-events 없음 → 글자·링크 그대로).
      마우스·펜 = 지나가며 속도만큼 튕겨 올림(위로 치우침) + 몸 위에서 누르면 잡아 던지기 · 터치 = 탭한 자리 튕겨 올림(스크롤 안 막음) */
@@ -567,7 +596,7 @@ function mountWorld(footer, logo) {
     wake();
   };
   footer.addEventListener('pointermove', (e) => {
-    if (reduce.matches || !built || e.pointerType === 'touch') return;
+    if (reduce.matches || !built || job || e.pointerType === 'touch') return;
     const [x, y] = local(e), t = e.timeStamp, dt = Math.max(8, t - ptr.t) / 1000;
     ptr.vx = (x - ptr.x) / dt; ptr.vy = (y - ptr.y) / dt;
     ptr.x = x; ptr.y = y; ptr.t = t;
@@ -575,7 +604,7 @@ function mountWorld(footer, logo) {
     if (Math.hypot(ptr.vx, ptr.vy) > 160) kick(x, y, ptr.vx, ptr.vy, 18);
   });
   footer.addEventListener('pointerdown', (e) => {
-    if (reduce.matches || !built) return;
+    if (reduce.matches || !built || job) return;
     const [x, y] = local(e);
     ptr.x = x; ptr.y = y; ptr.t = e.timeStamp;
     if (e.pointerType === 'touch') { kick(x, y, 0, -1800, 80); return; }

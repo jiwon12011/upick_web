@@ -1,0 +1,51 @@
+/* Poster Relay (M2, 12/25) — 누른 카드의 포스터가 상세 포스터로 커지며 이어진다. 닫기·뒤로가기는 같은 길로 돌아간다.
+   ① vote: 투표 카드 배너 → 상세 팝업 배너(같은 문서 View Transition, js/vote/detail-v2.js relayOpen·relayClose · 이름 poll-poster)
+   ② projects ↔ award-detail: 시상식 카드 포스터 ↔ 상세 히어로 포스터(교차 문서, js/poster-relay.js · 이름 award-poster)
+      award-detail → '다른 시상식' 포스터 → 다음 상세 히어로도 같은 규칙.
+   - 이름은 누른 그 요소 하나에만, 전환 직전에 JS가 붙이고 끝나면 뗀다(중복 이름 = 전환 취소 방지).
+   - 그림 비율이 다르면(카드 2:3 → 상세 3:4, 카드 배너 1.67 → 원본 1.64) 늘이지 않고 cover로 잘라 맞춘다(왜곡 0).
+   - 옛 포스터는 비행 중반까지 불투명으로 덮고 있다가 걷힌다 → 두 그림이 반투명으로 겹친 '유령' 프레임 없음.
+   - 미지원 브라우저: vote는 카드 자리에서 커지는 팝업(transform-origin 폴백, .pv-origin), projects는 기존 페이드.
+   - reduced-motion: 이름도 애니메이션도 없다(즉시). 합성(transform·opacity)만. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── 공통: 포스터 그룹 ── */
+  ::view-transition-group(poll-poster) { animation-duration: .5s; animation-timing-function: var(--ease-flow); }
+  ::view-transition-group(award-poster) { animation-duration: .56s; animation-timing-function: var(--ease-flow); }
+  ::view-transition-old(poll-poster), ::view-transition-new(poll-poster),
+  ::view-transition-old(award-poster), ::view-transition-new(award-poster) {
+    height: 100%; object-fit: cover; mix-blend-mode: normal; animation: none;
+  }
+  /* 새 포스터는 처음부터 불투명으로 아래에 깔고, 옛 포스터가 위(z-index)에서 중반에 걷힌다.
+     도착 페이지 포스터 이미지가 아직 로드 전이어도(교차 문서 첫 렌더) 빈 그라데이션 상자가 비행 앞부분에 드러나지 않는다 */
+  ::view-transition-old(poll-poster), ::view-transition-old(award-poster) { z-index: 1; }
+  ::view-transition-old(poll-poster) { animation: pv-old-out .5s linear both; }
+  ::view-transition-old(award-poster) { animation: pv-old-out .56s linear both; }
+  /* 짝이 없을 때(돌아갈 카드가 화면 밖·목록에 없음): 제자리에서 조용히 사라지거나 나타난다 */
+  ::view-transition-old(poll-poster):only-child,
+  ::view-transition-old(award-poster):only-child { animation: pv-fade-out .24s var(--ease-out, ease) both; }
+  ::view-transition-new(award-poster):only-child { animation: pv-fade-in .32s var(--ease-out, ease) both; }
+
+  /* ── ① vote 팝업(같은 문서): 포스터 외 이름은 이 전환 동안 전부 끈다 —
+     내비·제목 이름(css/page-relay.css)이 남으면 팝업 배경막 위로 떠서 그려졌다가 끝에 툭 내려앉는다 ── */
+  html.pv-on * { view-transition-name: none !important; }
+  html.pv-on .pv-poster { view-transition-name: poll-poster !important; }
+  /* 열림: 팝업 판은 제자리에서 불투명도만(이동·확대는 포스터가 맡는다 — 판이 움직이면 착지점이 어긋난다), 포스터보다 .08s 늦게 */
+  #poll-detail.vd2-on.pv-relayed[open] { animation: pv-fade-in .34s var(--ease-out, ease) .08s both; }
+
+  /* ── 폴백(View Transitions 미지원): 누른 카드 쪽에서 커지며 열림(S11 최소안). 원점은 JS가 카드 중심으로 ── */
+  @media (min-width: 768px) {
+    #poll-detail.vd2-on.pv-origin[open] { animation: pv-pop .42s var(--ease-flow) both; }
+  }
+
+  /* ② 시상식 카드: 떠나는 순간 화살표는 스냅샷에서 뺀다(포스터만 날아가게) */
+  .pv-lift .award-card__arrow { visibility: hidden; }
+}
+
+/* 열림 전환 동안 원래 카드 배너 비우기(js/vote/detail-v2.js relayOpen) */
+.pv-src { opacity: 0; }
+
+@keyframes pv-old-out { 0%, 30% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes pv-fade-out { to { opacity: 0; } }
+@keyframes pv-fade-in { from { opacity: 0; } }
+@keyframes pv-pop { from { opacity: 0; scale: .92; } 45% { opacity: 1; } }

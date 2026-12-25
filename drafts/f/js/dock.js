@@ -11,6 +11,7 @@ import { TIP } from './scroll.js';
 import { EASE } from './ease.js';
 import { AD_J, slatsFx } from './ad-slats.js';
 import { rollText } from './micro.js';   // 헤드라인 롤링(?micro=0·reduced-motion이면 글자만 바뀐다)
+import { AD_ALT, revealState, mountAltCompare } from './ad-alt.js';   // 12-24 비교 시안 ?adout=relay|iris|cols(확대 없음). AD_OUT은 'a'로 읽혀 A 축소·도킹을 그대로 쓴다
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, f) => a + (b - a) * f;
@@ -72,8 +73,12 @@ const FAN_MS = 650, FAN_STAGGER = 55, FAN_BACK = .6;
 // H: 구간(t) — 0~H_RISE0 헤드라인만 · H_RISE0~H_RISE1 사진이 아래서 올라온다 · ~H_DESC0 앵커 홀드 · H_DESC0~T_MOVE 샤악(축소·하강)→챡
 const H_RISE0 = .06, H_RISE1 = .30, H_DESC0 = .58;
 const H_G0 = 48, H_R0 = 32;                    // 헤드라인 아랫변↔사진 윗변 간격(px) · 앵커 상태 모서리 반경(px). 하강하며 카드 반경으로 수렴
+// relay(안 A): 제목 덩어리와 사진 가장자리 간격(px) · 제목 큰 상태 목표 글자 크기(px, 데스크톱 · 모바일)
+const RL_GAP = 10, RL_IN = 14, RL_BIG = [72, 136], RL_BIG_M = [34, 44];   // RL_IN = 모바일: 사진 안쪽 여백(px)
+const easeInOut3 = (x) => (x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 export function mountDock({ scroll, ribbon } = {}) {
+  mountAltCompare();   // 개발용 시안 비교 토글(?adout=가 있을 때만)
   const root = document.documentElement;
   // 첫 페인트 가림(index.html의 html.dock-pending)은 어떤 경로로 끝나든 반드시 푼다
   const reveal = () => root.classList.remove('dock-pending');
@@ -132,12 +137,26 @@ export function mountDock({ scroll, ribbon } = {}) {
   let headS = 1, headWait = true;   // H: 헤더에 지금 걸린 배율 · 지난 프레임의 대기 여부(롤링 트리거)
   const headTitle = (H_ || I_) ? head?.querySelector('.c-sec__title') : null, headLead = (H_ || I_) ? head?.querySelector('.c-sec__lead') : null;
   const headTitleText = headTitle ? headTitle.textContent : '';
+  // relay(안 A): #fans 실제 제목을 두 덩어리(앞 절반 단어 · 뒤 절반)로 나눈다. 글자는 그대로(textContent 동일 → 낭독·흐름 표시 이름 불변).
+  // 다른 모듈이 이미 제목을 쪼갰으면(자식 요소 있음) 건드리지 않고 이 연출만 뺀다
+  let rl = null;
+  const rlTitle = AD_ALT === 'relay' && head ? head.querySelector('.c-sec__title') : null;
+  if (rlTitle && !rlTitle.children.length) {
+    const words = rlTitle.textContent.trim().split(/\s+/);
+    if (words.length >= 2) {
+      const cut = Math.ceil(words.length / 2);
+      const parts = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].map((t) => { const sp = document.createElement('span'); sp.className = 'c-relay__p'; sp.textContent = t; return sp; });
+      rlTitle.replaceChildren(parts[0], ' ', parts[1]);
+      head.style.position = 'relative'; head.style.zIndex = '5';   // 조각 위치 기준(offsetParent) · 끌어올린 제목이 전광판(.c-flow) 위에
+      rl = { parts, texts: parts.map((p) => p.textContent), nat: null, S: 1, px: 1, shown: false, tf: ['', ''], will: false, op: '', photo: false };
+    }
+  }
 
   // E: 테두리 라인. 프레임 안(로컬 좌표 W×H)에 얹는 SVG 경로 둘(접점 -> 오른쪽/왼쪽 -> 아래, 접점과 같은 x의 아래 변에서 만남).
   // pathLength=1 + stroke-dashoffset만 스크럽(얇은 선이라 paint 비용 작음). 프레임 clip(둥근 모서리) 안쪽에 선 전체가 들어오도록 선 두께/2만큼 안쪽 사각을 그린다.
   // 접점 x = 리본 끝 중심(문서 x -> 프레임 로컬). 크기·접점이 같으면 다시 만들지 않는다
   function buildRim(tip) {
-    const W = m.W, H = m.H, sw = m.compact ? RIM_WM : RIM_W, i = sw / 2;
+    const W = Math.max(1, m.W), H = Math.max(1, m.H), sw = m.compact ? RIM_WM : RIM_W, i = sw / 2;   // 음수·0 viewBox 방지(측정이 비정상이어도 콘솔 오류 없음)
     const r = m.compact ? 0 : D_R0, rr = Math.max(0, r - i);
     const lo = Math.min(W / 2, r + 8);
     const cxl = clamp(tip && Number.isFinite(tip.x) ? tip.x - (m.cx - W / 2) : W / 2, lo, W - lo);
@@ -203,7 +222,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       const stageMid = st.top + sy + st.height / 2;
       // 헤더 아래 끝(문서). 숨김 상태면 translate 16px만큼 아래로 잡혀 여유가 된다
       const headBottom = hr ? hr.bottom + sy : -Infinity;
-      const sFull = Math.max(1, Math.min(1.12, cw * .92 / W, vh * .92 / H));   // 살짝만 부풀기(최대 1.12배, 화면 92% 안). 풀블리드는 너무 커서 제한
+      const sFull = AD_ALT ? 1 : Math.max(1, Math.min(1.12, cw * .92 / W, vh * .92 / H));   // 비교 시안: 2차 부풀기 없음(확대 문법 제거)   // 살짝만 부풀기(최대 1.12배, 화면 92% 안). 풀블리드는 너무 커서 제한
       const sEnd = tw / W;
       const tileR = parseFloat(getComputedStyle(slides[0].firstElementChild || slides[0]).borderTopLeftRadius) || 0;   // 카드 모서리 반경(착지 때 맞춘다)
 
@@ -244,6 +263,17 @@ export function mountDock({ scroll, ribbon } = {}) {
       const headGap = Math.max(0, Math.min(HEAD_GAP, tileCy - th / 2 - headBottomN));   // 끝 상태(제자리)의 실제 간격을 넘지 않게 → 끝에서 hy가 정확히 0
       m = { headH, headTopN, headBottomN, headGap, cw, vh, W, H, cx, cy, tileCx, tileCy, tw, th, tileR, stageMid, headBottom, sFull, sEnd, yS, yE, R: Math.max(1, yE - yS), compact, k, phase, items, aMax, padTop, pitch };
       last.wait = null;   // 좌표가 바뀌었으니 헤더 판정 다시
+      if (rl && hr) {
+        // 조각의 원래 자리(문서 좌표, transform 무관한 offset*) · 큰 배율 S(핀 상태 프레임 위·아래 빈 칸과 내비에 맞춘다)
+        const hx = hr.left, hy0 = hr.top + sy - hT;
+        rl.nat = rl.parts.map((p) => ({ x: hx + p.offsetLeft, y: hy0 + p.offsetTop, w: p.offsetWidth, h: p.offsetHeight }));
+        const fs = parseFloat(getComputedStyle(rlTitle).fontSize) || 48;
+        const T0 = compact ? (vh - H) / 2 : cy - yS - H / 2, B0 = T0 + H;   // 데스크톱 = 핀 상태 프레임 위·아래(화면) · 모바일 = 화면 가운데 왔을 때
+        const px = rl.px = Math.max(1, cw / 1920);   // 1920 초과는 1920 구성을 비례 확대(css --px와 같은 규칙)
+        const [a, b] = rl.nat, big = compact ? clamp(cw * .12, RL_BIG_M[0] * px, RL_BIG_M[1] * px) : clamp(cw * .075, RL_BIG[0] * px, RL_BIG[1] * px);
+        rl.S = compact ? Math.max(1, Math.min(big / fs, (W * .64) / Math.max(a.w, b.w)))
+          : Math.max(1, Math.min(big / fs, (T0 - (RL_GAP + NAV_SAFE) * px) / a.h, (vh - (16 + RL_GAP) * px - B0) / b.h, W / Math.max(a.w, b.w)));
+      }
       if (H_ && head && headTitle) {
         // H 기하(전부 화면 좌표, 스케일 전 로컬은 /sB): 헤드라인+사진 스택을 내비 아래 영역 가운데에 앉힌다
         const mx = compact ? 20 : cw * .08, topMin = compact ? 76 : 96, botMin = compact ? 24 : 44;
@@ -278,7 +308,8 @@ export function mountDock({ scroll, ribbon } = {}) {
       if (!inited) {
         inited = true;
         section.classList.add('is-deck');
-        if (!phoneMq.matches || H_) section.classList.add('is-dock-wait');   // H는 폰에서도 헤더를 연출이 쥔다
+        if (!phoneMq.matches || H_ || rl) section.classList.add('is-dock-wait');
+        if (rl) section.classList.add('is-relay');   // css/dock.css: 대기 중에도 제목(조각)은 보이고 아이브로우·리드·컨트롤만 숨는다   // H는 폰에서도 헤더를 연출이 쥔다
         carousel.classList.add('is-intro');
         if (CD && head) { head.style.position = 'relative'; head.style.zIndex = I_ ? '8' : '5'; if (H_ || I_) head.style.transformOrigin = '50% 0'; }
         if (I_) scene.style.zIndex = '7';   // 씬(진입 모션으로 자체 스태킹 컨텍스트)을 남색 커튼(z 6) 위로: 사진·헤더는 커튼 위, 리본·다른 섹션은 커튼 아래   // 끌어올린 헤더가 위쪽 씬 박스에 덮이지 않게: 연출 구간 동안 1회 고정(finish에서 정리)
@@ -305,6 +336,7 @@ export function mountDock({ scroll, ribbon } = {}) {
     if (I_) { scene.style.zIndex = ''; section.classList.remove('is-navy'); }
     if (head) { head.style.transform = ''; head.style.willChange = ''; head.style.position = ''; head.style.zIndex = ''; head.style.transformOrigin = ''; head.style.opacity = ''; }
     if (headLead) headLead.style.opacity = '';
+    if (rl) { rl.parts.forEach((p, i) => { p.style.transform = ''; p.style.willChange = ''; p.style.opacity = ''; if (!rl.shown) rollText(p, rl.texts[i]); }); section.classList.remove('is-relay', 'is-relay-photo'); rl = null; }
     // 그림자 복귀는 즉시: is-zooming을 먼저 떼고(전환 없음 상태에서 filter 복귀) 스타일이 반영된 다음 프레임에 전환 차단을 푼다
     frame.classList.remove('is-zooming');
     requestAnimationFrame(() => requestAnimationFrame(() => frame.classList.remove('is-dock-live')));
@@ -323,6 +355,7 @@ export function mountDock({ scroll, ribbon } = {}) {
   function apply(t, y) {
     let tf = '', op = '', tile = '0', tileTf = '', wait = t < 1, clip = '', lampOp = '0', hy = '', vclip = 0, hop = '';
     let rimG = 0, rimOp = '0';
+    let Fx = m.cx, Fy = m.cy - y, Fs = 1;   // relay: 프레임 중심(화면)·배율 — 아래 분기가 갱신
     lastY = y;
     if (H_ && m.h) {
       // H 「타이틀 선행」: t<=0 사진은 숨기고 헤드라인만(리본은 trimRibbon이 화면 위로 걷었다) → 사진이 아래서 올라와 21:9 앵커 → 하강
@@ -427,6 +460,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         const u = easeInOut(clamp((t - .2) / .7));
         const f = clamp((t - .15) / .6);
         tf = `translate3d(0,${(-u * Math.min(24, m.cw * .05)).toFixed(1)}px,0)`;
+        Fy -= u * Math.min(24, m.cw * .05);
         op = u > 0 ? (1 - u).toFixed(3) : '';
         tile = f.toFixed(3);
         tileTf = `0 ${((1 - f) * 16).toFixed(1)}px`;
@@ -469,6 +503,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         const ty = (1 - w) * (y - m.yS) + w * (m.tileCy - m.cy);
         const f = clamp((t - T_MOVE) / (1 - T_MOVE));
         tf = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+        Fx = m.cx + tx; Fy = m.cy + ty - y; Fs = s;
         op = f > 0 ? (1 - f).toFixed(3) : '';
         tile = f.toFixed(3);
         // 헤더: 줄어드는 프레임의 윗변이 헤더 아래로 내려간 순간부터 페이드인(줌 후반). 이동 구간에서 윗변은 단조 증가라 다시 겹치지 않는다
@@ -476,6 +511,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         if (u > 0 && m.cy + ty - s * m.H / 2 >= m.headBottom + (AD_OUT === 'old' ? 8 : -m.vh * .12)) wait = false;
       }
     }
+    if (rl && rl.nat) wait = relayApply(t, y, Fx, Fy, Fs);
     const zoom = last.zoom ? t > 0 : t > .01;   // 히스테리시스: 켜는 문턱 .01 · 끄는 문턱 0 (모바일 CTA가 문턱에서 들락날락하지 않게)
     const will = t < 1 && y > m.yS - m.vh * .3;
     if (I_ && navyEl) {
@@ -516,6 +552,71 @@ export function mountDock({ scroll, ribbon } = {}) {
       headWait = wait;
       if (wait) rollText(headTitle, headTitleText); else rollText(headTitle, headTitleText, { from: '', duration: 420, stagger: 34, maxTotal: 720 });
     }
+  }
+
+  // relay(안 A) 제목 두 덩어리. 모든 값은 (t, y, 프레임 화면 기하, 리빌 상태)의 순수 함수 → 되감으면 같은 길로 돌아온다.
+  //  ① 리빌 전: 두 덩어리가 접점 선(리본이 닿는 프레임 윗부분) 위·아래에 가운데 정렬로 쌓여 있다(프레임과 함께 문서로 올라온다)
+  //  ② 사진이 그 선에서 위아래로 열리면 덩어리 1은 열린 윗변을, 덩어리 2는 아랫변을 따라 갈라지고 좌·우 끝으로 벌어진다(모바일은 가운데 그대로 위·아래)
+  //  ③ 하강(T_HOLD~T_MOVE, 모바일은 크로스페이드): 배율 S → 1, 원래 제목 자리로 모여 한 줄이 된다. 덩어리 2는 줄어드는 프레임 오른쪽으로 비켜 올라간다
+  // 반환: 아이브로우·리드·컨트롤 대기 여부(.is-dock-wait)
+  function relayApply(t, y, Fx, Fy, Fs) {
+    const n = rl.nat, rs = revealState, compact = m.compact;
+    const rv = rs.on ? rs.rv : 0, oy = rs.on ? rs.oy : .1, ox = rs.on ? rs.ox : .5;
+    const L = Fx - Fs * m.W / 2, R = Fx + Fs * m.W / 2, top = Fy - Fs * m.H / 2, bot = Fy + Fs * m.H / 2;
+    const T = top + Fs * m.H * oy * (1 - rv), B = bot - Fs * m.H * (1 - oy) * (1 - rv);   // 보이는 사진의 윗변·아랫변(열리기 전엔 둘 다 접점 선)
+    let kx, ky, S, wait;
+    if (!compact) {
+      const p = clamp((t - T_HOLD) / (T_MOVE - T_HOLD));
+      ky = easeInOut3(clamp((p - .04) / .78));   // 세로가 먼저 모이고
+      kx = easeInOut3(clamp((p - .14) / .86));   // 가로는 끝에 맞춰 붙는다
+      S = lerp(rl.S, 1, Math.max(easeLand(p), ky));   // 가로로 붙기 전에 원래 크기 → 두 덩어리가 겹치지 않고 띄어쓰기 자리에 맞물린다
+      wait = p < .8;
+    } else {
+      const k = easeInOut3(clamp((t - .08) / .72));   // 모바일 크로스페이드(u: .2~.9)와 같은 박자
+      S = lerp(rl.S, 1, k); kx = ky = k;
+      wait = k < .85;
+    }
+    const spread = easeOut(rv);
+    const vis = [];
+    for (let i = 0; i < 2; i++) {
+      const w = n[i].w * S, h = n[i].h * S;
+      let fx;
+      if (compact) fx = i ? R - RL_IN * rl.px - w : L + RL_IN * rl.px;   // 모바일도 데스크톱처럼 대각(왼쪽 위 · 오른쪽 아래)
+      else {
+        const cs = clamp(L + ox * Fs * m.W, w / 2 + 16 * rl.px, m.cw - w / 2 - 16 * rl.px);   // 쌓인 상태는 리본 접점 x에 가운데(화면 안으로)
+        fx = lerp(cs - w / 2, i ? R - w : L, spread);
+      }
+      // 모바일: 바로 위에 1위 폰이 붙어 있어 프레임 밖 위쪽엔 빈 칸이 없다 → 열리는 사진의 안쪽 위·아래 가장자리에 흰 글자로 앉는다
+      const gp = RL_GAP * rl.px, ip = RL_IN * rl.px;
+      const fy = compact ? (i ? B - ip - h : T + ip) : i ? B + gp : T - gp - h;
+      const nx = n[i].x, ny = n[i].y - y;
+      // 모이는 목표: 데스크톱은 '줄어드는 프레임 기준' 원래 자리(카드 대비 상대 위치) → 프레임 위로만 내려앉고 사진 위를 지나지 않는다. 끝(p=1)에선 프레임 = 카드라 원래 자리와 같다
+      const gx = compact ? nx : Fx + (nx - m.tileCx), gy = compact ? ny : top + (n[i].y - (m.tileCy - m.th / 2));
+      let x = lerp(fx, gx, kx);
+      const yy = lerp(fy, gy, ky);
+      if (i && !compact && ky > 0 && ky < 1) {   // 덩어리 2가 프레임 높이를 지나는 동안은 오른쪽 가장자리 밖으로 비켜 간다(사진 위로 지나가지 않게)
+        const ov = clamp((Math.min(bot, yy + h) - Math.max(top, yy)) / h);
+        if (ov > 0) x = lerp(x, Math.max(x, R + 14 * rl.px), ov);
+      }
+      const dx = x - nx, dy = yy - ny;
+      const tf = Math.abs(dx) < .3 && Math.abs(dy) < .3 && S < 1.0005 ? '' : `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${S.toFixed(4)})`;
+      if (tf !== rl.tf[i]) { rl.parts[i].style.transform = tf; rl.tf[i] = tf; }
+      vis.push(yy);
+    }
+    const will = t < 1 && y > m.yS - m.vh * 2.5;
+    if (will !== rl.will) { rl.parts.forEach((p) => { p.style.willChange = will ? 'transform' : ''; }); rl.will = will; }
+    let op = '';
+    if (compact) { const a = clamp((rv - .3) / .45); op = a >= 1 || kx > 0 ? '' : a.toFixed(3); }   // 사진이 충분히 열린 뒤 나타난다
+    if (op !== rl.op) { rl.parts.forEach((p) => { p.style.opacity = op; }); rl.op = op; }
+    const photo = compact && kx < .04;   // 사진 위(흰 글자) → 모이기 시작하면 크림 위(원래 잉크색, css 전환 .35s)
+    if (photo !== rl.photo) { section.classList.toggle('is-relay-photo', photo); rl.photo = photo; }
+    // 데스크톱: 아래 덩어리가 화면 아래 8%선 위로 들어오는 순간(모바일: 사진이 30% 열린 순간) 두 덩어리가 빈 칸에서 굴러 들어온다(1회). 다시 내려가면 원문으로 되돌려 둔다
+    const shown = compact ? rv > .3 || kx > 0 : vis[1] < m.vh * .92;
+    if (shown !== rl.shown) {
+      rl.shown = shown;
+      rl.parts.forEach((p, i) => (shown ? rollText(p, rl.texts[i], { from: '', duration: 420, stagger: 34, maxTotal: 720 }) : rollText(p, rl.texts[i])));
+    }
+    return wait;
   }
 
   // 교체 루프: 180ms 동안 swapF를 목표(0|1)로 선형 이동하며 매 프레임 apply로 값을 쓴다. 목표에 닿으면 멈춘다

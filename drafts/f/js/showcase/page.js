@@ -4,6 +4,7 @@ import {externalAwards} from './award-data.js';
 import {enableHoverPreview} from './hover-preview.js';
 import {youtubeAds} from './youtube-ads.js';
 import {campaigns, awards, thanks, collaborations} from './data.js';
+import {revealCards, revealGroup} from '../reveal.js';   // 섹션 머리·카드 등장 공용(M4)
 
 const $ = selector => document.querySelector(selector);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -179,7 +180,9 @@ function portfolio(){
       && [item.title,item.artist,item.country,item.location].join(' ').toLowerCase().includes(term));
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)));
     $('#count').textContent=items.length?'총 '+items.length+'건':'검색 결과가 없습니다. 다른 검색어나 분류를 선택해 주세요.';
+    $('#count').classList.toggle('sr-only',!items.length);   // 결과 없음 = 아래 빈 상태 블록이 보이는 안내, 이 줄은 낭독(aria-live)만
     const start=(currentPage-1)*pageSize;
+    if(!items.length){$('#cases').replaceChildren(emptyState(search.value.trim()));$('#case-pagination').hidden=true;return}
     $('#cases').replaceChildren(...items.slice(start,start+pageSize).map(item=>{
       const card=media(item,'sc-case',true);
       enableHoverPreview(card,item);
@@ -231,6 +234,21 @@ function portfolio(){
     next.disabled=currentPage>=pageCount;
     next.onclick=()=>go(currentPage+1);
     nav.append(next);
+  }
+  // D7(12/25) 검색 결과 없음 — 목록 자리를 높이 고정 블록으로 채워 푸터가 튀어 오르지 않게. 칩은 실제 동작(검색어 지우기 · 분류까지 전체로)만
+  function emptyState(term){
+    const box=element('div','sc-empty');
+    const art=element('img','sc-empty__art');
+    art.src='assets/img/jelly-u-still.webp';art.alt='';art.width=523;art.height=640;art.decoding='async';
+    const actions=element('div','sc-empty__actions');
+    const chip=(label,run)=>{const b=element('button','ab-chip',label);b.type='button';b.onclick=run;return b};
+    if(term)actions.append(chip('검색어 지우기',()=>{search.value='';filter();search.focus()}));
+    if(selected!=='전체')actions.append(chip('전체 보기',()=>{selected='전체';search.value='';filter();buttons[0].focus()}));
+    box.append(art,
+      element('p','sc-empty__title',term?'“'+term+'” 검색 결과가 없어요':'이 분류에는 아직 사례가 없어요'),
+      element('p','sc-empty__sub','다른 아티스트 이름이나 분류로 찾아보세요.'),
+      actions);
+    return box;
   }
   search.oninput=()=>filter();
   filter();
@@ -485,10 +503,13 @@ function projects(){
     if(item.period){const period=element('p','sc-folder-period');period.append(element('span',null,'기간'),' '+item.period);copy.append(period)}
     if(item.text)copy.append(element('p',null,item.text));
     const cover=element('div','sc-story-art sc-folder-cover');
-    const placeholder=()=>{   // 이미지가 없을 때 그라데이션 커버(제목은 옆에 있으니 낭독 제외)
+    // D6(12/25) 이미지가 없을 때 = 데이터의 앨범명으로 조판한 '앨범 커버'(자리표시 칩·제목 반복 없음, 옆 글과 겹치니 낭독 제외)
+    // 'THE 1st MINI ALBUM ETERNAL FADE' → 큰 글자 'ETERNAL FADE' + 작은 줄 'THE 1st MINI ALBUM'. 형식이 다르면 앨범명 통째로, 앨범이 없으면 그라데이션만
+    const placeholder=()=>{
       cover.classList.remove('has-image');
       cover.setAttribute('aria-hidden','true');
-      cover.replaceChildren(element('span','sc-folder-mark','PROJECT IMAGE'),element('strong',null,item.title),element('span',null,'UPICK PROJECT ARCHIVE'));
+      const [,edition,name]=(item.album||'').match(/^(.*\bALBUM)\s+(.+)$/i)||[,'',item.album||''];
+      cover.replaceChildren(...[name&&element('strong',null,name),edition&&element('span',null,edition)].filter(Boolean));
     };
     if(item.poster){
       const image=element('img');
@@ -519,10 +540,8 @@ if(!motion.matches){
       const reveal=(el,from,delay=0)=>el?.animate([from,{opacity:1,transform:'none',clipPath:'inset(0%)'}],
         {duration:900,delay,fill:'backwards',easing:EASE.out});
       if(node.matches('.sc-case')){
-        const delay=matchMedia('(min-width:768px)').matches
-          ? ([...node.parentElement.children].indexOf(node)%2)*90 : 0;
-        node.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
-          {duration:620,delay,fill:'backwards',easing:EASE.out});
+        // 카드 자체(16px .6s · 60ms 간격)는 공용 css/reveal.css가 — 여기선 같은 박자에 사진 밝아짐·빛 한 줄만
+        const delay=(+node.style.getPropertyValue('--rv-i')||0)*60;
         node.querySelector('img')?.animate(
           [{opacity:.72,transform:'scale(.99)'},{opacity:1,transform:'scale(1)'}],
           {duration:650,delay,fill:'backwards',easing:'ease-out'}
@@ -554,19 +573,20 @@ if(!motion.matches){
         node.querySelector('strong')?.animate([{opacity:0,translate:'8px 0'},{opacity:1,translate:'0 0'}],
           {duration:450,delay:delay+100,fill:'backwards',easing:'ease-out'});
 
-      }else if(node.matches('.sc-feature')){
-        node.querySelectorAll('#award-nav button').forEach((card,i)=>
-          reveal(card,{opacity:0,transform:'translate(36px,22px) rotate(4deg)'},i*85));
-      }else reveal(node,{opacity:0,transform:'translateY(32px)'});
+      }
     }
   },{threshold:.07});
-  document.querySelectorAll('.sc-story,.sc-feature,.ab-head,.sc-case').forEach(el=>observer.observe(el));
+  // 섹션 머리(.ab-head)·광고 사례 카드·시상식 카드 = 공용 js/reveal.js(IO -15%, 16px .6s, 60ms 간격). 사례 카드의 사진·빛은 그 순간 위 observer 분기로
+  const caseIn=node=>{if(node.isConnected)observer.observe(node)};   // 카드가 등장하는 순간 등록 → 이미 화면 안이라 바로 사진·빛
+  document.querySelectorAll('.sc-story').forEach(el=>observer.observe(el));
+  revealCards(document.querySelectorAll('.sc-case'),caseIn);
   if(!isProject)new MutationObserver(records=>{
     for(const record of records){
       record.removedNodes.forEach(el=>el.nodeType===1&&observer.unobserve(el));   // 다시 그리기 전 카드 관찰 해제
-      record.addedNodes.forEach(el=>el.nodeType===1&&observer.observe(el));
+      revealCards([...record.addedNodes].filter(el=>el.nodeType===1&&el.matches('.sc-case')),caseIn);
     }
   }).observe($('#cases'),{childList:true});
+  if(isProject)revealGroup($('.award-carousel__viewport'),()=>[...($('#award-projects')?.children||[])].filter(c=>!c.inert));
   function split(){
     const p=Math.min(1,scrollY/hero.offsetHeight);
     hero.style.setProperty('--split',Math.min(155,innerWidth*.08)*p+'px');

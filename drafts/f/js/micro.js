@@ -278,6 +278,8 @@ const PULSE_TARGETS = [
   ['.vote-app-link', {}],                              // 투표 상세 "앱에서 투표하기"(링 + 하트 입자 + 젤리 눌림)
   ['[data-ps] [data-vote]', { particles: 0, press: false, ringScale: 2.2 }],   // 메인 폰 데모 하트: 자체 스파크·눌림이 있어 링만 더한다
   ['[data-pulse]', {}],
+  // "한 표" 누름 반응(css/press.css): 1차 CTA = 누른 지점 링 1겹만(눌림 .97은 CSS :active, 하트 입자는 투표 버튼 전용)
+  ['.c-store__btn, .c-nav__store, .c-get__btn, .m-cta__btn, .c-step__link, a.ab-chip', { particles: 0, press: false, ringScale: 2.2 }],
 ];
 const MAX_PARTICLES = 5, MAX_RINGS = 3;
 const liveParticles = [], liveRings = [];   // 오래된 것부터 정리 → 연타해도 상한 유지, 끝나면 DOM에서 제거
@@ -379,7 +381,6 @@ function init() {
   autoBind();
   listen();
   listenPulse();
-
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();

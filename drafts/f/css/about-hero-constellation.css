@@ -4,13 +4,13 @@
    워드마크 글자는 화면에서만 빠지고 h1 안 sr-only "AHEAD KOREA" + 부제는 그대로(낭독·SEO 유지). */
 
 html[data-hero="constellation"] .ab-hero__line { display: none; }
-html[data-hero="constellation"] .ab-hero__inner { position: relative; z-index: 1; max-width: 560px; }
-html[data-hero="constellation"] .ab-hero__mark { margin-top: clamp(14px, 1.4vw, 22px); }
+html[data-hero="constellation"] .ab-hero__inner { position: relative; z-index: 1; max-width: calc(560 * var(--px)); }
+html[data-hero="constellation"] .ab-hero__mark { margin-top: clamp(calc(14 * var(--px)), 1.4vw, calc(22 * var(--px))); }
 /* 워드마크가 빠진 자리: 부제를 헤드라인 크기로 */
 html[data-hero="constellation"] .ab-hero__sub {
   margin-top: 0;
   color: var(--ab-ink);
-  font: 700 clamp(28px, 2.7vw, 42px)/1.3 var(--font-body);
+  font: 700 clamp(calc(28 * var(--px)), 2.7vw, calc(42 * var(--px)))/1.3 var(--font-body);
   letter-spacing: -.03em;
   text-wrap: balance;
 }
@@ -19,15 +19,15 @@ html[data-hero="constellation"] .ab-hero__sub {
 .abc-frame {
   position: absolute;
   z-index: 0;
-  right: calc(var(--ab-pad-x) + 24px);
-  top: calc(var(--nav-top) + var(--nav-h) + clamp(28px, 4vw, 64px));
-  width: min(74vw, 1160px, calc((100svh - 300px) * 120 / 46));
+  right: calc(var(--ab-pad-x) + calc(24 * var(--px)));
+  top: calc(var(--nav-top) + var(--nav-h) + clamp(calc(28 * var(--px)), 4vw, calc(64 * var(--px))));
+  width: min(74vw, calc(1160 * var(--px)), calc((100svh - calc(300 * var(--px))) * 120 / 46));
   aspect-ratio: 120 / 46;
   pointer-events: none;
   transform-origin: 46% 40%;   /* 스크롤 줌 기준 ≈ 서울 */
   will-change: transform, opacity;
 }
-@media (min-width: 1024px) { .abc-frame { right: calc(var(--ab-pad-x) + 48px); } }   /* 사이드 레일 자리 */
+@media (min-width: 1024px) { .abc-frame { right: calc(var(--ab-pad-x) + calc(48 * var(--px))); } }   /* 사이드 레일 자리 */
 /* 캔버스는 프레임보다 크게: 위쪽 = 호가 솟는 여유, 옆 = 라벨·글로우 */
 .abc-canvas { position: absolute; left: -4%; top: -16%; width: 108%; height: 120%; display: block; }   /* 캔버스는 대체 요소라 inset만으론 안 늘어난다 → 폭·높이 명시 */
 
@@ -46,12 +46,12 @@ html[data-hero="constellation"] .ab-hero__sub {
     right: auto; top: auto;
     flex: none;
     width: auto;
-    height: clamp(250px, 40svh, 380px);
+    height: clamp(calc(250 * var(--px)), 40svh, calc(380 * var(--px)));
     aspect-ratio: auto;
-    margin: calc(-10 * var(--vw)) calc(-1 * var(--content-gutter)) 8px;   /* 위: 네비 아래 빈 패딩을 지도 호 여유로 씀 */
+    margin: calc(-10 * var(--vw)) calc(-1 * var(--content-gutter)) calc(8 * var(--px));   /* 위: 네비 아래 빈 패딩을 지도 호 여유로 씀 */
     transform-origin: 50% 50%;
   }
   .abc-canvas { left: 0; top: 0; width: 100%; height: 100%; }
-  html[data-hero="constellation"] .ab-hero__sub { font-size: clamp(24px, 6.6vw, 30px); }
+  html[data-hero="constellation"] .ab-hero__sub { font-size: clamp(calc(24 * var(--px)), 6.6vw, calc(30 * var(--px))); }
 }
 @media (forced-colors: active) { .abc-frame { display: none; } }

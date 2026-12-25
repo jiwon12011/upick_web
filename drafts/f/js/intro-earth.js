@@ -11,10 +11,13 @@
 //   Tc + 0.82 제목 글자 팝·오브·내비·스토어(셸 heroEnter, heroDelay로 착지에 맞춤) · Tc + 1.40 종료
 // 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g/3g(head가 video를 안 만든다), play() reject, error,
 //   2.5s 안에 재생 시작 못 함, 6.2s 넘게 CUE 미도달.
+// 끊김 감시(RESP-PERF P0-1): 재생이 한 번 시작된 뒤 'waiting'(버퍼 부족 멈춤)이 0.8s 넘게 이어지면 그 자리에서 b를 잡는다
+//   = 멈춘 프레임 위로 안개가 덮여 연출로 넘어간다(6.2s 감시와 같은 방식, 영상이 갑자기 사라지지 않게 kill은 bg가 숨은 뒤).
+//   저속 회선에서 멈춘 지구를 5초 보던 것을 ≈1초로 줄인다.
 import { dev } from './dev.js';
 
 export const DURATION = 7.8;   // 정상 경로(영상 4.55 + 연출 ≈2.8). shell cap = DURATION + 0.6
-const CUE = 4.55, START_DEADLINE = 2.5, HARD_CUE = 6.2, FALLBACK_B = 0.35;
+const CUE = 4.55, START_DEADLINE = 2.5, HARD_CUE = 6.2, FALLBACK_B = 0.35, STALL_MS = 800;
 const LOGO = { x: 11, w: 626, y: 5 };
 const U_GLYPH = { cx: 76.85, bottom: 220.05, h: 165.65 };
 const U_FIT = { k: 0.93, x: -0.009 };
@@ -53,7 +56,8 @@ export function run(shell) {
 
   // ---------- 영상(head가 미리 만들어 받기 시작한 것을 인수. 없으면 = 데이터 절약·느린 망·실패 → 폴백) ----------
   const vid = window.__upickIntroVideo || null;
-  let novid = !vid, b = null, uCx = 0.5, uCy = 0.6, killVid = null;
+  let novid = !vid, b = null, uCx = 0.5, uCy = 0.6, killVid = null, slow = false;
+  let playedOnce = false, waitAt = 0;   // 끊김 감시: 첫 'playing' 이후의 'waiting' 시작 시각(performance.now, 0 = 멈춤 아님)
   if (vid) {
     vid.className = 'c-ev__video';
     vid.setAttribute('aria-hidden', 'true');
@@ -64,9 +68,12 @@ export function run(shell) {
     const abandon = () => { if (novid) return; novid = true; kill(); };
     vid.addEventListener('error', () => { if (b === null) abandon(); });
     vid.addEventListener('stalled', () => { if (vid.currentTime < 0.1 && b === null) abandon(); });
+    vid.addEventListener('playing', () => { playedOnce = true; waitAt = 0; });
+    vid.addEventListener('waiting', () => { if (playedOnce && !waitAt) waitAt = performance.now(); });
+    vid.addEventListener('timeupdate', () => { if (waitAt && !vid.paused && vid.readyState >= 3) waitAt = 0; });
     const p = vid.play();
     p?.catch?.(() => { if (b === null) abandon(); });
-    const onVis = () => { if (novid || b !== null && vid.ended) return; document.hidden ? vid.pause() : vid.play()?.catch?.(() => {}); };
+    const onVis = () => { waitAt = 0; if (novid || b !== null && vid.ended) return; document.hidden ? vid.pause() : vid.play()?.catch?.(() => {}); };
     document.addEventListener('visibilitychange', onVis, { signal: shell.signal });
     shell.signal.addEventListener('abort', () => { try { vid.pause(); } catch {} });
   }
@@ -139,7 +146,7 @@ export function run(shell) {
     // 3D U는 PRE초 일찍(안개 아래, 시작 포즈 그대로) 마운트해 첫 렌더 비용을 불투명 구간에서 흡수한다. 포즈 시계·2D 퇴장은 Tc 기준 그대로
     shell.handoff(Tc - 0.1, { uAt: Tc - PRE, uDur: T.spin + PRE, heroDelay: T.lag, poseAt });
     // 영상·bg는 안개가 완전 불투명한 구간(b+0.6)에 통째로 숨긴다(pause + visibility). Tc에는 안개만 걷혀 실제 히어로만 보인다(영상이 같이 비치지 않게)
-    shell.at(base + 0.6, () => { bg.style.visibility = 'hidden'; try { vid?.pause(); } catch {} });
+    shell.at(base + 0.6, () => { bg.style.visibility = 'hidden'; try { vid?.pause(); } catch {} if (slow) killVid?.(); });   // 느린 경로(끊김·6.2s)는 숨긴 뒤 남은 다운로드도 끊는다
     shell.animate(wash, [{ opacity: 1 }, { opacity: 0 }], { at: Tc, dur: 0.22, easing: 'ease-out', fill: 'forwards' });
     // 2D u는 3D 첫 프레임이 뜬 뒤(uBlend>0 = 실제 U 등장 이후)에 빠진다. opacity는 팝 애니메이션(fill both)이 잡고 있어 visibility로 숨긴다
     const offU = shell.onFrame((t) => { if (t >= Tc + XFADE && shell.uBlend(t, XFADE) > 0) { uCh.style.visibility = 'hidden'; offU(); } });
@@ -154,7 +161,8 @@ export function run(shell) {
     if (novid) { b = Math.max(t, FALLBACK_B); }
     else if (vid.currentTime >= CUE || vid.ended) b = t;
     else if (t > START_DEADLINE && vid.currentTime < 0.1) { novid = true; killVid?.(); b = t; }   // 시작 데드라인
-    else if (t > HARD_CUE) b = t;
+    else if (t > HARD_CUE) { slow = true; b = t; }
+    else if (waitAt && !vid.ended && performance.now() - waitAt > STALL_MS) { slow = true; b = t; }   // 재생 중 0.8s 넘게 멈춤 → 멈춘 프레임 위로 안개
     if (b !== null) schedule(b);
   });
   if (frozen) { b = CUE; schedule(b); }   // 개발용 ?introt: 영상 없이 고정 시각 검수

@@ -1,5 +1,6 @@
 import { dev } from './dev.js';
 import { AD_J, slatsFx } from './ad-slats.js';   // 전광판 조각 점등(?adout=j)
+import { AD_ALT, altFx, revealState } from './ad-alt.js';   // 전광판 끝 장면 비교 시안(?adout=relay|iris|cols). 기본값은 아래 기존 경로 그대로
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
 // 한 엔진(이 파일)이 리본·X 카드·리워드 리빌·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
@@ -310,7 +311,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const c = reduced || forceFull ? null : ribbon?.contact;
     if (!c || reduced || forceFull) {
       if (AD_J) slatsFx.finish();
-      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked'); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale','--pop-y'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
+      if (AD_ALT) altFx.off(rewardFrame);
+      if (revealKey !== 'off') { rewardFrame.classList.remove('is-armed', 'is-docked', 'is-alt', 'is-' + AD_ALT); ['--rv','--line','--clip-top','--clip-bottom','--pop-scale','--pop-y'].forEach((name) => rewardVec.style.removeProperty(name)); revealKey = 'off'; }
       return;
     }
     if (armedFor !== c || !rewardFrame.classList.contains('is-armed')) {
@@ -332,6 +334,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       slatsFx.fill(rewardFrame, c.ox, g, ribbon.stroke / fw, rewardFrame.clientHeight / fw);
       return;
     }
+    if (AD_ALT) { renderAlt(c); return; }
     // 접점보다 약 1.2 화면 위에서 시작해 리본 이동과 함께 천천히 펼친다.
     // 전광판이 화면을 채우는 구간을 충분히 확보하고, 역스크롤에서도 같은 경로로 돌아간다.
     // 모바일(≤767)은 1위 폰이 전광판 바로 위에 쌓여 있어 1.2 화면이면 폰이 화면에 다 들어오기 전에 전광판이 덮는다
@@ -372,6 +375,42 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     rewardVec.style.setProperty('--clip-top', `${(originY * (1 - rv)).toFixed(3)}%`);
     rewardVec.style.setProperty('--clip-bottom', `${((100 - originY) * (1 - rv)).toFixed(3)}%`);
     rewardFrame.classList.toggle('is-docked', t >= 1);
+  }
+
+  // 비교 시안(js/ad-alt.js): 확대(pop) 구간 없음 — 프레임은 끝까지 1배. 진행은 기본과 같이 리본 drawn에 직결(되감으면 그대로 되돌아온다)
+  //  relay: 기본의 '선 → 위아래로 열림'을 리본이 접점 0.12화면 앞에 왔을 때 시작(쌓여 있던 제목 두 덩어리 사이에서 열린다) + 창 안 사진만 1.35 → 1(모바일 1.15)
+  //  iris·cols: 리본 선단이 접점에 닿는 순간부터 끝까지 g 0 → 1(iris는 접점 바로 앞 .04화면부터 링이 앞서 나간다)
+  const ALT_PRE = { relay: .12, iris: .04, cols: .4 };
+  function renderAlt(c) {
+    const vh = viewportHeight, end = ribbon.total;
+    if (!rewardFrame.classList.contains('is-alt')) {
+      rewardFrame.classList.add('is-alt', 'is-' + AD_ALT);
+      for (const [k, v] of [['--pop-scale', '1'], ['--pop-y', '0px']]) rewardVec.style.setProperty(k, v);
+    }
+    const start = Math.max(0, c.len - vh * ALT_PRE[AD_ALT]);
+    const g = clamp((drawn - start) / Math.max(1, end - start));
+    let rv = 1, line = 0;
+    if (AD_ALT === 'relay') {
+      rv = g < .14 ? 0 : g < .74 ? smoothstep((g - .14) / .6) : 1;
+      line = g < .14 ? smoothstep(g / .14) : g < .3 ? 1 - smoothstep((g - .14) / .16) : 0;
+      const amp = mobileQuery.matches ? .15 : .35;
+      const back = 1 - Math.pow(1 - g, 2.2);   // 열리는 동안 크게 물러나고 끝에서 천천히 멈춘다
+      rewardVec.style.setProperty('--pull', (1 + amp * (1 - back)).toFixed(4));
+    } else {
+      rv = AD_ALT === 'iris' ? g : 1;   // iris: 사진 1.12 → 1(기본 이미지 규칙, 창 모양은 css circle) · cols: 원본 벡터는 처음부터 다 열린 1배(열 조각이 덮고 있다가 교체)
+      altFx.render(rewardFrame, rewardVec, g, rewardFrame.clientWidth, rewardFrame.clientHeight, c.ox, c.oy);
+    }
+    revealState.on = true; revealState.rv = rv; revealState.ox = c.ox; revealState.oy = c.oy;
+    const key = `${AD_ALT}|${rv.toFixed(4)}|${line.toFixed(4)}`;
+    if (key !== revealKey) {
+      revealKey = key;
+      rewardVec.style.setProperty('--rv', rv.toFixed(4));
+      rewardVec.style.setProperty('--line', line.toFixed(4));
+      const originY = c.oy * 100;
+      rewardVec.style.setProperty('--clip-top', `${(originY * (1 - rv)).toFixed(3)}%`);
+      rewardVec.style.setProperty('--clip-bottom', `${((100 - originY) * (1 - rv)).toFixed(3)}%`);
+    }
+    rewardFrame.classList.toggle('is-docked', g >= 1);
   }
 
   function renderRibbon(dt) {

@@ -27,7 +27,7 @@
 /* 힌트 UI 없이 '누를 수 있다' 신호: 마우스를 올리면 뒤 빛이 살짝 부풀고 진해진다(+ 커서 pointer · 점 반발). 터치·reduced에선 없음 */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .gs::before { opacity: .75; }
-  .gs:hover::before { transform: scale(1.06); opacity: 1; }
+  @media (hover: hover) { .gs:hover::before { transform: scale(1.06); opacity: 1; } }
 }
 
 /* 그림 전체 = 버튼 하나(키보드·낭독 대상). 기본 버튼 모양은 지운다 */
@@ -74,18 +74,18 @@
 .c-get__stores li:nth-child(2) .c-get__btn.gs-cta-hit { animation-delay: .12s; }
 @keyframes gs-cta {
   0%   { translate: 0 0; box-shadow: 0 0 0 0 rgb(255 111 142 / .7); }
-  18%  { translate: 0 -5px; box-shadow: 0 0 0 4px rgb(255 111 142 / .55), 0 10px 24px -6px rgb(233 106 180 / .55); }
+  18%  { translate: 0 calc(-5 * var(--px)); box-shadow: 0 0 0 calc(4 * var(--px)) rgb(255 111 142 / .55), 0 calc(10 * var(--px)) calc(24 * var(--px)) calc(-6 * var(--px)) rgb(233 106 180 / .55); }
   40%  { translate: 0 0; }
-  100% { translate: 0 0; box-shadow: 0 0 0 18px rgb(255 111 142 / 0), 0 0 0 0 rgb(233 106 180 / 0); }
+  100% { translate: 0 0; box-shadow: 0 0 0 calc(18 * var(--px)) rgb(255 111 142 / 0), 0 0 0 0 rgb(233 106 180 / 0); }
 }
 
 /* 모바일: 정사각 300(기존 230px 무대는 작고, 350은 390 첫 화면에서 두 번째 스토어 버튼을 밀어냄 — F-R2 P2-6) */
 @media (max-width: 767px) {
-  .c-get.is-art-stipple .get-art { width: min(100%, clamp(220px, 100svh - 540px, 300px)); margin-bottom: 8px; }   /* 낮은 화면(360×780)도 버튼 두 개가 들어오게 높이로 한 번 더 줄임(하한 220) */
+  .c-get.is-art-stipple .get-art { width: min(100%, clamp(calc(220 * var(--px)), 100svh - calc(540 * var(--px)), calc(300 * var(--px)))); margin-bottom: calc(8 * var(--px)); }   /* 낮은 화면(360×780)도 버튼 두 개가 들어오게 높이로 한 번 더 줄임(하한 220) */
 }
 
 /* 모션 축소: 아이콘은 팝 없이 즉시, 스토어 버튼은 튐 없이 링만 잠깐 */
 @media (prefers-reduced-motion: reduce) {
   .gs.is-icon .gs-icon { animation: none; }
-  .c-get__btn.gs-cta-hit { animation: none; box-shadow: 0 0 0 3px rgb(255 111 142 / .6); }
+  .c-get__btn.gs-cta-hit { animation: none; box-shadow: 0 0 0 calc(3 * var(--px)) rgb(255 111 142 / .6); }
 }

@@ -34,15 +34,17 @@
       --smooth-morph: cubic-bezier(0.22, 1, 0.36, 1);
       /* 상위 페이지 --ease-jelly(style.css)와 같은 감쇠 스프링 — 카드 hover·눌림 복귀용 */
       /* 상위 페이지 토큰 사본(iframe이라 상속 안 됨): --vw = style.css, 콘텐츠 폭 = css/tokens.css(--content-*). 고칠 땐 둘 다 */
-      --vw: min(20px, calc(min(1vw, 14.4px) + max(0px, (1vw - 14.4px) * .75)));
-      --fu: clamp(1px, calc(.25px + .05208333vw), 1.25px);
+      --px: max(1px, 100vw / 1920);   /* = 상위 css/tokens.css --px(≥1920 비례 단위). iframe 폭 = 화면 폭 */
+      --vw: min(calc(20 * var(--px)), calc(min(1vw, calc(14.4 * var(--px))) + max(0px, (1vw - calc(14.4 * var(--px))) * .75)));
+      --fu: clamp(calc(1 * var(--px)), calc(calc(.25 * var(--px)) + .05208333vw), calc(1.25 * var(--px)));
       --content-max: calc(1200 * var(--fu));
-      --content-gutter: 20px;
+      --content-gutter: calc(20 * var(--px));
       --ease-jelly: linear(0, .058, .2, .383, .572, .745, .889, .997, 1.07, 1.111, 1.126, 1.122, 1.106, 1.084, 1.06, 1.038, 1.018, 1.003, .993, .987, .984, .984, .986, .989, .992, .995, .997, .999, 1.001, 1.001, 1);
     }
+    html { font-size: max(100%, 100vw / 120); }   /* Tailwind rem도 ≥1920 비례 */
     @supports not (animation-timing-function: linear(0, 1)) { :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); } }
-    @media (min-width: 640px) { :root { --content-gutter: 32px; } }
-    @media (min-width: 1024px) { :root { --content-gutter: 56px; } }   /* R5: 상위 css/tokens.css와 같은 값(≥1024 = 56) */
+    @media (min-width: 640px) { :root { --content-gutter: calc(32 * var(--px)); } }
+    @media (min-width: 1024px) { :root { --content-gutter: calc(56 * var(--px)); } }   /* R5: 상위 css/tokens.css와 같은 값(≥1024 = 56) */
     /* F-R1 P2-2: 본문 칼럼 = 상위 페이지 콘텐츠 폭(1440 = 1200, x120~1320 · 1920 = 1500). 다운로드·푸터와 같은 왼쪽 기준선.
        Tailwind max-w-[1140px]·px-5/sm:px-8을 덮는다(안쪽 여백 = --content-gutter) */
     body > div:first-of-type { max-width: calc(var(--content-max) + 2 * var(--content-gutter)); padding-inline: var(--content-gutter); }
@@ -55,12 +57,12 @@
 
     /* 섹션 머리: 상위 페이지 영상 캐러셀(.c-sec__head, css/sections.css)과 같은 값으로 통일 */
     /* 섹션 높이 축소(1440 기준 약 -30%): 상하 여백·머리·카드 행 높이(computeLayout의 rowSize)를 함께 줄였다 */
-    body > div:first-of-type { padding-top: clamp(40px, 4vw, 72px); padding-bottom: clamp(36px, 3.3vw, 64px); } /* 1440 58/48 (위 여백은 X 알림·영상 섹션 리듬에 맞춰 키움) */
-    .sec-head-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: clamp(30px, 2.8vw, 56px); }   /* = 상위 --s-gap-content(1440 ≈ 40, F-R1 P2-1) */
+    body > div:first-of-type { padding-top: clamp(calc(40 * var(--px)), 4vw, calc(72 * var(--px))); padding-bottom: clamp(calc(36 * var(--px)), 3.3vw, calc(64 * var(--px))); } /* 1440 58/48 (위 여백은 X 알림·영상 섹션 리듬에 맞춰 키움) */
+    .sec-head-wrap { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--px)); margin-bottom: clamp(calc(30 * var(--px)), 2.8vw, calc(56 * var(--px))); }   /* = 상위 --s-gap-content(1440 ≈ 40, F-R1 P2-1) */
     .sec-head { width: max(100%, 74.7vw); /* 제목은 4.4vw로 커지는데 본문 컨테이너는 1140px 고정 → 머리만 vw 폭(1440에서 1076px = 컨테이너 내용 폭)으로 함께 키워 1920도 1440과 같은 줄 구성. 넓으면 flex 가운데 정렬로 양쪽으로 넘친다 */ text-align: center; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
-    .sec-head__eyebrow { margin: 0 0 10px; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #C92E6B; }
-    .sec-head__title { margin: 0; font-size: clamp(36px, calc(3.9 * var(--vw)), 70px); /* = 상위 --s-h2(1440 = 56 · 1920 = 70). 바로 위 영상 섹션 제목과 같은 크기(F-R1 P2-1) */ font-weight: 800; line-height: 1.08; letter-spacing: -.035em; color: #1B1030; word-break: keep-all; text-wrap: balance; }
-    .sec-head__lead { max-width: 560px; margin: 10px auto 0; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; line-height: 1.6; color: #4A3A5C; word-break: keep-all; }
+    .sec-head__eyebrow { margin: 0 0 calc(10 * var(--px)); font-size: calc(13 * var(--px)); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #C92E6B; }
+    .sec-head__title { margin: 0; font-size: clamp(calc(36 * var(--px)), calc(3.9 * var(--vw)), calc(70 * var(--px))); /* = 상위 --s-h2(1440 = 56 · 1920 = 70). 바로 위 영상 섹션 제목과 같은 크기(F-R1 P2-1) */ font-weight: 800; line-height: 1.08; letter-spacing: -.035em; color: #1B1030; word-break: keep-all; text-wrap: balance; }
+    .sec-head__lead { max-width: calc(560 * var(--px)); margin: calc(10 * var(--px)) auto 0; font-size: clamp(calc(16 * var(--px)), 1.4vw, calc(20 * var(--px))); font-weight: 500; line-height: 1.6; color: #4A3A5C; word-break: keep-all; }
     .dark .sec-head__title { color: #fff; }
     .dark .sec-head__lead { color: #cbd5e1; }
     .dark .sec-head__eyebrow { color: #FF6F8E; }
@@ -68,11 +70,11 @@
     html:not(.is-dev) .sec-head__tools { display: none; }
     /* 하단 상태 줄(구분선 + 토스트)도 개발용 → 숨기고, 섹션 끝 여백을 다음 섹션(X 알림) 리듬에 맞춘다 */
     html:not(.is-dev) body > div:first-of-type > footer { display: none; }
-    @media (max-width: 767px) { html:not(.is-dev) body > div:first-of-type { padding-bottom: 32px; } }
-    @media (max-width: 767px) { .sec-head__title { font-size: clamp(28px, 8.2vw, 32px); } .sec-head-wrap { gap: 12px; margin-bottom: 30px; } }
+    @media (max-width: 767px) { html:not(.is-dev) body > div:first-of-type { padding-bottom: calc(32 * var(--px)); } }
+    @media (max-width: 767px) { .sec-head__title { font-size: clamp(calc(28 * var(--px)), 8.2vw, calc(32 * var(--px))); } .sec-head-wrap { gap: calc(12 * var(--px)); margin-bottom: calc(30 * var(--px)); } }
     @media (min-width: 1600px) {
-      .sec-head__eyebrow { font-size: 15px; }
-      .sec-head__lead { max-width: 680px; font-size: 22px; }
+      .sec-head__eyebrow { font-size: calc(15 * var(--px)); }
+      .sec-head__lead { max-width: calc(680 * var(--px)); font-size: calc(22 * var(--px)); }
     }
 
     * {
@@ -103,9 +105,9 @@
       .bento-item { touch-action: pan-y; }
     }
 
-    .bento-item:hover {
+    @media (hover: hover) { .bento-item:hover {
       z-index: 20;
-    }
+    } }
 
     .bento-item.is-dragging {
       transition: none !important;
@@ -131,12 +133,12 @@
     }
     /* 카드 hover = scale 1.02, 놓으면 젤리 복귀. 위치는 .bento-item의 translate3d(드래그 재배치)가 소유 → 여기선 안쪽 래퍼만 건드려 충돌 없음 */
     @media (hover: hover) and (pointer: fine) {
-      .bento-item:hover:not(.is-dragging) .bento-card-inner { transform: scale(1.02); }
+      @media (hover: hover) { .bento-item:hover:not(.is-dragging) .bento-card-inner { transform: scale(1.02); } }
     }
 
     .bento-item.is-dragging .bento-card-inner {
       transform: scale(1.04) rotate(1.8deg) !important;
-      filter: drop-shadow(0 28px 42px rgba(15, 23, 42, 0.16));
+      filter: drop-shadow(0 calc(28 * var(--px)) calc(42 * var(--px)) rgba(15, 23, 42, 0.16));
     }
 
     /* SVG Sculptural Blob Background Layer */
@@ -148,17 +150,17 @@
       pointer-events: none;
       overflow: visible;
       z-index: 0;
-      filter: drop-shadow(0 2px 10px rgba(15, 23, 42, 0.035));
+      filter: drop-shadow(0 calc(2 * var(--px)) calc(10 * var(--px)) rgba(15, 23, 42, 0.035));
       transition: filter 0.45s var(--smooth-morph);
     }
 
-    .bento-item:hover .blob-bg-svg {
-      filter: drop-shadow(0 22px 38px rgba(15, 23, 42, 0.11));
-    }
+    @media (hover: hover) { .bento-item:hover .blob-bg-svg {
+      filter: drop-shadow(0 calc(22 * var(--px)) calc(38 * var(--px)) rgba(15, 23, 42, 0.11));
+    } }
 
-    html.dark .bento-item:hover .blob-bg-svg {
-      filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.55));
-    }
+    @media (hover: hover) { html.dark .bento-item:hover .blob-bg-svg {
+      filter: drop-shadow(0 calc(24 * var(--px)) calc(44 * var(--px)) rgba(0, 0, 0, 0.55));
+    } }
 
     /* 호버 테두리: 카드 윤곽(.blob-path와 같은 d)을 따라 유픽 그라데이션 선이 한 바퀴 그려진다(촤르륵). pathLength=1이라 0~1 대시로 길이와 무관 */
     .blob-ring { fill:none; stroke-width:2.5; stroke-linecap:round; stroke-dasharray:1 1; stroke-dashoffset:1; opacity:0;
@@ -176,16 +178,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
-      height: 34px;
-      min-width: 34px;
-      padding: 0 9px;
-      border-radius: 9999px;
+      height: calc(34 * var(--px));
+      min-width: calc(34 * var(--px));
+      padding: 0 calc(9 * var(--px));
+      border-radius: calc(9999 * var(--px));
       background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(calc(10 * var(--px)));
+      -webkit-backdrop-filter: blur(calc(10 * var(--px)));
+      border: calc(1 * var(--px)) solid rgba(255, 255, 255, 0.6);
       color: #111318;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgba(15, 23, 42, 0.04);
       overflow: hidden;
       transition: all 0.38s var(--smooth-morph);
     }
@@ -200,45 +202,45 @@
       max-width: 0;
       opacity: 0;
       white-space: nowrap;
-      font-size: 12px;
+      font-size: calc(12 * var(--px));
       font-weight: 700;
       letter-spacing: -0.01em;
       margin-right: 0;
       transition: max-width 0.35s var(--smooth-morph), opacity 0.25s ease, margin-right 0.3s ease;
     }
 
-    .bento-item:hover .corner-pill {
-      padding: 0 13px;
+    @media (hover: hover) { .bento-item:hover .corner-pill {
+      padding: 0 calc(13 * var(--px));
       background: #FFFFFF;
-      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-    }
+      box-shadow: 0 calc(8 * var(--px)) calc(18 * var(--px)) rgba(15, 23, 42, 0.08);
+    } }
 
-    .dark-card:hover .corner-pill {
+    @media (hover: hover) { .dark-card:hover .corner-pill {
       background: rgba(255, 255, 255, 0.22);
-    }
+    } }
 
-    .bento-item:hover .corner-pill .corner-pill-label {
-      max-width: 84px;
+    @media (hover: hover) { .bento-item:hover .corner-pill .corner-pill-label {
+      max-width: calc(84 * var(--px));
       opacity: 1;
-      margin-right: 6px;
-    }
+      margin-right: calc(6 * var(--px));
+    } }
 
-    .bento-item:hover .corner-pill svg {
-      transform: translate(2px, -2px);
-    }
+    @media (hover: hover) { .bento-item:hover .corner-pill svg {
+      transform: translate(calc(2 * var(--px)), calc(-2 * var(--px)));
+    } }
 
     /* Subtle 6-dot Drag Indicator */
     .drag-dots {
       display: grid;
-      grid-template-columns: repeat(2, 3px);
-      gap: 3px;
+      grid-template-columns: repeat(2, calc(3 * var(--px)));
+      gap: calc(3 * var(--px));
       opacity: 0.28;
       transition: opacity 0.25s ease, transform 0.3s var(--spring-bounce);
     }
 
-    .bento-item:hover .drag-dots {
+    @media (hover: hover) { .bento-item:hover .drag-dots {
       opacity: 0.65;
-    }
+    } }
 
     .bento-item.is-locked .drag-dots {
       opacity: 0.08;
@@ -247,9 +249,9 @@
     /* Drop Placeholder */
     .grid-placeholder {
       position: absolute;
-      border-radius: 28px;
+      border-radius: calc(28 * var(--px));
       background: rgba(15, 23, 42, 0.035);
-      border: 1.5px dashed rgba(15, 23, 42, 0.22);
+      border: calc(1.5 * var(--px)) dashed rgba(15, 23, 42, 0.22);
       transition: transform 0.28s var(--smooth-morph), width 0.25s ease, height 0.25s ease, opacity 0.2s ease;
       pointer-events: none;
       z-index: 0;
@@ -262,7 +264,7 @@
 
     /* Sleek Smartphone Mockup Motion */
     .phone-mockup {
-      transform: perspective(800px) rotateY(-8deg) rotateZ(-5deg);
+      transform: perspective(calc(800 * var(--px))) rotateY(-8deg) rotateZ(-5deg);
       transition: transform 0.55s var(--smooth-morph);
     }
 
@@ -285,36 +287,38 @@
       .bento-item:hover:not(.is-dragging) .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
     }
     .bento-item:focus-within .motion-art .piece, .bento-item.is-tapped .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
-    .social-content, .wide-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px; }
-    .card-top { display:flex; align-items:center;   /* 왼쪽 아이콘·오른쪽 버튼·점 세로 중심 맞춤 */ justify-content:space-between; gap:6px; position:relative; z-index:4; }
-    .card-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+    .social-content, .wide-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:calc(24 * var(--px)); }
+    .card-top { display:flex; align-items:center;   /* 왼쪽 아이콘·오른쪽 버튼·점 세로 중심 맞춤 */ justify-content:space-between; gap:calc(6 * var(--px)); position:relative; z-index:4; }
+    .card-actions { display:flex; gap:calc(8 * var(--px)); align-items:center; flex-shrink:0; }
     .card-copy { position:relative; z-index:3; }
-    .card-copy h2 { font-size:20px; line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
-    .card-copy .handle { font-size:13px; line-height:1.3; font-weight:600; opacity:.65; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .card-copy .description { font-size:15px; line-height:1.34; letter-spacing:-.015em; font-weight:500; opacity:.84; margin-top:8px; word-break:keep-all; }
+    .card-copy h2 { font-size:calc(20 * var(--px)); line-height:1.12; letter-spacing:-.035em; font-weight:800; margin:0; }
+    .card-copy .handle { font-size:calc(13 * var(--px)); line-height:1.3; font-weight:600; opacity:.65; margin-top:calc(6 * var(--px)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-copy .description { font-size:calc(15 * var(--px)); line-height:1.34; letter-spacing:-.015em; font-weight:500; opacity:.84; margin-top:calc(8 * var(--px)); word-break:keep-all; }
     .social-content { color:#111318; }
-    .social-content .motion-art { inset:56px 18px 78px; }
+    .social-content .motion-art { inset:calc(56 * var(--px)) calc(18 * var(--px)) calc(78 * var(--px)); }
     /* 4열은 행이 낮아(칸 폭의 0.66) 위아래 inset만으론 일러스트가 작아진다 → 아이콘·링크 알약 사이 가운데 띠까지 올려 쓴다 */
-    #bento-grid[data-cols="4"] .social-content .motion-art { inset:26px 52px 78px; }
+    #bento-grid[data-cols="4"] .social-content .motion-art { inset:calc(26 * var(--px)) calc(52 * var(--px)) calc(78 * var(--px)); }
     /* 행 높이를 칸 폭의 0.66으로 낮춰(4열) 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내렸다 */
-    .wide-content { color:white; padding:22px 30px 20px; }
+    .wide-content { color:white; padding:calc(22 * var(--px)) calc(30 * var(--px)) calc(20 * var(--px)); }
     .wide-content .card-copy { max-width:54%; }
-    .wide-content .card-copy h2 { font-size:24px; }
-    .wide-content .motion-art { width:45%; height:60%; right:24px; top:28%; }
+    .wide-content .card-copy h2 { font-size:calc(24 * var(--px)); }
+    .wide-content .motion-art { width:45%; height:60%; right:calc(24 * var(--px)); top:28%; }
     /* 12-24 사용자: 다운로드 카드만 완전히 다르게 — SNS 카드(파스텔 + 선 일러스트)와 달리
        진한 브랜드 그라데이션 · 큰 제목 · 큰 스토어 버튼 · 카드 밖으로 솟는 젤리 U + 실제 앱 화면. 크기는 카드 폭(cqw) 비례 */
     .dl { position:absolute; inset:0; z-index:2; color:#fff; }
     .dl__body { position:relative; z-index:3; box-sizing:border-box; height:100%; padding:4.2cqw 4cqw 4cqw; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; pointer-events:none; }
-    .dl__title { margin:0; font-size:max(27px, 6.4cqw); line-height:1; font-weight:800; letter-spacing:-.045em; white-space:nowrap; }
-    .dl__desc { margin:max(8px, 1.7cqw) 0 0; font-size:max(13px, 2.6cqw); line-height:1.34; font-weight:600; letter-spacing:-.02em; word-break:keep-all; }
-    .dl__stores { display:flex; gap:max(6px, 1.1cqw); pointer-events:auto; }
-    .dl__store { position:relative; display:inline-flex; align-items:center; gap:.5em; height:max(38px, 6.6cqw); padding:0 max(13px, 2.5cqw); border-radius:999px; background:#fff; color:#1B1030; font-size:max(13px, 2.2cqw); font-weight:800; letter-spacing:-.02em; white-space:nowrap; transition:background .25s ease, color .25s ease; }
+    .dl__title { margin:0; font-size:max(calc(27 * var(--px)), 6.4cqw); line-height:1; font-weight:800; letter-spacing:-.045em; white-space:nowrap; }
+    .dl__desc { margin:max(calc(8 * var(--px)), 1.7cqw) 0 0; font-size:max(calc(13 * var(--px)), 2.6cqw); line-height:1.34; font-weight:600; letter-spacing:-.02em; word-break:keep-all; }
+    .dl__stores { display:flex; gap:max(calc(6 * var(--px)), 1.1cqw); pointer-events:auto; }
+    .dl__store { position:relative; display:inline-flex; align-items:center; gap:.5em; height:max(calc(38 * var(--px)), 6.6cqw); padding:0 max(calc(13 * var(--px)), 2.5cqw); border-radius:calc(999 * var(--px)); background:#fff; color:#1B1030; font-size:max(calc(13 * var(--px)), 2.2cqw); font-weight:800; letter-spacing:-.02em; white-space:nowrap; transition:background .25s ease, color .25s ease; }
+    /* 12/24 터치 44(RESP-DESIGN P1-4): 카드가 좁은 폭(≤1180)·터치 기기에서 38~39 → 44 */
+    @media (max-width:1180px), (pointer:coarse) { .dl__store { height:max(44px, 6.6cqw); } }
     .dl__store svg { flex:none; width:1.25em; height:1.25em; }
-    .dl__store::after { content:""; position:absolute; inset:-3px 0; }
+    .dl__store::after { content:""; position:absolute; inset:calc(-3 * var(--px)) 0; }
     @media (hover:hover) { .dl__store:hover { background:#1B1030; color:#fff; } }
-    .dl__clip { position:absolute; inset:0; overflow:hidden; border-radius:28px; pointer-events:none; }
+    .dl__clip { position:absolute; inset:0; overflow:hidden; border-radius:calc(28 * var(--px)); pointer-events:none; }
     .dl__phone { position:absolute; right:22cqw; top:14%; width:20cqw; transform:rotate(-9deg); transition:transform .6s var(--smooth-morph); }
-    .dl__phone img { display:block; width:100%; border:max(3px, .7cqw) solid #1B1030; border-radius:2.9cqw; box-shadow:0 2cqw 4cqw #2a0f5866; }
+    .dl__phone img { display:block; width:100%; border:max(calc(3 * var(--px)), .7cqw) solid #1B1030; border-radius:2.9cqw; box-shadow:0 2cqw 4cqw #2a0f5866; }
     .dl__u { position:absolute; z-index:2; right:1.5cqw; bottom:4%; height:112%; width:auto; max-width:none; pointer-events:none; filter:drop-shadow(0 1.6cqw 2cqw #2a0f584d); transform:rotate(6deg); transition:transform .6s var(--smooth-morph); }
     .bento-item:is(:hover, :focus-within, .is-tapped):not(.is-dragging) .dl__u { transform:translateY(-3%) rotate(2deg); }
     .bento-item:is(:hover, :focus-within, .is-tapped):not(.is-dragging) .dl__phone { transform:translateY(-4%) rotate(-6deg); }
@@ -322,43 +326,43 @@
     .wide-content--pickle { color:#281325; }
     .wide-content--pickle .card-top > div:first-child { background:#fff4fa; color:#951047; }
     .wide-content--pickle .card-copy { max-width:60%; }
-    .wide-content--pickle .motion-art { width:41%; height:61%; right:22px; top:23%; }
+    .wide-content--pickle .motion-art { width:41%; height:61%; right:calc(22 * var(--px)); top:23%; }
     @container (max-width:390px) {
-      .wide-content--pickle .motion-art { width:38%; right:11px; }
+      .wide-content--pickle .motion-art { width:38%; right:calc(11 * var(--px)); }
     }
     /* 포커스 링 = 상위 페이지(style.css)와 같은 핑크 + 흰 테 이중 링 */
-    :where(a, button):focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
-    .bento-item .corner-pill:focus-visible { outline:3px solid #FF5FA2; outline-offset:3px; box-shadow:0 0 0 6px #fff; }
+    :where(a, button):focus-visible { outline:calc(3 * var(--px)) solid #FF5FA2; outline-offset:calc(3 * var(--px)); box-shadow:0 0 0 calc(6 * var(--px)) #fff; }
+    .bento-item .corner-pill:focus-visible { outline:calc(3 * var(--px)) solid #FF5FA2; outline-offset:calc(3 * var(--px)); box-shadow:0 0 0 calc(6 * var(--px)) #fff; }
     /* 키보드로 링크 알약에 오면 호버와 같이 라벨을 펼친다 */
-    .bento-item .corner-pill:focus-visible { padding:0 13px; background:#fff; }
+    .bento-item .corner-pill:focus-visible { padding:0 calc(13 * var(--px)); background:#fff; }
     .dark-card .corner-pill:focus-visible { background:rgba(255,255,255,.22); }
-    .corner-pill:focus-visible .corner-pill-label { max-width:84px; opacity:1; margin-right:6px; }
+    .corner-pill:focus-visible .corner-pill-label { max-width:calc(84 * var(--px)); opacity:1; margin-right:calc(6 * var(--px)); }
     .bento-item .corner-pill { flex-shrink:0; }
     @container (max-width: 220px) {
-      .social-content { padding:15px; }
-      .social-content .card-top > div:first-child { width:30px; height:30px; border-radius:10px; }
-      .social-content .card-top > div:first-child svg { width:16px; height:16px; }
-      .social-content .card-actions { gap:5px; }
-      .social-content .corner-pill { height:27px; min-width:27px; padding:0 6px; }
-      .social-content .corner-pill-label { font-size:10px; }
-      .social-content .card-copy h2 { font-size:16px; }
-      .social-content .card-copy .handle { font-size:12px; }
+      .social-content { padding:calc(15 * var(--px)); }
+      .social-content .card-top > div:first-child { width:calc(30 * var(--px)); height:calc(30 * var(--px)); border-radius:calc(10 * var(--px)); }
+      .social-content .card-top > div:first-child svg { width:calc(16 * var(--px)); height:calc(16 * var(--px)); }
+      .social-content .card-actions { gap:calc(5 * var(--px)); }
+      .social-content .corner-pill { height:calc(27 * var(--px)); min-width:calc(27 * var(--px)); padding:0 calc(6 * var(--px)); }
+      .social-content .corner-pill-label { font-size:calc(10 * var(--px)); }
+      .social-content .card-copy h2 { font-size:calc(16 * var(--px)); }
+      .social-content .card-copy .handle { font-size:calc(12 * var(--px)); }
       .social-content .card-copy .description { display:none; }
-      .social-content .motion-art { inset:45px 12px 60px; }
+      .social-content .motion-art { inset:calc(45 * var(--px)) calc(12 * var(--px)) calc(60 * var(--px)); }
     }
     @container (max-width: 390px) {
-      .wide-content { padding:19px; }
+      .wide-content { padding:calc(19 * var(--px)); }
       .wide-content .card-copy { max-width:60%; }   /* X 설명이 3줄로 감겨 제목이 아이콘에 붙던 것 → 2줄, 세 장 제목 높이 같게 */
-      .wide-content .card-copy h2 { font-size:21px; }
-      .wide-content .card-copy .description { font-size:13px; }
-      .wide-content .motion-art { right:10px; }
+      .wide-content .card-copy h2 { font-size:calc(21 * var(--px)); }
+      .wide-content .card-copy .description { font-size:calc(13 * var(--px)); }
+      .wide-content .motion-art { right:calc(10 * var(--px)); }
     }
     @media (prefers-reduced-motion:reduce) { .motion-art .piece { transition:none!important; } }
     /* 12-10 사용자: 1920에서 SNS 카드가 작아 보임 → 1440 비율(칼럼 1140 = 79.2vw)을 넓은 화면에서도 기준으로 키운다(1920 ≈ 1480px, 1.3배).
        카드 칸은 폭 기준 자동 계산(computeLayout)이라 같이 커지고, 카드 안 글자·여백도 같은 비율(1440 값 = px 하한)로 따라간다 */
     @media (min-width: 1441px) {
       /* 1440 넘는 폭의 비율 단위: 증가분의 90%만 따른다 → 1920에서 1440 대비 1.3배(사용자 확정 12-10). 1vw였으면 1.33배 */
-      :root { --u: calc(.9vw + 1.44px); }
+      :root { --u: calc(.9vw + calc(1.44 * var(--px))); }
       /* 칼럼 폭은 위 --content-max(1440 1200 → 1920 1500)가 맡는다(예전 79.2 × --u) */
       .social-content, .wide-content { padding: calc(1.67 * var(--u)); }
       .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
@@ -372,14 +376,20 @@
 
     /* 모바일(≤767) 읽힘·터치: 글자 최소 13px, 링크 알약 히트 44px(보이는 크기는 그대로, 투명 ::after로만 넓힘), 위 여백은 상위 섹션 리듬(사이 64px)에 맞춰 축소 */
     @media (max-width: 767px) {
-      html:not(.is-dev) body > div:first-of-type { padding-top: 16px; }
-      .sec-head__eyebrow { margin-bottom: 12px; font-size: 13px; }   /* 상위 .c-sec__eyebrow(css/sections.css) 모바일 값과 같게: 13px · .08em · #C92E6B · 아래 12 */
-      .card-copy .handle, .social-content .card-copy .handle { font-size: 13px; }
+      html:not(.is-dev) body > div:first-of-type { padding-top: calc(16 * var(--px)); }
+      .sec-head__eyebrow { margin-bottom: calc(12 * var(--px)); font-size: calc(13 * var(--px)); }   /* 상위 .c-sec__eyebrow(css/sections.css) 모바일 값과 같게: 13px · .08em · #C92E6B · 아래 12 */
+      .card-copy .handle, .social-content .card-copy .handle { font-size: calc(13 * var(--px)); }
       .bento-item .corner-pill { position: relative; overflow: visible; }
-      .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; border-radius: 999px; }
+      .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44 * var(--px))); height: max(100%, calc(44 * var(--px))); translate: -50% -50%; border-radius: calc(999 * var(--px)); }
       .corner-pill-label { overflow: hidden; }
-      .social-content .corner-pill { height: 32px; min-width: 32px; }
-      .social-content .corner-pill-label { font-size: 13px; }
+      .social-content .corner-pill { height: calc(32 * var(--px)); min-width: calc(32 * var(--px)); }
+      .social-content .corner-pill-label { font-size: calc(13 * var(--px)); }
+    }
+    /* 12/24 터치(RESP-QA R-06): 태블릿·터치 기기(≥768)도 카드 모서리 링크 알약(34) 히트 44 — 보이는 크기 그대로 */
+    @media (min-width: 768px) and (pointer: coarse) {
+      .bento-item .corner-pill { position: relative; overflow: visible; }
+      .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap, 44px)); height: max(100%, var(--tap, 44px)); translate: -50% -50%; border-radius: 999px; }
+      .corner-pill-label { overflow: hidden; }
     }
     /* 아주 좁은 카드(320 화면): X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
     @media (max-width: 767px) {
@@ -402,16 +412,16 @@
 
       /* 메인 하단 섹션과 같은 표제, 설명 크기와 간격 */
     .sec-head__eyebrow {
-      margin: 0 0 clamp(12px, 1.2vw, 24px);
-      font-size: clamp(13px, 1.12vw, 21px);
+      margin: 0 0 clamp(calc(12 * var(--px)), 1.2vw, calc(24 * var(--px)));
+      font-size: clamp(calc(13 * var(--px)), 1.12vw, calc(21 * var(--px)));
       font-weight: 800;
       line-height: 1.2;
       letter-spacing: .12em;   /* = 상위 --ls-caps */
       color: #c22a68;
     }
     .sec-head__lead {
-      margin: clamp(12px, 1.2vw, 24px) auto 0;
-      font-size: clamp(16px, 1.46vw, 28px);
+      margin: clamp(calc(12 * var(--px)), 1.2vw, calc(24 * var(--px))) auto 0;
+      font-size: clamp(calc(16 * var(--px)), 1.46vw, calc(28 * var(--px)));
       font-weight: 550;
       line-height: 1.55;
       letter-spacing: -.02em;   /* = 상위 --ls-copy(21px 이상) */
@@ -419,21 +429,21 @@
     @media (max-width: 1369.98px) { .sec-head__lead { letter-spacing: -.01em; } }   /* = 상위 --ls-body(20px 이하, css/sections.css와 같은 경계) */
     /* ===== 12-24 벤토 정렬 시스템 =====
        카드 여백·아이콘·알약·글자·일러스트 자리를 변수 한 벌로 통일(위의 개별 값보다 우선). ≥1441은 --u → 1920 = 1440의 1.3배 */
-    :root { --pad:24px; --t:22px; --h:13px; --d:15px; --gh:6px; --gd:8px; --ib:40px; --ir:14px; --gl:20px; --pl:34px; --ar:14px; --lb:12px; }
-    @media (max-width:1199.98px) { :root { --pad:18px; --d:14px; } }
+    :root { --pad:calc(24 * var(--px)); --t:calc(22 * var(--px)); --h:calc(13 * var(--px)); --d:calc(15 * var(--px)); --gh:calc(6 * var(--px)); --gd:calc(8 * var(--px)); --ib:calc(40 * var(--px)); --ir:calc(14 * var(--px)); --gl:calc(20 * var(--px)); --pl:calc(34 * var(--px)); --ar:calc(14 * var(--px)); --lb:calc(12 * var(--px)); }
+    @media (max-width:1199.98px) { :root { --pad:calc(18 * var(--px)); --d:calc(14 * var(--px)); } }
     @media (min-width:1441px) {
       :root { --pad:calc(1.67 * var(--u)); --t:calc(1.53 * var(--u)); --h:calc(.9 * var(--u)); --d:calc(1.04 * var(--u));
         --gh:calc(.42 * var(--u)); --gd:calc(.55 * var(--u)); --ib:calc(2.78 * var(--u)); --ir:calc(.97 * var(--u));
         --gl:calc(1.39 * var(--u)); --pl:calc(2.36 * var(--u)); --ar:calc(.97 * var(--u)); --lb:calc(.83 * var(--u)); }
     }
-    @media (max-width:767px) { :root { --pad:16px; --t:18px; --h:13px; --d:13px; --gh:4px; --gd:7px; --ib:32px; --ir:11px; --gl:18px; --pl:32px; } }
+    @media (max-width:767px) { :root { --pad:calc(16 * var(--px)); --t:calc(18 * var(--px)); --h:calc(13 * var(--px)); --d:calc(13 * var(--px)); --gh:calc(4 * var(--px)); --gd:calc(7 * var(--px)); --ib:calc(32 * var(--px)); --ir:calc(11 * var(--px)); --gl:calc(18 * var(--px)); --pl:calc(32 * var(--px)); } }
     /* 여백 */
     .social-content, .wide-content, .dl__body { padding:var(--pad); }
     /* 글자 */
     .card-copy h2, .wide-content .card-copy h2 { font-size:var(--t); line-height:1.12; }
     .card-copy .handle, .social-content .card-copy .handle { font-size:var(--h); line-height:1.3; margin-top:var(--gh); }
     .card-copy .description, .wide-content .card-copy .description { font-size:var(--d); line-height:1.34; margin-top:var(--gd); }
-    .dl__desc { font-size:max(13px, 2.5cqw); }
+    .dl__desc { font-size:max(calc(13 * var(--px)), 2.5cqw); }
     .br-d { display:none; }
     @media (min-width:1200px) { .br-d { display:inline; } }
     /* 아이콘·알약 */
@@ -446,20 +456,20 @@
     .bento-item .corner-pill-label { font-size:var(--lb); }
     /* 드래그 점: 흐름에서 빼 화살표를 여백선에 맞춘다 */
     .card-actions, .social-content .card-actions { position:relative; gap:0; }
-    .card-actions > div:last-child { position:absolute; left:calc(100% + 5px); top:50%; translate:0 -50%; }
+    .card-actions > div:last-child { position:absolute; left:calc(100% + calc(5 * var(--px))); top:50%; translate:0 -50%; }
     .drag-dots { opacity:0; }   /* 평소엔 숨기고 카드에 올렸을 때만(위 hover .65) */
     /* 일러스트 자리 */
     #bento-grid:is([data-cols="3"], [data-cols="4"]) .social-content .motion-art { inset:11% 20% 40%; }
     .wide-content .motion-art, .wide-content--pickle .motion-art { width:44%; height:auto; right:var(--pad); top:30%; bottom:var(--pad); }
     @media (max-width:767px) {
-      .social-content .motion-art { inset:44px 20px 50px; }
-      .dl__clip { border-radius:22px; }
-      .dl__u { height:66%; top:4%; bottom:auto; right:-4px; }
+      .social-content .motion-art { inset:calc(44 * var(--px)) calc(20 * var(--px)) calc(50 * var(--px)); }
+      .dl__clip { border-radius:calc(22 * var(--px)); }
+      .dl__u { height:66%; top:4%; bottom:auto; right:calc(-4 * var(--px)); }
       .dl__phone { right:2cqw; top:48%; width:20cqw; }
     }
     @container (max-width:300px) {
-      .dl__title { font-size:24px; }
-      .dl__u { height:50%; top:4%; bottom:auto; right:-4px; }
+      .dl__title { font-size:calc(24 * var(--px)); }
+      .dl__u { height:50%; top:4%; bottom:auto; right:calc(-4 * var(--px)); }
       .dl__phone { display:none; }
     }
   </style>

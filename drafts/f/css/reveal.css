@@ -1,0 +1,62 @@
+/* 공용 등장 문법(M1·M4) — 소유: motion-engineer. 각 페이지 css 뒤(page-relay.css 다음)에 링크.
+   M1 서브 히어로 디스플레이 제목 = 줄 마스크 상승 하나: 마스크(부모 overflow) 안에서 105% → 0, .9s --ease-flow, 줄 간격 80ms.
+      리드 +.15s(opacity + 16px, .6s --ease-out) · 칩/버튼 +.25s(8px, .4s). 아이브로(h1)는 Pick Relay(page-relay.css)가 맡는다.
+      대상: vote #monthly-title · portfolio/projects .sc-mark · about AHEAD/KOREA(글자 마스크지만 한 줄이 함께 = 줄 마스크) ·
+            award-detail .ad-title · terms/privacy .lg-title(한 줄 제목은 마스크 요소가 없어 clip-path 창으로 같은 그림).
+      도착 동기화: Pick Relay로 들어오면 js/page-transition.js가 pagereveal에서 html.pr-arrive → 시작을 +.14s(옛 화면이 반쯤 걷힌 뒤).
+   M4 섹션 머리·카드 = js/reveal.js(IO -15% 한 번). 머리: 아이브로 → 제목(줄 마스크 .9s flow, +.08s) → 리드(+.23s = 제목 +.15s).
+      카드: 16px 상승 .6s --ease-out, 60ms 간격(최대 6장).
+   reduced-motion: 이 파일의 규칙은 전부 no-preference 안 → 애니메이션 없이 최종 상태.
+   크기·굵기·색은 건드리지 않는다(타이포는 디자이너 규칙). 합성(transform·opacity)만 — 한 줄 제목 창만 clip-path. */
+
+:root { --rv-base: 0s; }
+html.pr-arrive { --rv-base: .14s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── M1 디스플레이 제목: 줄 마스크 ── */
+  :is(#monthly-title, .sc-mark) b,
+  .ab-hero__mask > [data-ab-hero-word] {
+    animation: rv-line .9s var(--ease-flow) calc(var(--rv-base) + var(--rv-l, 0) * 80ms) both;
+  }
+  :is(#monthly-title, .sc-mark) span + span b,
+  .ab-hero__line--korea [data-ab-hero-word] { --rv-l: 1; animation-delay: calc(var(--rv-base) + 80ms); }   /* 페이지 css의 2번째 줄 delay(.1s·.12s)보다 우선 */
+  /* [비교용] ?abch=1 → About만 예전 글자 간격(35ms)을 남긴 경우(js/page-transition.js가 html.rv-ch). 시간·곡선은 같은 .9s flow */
+  html.rv-ch .ab-hero__mask > [data-ab-hero-word] { animation-delay: calc(var(--rv-base) + var(--k, 0) * 35ms); }
+
+  /* 한 줄 제목(마스크 요소 없음): 창(clip-path)과 글자가 같은 곡선으로 움직여 줄 마스크와 같은 그림 */
+  .ad .ad-title, h1.lg-title { animation: rv-clip .9s var(--ease-flow) var(--rv-base) backwards; }
+  /* Pick Relay로 들어올 때 lg-title은 전환(page-title)이 직접 들여보낸다 → 이중 등장 금지 */
+  html.pr-arrive h1.lg-title:not(.pr-off) { animation: none; }
+
+  /* 리드 +.15s · 칩 +.25s */
+  .vote-intro > p, .sc-hero .sc-copy, [data-ab-hero-sub], .ad .ad-sub, .ad .ad-status, .ad .ad-facts, .lg-head .lg-meta {
+    animation: rv-lead .6s var(--ease-out) calc(var(--rv-base) + .15s) both;
+  }
+  .vote-intro > .vote-jump, .sc-hero .sc-links, [data-ab-hero-chips], .ad .ad-source {
+    animation: rv-chip .4s var(--ease-out) calc(var(--rv-base) + .25s) both;
+  }
+  .ad .ad-back, .ad .ad-eyebrow { animation: rv-chip .4s var(--ease-out) var(--rv-base) both; }
+
+  /* ── M4 섹션 머리(js/reveal.js가 .is-in). about.css의 기본(.ab-js [data-ab-stagger] .ab-rv)을 머리에서만 공용 값으로 ── */
+  .ab-js :is(.rv-head, .ab-head[data-ab-stagger]) > .ab-rv {
+    --ab-d: calc(var(--rv-hd, .23s));
+    transition: opacity .6s var(--ease-out) var(--ab-d), translate .6s var(--ease-out) var(--ab-d);
+  }
+  .ab-js :is(.rv-head, .ab-head[data-ab-stagger]) > .ab-eyebrow.ab-rv { --rv-hd: 0s; }
+  .ab-js :is(.rv-head, .ab-head[data-ab-stagger]):not(.is-in) > .ab-rv { opacity: 0; translate: 0 calc(16 * var(--px)); }
+  .ab-js :is(.rv-head, .ab-head[data-ab-stagger]) .ab-line__in.ab-rv {
+    --ab-d: .08s;
+    transition: opacity .5s ease var(--ab-d), translate .9s var(--ease-flow) var(--ab-d);
+  }
+  .ab-js :is(.rv-head, .ab-head[data-ab-stagger]):not(.is-in) .ab-line__in.ab-rv { opacity: .2; translate: 0 105%; }
+
+  /* ── M4 카드 ── */
+  .ab-js .rv-card:not(.is-in) { opacity: 0; }
+  .ab-js .rv-card.is-in { animation: rv-card .6s var(--ease-out) calc(var(--rv-i, 0) * 60ms) backwards; }
+}
+@keyframes rv-line { from { transform: translateY(105%); } }
+@keyframes rv-clip { from { transform: translateY(100%); clip-path: inset(0 -.2em 100% -.2em); } to { transform: none; clip-path: inset(-.2em -.2em -.2em -.2em); } }
+/* 시작 opacity .01(눈엔 0): 0에서 시작하면 Chrome LCP가 늦게 잡힌다(about-motion.css 같은 이유) */
+@keyframes rv-lead { from { opacity: .01; transform: translateY(calc(16 * var(--px))); } }
+@keyframes rv-chip { from { opacity: .01; transform: translateY(calc(8 * var(--px))); } }
+@keyframes rv-card { from { opacity: 0; translate: 0 calc(16 * var(--px)); } }

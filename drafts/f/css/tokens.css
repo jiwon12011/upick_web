@@ -4,15 +4,25 @@
    값은 360 → 1920 사이에서 연속(브레이크포인트 없이) → 768~1023 "골짜기"가 생기지 않는다.
    규칙: 크면 좁게, 작으면 0, 대문자는 넓게 · 메타/라벨 하한 12px.
    ===================================================================== */
+/* --px 등록(RESP-PERF2 P1-1): 등록 안 된 변수는 'max(1px, 100vw / 1920)' 토큰째 물려줘서 vw 의존이 사용처 ~2,470곳으로 퍼졌다
+   (주소창 높이만 바뀌어도 재계산 3~5배). 등록하면 :root에서 한 번 px로 계산되고 자손은 계산된 길이를 물려받는다. 미지원 브라우저는 지금처럼 동작 */
+@property --px { syntax: '<length>'; inherits: true; initial-value: 1px; }
 :root {
+  /* ── ≥1920 비례 단위(12/24 사용자: "1920 이상은 1920 비율로") ──
+     --px = 1920 화면의 1px. 1920 이하 = 정확히 1px(calc(N * 1px) = Npx → 렌더 변화 0), 그 위 = 화면폭 / 1920.
+     모든 고정 px 값은 calc(N * var(--px))로 쓴다 → 2560 화면은 1920 화면을 ×1.333 확대한 것과 같은 구성
+     (vw 무대·clamp 상한까지 함께 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 정의 사본.
+     예외(그대로 px): 미디어쿼리 조건, @property, SVG 사용자 단위(stroke-width·x·y·r), 전광판 동결 영역(dock.css·.c-reward). */
+  --px: max(1px, 100vw / 1920);
+
   /* ── 타이포 스케일 (390 / 768 / 1440 / 1920) ── */
-  --fs-h1:    clamp(34px, 1.3rem + 3vw, 72px);       /* 상세 h1 · 34 / 44 / 64 / 72 */
-  --fs-h2:    clamp(30px, 1.2rem + 2.6vw, 70px);     /* 섹션 h2 · 30 / 39 / 56 / 69 */
-  --fs-h3:    clamp(18px, .85rem + .75vw, 28px);     /* 카드 제목 */
-  --fs-lead:  clamp(16px, .9rem + .4vw, 22px);       /* 리드 */
-  --fs-body:  16px;
-  --fs-small: clamp(13px, .76rem + .15vw, 15px);     /* 메타(기간·득표수) */
-  --fs-label: clamp(12px, .7rem + .12vw, 14px);      /* 상태칩·순위칩·대문자 라벨 — 이 아래 금지 */
+  --fs-h1:    clamp(calc(34 * var(--px)), 1.3rem + 3vw, calc(72 * var(--px)));       /* 상세 h1 · 34 / 44 / 64 / 72 */
+  --fs-h2:    clamp(calc(30 * var(--px)), 1.2rem + 2.6vw, calc(70 * var(--px)));     /* 섹션 h2 · 30 / 39 / 56 / 69 */
+  --fs-h3:    clamp(calc(18 * var(--px)), .85rem + .75vw, calc(28 * var(--px)));     /* 카드 제목 */
+  --fs-lead:  clamp(calc(16 * var(--px)), .9rem + .4vw, calc(22 * var(--px)));       /* 리드 */
+  --fs-body:  calc(16 * var(--px));
+  --fs-small: clamp(calc(13 * var(--px)), .76rem + .15vw, calc(15 * var(--px)));     /* 메타(기간·득표수) */
+  --fs-label: clamp(calc(12 * var(--px)), .7rem + .12vw, calc(14 * var(--px)));      /* 상태칩·순위칩·대문자 라벨 — 이 아래 금지 */
 
   /* ── 행간 ── */
   --lh-h1: 1.08; --lh-h2: 1.18; --lh-h2-ko: 1.25; --lh-h3: 1.3;
@@ -27,40 +37,54 @@
   --ls-caps:    .12em;    /* 대문자 라벨·eyebrow 단일 값 */
 
   /* ── 섹션 간격 ── */
-  --sec-y:       clamp(72px, 2.8rem + 6.85vw, 160px); /* 390≈72 768≈98 1024≈115 1440≈144 1920=160 — 메인·서브 공용 */
+  --sec-y:       clamp(calc(72 * var(--px)), 2.8rem + 6.85vw, calc(160 * var(--px))); /* 390≈72 768≈98 1024≈115 1440≈144 1920=160 — 메인·서브 공용 */
   --sec-y-tight: calc(var(--sec-y) * .66);            /* 작은 섹션 · 콘텐츠 짧은 상세 */
-  --gutter:      clamp(20px, .6rem + 2.2vw, 56px);
-  --head-gap-1:  clamp(12px, .5rem + .55vw, 20px);    /* eyebrow → h2 */
-  --head-gap-2:  clamp(12px, .5rem + .6vw, 20px);     /* h2 → lead */
-  --head-gap-3:  clamp(32px, 1.25rem + 3vw, 80px);    /* 섹션 머리 → 콘텐츠 */
+  --gutter:      clamp(calc(20 * var(--px)), .6rem + 2.2vw, calc(56 * var(--px)));
+  --head-gap-1:  clamp(calc(12 * var(--px)), .5rem + .55vw, calc(20 * var(--px)));    /* eyebrow → h2 */
+  --head-gap-2:  clamp(calc(12 * var(--px)), .5rem + .6vw, calc(20 * var(--px)));     /* h2 → lead */
+  --head-gap-3:  clamp(calc(32 * var(--px)), 1.25rem + 3vw, calc(80 * var(--px)));    /* 섹션 머리 → 콘텐츠 */
 
   /* ── 콘텐츠 폭(F-R1 P2-2): 메인 하단(벤토 iframe·다운로드·푸터)이 같은 왼쪽 기준선. 1440 = 1200(x120~1320) → 1920 = 1500, 그 아래는 화면 − 여백×2.
      --fu = 1440 기준 1px이 1920에서 1.25px(증가분 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 식 사본 — 고칠 땐 둘 다 ── */
-  --fu: clamp(1px, calc(.25px + .05208333vw), 1.25px);
+  --fu: clamp(calc(1 * var(--px)), calc(calc(.25 * var(--px)) + .05208333vw), calc(1.25 * var(--px)));
   --content-max: calc(1200 * var(--fu));
-  --content-gutter: 20px;
+  --content-gutter-0: calc(20 * var(--px));   /* 실제 값 --content-gutter = 이 값과 노치(safe-area) 중 큰 값 — 아래 */
 
   /* ── 서브 히어로(768~1023 태블릿 세로): 화면 높이 대신 내용 높이 ── */
-  --sub-hero-top-tab: calc(var(--nav-top, 16px) + var(--nav-h, 64px) + 56px);
-  --sub-hero-bottom-tab: 72px;
+  --sub-hero-top-tab: calc(var(--nav-top, calc(16 * var(--px))) + var(--nav-h, calc(64 * var(--px))) + calc(56 * var(--px)));
+  --sub-hero-bottom-tab: calc(72 * var(--px));
 
   /* ── 모션: 등장(appear) 이징 하나로 통일 — JS 같은 값 = js/ease.js EASE.out ── */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 
-  --tap: 44px;            /* 최소 터치 높이 */
+  --tap: calc(44 * var(--px));            /* 최소 터치 높이 */
 
   /* ── 포커스 링 한 벌(F-R1 P3-1): 핑크 3px · 3px 띄움 + 흰 6px 테(전역 규칙 style.css). 예외 = 어두운 면 위(흰 링)·색점(잉크) ── */
-  --focus-w: 3px;
+  --focus-w: calc(3 * var(--px));
   --focus-c: #FF5FA2;
-  --focus-offset: 3px;
+  --focus-offset: calc(3 * var(--px));
   --focus-ring: var(--focus-w) solid var(--focus-c);
 }
 
-@media (min-width: 640px) { :root { --content-gutter: 32px; } }   /* 벤토 iframe의 sm(640) 여백과 같은 경계 */
+@media (min-width: 640px) { :root { --content-gutter-0: calc(32 * var(--px)); } }   /* 벤토 iframe의 sm(640) 여백과 같은 경계 */
 /* R5(F-R4 QA P3-1): ≥1024 = 56 — 서브(css/subpage.css, 사이드 레일 자리)와 메인이 같은 값. 예전엔 서브만 56이라 1024~1179에서
    메인 ↔ 서브를 오갈 때 네비 알약 left·스토어 right가 32 ↔ 56으로 24px 튀었다. 메인의 벤토(iframe 사본)·다운로드·푸터도 같은 식
    max(56, (100% − --content-max) / 2) → 1024~1279 = 56 · 1366 = 83 · 1440 = 120 · 1920 = 210(1366↑는 예전과 같음) */
-@media (min-width: 1024px) { :root { --content-gutter: 56px; } }
+@media (min-width: 1024px) { :root { --content-gutter-0: calc(56 * var(--px)); } }
+/* 12/24 viewport-fit=cover(RESP-QA R-15): 가로로 돌린 노치 폰에서 화면 끝이 노치 아래로 들어간다 → 좌우 여백은 노치 폭 이상.
+   노치 없는 화면은 env() = 0 → 예전 값 그대로 */
+:root {
+  --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --content-gutter: max(var(--content-gutter-0), var(--safe-x));
+}
 
 /* 폼 요소는 브라우저 기본(Arial 등) 대신 페이지 글꼴을 상속 — 0 특이도라 개별 규칙이 항상 이긴다 */
+/* rem도 같은 비례(1920 이하 = 브라우저 기본 100%) */
+html { font-size: max(100%, 100vw / 120); }
+/* 브라우저 기본 px(버튼 1·6 · 목록 들여쓰기 40 · figure/blockquote/dd 40)도 같은 비례 — 값은 UA 기본과 같아 ≤1920 변화 0, 0 특이도라 개별 규칙이 이긴다 */
+:where(button) { padding: calc(1 * var(--px)) calc(6 * var(--px)); }
+:where(ul, ol, menu) { padding-inline-start: calc(40 * var(--px)); }
+:where(figure, blockquote) { margin-inline: calc(40 * var(--px)); }
+:where(dd) { margin-inline-start: calc(40 * var(--px)); }
+
 :where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; }

@@ -392,7 +392,9 @@ export function mount(sec) {
   function resize() {
     const w = cv.clientWidth;
     if (!w) return;
-    S = w; dpr = Math.min(1.5, devicePixelRatio || 1);
+    const d = Math.min(1.5, devicePixelRatio || 1);
+    if (w === S && d === dpr && cv.width === Math.round(S * dpr)) return;   // 크기 그대로(주소창·창 높이만 변경)면 백버퍼를 다시 할당하지 않는다(RESP-PERF P2-5)
+    S = w; dpr = d;
     cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = S * .4; cx = S / 2; cy = S / 2;

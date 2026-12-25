@@ -86,8 +86,8 @@
 .c-decor__svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .c-decor__svg.is-lav { fill: url(#decorLav); color: #B99BF2; }
 .c-decor__svg.is-apricot { fill: url(#decorApricot); color: #FFB37E; }
-.c-decor__prop--q1 { --x: 52%;   --y: 10.5%;  --s: clamp(22px, 2.2cqw, 40px); }   /* 01 설명 위 빈 상단 */
-.c-decor__prop--p3 { --x: 7.8%;  --y: 40.87%; --s: clamp(24px, 2.4cqw, 44px); }   /* 01→02 사이 왼쪽 여백 */
+.c-decor__prop--q1 { --x: 52%;   --y: 10.5%;  --s: clamp(calc(22 * var(--px)), 2.2cqw, calc(40 * var(--px))); }   /* 01 설명 위 빈 상단 */
+.c-decor__prop--p3 { --x: 7.8%;  --y: 40.87%; --s: clamp(calc(24 * var(--px)), 2.4cqw, calc(44 * var(--px))); }   /* 01→02 사이 왼쪽 여백 */
 
 @keyframes c-twinkle-once {
   0%, 100% { transform: scale(1); opacity: 1; }

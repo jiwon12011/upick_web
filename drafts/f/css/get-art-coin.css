@@ -41,7 +41,7 @@
   pointer-events: none;
   opacity: 0;
 }
-.coin__btn:focus-visible::after { opacity: 1; outline: var(--focus-ring); outline-offset: 4px; }   /* 사이트 공통 포커스 토큰(css/tokens.css) */
+.coin__btn:focus-visible::after { opacity: 1; outline: var(--focus-ring); outline-offset: calc(4 * var(--px)); }   /* 사이트 공통 포커스 토큰(css/tokens.css) */
 .coin__gl { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 /* 바닥 그림자: 코인이 뜰수록 작고 옅게 */
@@ -67,11 +67,11 @@
   translate: -50% 0;
   margin: 0;
   padding: .55em 1.1em;
-  border-radius: 99px;
+  border-radius: calc(99 * var(--px));
   background: rgb(255 255 255 / .6);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .9), 0 6px 18px -8px rgb(120 40 90 / .3);
+  box-shadow: inset 0 0 0 calc(1 * var(--px)) rgb(255 255 255 / .9), 0 calc(6 * var(--px)) calc(18 * var(--px)) calc(-8 * var(--px)) rgb(120 40 90 / .3);
   color: var(--s-ink-sub, #4A3A5C);
-  font: 650 clamp(12px, 2.4cqw, 15px)/1.2 var(--font-body);
+  font: 650 clamp(calc(12 * var(--px)), 2.4cqw, calc(15 * var(--px)))/1.2 var(--font-body);
   letter-spacing: -.01em;
   white-space: nowrap;
   pointer-events: none;
@@ -85,7 +85,7 @@
 
 /* 모바일: 정사각 300 — 390 첫 화면에 그림 + 제목 + 스토어 버튼 두 개가 다 들어오게(F-R2 P2-6). 알약 → 라벨 32(지구 시각 간격과 맞춤, F-R2 P1-3) */
 @media (max-width: 767px) {
-  .c-get.is-art-coin .get-art { width: min(100%, clamp(220px, 100svh - 540px, 300px)); max-width: none; margin-bottom: 32px; }   /* 낮은 화면은 높이로 한 번 더(하한 220), 지구와 같은 식 */
+  .c-get.is-art-coin .get-art { width: min(100%, clamp(calc(220 * var(--px)), 100svh - calc(540 * var(--px)), calc(300 * var(--px)))); max-width: none; margin-bottom: calc(32 * var(--px)); }   /* 낮은 화면은 높이로 한 번 더(하한 220), 지구와 같은 식 */
 }
 
 /* ---------- 폴백: CSS 코인(three·WebGL 실패) ---------- */
@@ -130,7 +130,7 @@
 .c-get__stores li + li .c-get__btn.coin-cta-flash,
 .c-get__stores li + li .c-get__btn.coin-cta-flash::before { animation-delay: .1s; }
 .c-get__stores li + li .c-get__btn.coin-cta-flash::after { animation-delay: .25s; }
-@keyframes coin-cta-pop { 0% { scale: 1; } 35% { scale: 1.06; box-shadow: 0 0 0 6px rgb(255 111 142 / .25), 0 14px 30px -10px rgb(233 106 180 / .6); } 100% { scale: 1; box-shadow: none; } }
+@keyframes coin-cta-pop { 0% { scale: 1; } 35% { scale: 1.06; box-shadow: 0 0 0 calc(6 * var(--px)) rgb(255 111 142 / .25), 0 calc(14 * var(--px)) calc(30 * var(--px)) calc(-10 * var(--px)) rgb(233 106 180 / .6); } 100% { scale: 1; box-shadow: none; } }
 @keyframes coin-cta-fill { 0% { opacity: 0; } 20%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes coin-cta-sheen { 0% { opacity: 1; translate: -100% 0; } 100% { opacity: 1; translate: 100% 0; } }
 

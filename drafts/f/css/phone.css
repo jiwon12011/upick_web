@@ -104,7 +104,7 @@
   transform: translateZ(var(--u));
   /* 사파리: 앞판 뒷면 깜빡임·계단 현상 방지 */
   backface-visibility: hidden;
-  outline: 1px solid transparent;
+  outline: calc(1 * var(--px)) solid transparent;
 }
 
 .phone__screen {
@@ -138,7 +138,7 @@
   left: 50%;
   width: 35%;
   height: calc(5 * var(--u));
-  border-radius: 99px;
+  border-radius: calc(99 * var(--px));
   background: rgba(255, 255, 255, .85);
   transform: translateX(-50%);
 }
@@ -194,7 +194,7 @@
    230px(768에서 30vw)까지 키워 글자 약 1.2배. 1279에서 리본 비례값(≈228)과 만나 1280 규칙(style.css)과 끊김 없이 이어진다.
    배치는 모두 --phone-w 기반 앵커라 설명·왕관·리본이 함께 따라온다(768·1024 실측: 겹침·가로 스크롤 0). style.css와 같은 변수, 명시도만 높게 */
 @media (min-width: 768px) and (max-width: 1279px) {
-  .c-flow .c-flow__box { --phone-w: max(calc(var(--ribbon-w) * .85), min(230px, 30vw)); }
+  .c-flow .c-flow__box { --phone-w: max(calc(var(--ribbon-w) * .85), min(calc(230 * var(--px)), 30vw)); }
 }
 
 @media (max-width: 767px) {

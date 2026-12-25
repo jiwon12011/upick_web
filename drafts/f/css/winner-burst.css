@@ -7,9 +7,9 @@
 .wb-host--crown { z-index: -1; left: 50%; top: 46%; }                    /* 뱃지 중심, 뱃지 뒤에서 터진다 */
 
 /* 조각: 리본 조각 · 동그라미 · 별 */
-.wb-p { position: absolute; left: 0; top: 0; display: block; width: 14px; height: 7px; border-radius: 1px; }   /* will-change 없음: WAAPI transform이 알아서 합성 — 74개 상시 레이어 방지 */
-.wb-p--1 { width: 10px; height: 10px; border-radius: 50%; }
-.wb-p--2 { width: 15px; height: 15px; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.wb-p { position: absolute; left: 0; top: 0; display: block; width: calc(14 * var(--px)); height: calc(7 * var(--px)); border-radius: calc(1 * var(--px)); }   /* will-change 없음: WAAPI transform이 알아서 합성 — 74개 상시 레이어 방지 */
+.wb-p--1 { width: calc(10 * var(--px)); height: calc(10 * var(--px)); border-radius: 50%; }
+.wb-p--2 { width: calc(15 * var(--px)); height: calc(15 * var(--px)); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 .wb-host--screen .wb-p { width: calc(14 * var(--s)); height: calc(7 * var(--s)); }
 .wb-host--screen .wb-p--1 { width: calc(10 * var(--s)); height: calc(10 * var(--s)); }
 .wb-host--screen .wb-p--2 { width: calc(16 * var(--s)); height: calc(16 * var(--s)); }
@@ -19,9 +19,9 @@
 .wb-host--screen .wb-flash { --r: calc(360 * var(--s)); }
 .wb-host--screen .wb-rays  { --r: calc(620 * var(--s)); }
 .wb-host--screen .wb-ring  { --r: calc(300 * var(--s)); border-width: calc(6 * var(--s)); }
-.wb-host--crown .wb-flash { --r: 200px; }
-.wb-host--crown .wb-rays  { --r: 340px; }
-.wb-host--crown .wb-ring  { --r: 120px; border-width: 4px; }
+.wb-host--crown .wb-flash { --r: calc(200 * var(--px)); }
+.wb-host--crown .wb-rays  { --r: calc(340 * var(--px)); }
+.wb-host--crown .wb-ring  { --r: calc(120 * var(--px)); border-width: calc(4 * var(--px)); }
 .wb-flash { background: radial-gradient(closest-side, #fff, #ffd8ef 32%, #ff5cb100 72%); animation: wb-flash .65s ease-out both; }
 .wb-rays {
   background: repeating-conic-gradient(from 0deg, #fff6 0 5deg, #fff0 5deg 20deg);
@@ -30,7 +30,7 @@
   animation: wb-rays 1.5s ease-out both;
 }
 .wb-host--crown .wb-rays { background: repeating-conic-gradient(from 0deg, #ffc35c99 0 5deg, #ffc35c00 5deg 20deg); }
-.wb-ring { border-style: solid; border-color: #ffd27a; box-shadow: 0 0 18px #ff6f8e, inset 0 0 12px #b99bf2; animation: wb-ring .9s cubic-bezier(.15,.7,.25,1) both; }
+.wb-ring { border-style: solid; border-color: #ffd27a; box-shadow: 0 0 calc(18 * var(--px)) #ff6f8e, inset 0 0 calc(12 * var(--px)) #b99bf2; animation: wb-ring .9s cubic-bezier(.15,.7,.25,1) both; }
 .wb-ring--late { border-color: #00f0ff; animation-delay: .14s; animation-duration: 1.05s; }
 @keyframes wb-ring { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(2.6); } }
 @keyframes wb-rays { 0% { opacity: 0; transform: scale(.4) rotate(0deg); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(40deg); } }
@@ -59,7 +59,7 @@
 
 /* ---------- 폰 안 1위 사진 ---------- */
 .ps-best__photo[role="button"] { cursor: pointer; }
-.ps-best__photo[role="button"]:focus-visible { outline: 2px solid #fff; outline-offset: calc(8 * var(--s)); }
+.ps-best__photo[role="button"]:focus-visible { outline: calc(2 * var(--px)) solid #fff; outline-offset: calc(8 * var(--s)); }
 .ps-best.is-pang .ps-best__photo { animation: ps-winner-pop .75s var(--ease-flow) .28s both; }
 .ps-best.is-pang .ps-best__rank { animation: ps-rank-pulse .8s var(--ease-flow) .3s both; }
 /* 문구 줄 마스크 리빌(matvoyce.tv 참고): 아래 102% → 0, power3.out .8s, 줄마다 .1s */
@@ -95,7 +95,7 @@
   .c-decor .c-crown { top: calc(var(--a-win-y) - var(--phone-w) * 1.14); }
 }
 @media (max-width: 767px) {
-  .c-flow .c-phone--win { margin-top: 44px; }
+  .c-flow .c-phone--win { margin-top: calc(44 * var(--px)); }
 }
 
 /* 12-24: 첫 '팡' 전에는 왕관 뱃지를 숨김(js/winner-burst.js .is-held) — 팡 때 사진에서 튀어나와 안착 */

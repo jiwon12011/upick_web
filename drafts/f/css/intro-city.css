@@ -37,13 +37,13 @@ html[data-intro="city"] .c-intro {
   background: radial-gradient(closest-side,
     #F6E9DE 0 16%, #F0D7D9 16% 32%, #E6B8C8 32% 48%, #DABBD3 48% 62%, #CBC0DD 62% 80%, #B9C4E1 80% 100%, transparent 100%);
 }
-.ci-ring { border: 10px solid #FFFBE3; box-sizing: border-box; opacity: 0; }
+.ci-ring { border: calc(10 * var(--px)) solid #FFFBE3; box-sizing: border-box; opacity: 0; }
 .ci-scru { opacity: 0; transform-origin: 50% 60%; }
 .ci-grid {
   inset: 0;
   background-image:
-    linear-gradient(90deg, rgb(107 107 160 / .20) 0 1px, transparent 1.5px),
-    linear-gradient(0deg, rgb(107 107 160 / .20) 0 1px, transparent 1.5px);
+    linear-gradient(90deg, rgb(107 107 160 / .20) 0 calc(1 * var(--px)), transparent calc(1.5 * var(--px))),
+    linear-gradient(0deg, rgb(107 107 160 / .20) 0 calc(1 * var(--px)), transparent calc(1.5 * var(--px)));
   background-position: 0 0;
 }
 .ci-glare { inset: 0; background: linear-gradient(115deg, rgba(255, 255, 255, .14) 0 14%, transparent 14% 19%, rgba(255, 255, 255, .1) 19% 22%, transparent 22%); }
@@ -59,7 +59,7 @@ html[data-intro="city"] .c-intro {
 .ci-ghost > svg { opacity: 0; }
 
 @media (max-width: 767px) {
-  .ci-ring { border-width: 6px; }
+  .ci-ring { border-width: calc(6 * var(--px)); }
 }
 
 /* 03 임팩트 프레임(0.04s × 2장)은 그 구간에만 보인다(WAAPI fill none) */

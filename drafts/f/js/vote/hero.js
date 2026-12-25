@@ -53,6 +53,10 @@ export function monthPicker(keys, onChange) {
     panel.hidden = false;
     trigger.setAttribute('aria-expanded','true');
     options.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    // RESP-QA2 Q2-01: 낮은 화면(모바일 가로 375~390)에서 패널이 화면 밖으로 열리면 보이는 데까지만 스크롤(이미 보이면 그대로)
+    const box = panel.getBoundingClientRect();
+    if (box.bottom > innerHeight || box.top < 0)
+      panel.scrollIntoView({block:'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   };
   $('#past-year').onclick = () => renderYear(yearIndex+1);
   $('#next-year').onclick = () => renderYear(yearIndex-1);

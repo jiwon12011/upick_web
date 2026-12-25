@@ -112,7 +112,7 @@
   height: calc(37 * var(--s));
   margin-left: auto;
   padding: 0 calc(14 * var(--s)) 0 calc(14 * var(--s));
-  border-radius: 99px;
+  border-radius: calc(99 * var(--px));
   background: linear-gradient(180deg, #ffa53d, #ff8e6e 70%, #ff7f8a);
   color: #2a1300;
   font-size: calc(13 * var(--s));
@@ -141,7 +141,7 @@
   height: calc(55 * var(--s));
   margin: calc(2 * var(--s)) calc(30 * var(--s)) 0;
   padding: 0 calc(26 * var(--s)) 0 calc(33 * var(--s));
-  border-radius: 99px;
+  border-radius: calc(99 * var(--px));
   background: #000;
   color: #8b8b8b;
   font-size: calc(20 * var(--s));
@@ -213,7 +213,7 @@
   top: 50%;
   width: calc(18 * var(--s));
   height: calc(18 * var(--s));
-  border-radius: 2px;
+  border-radius: calc(2 * var(--px));
   background: var(--spark-color);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   opacity: 0;
@@ -227,8 +227,8 @@
 }
 .ps-row.is-rank-up .ps-row__crown { animation: ps-crown-pop .62s var(--ease-flow) both; }
 @keyframes ps-crown-pop {
-  0% { opacity: 0; transform: translateX(-50%) translateY(7px) scale(.25) rotate(-25deg); }
-  68% { opacity: 1; transform: translateX(-50%) translateY(-2px) scale(1.2) rotate(8deg); }
+  0% { opacity: 0; transform: translateX(-50%) translateY(calc(7 * var(--px))) scale(.25) rotate(-25deg); }
+  68% { opacity: 1; transform: translateX(-50%) translateY(calc(-2 * var(--px))) scale(1.2) rotate(8deg); }
   100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1) rotate(0); }
 }
 /* .is-celebrating = 2·3위가 바뀔 때의 가벼운 반응(링 플래시 + 타이틀 글로우)만. 1위 등극 축하는 .is-pang(css/winner-burst.css) 하나로 */
@@ -330,8 +330,8 @@
   background:
     conic-gradient(transparent calc(var(--p) * 1turn), #2a2a2a 0),
     conic-gradient(from -45deg, var(--ps-pink), var(--ps-violet) 25%, var(--ps-blue) 50%, var(--ps-violet) 75%, var(--ps-pink));
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) - .5px), #000 calc(100% - var(--w)));
-  mask: radial-gradient(closest-side, transparent calc(100% - var(--w) - .5px), #000 calc(100% - var(--w)));
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) - calc(.5 * var(--px))), #000 calc(100% - var(--w)));
+  mask: radial-gradient(closest-side, transparent calc(100% - var(--w) - calc(.5 * var(--px))), #000 calc(100% - var(--w)));
 }
 /* 둥근 끝: 12시 방향 점. 끝 캡은 --p만큼 돌리고, 같은 필드 색이 나오도록 배경을 역회전한다.
    p가 1이면 끝 캡을 숨긴다(opacity clamp: (1-p)×100) */
@@ -417,9 +417,9 @@
 .ps-heart[inert] { cursor: default; pointer-events: none; }
 .ps-heart::before { content: ""; width: calc(38 * var(--s)); height: calc(35 * var(--s)); margin-top: calc(2 * var(--s)); }
 .ps-heart:disabled { background: #232323; color: #181818; cursor: default; }
-.ps-heart:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ps-heart:focus-visible { outline: calc(2 * var(--px)) solid #fff; outline-offset: calc(2 * var(--px)); }
 /* 터치 히트 영역 ≥ 44px: 시각 크기는 그대로, 투명 ::after로 확장(행 높이 안에서 겹침 없음) */
-.ps-heart::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 64px); height: max(100%, 48px); border-radius: 24px; translate: calc(-50% - 10px) -50%; }   /* 오른쪽은 폰 화면 끝에 잘리므로 왼쪽(숫자 쪽, 비대화형)으로 더 넓힌다: 실측 히트 43px → ≥44px(320·390) */
+.ps-heart::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(64 * var(--px))); height: max(100%, calc(48 * var(--px))); border-radius: calc(24 * var(--px)); translate: calc(-50% - calc(10 * var(--px))) -50%; }   /* 오른쪽은 폰 화면 끝에 잘리므로 왼쪽(숫자 쪽, 비대화형)으로 더 넓힌다: 실측 히트 43px → ≥44px(320·390) */
 /* phone.js가 화면에서 먼 폰을 visibility:hidden으로 컬링해도 하트는 Tab 순서에 남는다(숨은 요소는 포커스 불가).
    하트 버튼만 visible이라 컬링 비용 영향은 미미하고, 포커스되면 스크롤로 폰이 들어와 컬링이 풀린다. */
 .ps-heart:not(:disabled) { visibility: visible; }
@@ -498,3 +498,9 @@
   line-height: calc(30 * var(--s));
   letter-spacing: 0;
 }
+
+/* 12/24 터치(RESP-DESIGN P2-6): 폰 데모 하트 19~28px → 겉보기 그대로 히트만 44.
+   세로는 행 높이(151.3s, 320에서 47px)를 넘지 않게 → 위아래 행 하트와 겹치지 않음.
+   +4 = 폰이 3D로 살짝 기울어(약 .97배) 화면에서 44가 43으로 보이는 몫.
+   가로: 하트 오른쪽 여백이 29s(320에서 9px)라 가운데 정렬 44는 폰 화면 밖으로 잘림 → 오른쪽 확장은 화면 끝(29s)까지, 나머지는 왼쪽으로 */
+.ps-heart::after { content: ""; position: absolute; top: 50%; --hit: calc(var(--tap) + 4px); left: min((100% - var(--hit)) / 2, 100% + 29 * var(--s) - var(--hit)); width: max(100%, var(--hit)); height: max(100%, min(var(--hit), 151.3 * var(--s))); translate: 0 -50%; border-radius: 50%; }

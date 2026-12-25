@@ -6,16 +6,16 @@
 @media (max-width: 767px) {
   .m-cta {
     position: fixed;
-    left: 12px;    /* 떠 있는 크롬(네비·하단 바) 가장자리 = 12 한 벌(F-R1 P2-7). 콘텐츠는 20 */
-    right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    left: calc(12 * var(--px));    /* 떠 있는 크롬(네비·하단 바) 가장자리 = 12 한 벌(F-R1 P2-7). 콘텐츠는 20 */
+    right: calc(12 * var(--px));
+    bottom: max(calc(12 * var(--px)), env(safe-area-inset-bottom));
     z-index: 45;
     display: block;
-    max-width: 420px;
+    max-width: calc(420 * var(--px));
     margin: 0 auto;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(calc(100% + 24px));
+    transform: translateY(calc(100% + calc(24 * var(--px))));
     transition: opacity .2s ease, transform .35s var(--ease-flow), visibility 0s linear .35s;
     pointer-events: none;
   }
@@ -30,37 +30,47 @@
   .m-cta__btn {
     display: flex;
     align-items: center;
-    gap: 12px;
-    height: 56px;
-    padding: 0 8px 0 12px;
-    border-radius: 999px;
+    gap: calc(12 * var(--px));
+    height: calc(56 * var(--px));
+    padding: 0 calc(8 * var(--px)) 0 calc(12 * var(--px));
+    border-radius: calc(999 * var(--px));
     background: var(--ink);
     color: #fff;
     text-decoration: none;
     /* 바닥 그림자 + 윗변 하이라이트: 밝은 크림 섹션 위에서도 떠 보이게 */
-    box-shadow: 0 16px 32px -12px rgba(27, 16, 48, .55), 0 2px 6px rgba(27, 16, 48, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
+    box-shadow: 0 calc(16 * var(--px)) calc(32 * var(--px)) calc(-12 * var(--px)) rgba(27, 16, 48, .55), 0 calc(2 * var(--px)) calc(6 * var(--px)) rgba(27, 16, 48, .18), inset 0 calc(1 * var(--px)) 0 rgba(255, 255, 255, .14);
     -webkit-tap-highlight-color: transparent;
     transition: scale .32s var(--ease-jelly), background-color .2s ease;
   }
   .m-cta__btn:active { scale: .97; background-color: #2E1F4A; transition-duration: .1s, .15s; }   /* 누름 감: style.css 공통 press 규칙과 같은 값 */
   .m-cta__btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-  .m-cta__icon { flex: none; width: 32px; height: 32px; border-radius: 9px; }
-  .m-cta__label { flex: 1; min-width: 0; font: 700 16px/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-cta__icon { flex: none; width: calc(32 * var(--px)); height: calc(32 * var(--px)); border-radius: calc(9 * var(--px)); }
+  .m-cta__label { flex: 1; min-width: 0; font: 700 calc(16 * var(--px))/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m-cta__go {
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: calc(40 * var(--px));
+    height: calc(40 * var(--px));
     border-radius: 50%;
     background: linear-gradient(145deg, #FF6F8E, #E96AB4);
   }
-  .m-cta__go svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .m-cta__go svg { width: calc(18 * var(--px)); height: calc(18 * var(--px)); fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 }
 
 /* 작은 폰: 바를 조금 낮춰 화면을 덜 가린다 */
-@media (max-width: 380px) { .m-cta__btn { height: 48px; } .m-cta__icon { width: 28px; height: 28px; } }
+@media (max-width: 380px) { .m-cta__btn { height: calc(48 * var(--px)); } .m-cta__icon { width: calc(28 * var(--px)); height: calc(28 * var(--px)); } }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .m-cta, html.is-mcta-on:not(.is-nav-open) .m-cta { transform: none; }
   .m-cta__btn:active { scale: none; }   /* 누름은 색만 */
+}
+
+/* 12/24 모바일 가로(RESP-QA R-09 ①): 높이 ≤500에서 전체 폭 56px 바가 화면의 19%를 덮어 스텝 설명을 가림 →
+   오른쪽 아래 작은 알약(44)으로. 노치 쪽 여백은 safe-area */
+@media (max-width: 767px) and (orientation: landscape) and (max-height: 500px) {
+  .m-cta { left: auto; right: max(12px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  .m-cta__btn { height: 44px; gap: 8px; padding-left: 8px; }
+  .m-cta__icon { width: 28px; height: 28px; }
+  .m-cta__label { font-size: 14px; }
+  .m-cta__go { width: 32px; height: 32px; }
 }
