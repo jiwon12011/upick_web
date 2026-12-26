@@ -1,4 +1,4 @@
-// 활성 알약 이동(FLIP, REVIEW-PLAN A-M5 · 12-25): 선택이 어디서 어디로 옮겨 갔는지 보이게 —
+// 활성 알약 이동(FLIP): 선택이 어디서 어디로 옮겨 갔는지 보이게 —
 // 탭·필터·페이지 번호를 바꾸면 활성 배경 하나가 이전 자리에서 새 자리로 .35s 미끄러진다(곡선은 아래 EASE_PILL).
 // - 대상 컨테이너의 마크업·렌더 코드는 건드리지 않는다: 상태 속성(aria-selected·aria-pressed·aria-current)과 자식 교체를 MutationObserver로만 본다
 //   (vote/page.js·showcase/page.js·about-press-pagination.js가 다시 그려도 그대로 동작).
@@ -13,7 +13,7 @@ const GROUPS = [
   ['#about-press-pagination', '[aria-current="page"]'],  // About 언론 보도 페이지네이션
 ];
 const MS = 350;
-// v2: --ease-flow(expo-out)는 ~100ms에 거의 도착해 남은 시간 동안 새 활성 버튼의 흰 글자가 밝은 칸 위에서 흐렸다 →
+// --ease-flow(expo-out)는 ~100ms에 거의 도착해 남은 시간 동안 새 활성 버튼의 흰 글자가 밝은 칸 위에서 흐리다 →
 // 끝만 부드러운 in-out 곡선 + 글자색은 비활성 잉크로 있다가 알약이 거의 닿는 65% 시점에 흰색으로(.12s)
 const EASE_PILL = 'cubic-bezier(.45, 0, .2, 1)', LAND = .65;
 

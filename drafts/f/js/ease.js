@@ -1,4 +1,4 @@
-// 시안 C — 이징 2종(사용자 확정). CSS 쪽 같은 값: style.css :root --ease-flow / --ease-jelly
+// 이징 2종. CSS 쪽 같은 값: style.css :root --ease-flow / --ease-jelly
 // flow  = 흐름: expo.out 계열 부드러운 ease-out. 등장·리빌·페이드·스크럽 보간
 // jelly = 젤리: 감쇠 스프링(ζ .55 · ω 11, 오버슈트 약 12.6%). U·블롭·X 알림 카드·덱 부채처럼 탄성 있는 것
 // WAAPI(element.animate)는 flow/jelly 문자열, GSAP은 gsapFlow/gsapJelly를 쓴다.

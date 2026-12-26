@@ -2,7 +2,7 @@
 .showcase [hidden]{display:none}
 .showcase button:not(.ab-chip){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .showcase button:disabled{opacity:.35}
-.showcase :focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)} /* 전역 포커스 링 한 벌(F-SUB-R1 P2-1) */
+.showcase :focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)} /* 전역 포커스 링 한 벌 */
 .sc-hero {padding:calc(var(--nav-top) + var(--nav-h) + clamp(calc(72 * var(--px)),6vw,calc(112 * var(--px)))) 6.94vw clamp(calc(56 * var(--px)),5.56vw,calc(96 * var(--px)));min-height:94svh;overflow:clip;background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 45%,#e2ddff,transparent 55%),linear-gradient(130deg,#fffbf7,#f1f7ff)}
 [data-page=projects] .sc-hero{background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 48%,#ffd6e5,transparent 46%),linear-gradient(130deg,#fffaf3,#fff3ed 55%,#f4ebff)}
 .sc-hero .ab-wrap{position:relative}
@@ -69,7 +69,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  .sc-message{flex-basis:49%}
 
 }
-@media(min-width:768px) and (max-width:1023px){.sc-hero{padding-inline:var(--content-gutter)}}   /* 히어로·본문 왼쪽 기준선 하나(F-SUB-R1 P1-1) */
+@media(min-width:768px) and (max-width:1023px){.sc-hero{padding-inline:var(--content-gutter)}}   /* 히어로·본문 왼쪽 기준선 하나 */
 @media(max-width:767px){
  .sc-hero{padding:calc(95 * var(--px)) var(--content-gutter) calc(62 * var(--px));min-height:auto}
  .sc-mark{font-size:15vw;margin-top:calc(20 * var(--px))}
@@ -79,7 +79,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  .sc-art{position:relative;top:auto;right:auto;transform:none;width:min(85vw,calc(396 * var(--px)));margin:calc(12 * var(--px)) auto 0}
  /* CLS: JS가 붙이는 필름 릴(정사각)의 자리를 먼저 예약 — 내용이 더 크면 aspect-ratio는 최소값처럼 늘어난다 */
  [data-page=portfolio] .sc-art{aspect-ratio:1}
- .sc-links{justify-content:flex-start;gap:calc(8 * var(--px));flex-wrap:wrap}   /* 히어로 칩 공통: 왼쪽 정렬 · 줄바꿈 · 간격 8(F-SUB-R1 P1-2) */
+ .sc-links{justify-content:flex-start;gap:calc(8 * var(--px));flex-wrap:wrap}   /* 히어로 칩 공통: 왼쪽 정렬 · 줄바꿈 · 간격 8 */
  .sc-tools{gap:calc(16 * var(--px))}
  #countries button:not(.ab-chip){padding:.7em 1.1em}
  .sc-grid,.sc-story{grid-template-columns:1fr;gap:calc(22 * var(--px))}
@@ -190,7 +190,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 
 .portfolio-feature:not([hidden]){
  display:flex;flex-direction:column;align-items:center;gap:clamp(calc(24 * var(--px)),3vw,calc(60 * var(--px)));
- width:100%;max-width:var(--ab-max);padding:0;background:none;margin-inline:auto;   /* 콘텐츠 선 안(F-R3 R3-8): 예전 min(90vw,1800) → 1440 x72(선보다 48 밖). 이제 히어로·아카이브·푸터와 같은 x120 · 1920 x210 */
+ width:100%;max-width:var(--ab-max);padding:0;background:none;margin-inline:auto;   /* 콘텐츠 선 안: 히어로·아카이브·푸터와 같은 좌우 여백 */
 }
 .portfolio-feature .feature-caption{text-align:center;max-width:calc(850 * var(--px))}
 .portfolio-feature .feature-caption h2{font-size:clamp(calc(32 * var(--px)),4vw,calc(76 * var(--px)));margin:.22em 0}
@@ -232,7 +232,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
    background:linear-gradient(110deg,#e67855 0%,#d74b83 30%,#9465d5 56%,#e67855 80%,#d74b83 100%);
    background-size:220% 100%;background-clip:text;color:transparent;
    animation:feature-color-in 2.8s cubic-bezier(.3,.65,.3,1) both,
-     feature-color-shine 5s 2.8s ease-in-out 2 alternate;   /* 12-25 무한 루프 금지: 한 번 왕복(0→100→0)하고 처음 자리에서 멈춘다 */
+     feature-color-shine 5s 2.8s ease-in-out 2 alternate;   /* 무한 루프 없음: 한 번 왕복(0→100→0)하고 처음 자리에서 멈춘다 */
  }
 }
 
@@ -292,7 +292,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 
 
 
-/* Projects album and track controls */
+/* Projects 앨범·트랙 컨트롤 */
 [data-page=projects] .project-mix{position:relative;width:100%;isolation:isolate}
 [data-page=projects] .sc-mix{width:94%;margin:0 auto;aspect-ratio:1}
 [data-page=projects] .disc{top:8%;right:0}
@@ -315,7 +315,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 /* 'YouTube에서 보기' 히트 영역 44px(글자 크기·위치는 그대로) */
 .feature-watch{position:relative}
 .feature-watch::after{content:'';position:absolute;left:calc(-6 * var(--px));right:calc(-6 * var(--px));top:50%;height:calc(44 * var(--px));translate:0 -50%}
-/* Click the album cover to change projects */
+/* 앨범 커버를 눌러 프로젝트 전환 */
 .showcase[data-page=projects] .sc-mix button.sleeve{
  position:absolute;inset:25% 36% 11% 0;display:flex;flex-direction:column;
  align-items:flex-start;justify-content:center;padding:4cqw;color:white;
@@ -325,7 +325,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 }
 .showcase[data-page=projects] .sc-mix[data-track="1"] button.sleeve{background:linear-gradient(135deg,#64c8ff,#7764ed 55%,#fb84ce)}
 .showcase[data-page=projects] .sc-mix[data-track="2"] button.sleeve{background:linear-gradient(135deg,#ffdb6c,#ff7a53 55%,#e04189)}
-/* A single light sweep across each campaign image on entry. */
+/* 진입 시 캠페인 이미지마다 빛 한 번 훑기 */
 .sc-case .case-light{
  position:absolute;top:0;left:0;width:100%;aspect-ratio:16/9;
  overflow:hidden;border-radius:var(--ab-r-card);pointer-events:none;
@@ -340,13 +340,18 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .award-carousel__controls{display:flex;justify-content:flex-end;gap:calc(10 * var(--px));margin:0 0 calc(14 * var(--px))}
 .award-carousel__controls button{display:grid;place-items:center;width:2.55em;min-width:calc(40 * var(--px));min-height:calc(40 * var(--px));aspect-ratio:1;border:calc(1 * var(--px)) solid var(--ab-border);border-radius:50%;background:#fff;color:var(--ab-ink);font-size:clamp(calc(20 * var(--px)),1.7vw,calc(28 * var(--px)));line-height:1;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .25s}
 @media (hover: hover) { .award-carousel__controls button:hover:not(:disabled) {background:var(--ab-accent-soft);border-color:#e9bdd1;color:#a32e65;transform:translateY(calc(-2 * var(--px)))} }
-/* 자동 롤링 멈춤 버튼: 화살표와 같은 원형. 아이콘 = 누르면 일어날 일(재생 중 ‖ / 멈춤 ▶) */
-.award-carousel__controls .award-toggle[hidden]{display:none}
-.award-toggle i{width:.62em;aspect-ratio:1;background:currentColor;clip-path:polygon(0 0,36% 0,36% 100%,0 100%,0 0,64% 0,100% 0,100% 100%,64% 100%,64% 0)}
-.award-toggle[aria-pressed=true] i{clip-path:polygon(14% 0,100% 50%,14% 100%)}
-.award-carousel__viewport{overflow:hidden;padding:calc(4 * var(--px)) calc(2 * var(--px)) calc(10 * var(--px))}
-.showcase .award-catalogue{--award-gap:clamp(calc(12 * var(--px)),1.45vw,calc(22 * var(--px)));display:flex;width:100%;gap:var(--award-gap);align-items:flex-start;transition:transform .56s cubic-bezier(.22,.8,.22,1);will-change:transform}
-.showcase .award-catalogue>.award-card{flex:0 0 calc((100% - var(--award-gap) - var(--award-gap) - var(--award-gap)) / 4)}
+/* 시상식 줄 = 메인 광고 릴(.c-reel, css/sections.css)과 같은 연속 마퀴 — 멈춤 버튼·←/→ 없음.
+   카드 폭은 뷰포트 기준(cqw): 마퀴 중엔 트랙이 max-content라 %가 순환 참조가 되기 때문. 4장(≤980 2장 · 모바일 2.2장) 보이는 크기 */
+.award-carousel__viewport{container-type:inline-size;overflow:hidden;padding:calc(4 * var(--px)) calc(2 * var(--px)) calc(10 * var(--px))}
+.showcase .award-catalogue{--award-gap:clamp(calc(12 * var(--px)),1.45vw,calc(22 * var(--px)));display:flex;width:100%;gap:var(--award-gap);align-items:flex-start}
+.showcase .award-catalogue>.award-card{flex:0 0 calc((100cqw - var(--award-gap) - var(--award-gap) - var(--award-gap)) / 4)}
+/* 넘칠 때만(js/showcase/page.js가 원본 + 복제 한 벌을 그리고 .is-rolling) — 루프 = 한 벌 폭 + gap, 길이(--award-dur)는 JS가 c-reel 체감 속도(px/s)로 계산.
+   멈춤: 마우스 호버·키보드 포커스(.is-paused) · 화면 밖(.is-offscreen) · html[data-motion=paused](css/autoplay-toggle.css) */
+.award-carousel.is-rolling .award-catalogue{width:max-content;animation:award-loop var(--award-dur,30s) linear infinite;will-change:transform}
+.award-carousel:is(.is-paused,.is-offscreen) .award-catalogue{animation-play-state:paused}
+@keyframes award-loop{to{transform:translateX(calc(-50% - var(--award-gap) / 2))}}
+/* 줄 양끝(본문 폭 경계)에서 카드가 칼로 자른 듯 끊기지 않게 짧은 페이드 — About 로고 마퀴(.ab-mq)의 가장자리 마스크와 같은 처리 */
+.award-carousel.is-rolling .award-carousel__viewport{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
 .award-card{display:grid;gap:calc(16 * var(--px));color:inherit;text-decoration:none;min-width:0}
 .award-card__poster{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:2/3;border-radius:var(--ab-r-card);background:linear-gradient(145deg,#f6e5ee,#e7def4);box-shadow:0 calc(18 * var(--px)) calc(36 * var(--px)) calc(-30 * var(--px)) #30142f80}
 .award-card__poster img{width:100%;height:100%;object-fit:cover}
@@ -359,49 +364,47 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .award-card__label{margin-top:calc(6 * var(--px));color:var(--ab-ink-sub);font-size:.72em;font-weight:750;letter-spacing:.08em}
 .award-card__info strong{font-size:clamp(calc(15 * var(--px)),1.05vw,calc(20 * var(--px)));line-height:1.25;letter-spacing:-.035em}
 .award-card__period{color:var(--ab-ink-sub);font-size:.84em;word-break:keep-all}   /* + JS가 "11월 19일"을 NBSP로 묶음 → 날짜 덩어리 단위로만 줄바꿈 */
-.award-card:focus-visible .award-card__arrow{transform:translateX(calc(3 * var(--px)))} @media (hover: hover) { .award-card:hover .award-card__arrow {transform:translateX(calc(3 * var(--px)))} }   /* → 방향으로 밀림(예전 ↗ 대각) */
-/* Collaboration(하트오브우먼) 섹션 높이 축소 (12/23): 섹션 상하 여백도 기본(160@1440)보다 좁게 */
+.award-card:focus-visible .award-card__arrow{transform:translateX(calc(3 * var(--px)))} @media (hover: hover) { .award-card:hover .award-card__arrow {transform:translateX(calc(3 * var(--px)))} }   /* → 방향으로 밀림 */
+/* Collaboration 섹션: 상하 여백을 기본보다 좁게 */
 #collab.ab-sec{--ab-sec-y:clamp(calc(64 * var(--px)),7.5vw,calc(120 * var(--px)))}
 .sc-story--folder{padding:clamp(calc(16 * var(--px)),2vw,calc(30 * var(--px)));border-radius:var(--ab-r-card);background:linear-gradient(135deg,#fff2f4,#f0e7fb);gap:clamp(calc(20 * var(--px)),3.4vw,calc(56 * var(--px)))}
 .sc-story--folder+.sc-story--folder{margin-top:clamp(calc(24 * var(--px)),3vw,calc(48 * var(--px)))}
 .sc-folder-cover{min-height:clamp(calc(180 * var(--px)),17vw,calc(300 * var(--px)));display:flex!important;flex-direction:column;justify-content:flex-end;padding:clamp(calc(18 * var(--px)),2.2vw,calc(34 * var(--px)));background:radial-gradient(ellipse at 80% 10%,#ffd5e8,transparent 38%),linear-gradient(145deg,#3b254d,#a95494 62%,#f2879f);color:#fff}
 .sc-folder-cover::before{content:"";position:absolute;inset:12% 9% 10%;border:calc(1 * var(--px)) solid #ffffff88;border-radius:calc(24 * var(--px));transform:rotate(-4deg);background:linear-gradient(135deg,#ffffff22,transparent 60%)}
 .sc-folder-cover>*{position:relative}
-/* D6(12/25) 자리표시 칩 삭제 → 커버 = 앨범명 큰 글자(1920 64 / 800) + 아래 판 표기 작은 줄 */
+/* 커버 = 앨범명 큰 글자(1920 64 / 800) + 아래 판 표기 작은 줄 */
 .sc-folder-cover strong{font-size:clamp(calc(28 * var(--px)),3.4vw,calc(64 * var(--px)));font-weight:800;letter-spacing:-.04em;line-height:1;overflow-wrap:anywhere}
 .sc-folder-cover>span:last-child{margin-top:.6em;font-size:.75em;letter-spacing:.13em;color:#ffffffc9}
 /* 이미지가 들어오면(data.js poster) 그라데이션·기울어진 테두리 없이 16:9 사진만 */
 .sc-folder-cover.has-image{min-height:0;padding:0;background:none}
 .sc-folder-cover.has-image::before{content:none}
 .sc-folder-copy{min-width:0}
-/* 앨범명 · 기간 (12/23): 제목 아래 2줄 메타 */
+/* 앨범명 · 기간: 제목 아래 2줄 메타 */
 .sc-story--folder h3{margin:.35em 0 .3em}
 .sc-story p.sc-folder-album{margin:0;color:var(--ab-ink);font-weight:750;letter-spacing:.02em;font-size:clamp(calc(14 * var(--px)),1.05vw,calc(18 * var(--px)))}
 .sc-story p.sc-folder-period{margin:.45em 0 0;font-variant-numeric:tabular-nums;font-size:clamp(calc(13 * var(--px)),.95vw,calc(16 * var(--px)))}
 .sc-folder-period span{display:inline-block;margin-right:.5em;padding:.15em .6em;border-radius:calc(99 * var(--px));background:#fff;color:#a53270;font-weight:750;font-size:.86em}
-@media(max-width:980px){.showcase .award-catalogue{--award-gap:calc(14 * var(--px))}.showcase .award-catalogue>.award-card{flex-basis:calc((100% - var(--award-gap)) / 2)}}
+@media(max-width:980px){.showcase .award-catalogue{--award-gap:calc(14 * var(--px))}.showcase .award-catalogue>.award-card{flex-basis:calc((100cqw - var(--award-gap)) / 2)}}
 @media(max-width:767px){.award-card{gap:calc(10 * var(--px))}.award-card__info strong{font-size:calc(15 * var(--px))}.award-card__label{font-size:calc(11 * var(--px))}.award-card__period{font-size:calc(12 * var(--px))}.sc-story--folder{grid-template-columns:1fr}.sc-folder-cover{min-height:calc(180 * var(--px))}}
-@media(prefers-reduced-motion:reduce){.showcase .award-catalogue{transition:none}}
+@media(prefers-reduced-motion:reduce){.award-carousel__viewport{overflow-x:auto}}   /* 저감 모드: 흐르지 않음(JS가 복제도 안 붙임) → 정적 가로 스크롤 목록 */
 @media(max-width:480px){
  .case-pagination:not([hidden]){gap:calc(6 * var(--px))}
- /* R5(F-R4 R4-8): '…'만 숨고 번호는 남아 '1 2 3 4 83'(4 다음이 83처럼 읽힘)이던 것 → 현재 쪽 ±1 밖 번호는 숨기되 첫·끝 번호와 '…'은 남김: ‹ 1 2 … 83 › */
+ /* 페이지네이션: 현재 쪽 ±1 밖 번호는 숨기되 첫·끝 번호와 '…'은 남김: ‹ 1 2 … 83 › */
  .showcase .case-pagination button.page-boundary:not(:nth-child(2)):not(:nth-last-child(2)){display:none}
  .case-pagination .page-gap{display:inline-block;padding:0 calc(1 * var(--px))}
- /* 가운데 쪽(‘…’이 둘)이면 앞뒤 이웃 번호까지 숨김 → ‹ 1 … 5 … 83 › (그대로면 7칸 ≈380px로 390에서 두 줄) */
+ /* 가운데 쪽(‘…’이 둘)이면 앞뒤 이웃 번호까지 숨김 → ‹ 1 … 5 … 83 ›(390에서 한 줄) */
  .showcase .case-pagination:has(.page-gap ~ .page-gap) button:not([aria-current]):not(:first-child):not(:last-child):not(:nth-child(2)):not(:nth-last-child(2)){display:none}
 }
-/* Keep the thanks cards aligned without a scrolling track. */
-/* 12/25 Thanks 높이 점검: 예전 scale(1.17) 가운데 카드용으로 남아 있던 트랙 안쪽 여백(위 24·아래 18)을 걷어냄 →
-   화살표↔카드 간격·카드↔섹션 끝 간격이 #awards(뷰포트 실효 위 4·아래 10)와 같아진다. 섹션 상하 패딩은 아래 #thanks.ab-sec(tight 토큰) 참고.
-   자르지 않음(overflow:visible) — 예전 clip은 바깥 카드의 포커스 링(3+3px)을 잘랐다. 넘김 애니메이션 translate 10px은 .ab-wrap 좌우 여백 안이라 가로 넘침 없음 */
+/* Thanks 카드: 스크롤 트랙 없이 정렬 */
+/* 트랙 안쪽 여백 없음 → 화살표↔카드·카드↔섹션 끝 간격이 #awards와 같다. 섹션 상하 패딩은 아래 #thanks.ab-sec(tight 토큰).
+   자르지 않음(overflow:visible) — clip은 바깥 카드의 포커스 링을 자른다. 넘김 애니메이션 translate 10px은 .ab-wrap 좌우 여백 안이라 가로 넘침 없음 */
 #messages{
  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr);
  align-items:center;gap:clamp(calc(12 * var(--px)),2vw,calc(32 * var(--px)));overflow:visible;
  scroll-snap-type:none;padding:calc(4 * var(--px)) 0 calc(10 * var(--px));
 }
-/* 1~2개여도 3장일 때와 같은 칸(1fr 1.24fr 1fr + gap)을 그대로 쓰고 가운데 카드만 가운데 칸에 못 박는다(QA5 P2-2) →
-   카드 크기·섹션 높이가 3장일 때와 같고, 2개면 [빈칸 | 가운데 | 다음]이라 오른쪽 끝이 화살표 줄(오른쪽 끝)과 맞는다.
-   (예전 38%·31%는 gap을 빼지 않아 가운데 카드가 456 vs 437로 커지고, 카드 쌍이 가운데 정렬돼 화살표와 어긋났다) 모바일(≤767)은 아래에서 한 장 */
+/* 1~2개여도 3장일 때와 같은 칸(1fr 1.24fr 1fr + gap)을 쓰고 가운데 카드만 가운데 칸에 못 박는다 →
+   카드 크기·섹션 높이가 3장일 때와 같고, 2개면 [빈칸 | 가운데 | 다음]이라 오른쪽 끝이 화살표 줄과 맞는다. 모바일(≤767)은 아래에서 한 장 */
 @media(min-width:768px){#messages .sc-message.is-center{grid-column:2}}
 #thanks-nav:empty{display:none}   /* 영상 1개 = 화살표 없음 → 빈 줄(40+14px)도 접는다 */
 #messages .sc-message{width:100%;transform:none;opacity:.75;min-width:0}
@@ -414,7 +417,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  #messages .sc-message.is-center{width:min(100%,calc(520 * var(--px)));justify-self:center}
 }
 
-/* ── 1223 피드백: 포트폴리오 히어로 아트 (js/showcase/portfolio-hero.js) ── */
+/* ── 포트폴리오 히어로 아트 (js/showcase/portfolio-hero.js) ── */
 /* 타이틀: 줄 마스크 리빌(아래에서 올라옴). span이 overflow:hidden이라 마스크 역할 */
 @media(prefers-reduced-motion:no-preference){
  [data-page=portfolio] .sc-mark b{animation:sc-mask .9s cubic-bezier(.215,.61,.355,1) both}
@@ -422,7 +425,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 }
 @keyframes sc-mask{from{translate:0 102%}}
 
-/* 기본안 A · 필름 릴: 썸네일 4줄이 서로 반대로 흐름, 호버 시 감속 정지 */
+/* 필름 릴: 썸네일 4줄이 서로 반대로 흐름, 호버 시 감속 정지 */
 .sc-reel{container-type:inline-size;position:relative;width:100%;margin:2% auto;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;gap:3cqw;
   rotate:-8deg;overflow:hidden;user-select:none;
   /* 좌우는 길게, 위아래는 짧게 페이드(회전한 상자의 모서리가 딱 잘려 보이지 않게) */
@@ -437,73 +440,69 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .sc-reel__tile::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 calc(1 * var(--px)) #ffffff8c;pointer-events:none}
 
 
-/* =================== 반응형 정리(RESPONSIVE-AUDIT 12/23) =================== */
-/* P2-5 한글 히어로 카피 ≤20px(모바일) 자간 -.01em */
+/* =================== 반응형 정리 =================== */
+/* 한글 히어로 카피 ≤20px(모바일) 자간 -.01em */
 @media(max-width:767px){.sc-copy{letter-spacing:var(--ls-body,-.01em)}}
-/* P2-6 포트폴리오 피처 h2: 모바일에서 nowrap 때문에 본문 크기(15~16px)로 줄던 것 → 두 줄 허용 + 제목 크기 */
+/* 포트폴리오 피처 h2: 모바일은 두 줄 허용 + 제목 크기(nowrap이면 본문 크기로 준다) */
 @media(max-width:767px){
   .portfolio-feature .feature-caption h2{white-space:normal;text-wrap:balance;word-break:keep-all;font-size:clamp(calc(24 * var(--px)),6.4vw,calc(30 * var(--px)));line-height:1.2;letter-spacing:var(--ls-title-ko,-.03em)}
-  /* P3-3 긴 영문 캠페인명 3~4줄 → 17px · 3줄 말줄임 */
+  /* 긴 영문 캠페인명 → 17px · 3줄 말줄임 */
   .sc-info strong{font-size:calc(17 * var(--px));line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 }
-/* P2-9 라벨류 하한 12px(대문자 라벨 자간 유지) */
+/* 라벨류 하한 12px(대문자 라벨 자간 유지) */
 .award-card__label{font-size:max(calc(12 * var(--px)),.72em)}
 .sc-folder-period span{font-size:max(calc(12 * var(--px)),.86em)}
 @media(max-width:767px){.award-card__label{font-size:calc(12 * var(--px))}}
 /* #collab 등 작은 섹션 = 토큰 */
 #collab.ab-sec{--ab-sec-y:var(--sec-y-tight,clamp(calc(64 * var(--px)),7.5vw,calc(120 * var(--px))))}
-/* (F-SUB-R1 PJ-2) #thanks 하단만 .7배로 줄이던 규칙 제거 — 교대 배경 띠의 위아래 두께를 같게 */
-/* (12/25 Thanks 높이) 카드 한 줄짜리 띠 = '작은 섹션' → #collab과 같은 tight 토큰을 위·아래 똑같이(띠 두께 대칭은 유지).
-   기본 --sec-y(1440≈143)면 콘텐츠 ≈470에 패딩 ≈290이라 띠가 텅 비어 보였다 */
+/* Thanks(카드 한 줄짜리 띠) = 작은 섹션 → #collab과 같은 tight 토큰을 위·아래 똑같이(기본 --sec-y면 띠가 텅 비어 보인다) */
 #thanks.ab-sec{--ab-sec-y:var(--sec-y-tight,clamp(calc(64 * var(--px)),7.5vw,calc(120 * var(--px))))}
 /* 폴더 커버 플레이스홀더 라벨 하한 12px */
 .sc-folder-cover>span:last-child{font-size:max(calc(12 * var(--px)),.75em)}
 
-/* 반응형 재점검 12/23: 모바일 터치 영역 — 겉보기 크기는 그대로, 눌리는 영역만 44로
-   (#countries 54×40 · 감사 인사 화살표 40×40 · 시상식 캐러셀 화살표 40×40 — 모두 의사요소 미사용이라 ::before를 히트 레이어로 씀,
-    이웃 간격 9~10px > 확장 2+2px라 히트영역 안 겹침) */
+/* 모바일 터치 영역 — 겉보기 크기는 그대로, 눌리는 영역만 44로
+   (국가 필터·감사 인사 화살표·시상식 화살표: 의사요소 미사용이라 ::before를 히트 레이어로 씀, 이웃 간격 > 확장 폭이라 히트영역 안 겹침) */
 @media(max-width:767px){
   .sc-arrows button:not(.ab-chip),.sc-tools button:not(.ab-chip),.award-carousel__controls button{position:relative}
   .sc-arrows button:not(.ab-chip)::before,.sc-tools button:not(.ab-chip)::before,.award-carousel__controls button::before{
     content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,var(--tap));height:max(100%,var(--tap));translate:-50% -50%;
   }
-  /* 반응형 재점검 12/23: 검색 칸(라벨 전체가 input으로 포커스) 높이 41 → 44 */
+  /* 검색 칸(라벨 전체가 input으로 포커스) 높이 44 */
   .sc-search{min-height:var(--tap)}
 }
-/* 반응형 재점검 12/23: 피처 h2가 767=30px → 768=26.9px로 오히려 작아지던 역전 → 768~1023은 30px(모바일 끝값)에서 35.84px(1024 확정값)까지 직선으로 잇는다. 1024↑ 불변 */
+/* 피처 h2: 768~1023은 30px(모바일 끝값)에서 35.84px(1024 값)까지 직선으로 잇는다(768에서 작아지는 역전 방지) */
 @media(min-width:768px) and (max-width:1023px){
   .portfolio-feature .feature-caption h2{font-size:calc(calc(12.48 * var(--px)) + 2.281vw)}
 }
 
-/* =================== F-SUB-R1 (12/24) =================== */
-/* PF-1 · PF-3 사례 카드: 한글 단어 중간 끊김 방지(긴 영문은 anywhere 그대로) · 제목 행간 1.5 → 1.35(Vote 카드와 같은 묶음감) */
+/* =================== 사례 카드·피처·검색 =================== */
+/* 사례 카드: 한글 단어 중간 끊김 방지(긴 영문은 anywhere) · 제목 행간 1.35(Vote 카드와 같은 묶음감) */
 .sc-info{word-break:keep-all}
 .sc-info strong{line-height:1.35}
-/* PF-2 피처 h2 = 섹션 머리 h2(.ab-h2)와 같은 크기·굵기·자간. 1440 50 → 56, 390 25 → 32. 한 줄 유지 폭만 넓힘(≥768) */
+/* 피처 h2 = 섹션 머리 h2(.ab-h2)와 같은 크기·굵기·자간. 한 줄 유지 폭만 넓힘(≥768) */
 .portfolio-feature .feature-caption{max-width:min(100%,calc(1000 * var(--px)))}
 .portfolio-feature .feature-caption h2{font-size:clamp(calc(32 * var(--px)),3.89vw,calc(56 * var(--px)));font-weight:800;line-height:1.28;letter-spacing:var(--ls-title-ko)}
 @media(min-width:1441px){.portfolio-feature .feature-caption h2{font-size:calc(56 * var(--ab-unit))}}
-/* PF-4 피처 리드 한 단어 고아('소개해요.') */
+/* 피처 리드 끝 단어 고아 방지 */
 .portfolio-feature .feature-caption p{text-wrap:pretty}
-/* QA #9 검색칸: input이 라벨 높이(모바일 44)를 꽉 채우게 — 보이는 알약 크기 그대로 */
+/* 검색칸: input이 라벨 높이(모바일 44)를 꽉 채우게 — 보이는 알약 크기 그대로 */
 .sc-search input{align-self:stretch}
-/* QA5 P2-3: 포커스 링은 알약(라벨)에 — 입력칸 자체 링은 알약 높이를 거의 채워 위아래로 삐져나오고 오른쪽 테두리를 가로질렀다.
+/* 포커스 링은 알약(라벨)에 — 입력칸 자체 링은 알약 밖으로 삐져나온다.
    입력칸에 포커스가 있으면(키보드·마우스 모두) 라벨이 링을 그리므로 키보드 포커스 표시는 그대로 보장된다 */
 .sc-search:focus-within{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
 .sc-search input:focus-visible{outline:none}
-/* QA #6 콜라보 카드 자리표시: 기울어진 테두리가 제목·부제를 가로지르던 것 → 글자 블록 위에서 페이드 */
+/* 콜라보 카드 자리표시: 기울어진 테두리가 글자 블록 위에서 페이드 */
 .sc-folder-cover::before{-webkit-mask-image:linear-gradient(180deg,#000 22%,transparent 46%);mask-image:linear-gradient(180deg,#000 22%,transparent 46%)}
 
-/* F-R3 DESIGN R3-10: 2열 목록 카드 글자 = vote 목록과 같은 토큰(제목 --fs-h3 · 메타 --fs-small). 메타가 제목 다음으로 크던(16.9) 위계 정리.
-   390 3줄 말줄임(위 P3-3)은 그대로 */
+/* 2열 목록 카드 글자 = vote 목록과 같은 토큰(제목 --fs-h3 · 메타 --fs-small). 390 3줄 말줄임은 위 규칙 그대로 */
 .sc-info strong{font-size:var(--fs-h3);line-height:1.35;letter-spacing:var(--ls-title-ko,-.03em)}
 .sc-info span{font-size:var(--fs-small)}
 
-/* ── R5(F-R4 R4-3 · R4-11): Projects 포스터 카드 상태 = 상세 '다른 시상식' 카드(css/award-detail.css)와 같은 문법 ──
-   hover: 포스터 −4px 들림 + --ab-shadow-hi + 제목 핑크(원형 → 버튼 3px는 그대로). focus 링 반경 = 포스터 반경.
-   캐러셀 뷰포트(overflow:hidden)가 링·들림을 자르던 것 → 안쪽 여백 12 + 같은 만큼 음수 바깥 여백(보이는 배치·트랙 폭은 그대로,
-   여백 12 < 카드 간격 14~22라 옆 카드가 비치지 않음).
-   포스터 반경: 28 고정이면 폭 147~166에서 폭의 17~19%(알약처럼 둥긂) → 카드 폭의 10%(16~28, 1440 283 = 28 그대로) */
+/* ── Projects 포스터 카드 상태 = 상세 '다른 시상식' 카드(css/award-detail.css)와 같은 문법 ──
+   hover: 포스터 −4px 들림 + --ab-shadow-hi + 제목 핑크. focus 링 반경 = 포스터 반경.
+   캐러셀 뷰포트(overflow:hidden)가 링·들림을 자르지 않게 안쪽 여백 12 + 같은 만큼 음수 바깥 여백(보이는 배치·트랙 폭은 그대로,
+   여백 12 < 카드 간격이라 옆 카드가 비치지 않음).
+   포스터 반경 = 카드 폭의 10%(16~28) — 고정 28이면 좁은 카드가 알약처럼 둥글다 */
 .award-carousel__viewport{padding:calc(12 * var(--px)) calc(12 * var(--px)) calc(14 * var(--px));margin:calc(-8 * var(--px)) calc(-10 * var(--px)) calc(-4 * var(--px))}
 .award-card{container-type:inline-size;border-radius:var(--ab-r-card)}
 .award-card__poster{border-radius:clamp(calc(16 * var(--px)),10cqi,var(--ab-r-card));transition:transform .4s var(--ease-flow,ease),box-shadow .3s ease}
@@ -515,31 +514,31 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 @media (max-width:767px){.award-card{border-radius:calc(16 * var(--px))}}
 @media (prefers-reduced-motion:reduce){.award-card__poster,.award-card__info strong{transition:none}}
 
-/* R5(F-R4 R4-7): ≤767 히어로 순서 = vote와 같게 — 카피 → 칩(카피 아래 14) → 아트(칩 아래 24). 마크업 그대로, order만 */
+/* ≤767 히어로 순서 = vote와 같게 — 카피 → 칩(카피 아래 14) → 아트(칩 아래 24). 마크업 그대로, order만 */
 @media(max-width:767px){
  .sc-hero .ab-wrap{display:flex;flex-direction:column}
  .sc-hero .sc-links{order:1;margin-top:calc(14 * var(--px))}
  .sc-hero .sc-art{order:2;margin-top:calc(24 * var(--px))}
 }
 
-/* 12/24 터치 44(RESP-DESIGN P1-6): 시상식 롤링 컨트롤(일시정지·‹·›) 40 → 태블릿·터치 기기도 히트 44. 겉보기 그대로, 간격 10 > 확장 2+2라 안 겹침 */
+/* 캐러셀 화살표(Thanks to): 태블릿·터치 기기도 히트 44. 겉보기 그대로, 간격 10 > 확장 2+2라 안 겹침 */
 @media(max-width:1180px),(pointer:coarse){
   .award-carousel__controls button{position:relative}
   .award-carousel__controls button::before{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,var(--tap));height:max(100%,var(--tap));translate:-50% -50%}
 }
-/* 12/24 터치(RESP-QA R-05·R-06): 태블릿(≤1180)·터치 기기도 모바일과 같은 히트 44 — 국가 필터·화살표는 겉보기 그대로(::before 히트), 검색 칸 높이 44 */
+/* 태블릿(≤1180)·터치 기기도 모바일과 같은 히트 44 — 국가 필터·화살표는 겉보기 그대로(::before 히트), 검색 칸 높이 44 */
 @media(min-width:768px) and (max-width:1180px),(pointer:coarse){
   .sc-arrows button:not(.ab-chip),.sc-tools button:not(.ab-chip){position:relative}
   .sc-arrows button:not(.ab-chip)::before,.sc-tools button:not(.ab-chip)::before{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,var(--tap));height:max(100%,var(--tap));translate:-50% -50%}
   .sc-search{min-height:var(--tap)}
 }
-/* R-02: iOS는 16px 미만 입력칸에 포커스하면 화면을 확대한다 → 터치·좁은 화면은 16px 이상 */
+/* iOS는 16px 미만 입력칸에 포커스하면 화면을 확대한다 → 터치·좁은 화면은 16px 이상 */
 @media(max-width:1180px),(pointer:coarse){.sc-search input{font-size:max(16px,.9em);padding-block:.55em}}   /* 글자가 커진 만큼 위아래 여백을 줄여 칸 높이는 44 그대로 */
-/* QA4 P2-5: 입력칸 자체도 44 — 라벨(겉 44) 안에서 위아래 테두리 1px씩 겹쳐 늘린다(투명 배경·테두리 없음). 겉 크기·글자 위치 그대로.
-   같은 미디어(≤1180·터치)라 데스크톱(>1180, 마우스) 검색칸은 손대지 않음 */
+/* 입력칸 자체도 44 — 라벨(겉 44) 안에서 위아래 테두리 1px씩 겹쳐 늘린다(투명 배경·테두리 없음). 겉 크기·글자 위치 그대로.
+   같은 미디어(≤1180·터치)라 데스크톱 검색칸은 손대지 않음 */
 @media(max-width:1180px),(pointer:coarse){.sc-search input{min-height:var(--tap);margin-block:calc(-1 * var(--px))}}
 
-/* =================== D7 (12/25) 검색 결과 없음 — js/showcase/page.js emptyState() =================== */
+/* =================== 검색 결과 없음 — js/showcase/page.js emptyState() =================== */
 /* 목록 자리를 높이 고정으로 채운다(푸터가 튀어 오르지 않게). 정지 젤리 U(기존 에셋) · 제목 · 보조 · 실제 동작 칩만 */
 .sc-empty{grid-column:1/-1;min-height:calc(420 * var(--px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10 * var(--px));padding:calc(32 * var(--px)) calc(16 * var(--px));text-align:center;word-break:keep-all}
 .sc-empty__art{width:auto;height:calc(96 * var(--px));margin-bottom:calc(10 * var(--px));pointer-events:none;user-select:none}
@@ -552,10 +551,10 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .sc-empty .ab-chip:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.sc-empty .ab-chip{transition:none}.sc-empty .ab-chip:hover,.sc-empty .ab-chip:active{transform:none}}
 @media (max-width:767px){.sc-empty{min-height:calc(320 * var(--px))}.sc-empty__title{font-size:calc(19 * var(--px))}}
-/* D7 404(404.html): 히어로 문장 한국어 단어 중간 끊김 방지 */
+/* 404(404.html): 히어로 문장 한국어 단어 중간 끊김 방지 */
 .nf-hero .sc-copy{word-break:keep-all}
 
-/* =================== 12/25 모바일 최적화(MOBILE-OPT-DESIGN §2-3 · C-4) — ≤767 전용, 데스크톱 변화 0 =================== */
+/* =================== 모바일 최적화 — ≤767 전용 =================== */
 @media(max-width:767px){
  /* 아카이브: 1열 큰 카드 → 2열 격자(사진 16:10 · 제목 2줄 말줄임 · 장소 1줄). 상세는 카드 탭으로 그대로 */
  #cases.sc-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(20 * var(--px)) calc(12 * var(--px))}
@@ -564,54 +563,55 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  #cases .sc-info {margin-top:calc(10 * var(--px));gap:calc(4 * var(--px));padding-bottom:0}
  #cases .sc-info strong {font-size:calc(14 * var(--px));font-weight:600;line-height:1.35;-webkit-line-clamp:2;line-clamp:2}
  #cases .sc-info span {font-size:calc(12 * var(--px));line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- /* 터치 44: 분류 필터 칩 · 캐러셀(시상식·감사 인사) ‹ › 멈춤 — 겉보기도 44, '유튜브에서 보기' 링크 높이 44 */
+ /* 터치 44: 분류 필터 칩 · 캐러셀(감사 인사) ‹ › — 겉보기도 44, '유튜브에서 보기' 링크 높이 44 */
  #countries button:not(.ab-chip) {min-height:var(--tap)}
  :is(.sc-arrows,.award-carousel__controls) button:not(.ab-chip) {min-width:var(--tap);min-height:var(--tap)}   /* (0,2,1) = 위 .sc-arrows 40 규칙과 같은 무게, 뒤에 와서 이김 */
  .feature-watch {display:inline-block;padding-block:calc(12 * var(--px))}
 }
 
-/* =================== 12/25 모바일 모션(MOBILE-OPT-MOTION #4·#10) — ≤767 + 휴대폰 가로(터치·높이 ≤500, QA4 P2-2 · js/nav.js와 같은 조건), 데스크톱 변화 0 =================== */
+/* =================== 모바일 모션 — ≤767 + 휴대폰 가로(터치·높이 ≤500, js/nav.js와 같은 조건) =================== */
 @media(max-width:767px),(pointer:coarse) and (max-height:500px){
- /* 시상식 캐러셀: transform 이동 → 네이티브 가로 스와이프(award-detail .ad-others와 같은 패턴).
-    12/26 "모바일에서 최소 두 개는 보이게, 이미지가 너무 커": 카드 72%(한 장) → 두 장 + 다음 카드 0.2장(넘길 수 있음 신호). 포스터 2:3 그대로.
-    JS(js/showcase/page.js)는 모바일에서 전체 목록을 그리고, 넘칠 때만 자동으로 한 장씩 스크롤(손가락 닿으면 정지). 화살표는 보조(scrollBy 한 장) */
+ /* 시상식 캐러셀: 네이티브 가로 스와이프(award-detail .ad-others와 같은 패턴).
+     두 장 + 다음 카드 0.2장(넘길 수 있다는 신호). 포스터 2:3 그대로.
+     넘칠 때(.is-rolling)는 JS(js/showcase/page.js)가 scrollLeft를 연속으로 밀어 흐른다 — 손가락이 닿으면 정지, 스냅은 끔(흐름과 충돌). 정적일 땐 스냅 */
  .award-carousel__viewport{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--ab-pad-x,calc(20 * var(--px)));margin-inline:calc(-1 * var(--ab-pad-x,calc(20 * var(--px))));padding-inline:var(--ab-pad-x,calc(20 * var(--px)));scrollbar-width:none;-webkit-overflow-scrolling:touch}
  .award-carousel__viewport::-webkit-scrollbar{display:none}
- .showcase .award-catalogue{transform:none!important;transition:none;will-change:auto}
- .showcase .award-catalogue>.award-card{flex:0 0 calc((100% - var(--award-gap)) / 2.2);scroll-snap-align:start}
+ .showcase .award-catalogue{transform:none!important;will-change:auto}
+ .award-carousel.is-rolling .award-catalogue{animation:none;will-change:auto}
+ .award-carousel.is-rolling .award-carousel__viewport{scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}
+ .showcase .award-catalogue>.award-card{flex:0 0 calc((100cqw - var(--award-gap)) / 2.2);scroll-snap-align:start}
  /* 반 폭 카드에 맞춘 글·화살표: 제목 2줄 말줄임(전체 이름은 카드 aria-label) · 14px(하한 12 위) · 포스터 위 화살표 42 → 34(카드 전체가 링크라 터치 영역과 무관) */
  .award-card__info strong{font-size:calc(14 * var(--px));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
  .award-card__arrow{width:calc(34 * var(--px));height:calc(34 * var(--px));right:calc(10 * var(--px));bottom:calc(10 * var(--px))}
  /* 히어로 디스크 회전·티켓 둥실: 화면 밖이면 정지(js/inview.js markOffscreen) */
  .project-mix.is-offscreen :is(.disc,.pass){animation-play-state:paused}
 }
-/* 휴대폰 가로: 카드 72%면 2:3 포스터가 화면 높이(≤500)의 두 배 → 40%(다음 카드가 보이는 2.4장) */
-/* QA5 P2-1: 40%만으론 844×390 카드 312×556(화면보다 김) → 높이 기준 상한도 함께: 포스터(2:3) 높이 = 화면 높이 − 190(제목·기간 줄 ≈125 + 고정 내비 ≈55 + 여유) → 카드 전체가 내비 아래 한 화면에 */
-@media(pointer:coarse) and (max-height:500px){.showcase .award-catalogue>.award-card{flex-basis:min(40%,calc((100svh - 190 * var(--px)) * 2 / 3))}}
+/* 휴대폰 가로: 카드 40%(다음 카드가 보이는 2.4장) — 72%면 2:3 포스터가 화면 높이의 두 배 */
+/* 높이 기준 상한도 함께: 포스터(2:3) 높이 = 화면 높이 − 190(제목·기간 줄 + 고정 내비 + 여유) → 카드 전체가 내비 아래 한 화면에 */
+@media(pointer:coarse) and (max-height:500px){.showcase .award-catalogue>.award-card{flex-basis:min(40cqw,calc((100svh - 190 * var(--px)) * 2 / 3))}}
 
-/* =================== 12/25 DETAIL-SWEEP(_audit/DETAIL-SWEEP.md) =================== */
-/* PF-1 피처 → 아카이브: 카드형 시절 margin-bottom(clamp 36~80)이 섹션 패딩에 더해져 같은 배경(#FFFDFB) 두 섹션 사이가 ≈350(1440) 빈 면이었다.
-   margin 0 + 아래 패딩을 tight 토큰으로 — vote #grand-pick(같은 배경 다음 섹션 앞)과 같은 리듬 */
+/* =================== 섹션 간격·카드 높이·빈 상태 =================== */
+/* 피처 → 아카이브: 같은 배경 두 섹션 사이가 비지 않게 margin 0 + 아래 패딩 tight 토큰 */
 .portfolio-feature:not([hidden]){margin-bottom:0}
-#portfolio-feature.ab-sec{padding-bottom:0}   /* REVIEW-PLAN A-D8: tight(1440 ≈95) + 아카이브 윗 패딩 --sec-y가 겹쳐 'YouTube에서 보기' 뒤 ≈240 빈 띠 → 같은 배경 두 섹션 사이 = --sec-y 한 번 */
-/* PF-4 아카이브 카드 높이 통일: 제목 1줄/2줄 때문에 같은 행에서 445/478 → 모든 폭 2줄 자리 고정 + 2줄 말줄임(전체 제목은 카드 aria-label에 그대로) */
+#portfolio-feature.ab-sec{padding-bottom:0}   /* 같은 배경 두 섹션 사이 = --sec-y 한 번(아카이브 윗 패딩) */
+/* 아카이브 카드 높이 통일: 모든 폭 2줄 자리 고정 + 2줄 말줄임(전체 제목은 카드 aria-label) */
 #cases .sc-info strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2lh}
-/* CM-1 · PF-3 빈 상태 한 벌(vote .vote-empty · 시상식 상세 .ad-note와 같은 모양): 큰 예약 높이(420) 없이 한 줄 문장(가운데 · 보조 잉크) + 실제 동작 칩만, 위아래 48 */
+/* 빈 상태 한 벌(vote .vote-empty · 시상식 상세 .ad-note와 같은 모양): 한 줄 문장(가운데 · 보조 잉크) + 실제 동작 칩만, 위아래 48 */
 .sc-empty{min-height:0;justify-content:flex-start;gap:0;padding:calc(48 * var(--px)) calc(16 * var(--px))}
 .sc-empty .sc-empty__title{color:var(--ab-ink-sub);font:500 calc(16 * var(--px))/1.6 var(--font-body);letter-spacing:var(--ls-body,-.01em);text-wrap:balance}
 @media (max-width:767px){.sc-empty{min-height:0}.sc-empty .sc-empty__title{font-size:calc(15 * var(--px))}}
-/* NF-1 404: ≥768 서브 히어로 줄 맞춤용 두 줄 예약(1.8×)이 한 줄짜리 '404' 아래 빈 띠(1440 ≈130)를 만들었다 — 404는 메뉴 순환 페이지가 아니라 예약 불필요 */
+/* 404: 서브 히어로 줄 맞춤용 두 줄 예약이 필요 없다(메뉴 순환 페이지가 아님) */
 .sc-hero.nf-hero .sc-mark{min-height:0}
-@media(min-width:1024px){.showcase .sc-hero.nf-hero{min-height:max(calc(520 * var(--px)),72svh)}}   /* 예약을 걷은 만큼 히어로도 내용 높이에 가깝게(한 화면 꽉 채운 빈 아래쪽 제거) */
-/* Thanks to 이름 기준선: 가운데 카드가 커서 세로 가운데 정렬이면 옆 카드 이름이 24px 위 → 카드 바닥 정렬로 이름 줄 세 개가 같은 y */
+@media(min-width:1024px){.showcase .sc-hero.nf-hero{min-height:max(calc(520 * var(--px)),72svh)}}   /* 히어로도 내용 높이에 가깝게 */
+/* Thanks to 이름 기준선: 카드 바닥 정렬로 이름 줄 세 개가 같은 y(가운데 카드가 더 크다) */
 #messages{align-items:end}
 /* 390: 섹션 머리(가운데)와 같은 축 — 카드 한 장의 이름도 가운데 */
 @media(max-width:767px){#messages .sc-message strong{text-align:center}}
 
-/* =================== 12/25 모바일 서브 히어로(_audit/MOB-HERO-PLAN.md ③~⑤) — ≤767 전용, 데스크톱·404 변화 0 ===================
+/* =================== 모바일 서브 히어로 — ≤767 전용(404 제외) ===================
    토큰(--sub-label-fs · --mh-peek · --mh-art-*)과 칩 숨김은 about.css 끝. 여기선 portfolio·projects 배치만.
    히어로 = 세로 flex(최소 100svh − peek) → .ab-wrap이 남는 높이를 받고 → 아트 상자(.sc-art)가 220~min(420, 본문 폭) 사이에서 그 높이를 채운다.
-   아트 상자 폭은 aspect-ratio로 높이를 따른다(정사각 · ?ph=2·4 시안은 1:0.8) → 기본 LP·패스·네컷·필름 릴이 모두 같은 상자 안 */
+   아트 상자 폭은 aspect-ratio로 높이를 따른다(정사각 · ?ph=2·4 시안은 1:0.8) */
 @media (max-width: 767px) {
   .showcase .sc-hero:not(.nf-hero) {
     display: flex; flex-direction: column;
@@ -633,12 +633,11 @@ html.has-cursor #sc-player button{cursor:pointer!important}
   .showcase .sc-hero .sc-art > :is(.project-mix, .pha, .sc-reel) { width: 100%; margin: 0; }
 }
 
-/* REVIEW-PLAN A-D4: 아카이브 카드 = 아티스트(굵게) + 캠페인 한 줄(말줄임) + 장소 메타. 원문 제목은 카드 title 툴팁(js/showcase/page.js caseTitle) */
+/* 아카이브 카드 = 아티스트(굵게) + 캠페인 한 줄(말줄임) + 장소 메타. 원문 제목은 카드 title 툴팁(js/showcase/page.js caseTitle) */
 #cases .sc-info .sc-info__camp{min-width:0;color:var(--ab-ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cases .sc-info strong{overflow-wrap:normal;word-break:keep-all;display:block;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 아티스트 1줄 + 캠페인 1줄 = 카드 높이가 저절로 같다(PF-4의 2줄 자리 고정 대신) */
+#cases .sc-info strong{overflow-wrap:normal;word-break:keep-all;display:block;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 아티스트 1줄 + 캠페인 1줄 = 카드 높이가 저절로 같다 */
 
-/* REVIEW-PLAN A-D7: 404 — 다른 서브 히어로와 달리 오른쪽 그림이 없어 왼쪽 반쪽만 찬 레이아웃 → 블록 전체 가운데 정렬(장식 추가 없음).
-   세로 위치(히어로 윗 패딩·1440 히어로 위치 규칙)는 그대로, 가로 정렬만 바꾼다 */
+/* 404: 오른쪽 그림이 없으므로 블록 전체 가운데 정렬. 세로 위치는 다른 서브 히어로 규칙 그대로 */
 .showcase .sc-hero.nf-hero > .ab-wrap{align-items:center;text-align:center}
 .showcase .sc-hero.nf-hero :is(.ab-hero__eyebrow,.sc-links){justify-content:center}
 .showcase .sc-hero.nf-hero .sc-mark span{margin-inline:auto}

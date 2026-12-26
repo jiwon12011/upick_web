@@ -1,9 +1,8 @@
 /* =====================================================================
-   푸터(전 페이지 공통 · 마크업은 각 HTML, 더미 물리는 js/footer.js) — chaosmos.studio 푸터 구조를 메인페이지 톤으로.
-   색 = 메인페이지 그대로: 면은 위 섹션 끝색(--s-sky #FFEEE3) → 종이 크림(--paper #FFFBE3), 글자 잉크 #1B1030,
+   푸터(전 페이지 공통 · 마크업은 각 HTML, 더미 물리는 js/footer.js).
+   색: 면은 위 섹션 끝색(--s-sky #FFEEE3) → 종이 크림(--paper #FFFBE3), 글자 잉크 #1B1030,
         강조는 브랜드 그라데이션(피치 → 로즈 → 마젠타 → 바이올렛, 메인 "UPICK" 제목과 같은 4색).
    배치 ≥1024: 왼쪽 워드마크 | 오른쪽 SNS(7개 같은 크기 원형 한 줄) · 메뉴 · 사업자 정보(+문의 이메일, 작게) → 그 아래 더미 자리(.upf2-pit).
-   (12/23 피드백) 워드마크 축소 · 한 줄 태그 제거 · 이메일은 사업자 정보 줄로 · 높이 축소(상단 패딩·더미 자리) → 12/23 재요청으로 조금 다시 높임.
    물리 캔버스(.upf2-world)는 푸터 전체를 덮지만 pointer-events 없음 → 글자 선택·링크 그대로(포인터는 푸터 요소가 받는다).
    대비: 잉크 #1B1030 / 크림 ≈ 17:1 · 보조(--sub) ≈ 7:1.
    ===================================================================== */
@@ -44,8 +43,8 @@
 @media (prefers-reduced-motion: no-preference) {
   /* 빛줄기 샤라락: 0.9초 동안 쓸고 지나간 뒤 잠깐 쉬고 다시 — 무한 반복 */
   .upf2-shine { animation: upf2-shine 3.2s cubic-bezier(.45, 0, .25, 1) .6s infinite; }
-  /* 모바일(≤767, MOBILE-OPT-MOTION #10): 무한 반복 대신 푸터에 들어올 때마다 한 번. 화면 밖(.is-offscreen, js/inview.js)이면 animation:none으로
-     되감아 두었다가 다시 들어오면 처음부터 — JS 타이머 없이 클래스 하나로 재트리거 */
+  /* 모바일(≤767): 무한 반복 대신 푸터에 들어올 때마다 한 번. 화면 밖(.is-offscreen, js/inview.js)이면 animation:none으로
+       되감아 두었다가 다시 들어오면 처음부터 — JS 타이머 없이 클래스 하나로 재트리거 */
   @media (max-width: 767px) {
     .upf2-shine { animation-iteration-count: 1; }
     [data-upf].is-offscreen .upf2-shine { animation: none; }
@@ -68,7 +67,7 @@
   color: var(--sub); font: 700 calc(12 * var(--px))/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase;
 }
 .upf2-sns li { flex: 0 1 var(--sns); min-width: calc(40 * var(--px)); }
-/* R5: ≥1024 SNS 7개는 한 줄 — 1024에서 오른쪽 열 410 < 7×52+간격 60이라 6+1로 꺾였다(서브는 R4부터, 메인은 여백 56 통일 뒤). 줄 폭에 맞춰 지름만 줄임(1024 ≈ 50) */
+/* ≥1024 SNS 7개는 한 줄 — 줄 폭에 맞춰 지름만 줄인다(1024 ≈ 50) */
 @media (min-width: 1024px) { .upf2-sns li { flex-basis: min(var(--sns), calc((100% - calc(60 * var(--px))) / 7)); } }
 .upf2-sns a {
   position: relative; display: grid; place-items: center;
@@ -97,7 +96,7 @@
   box-shadow: 0 calc(12 * var(--px)) calc(22 * var(--px)) calc(-10 * var(--px)) #FF6F8E;
 } }
 .upf2-sns a:focus-visible::before { opacity: 1; } @media (hover: hover) { .upf2-sns a:hover::before { opacity: 1; } }
-.upf2-sns a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: 50%; }  /* R5(R4-2): .upf2 a:focus-visible 의 6px 가 원을 사각형으로 덮던 것 — 원 유지 */
+.upf2-sns a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: 50%; }  /* .upf2 a:focus-visible 의 6px 테가 원을 사각형으로 덮지 않게 — 원 유지 */
 @media (prefers-reduced-motion: reduce) { .upf2-sns a, .upf2-sns a::before { transition: none; } @media (hover: hover) { .upf2-sns a:hover { transform: none; } } }
 
 .upf2-nav { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10 * var(--px)) calc(20 * var(--px)); margin-top: calc(6 * var(--px)); }
@@ -160,38 +159,38 @@
   .upf2-pit {height:calc(288 * var(--fu))}
 }
 
-/* F-R1 P3-8: 오른쪽 열 시작 = 다운로드 아트 열 시작(.c-get__inner 55% 지점)과 같은 세로 줄(1440 x780).
+/* 오른쪽 열 시작 = 다운로드 아트 열 시작(.c-get__inner 55% 지점)과 같은 세로 줄.
    둘 다 콘텐츠 폭 토큰 안이라 %가 같다. 왼쪽 열(워드마크 최대 440)은 남는 폭이 충분해 간격 대신 칸 폭으로 띄운다 */
 @media (min-width: 1024px) {
   .upf2-inner { grid-template-columns: minmax(0, 55%) minmax(0, 1fr); column-gap: 0; }
 }
-/* 반응형 정리(RESPONSIVE-AUDIT 12/23) */
-/* P3-10: 2열인데 오른쪽 열이 좁아 정책 링크가 다음 줄로 떨어지는 폭(1024~1279)에선 왼쪽 구분선을 빼서 선만 남지 않게 */
+/* 반응형 정리 */
+/* 2열인데 오른쪽 열이 좁아 정책 링크가 다음 줄로 떨어지는 폭(1024~1279)에선 왼쪽 구분선을 빼서 선만 남지 않게 */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .upf2-nav .upf2-policy { padding-left: 0; border-left: 0; }
 }
-/* P2-13: 터치 기기에서 메뉴·정책 링크 높이 44px(글자 크기 그대로, 줄 간격은 링크 높이가 대신) ·
+/* 터치 기기에서 메뉴·정책 링크 높이 44px(글자 크기 그대로, 줄 간격은 링크 높이가 대신) ·
    문의 메일은 문단 줄 높이를 바꾸지 않게 패딩 + 음수 마진으로 눌리는 영역만 넓힌다 */
-@media (pointer: coarse), (max-width: 767px) {   /* 12/24 R-05: 1024~1180 터치 태블릿도 */
+@media (pointer: coarse), (max-width: 767px) {   /* 1024~1180 터치 태블릿도 */
   .upf2-nav { row-gap: 0; }
   .upf2-nav ul { row-gap: 0; }
   .upf2-nav a { display: inline-flex; align-items: center; min-height: calc(44 * var(--px)); }
   .upf2-mail { display: inline-block; padding-block: calc(14 * var(--px)); margin-block: calc(-14 * var(--px)); }
 }
 
-/* 반응형 재점검 12/23: 좁은 폰(≤599)에서 SNS 동그라미가 40까지 줄어드는 것 → 겉보기는 그대로, 히트영역만 44.
+/* 좁은 폰(≤599): SNS 동그라미는 겉보기 그대로, 히트영역만 44.
    a의 overflow:hidden이 의사요소를 잘라서, 그라데이션 레이어를 border-radius:inherit로 둥글게 만들고 overflow를 푼 뒤 ::after를 히트 레이어로 씀 */
 @media (max-width: 599px) {
   .upf2-sns a { overflow: visible; }
   .upf2-sns a::before { border-radius: inherit; }
   .upf2-sns a::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; border-radius: 50%; }
 }
-/* 반응형 재점검 12/23: 짧은 메뉴 링크(Vote 33px) 눌리는 폭 확장 — 패딩 + 음수 마진이라 글자 위치·간격 그대로 */
-@media (pointer: coarse), (max-width: 767px) {   /* 12/24 R-05: 1024~1180 터치 태블릿도 */
+/* 짧은 메뉴 링크 눌리는 폭 확장 — 패딩 + 음수 마진이라 글자 위치·간격 그대로 */
+@media (pointer: coarse), (max-width: 767px) {   /* 1024~1180 터치 태블릿도 */
   .upf2-nav a { padding-inline: calc(6 * var(--px)); margin-inline: calc(-6 * var(--px)); }
 }
 
-/* 12-24: ≥1024 워드마크를 더미 쪽으로 내려 아랫부분만 살짝 겹치게. 오른쪽 열(메뉴·SNS·사업자 정보)은 제자리라 더미 위에 남는다.
+/* ≥1024 워드마크를 더미 쪽으로 내려 아랫부분만 살짝 겹치게. 오른쪽 열(메뉴·SNS·사업자 정보)은 제자리라 더미 위에 남는다.
    캔버스는 pointer-events 없음 → 클릭 그대로. 내림폭·더미 자리는 조각 크기(폭 비례)에 맞춰 vw */
 @media (min-width: 1024px) {
   /* 워드마크는 더미(캔버스 z2) 앞: 아이템이 글자 뒤로 걸치고 글자는 읽힌다. 크림색 테두리로 분리 */
@@ -201,7 +200,7 @@
   .upf2-pit { height: clamp(calc(170 * var(--px)), 16vw, calc(310 * var(--px))); }
 }
 
-/* 12/24 터치 44(RESP-DESIGN P1-1): ≤599 SNS 동그라미 지름 자체를 44 이상으로(히트만 키우면 41px 간격에서 이웃과 겹침).
+/* ≤599 SNS 동그라미 지름 자체를 44 이상으로(히트만 키우면 이웃과 겹친다).
    375~599 = 한 줄 — 간격이 7 → 4로 먼저 줄고 지름은 44~46. ≤374(320·360) = 7×44가 줄에 안 들어가 4 + 3 두 줄 */
 @media (max-width: 599px) {
   .upf2-sns { gap: clamp(4px, (100% - 7 * 44px) / 6, 7px); }
@@ -211,11 +210,11 @@
   .upf2-sns { flex-wrap: wrap; gap: 10px; max-width: calc(4 * 44px + 3 * 10px); }
   .upf2-sns li { width: 44px; }
 }
-/* 12/24 터치: 더미 자리(.upf2-pit, z1 빈 상자)가 바로 위 문의 메일 링크의 아래쪽 히트(패딩 14)를 덮어 39px만 눌리던 것.
+/* 더미 자리(.upf2-pit, z1 빈 상자)가 바로 위 문의 메일 링크의 아래쪽 히트를 덮지 않게 통과.
    포인터 연출은 푸터(.upf2)가 받으므로 빈 상자는 통과시켜도 그대로 */
 .upf2-pit { pointer-events: none; }
-/* 12/24 터치(R-05): ≥1024 워드마크(z3)를 아래로 내린 빈 상자가 1024~1279에서 메뉴 'Vote' 링크 왼쪽 6px를 덮어 눌리지 않던 것.
-   상자는 통과시키고 글자(그려진 path)만 포인터를 받는다 → 글자 hover 통통 연출은 그대로, 겹침 모양도 그대로 */
+/* ≥1024 워드마크(z3)를 내린 빈 상자가 메뉴 링크를 덮지 않게(1024~1279).
+   상자는 통과시키고 글자(그려진 path)만 포인터를 받는다 → 글자 hover 통통 연출은 그대로 */
 .upf2-mark, .upf2-mark svg { pointer-events: none; }
 .upf2-mark svg * { pointer-events: visiblePainted; }
 @media (min-width: 1024px) { .upf2-head { pointer-events: none; } }   /* 같은 이유: 내려 앉힌 워드마크 칸(z3) 자체도 통과 — 글자 path는 위 규칙으로 계속 받음 */

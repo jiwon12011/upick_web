@@ -1,6 +1,5 @@
-/* 자동 재생 상태(js/autoplay-toggle.js · html[data-motion]) — projects · portfolio 공용.
-   예전 원판 토글 버튼(.ap-disc, ap-spin 14s 무한 회전)은 12-23·24에 빠졌고 12-25 스타일도 제거. 남은 것은 아래 정지 규칙뿐 */
+/* 자동 재생 상태(js/autoplay-toggle.js · html[data-motion]) — projects · portfolio 공용. 토글 UI는 없고 정지 규칙만 남아 있다 */
 /* ── 전체 흐름 정지: 페이지의 CSS 무한 루프 ── (JS 루프는 각 모듈이 'upick:autoplay' 이벤트로 구독) */
-html[data-motion="paused"] :is(.disc, .pass, .upf2-shine, .c-reel__track, .ab-mq__track) {
+html[data-motion="paused"] :is(.disc, .pass, .upf2-shine, .c-reel__track, .ab-mq__track, .award-catalogue) {
   animation-play-state: paused !important;
 }

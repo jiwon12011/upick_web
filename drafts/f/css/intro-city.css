@@ -1,5 +1,5 @@
-/* 인트로 변형 A ?intro=city "픽이 도시를 켜는 순간" v5 — 연출 본체 js/intro-city.js. index.html head가 ?intro=city일 때만 주입한다.
-   v6 = v3 그림 + 메인 히어로 팔레트 + 연한 라벤더 선화 + LED가 히어로 하늘로 풀리는 엔딩. 첫 페인트(JS 전) = 히어로 --hero-bg와 같은 하늘(01컷 SVG #ci-sky와 같은 스톱). 이후 컷은 display 토글(하드컷).
+/* 인트로 변형 ?intro=city "픽이 도시를 켜는 순간" — 연출 본체 js/intro-city.js. index.html head가 ?intro=city일 때만 주입한다.
+   메인 히어로 팔레트 + 연한 라벤더 선화 + LED가 히어로 하늘로 풀리는 엔딩. 첫 페인트(JS 전) = 히어로 --hero-bg와 같은 하늘(01컷 SVG #ci-sky와 같은 스톱). 이후 컷은 display 토글(하드컷).
    transform/opacity(+정적 clip-path)만 애니메이션. filter·blur 없음 */
 html[data-intro="city"] .c-intro {
   background:
@@ -54,7 +54,7 @@ html[data-intro="city"] .c-intro {
 .ci-u5 > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ci-band5, .ci-pu5 { transform-box: view-box; }
 
-/* 01·02 꼬리(v6): 연한 리본 · 젤리 잔상 */
+/* 01·02 꼬리: 연한 리본 · 젤리 잔상 */
 .ci-rib { position: absolute; width: 0; height: 0; opacity: 0; }
 .ci-ghost > svg { opacity: 0; }
 

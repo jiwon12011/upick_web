@@ -6,7 +6,7 @@ import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
 import { mountGrandPick } from './grand-pick.js';
 import { revealCards } from '../reveal.js';   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
 
-// 상세 = v2(js/vote/detail-v2.js). 이전 팝업 비교(?detail=v1)는 12-25 제거
+// 상세 = v2(js/vote/detail-v2.js)
 let pollOrder = [];   // 지금 목록에 보이는 순서(상세의 이전·다음용)
 let listReady;        // 목록 로드 완료 신호(딥링크로 바로 열 때 순서를 기다림)
 
@@ -108,7 +108,7 @@ function fitTabs(bar) {
 // "2026.12.01" → 같은 해면 "12.01"만(연도는 앞의 "YYYY년 M월 결과"에 이미 있음)
 const shortDate = (value, year) => { const text = date(value); return text.startsWith(year+'.') ? text.slice(5) : text; };
 
-// 히어로는 가장 최신 달 결과 하나만(12/25 피드백: 월 선택 제거). 부문 탭으로만 바뀐다.
+// 히어로는 가장 최신 달 결과 하나만(월 선택 없음). 부문 탭으로만 바뀐다.
 async function monthly() {
   const podium = $('#podium');
   try {
@@ -171,7 +171,7 @@ function card(poll, i = 0) {
   top.append(banner,face);
   const info = node('span','poll-info');
   const summary = node('span','poll-summary');
-  // 상태칩은 배너 밖 — 기간 줄 맨 앞(상세 팝업 .vd2-meta와 같은 방식). 배너 속 글자를 가리던 문제(F-SUB-R1-QA #8)
+  // 상태칩은 배너 밖 — 기간 줄 맨 앞(상세 팝업 .vd2-meta와 같은 방식). 배너 속 글자를 가리지 않게
   const meta = node('span','poll-meta');
   meta.append(stateMark(poll),node('span',null,'투표기간 '+period(poll)));
   summary.append(node('strong',null,poll.title),meta);
@@ -257,7 +257,7 @@ async function route() {
   return routeV2(token);
 }
 
-// v2: 껍데기·이전/다음·끌어내려 닫기는 detail-v2.js, 데이터와 주소는 여기서.
+// 껍데기·이전/다음·끌어내려 닫기는 detail-v2.js, 데이터와 주소는 여기서.
 let v2dir = null;
 const v2 = setupDetailV2(dialog, {
   close: closeDetail,
@@ -289,7 +289,7 @@ $('#poll-list').addEventListener('click',event=>{
   if (!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
   event.preventDefault();
   history.pushState({voteOverlay:true},'',link.href);
-  // Poster Relay(M2): 누른 카드의 배너가 상세 배너로 커지며 열린다(./detail-v2.js)
+  // Poster Relay: 누른 카드의 배너가 상세 배너로 커지며 열린다(./detail-v2.js)
   relayOpen(dialog,link,route);
 });
 window.addEventListener('hashchange',route);

@@ -1,6 +1,6 @@
 /* 플로 꾸밈(js/decor.js): 왕관 뱃지·정거장 사이 반짝이 2개.
    레이어는 .c-flow__box 좌표(%·cqw)를 공유한다. z-index를 주지 않아 쌓임 맥락을 만들지 않는다 →
-   소품·왕관은 리본(z0)·폰 위에 놓인다. 잼 한 쌍은 제거(나중에 SVG로 다시 넣을 예정: index.html [data-decor] 자리).
+   소품·왕관은 리본(z0)·폰 위에 놓인다. index.html [data-decor] 자리는 나중에 SVG 소품용으로 비워 둠.
    transform/opacity/background-position만 움직인다. filter 금지. 화면 밖(.is-offscreen)이면 idle 정지. */
 .c-decor {
   position: absolute;
@@ -19,7 +19,9 @@
   aspect-ratio: 1;
   margin: calc(var(--phone-w) * -.22) 0 0 calc(var(--phone-w) * -.22);
 }
-.c-crown__land, .c-crown__float, .c-crown__img { position: absolute; inset: 0; display: block; }
+/* 층: .c-crown(자세 따라가기 translate, js/decor.js) > __fly(팝아웃 GSAP, js/winner-burst.js) > __pose(폰 기울기 rotate·scale, js/decor.js)
+   > __land(착지) > __float(둥실) > __img(스프라이트·마우스 끌림). 층마다 transform 주인이 하나 */
+.c-crown__fly, .c-crown__pose, .c-crown__land, .c-crown__float, .c-crown__img { position: absolute; inset: 0; display: block; }
 .c-crown__land { opacity: 0; transform: scale(.6); transform-origin: 50% 90%; }
 .c-crown__img {
   background: 45.45% 0 / 1200% 100% no-repeat;
@@ -36,8 +38,8 @@
   background: radial-gradient(closest-side, rgba(120, 60, 30, .26), rgba(120, 60, 30, 0));
 }
 .c-crown.is-on .c-crown__land { animation: c-crown-land .9s both; }
-/* 착지 1회 흔들림(스프라이트 프레임) → 정면 프레임(45.45%)에 서서 약한 흔들·둥실을 2번만 하고 제자리(0)에서 멈춘다.
-   (12-25 '무한 루프 금지': 예전엔 상시 반복. 키프레임 처음·끝이 기본 자세라 끝나도 튀지 않는다) 회전 ±1.6deg, 둥실 -2.8% */
+/* 착지 1회 흔들림(스프라이트 프레임) → 정면 프레임(45.45%)에 서서 약한 흔들·둥실을 2번만 하고 제자리(0)에서 멈춘다(무한 루프 금지).
+   키프레임 처음·끝이 기본 자세라 끝나도 튀지 않는다. 회전 ±1.6deg, 둥실 -2.8% */
 .c-crown.is-on .c-crown__img {
   animation: c-crown-wobble .8s both, c-crown-sway 4.4s 1s ease-in-out 2;
 }

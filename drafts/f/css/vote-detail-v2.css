@@ -1,4 +1,4 @@
-/* 투표 상세 v2 시안 (기본 · 이전 팝업은 ?detail=v1). 모든 규칙은 #poll-detail.vd2-on 아래. 회의록: _audit/VOTE-DETAIL-MEETING.md
+/* 투표 상세 v2. 모든 규칙은 #poll-detail.vd2-on 아래.
    데스크톱 ≥768: 2단 모달 — 왼쪽 배너·제목·CTA(항상 보임) / 오른쪽 현황(단독 스크롤)
    모바일 ≤767: 바텀시트 — 상단 바(끌어서 닫기·이전/다음) / 본문 스크롤 / 하단 고정 CTA */
 
@@ -54,7 +54,7 @@
 .vd2-meta b { font-weight: 650; color: var(--ab-ink); font-variant-numeric: tabular-nums }
 #poll-detail.vd2-on .vd2-title { margin: .45em 0 0; font-size: clamp(calc(22 * var(--px)), 1.9vw, calc(30 * var(--px))); line-height: 1.28; letter-spacing: -.035em; word-break: keep-all; text-wrap: balance }
 .vd2-desc { margin: .7em 0 0; line-height: 1.6; color: var(--ab-ink-sub); word-break: keep-all }
-/* ≥768 2단: 배너는 위, 메타·제목·설명 묶음은 단 아래(CTA 바로 위)로 — 설명↔CTA 사이 170~260px 빈칸이 배너 아래로 옮겨 간다(F-SUB-R1 VD-1).
+/* ≥768 2단: 배너는 위, 메타·제목·설명 묶음은 단 아래(CTA 바로 위)로 — 남는 빈칸이 설명↔CTA 사이가 아니라 배너 아래로 간다.
    내용이 넘치면 auto 여백은 0이 되고 단이 그대로 스크롤된다 */
 @media (min-width: 768px) {
   .vd2-poster { display: flex; flex-direction: column; padding-bottom: calc(12 * var(--px)) }
@@ -62,7 +62,7 @@
   .vd2-meta { margin-top: auto; padding-top: 1.3em }
 }
 
-/* ≥1024: 왼쪽 단의 남는 높이를 배너 칸이 먹는다(F-R3 DESIGN R3-4 — 배너 아래 140~180px 빈칸).
+/* ≥1024: 왼쪽 단의 남는 높이를 배너 칸이 먹는다(배너 아래 빈칸 방지).
    칸은 최소 배너 비율(1.67)에서 시작해 늘고, 이미지는 잘리지 않게 contain + 바탕은 같은 이미지를 크게 흐린 것(가짜 콘텐츠 없음).
    이미지가 없는 투표(색 + 글자 라벨)는 바탕색 칸이 그대로 늘어난다 */
 @media (min-width: 1024px) {
@@ -74,8 +74,8 @@
     filter: blur(calc(36 * var(--px))) saturate(1.35); transform: scale(1.3);
   }
   .vd2-art .poll-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; background: rgb(255 255 255 / .10) }
-  /* R5(F-R4 R4-1): 이미지를 칸 가장자리에 붙이지 않고 24px 안쪽에 '놓인 포스터'로 — 위아래 띠가 레터박스 대신 깔아 둔 바탕으로 읽힘.
-     width/height auto + max-* 라 img 상자 = 실제 이미지 모양 → 반경 14·그림자가 이미지 모서리에 그대로 먹는다(contain 빈 여백 없음) */
+  /* 이미지를 칸 가장자리에 붙이지 않고 24px 안쪽에 '놓인 포스터'로 — 위아래 띠가 레터박스 대신 깔아 둔 바탕으로 읽힘.
+       width/height auto + max-* 라 img 상자 = 실제 이미지 모양 → 반경 14·그림자가 이미지 모서리에 그대로 먹는다(contain 빈 여백 없음) */
   #poll-detail.vd2-on .vd2-art .poll-banner > img {
     inset: calc(24 * var(--px)); margin: auto; width: auto; height: auto;
     max-width: calc(100% - calc(48 * var(--px))); max-height: calc(100% - calc(48 * var(--px)));
@@ -85,7 +85,7 @@
   .vd2-meta { margin-top: 0 }
 }
 /* 768~1023: 한 단(390 바텀시트와 같은 순서 — 배너 → 메타·제목·설명 → 실시간 현황, CTA는 아래 고정). 가운데 모달은 그대로.
-   2단이면 왼쪽 단 폭 302 → 배너가 작고 아래 233px가 비며, 상위 3 카드가 눌렸다(F-R3 R3-4 ①) */
+   2단이면 왼쪽 단 폭 302 → 배너가 작고 아래가 비며 상위 3 카드가 눌린다 */
 @media (min-width: 768px) and (max-width: 1023px) {
   #poll-detail.vd2-on { width: min(calc(640 * var(--px)), 90vw); height: auto; max-height: 88svh }
   #poll-detail.vd2-on #detail-body { height: auto }
@@ -137,7 +137,7 @@
 .vd2-skel--banner { aspect-ratio: 1.67; height: auto; width: 100%; margin: 0; border-radius: calc(20 * var(--px)) }
 .vd2-skel--short { width: 45% }
 
-/* ── 모바일: 바텀시트 ── 휴대폰 가로(터치·높이 ≤500)도 같은 시트(QA4 P2-1, js/nav.js·detail-v2.js sheet와 같은 조건). 768~1023 한 단 모달 규칙보다 뒤라 이쪽이 이긴다 */
+/* ── 모바일: 바텀시트 ── 휴대폰 가로(터치·높이 ≤500)도 같은 시트(js/nav.js·detail-v2.js sheet와 같은 조건). 768~1023 한 단 모달 규칙보다 뒤라 이쪽이 이긴다 */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
   #poll-detail.vd2-on {
     --vd2-pad: calc(20 * var(--px));
@@ -177,7 +177,7 @@
   @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
     #poll-detail.vd2-on[open] { animation: vd2-sheet-in .42s cubic-bezier(.32, .72, 0, 1) both }
     #poll-detail.vd2-on.is-closing { animation: vd2-sheet-out .26s cubic-bezier(.4, 0, 1, 1) both }
-    /* MOBILE-OPT-MOTION #5: 탭 즉시 스크림 .2s + 시트 슬라이드(js/vote/detail-v2.js relayOpen). 데이터가 늦으면 시트 안에서 .24s 페이드로 채움 */
+    /* 탭 즉시 스크림 .2s + 시트 슬라이드(js/vote/detail-v2.js relayOpen). 데이터가 늦으면 시트 안에서 .24s 페이드로 채움 */
     #poll-detail.vd2-on[open]::backdrop { animation-duration: .2s }
     .vd2[data-fill=in] :is(.vd2-poster, .vd2-board, .vd2-actions) { animation: vd2-fade .24s cubic-bezier(.215, .61, .355, 1) both }
   }
@@ -190,18 +190,18 @@
 @keyframes vd2-swap-next { from { opacity: 0; translate: calc(18 * var(--px)) 0 } }
 @keyframes vd2-swap-prev { from { opacity: 0; translate: calc(-18 * var(--px)) 0 } }
 
-/* 반응형 정리(RESPONSIVE-AUDIT 12/23): 실데이터 메타 하한 12px */
+/* 실데이터 메타 하한 12px */
 
 .vd2-count { font-size: max(calc(12 * var(--px)), .88em) }
 
-/* R5-2: ≥1024 오른쪽 단 맨 아래 안내 문구를 왼쪽 CTA 바닥선에 맞춤 */
+/* ≥1024 오른쪽 단 맨 아래 안내 문구를 왼쪽 CTA 바닥선에 맞춤 */
 @media (min-width: 1024px) {
   #poll-detail.vd2-on .vd2-board { display: flex; flex-direction: column }
   #poll-detail.vd2-on .vd2-board > * { flex-shrink: 0 }
   #poll-detail.vd2-on .vd2-note { margin-top: auto; padding-top: calc(18 * var(--px)) }
 }
 
-/* 12/24 모바일 가로(RESP-QA R-09 ③): 높이 ≤500(667×375·844×390)에서 머리·하단 CTA가 화면을 다 먹어 내용이 약 200px만 보이던 것 →
+/* 모바일 가로(높이 ≤500, 667×375·844×390): 머리·하단 CTA가 화면을 다 먹지 않게
    시트를 화면 높이까지 쓰고 머리·CTA를 한 단계 줄인다(버튼은 44 유지) */
 @media (orientation: landscape) and (max-height: 500px) {
   #poll-detail.vd2-on, #poll-detail.vd2-on .vd2 { max-height: calc(100svh - 8px) }

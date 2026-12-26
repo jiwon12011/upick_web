@@ -44,9 +44,9 @@
     html { font-size: max(100%, 100vw / 120); }   /* Tailwind rem도 ≥1920 비례 */
     @supports not (animation-timing-function: linear(0, 1)) { :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); } }
     @media (min-width: 640px) { :root { --content-gutter: calc(32 * var(--px)); } }
-    @media (min-width: 1024px) { :root { --content-gutter: calc(56 * var(--px)); } }   /* R5: 상위 css/tokens.css와 같은 값(≥1024 = 56) */
-    /* F-R1 P2-2: 본문 칼럼 = 상위 페이지 콘텐츠 폭(1440 = 1200, x120~1320 · 1920 = 1500). 다운로드·푸터와 같은 왼쪽 기준선.
-       Tailwind max-w-[1140px]·px-5/sm:px-8을 덮는다(안쪽 여백 = --content-gutter) */
+    @media (min-width: 1024px) { :root { --content-gutter: calc(56 * var(--px)); } }   /* 상위 css/tokens.css와 같은 값(≥1024 = 56) */
+    /* 본문 칼럼 = 상위 페이지 콘텐츠 폭(1440 = 1200 · 1920 = 1500). 다운로드·푸터와 같은 왼쪽 기준선.
+           Tailwind max-w-[1140px]·px-5/sm:px-8을 덮는다(안쪽 여백 = --content-gutter) */
     body > div:first-of-type { max-width: calc(var(--content-max) + 2 * var(--content-gutter)); padding-inline: var(--content-gutter); }
 
     html.dark {
@@ -56,12 +56,12 @@
     }
 
     /* 섹션 머리: 상위 페이지 영상 캐러셀(.c-sec__head, css/sections.css)과 같은 값으로 통일 */
-    /* 섹션 높이 축소(1440 기준 약 -30%): 상하 여백·머리·카드 행 높이(computeLayout의 rowSize)를 함께 줄였다 */
-    body > div:first-of-type { padding-top: clamp(calc(40 * var(--px)), 4vw, calc(72 * var(--px))); padding-bottom: clamp(calc(36 * var(--px)), 3.3vw, calc(64 * var(--px))); } /* 1440 58/48 (위 여백은 X 알림·영상 섹션 리듬에 맞춰 키움) */
-    .sec-head-wrap { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--px)); margin-bottom: clamp(calc(30 * var(--px)), 2.8vw, calc(56 * var(--px))); }   /* = 상위 --s-gap-content(1440 ≈ 40, F-R1 P2-1) */
-    .sec-head { width: max(100%, 74.7vw); /* 제목은 4.4vw로 커지는데 본문 컨테이너는 1140px 고정 → 머리만 vw 폭(1440에서 1076px = 컨테이너 내용 폭)으로 함께 키워 1920도 1440과 같은 줄 구성. 넓으면 flex 가운데 정렬로 양쪽으로 넘친다 */ text-align: center; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+    /* 섹션 높이: 상하 여백·머리·카드 행 높이(computeLayout의 rowSize)를 함께 낮게 잡는다 */
+    body > div:first-of-type { padding-top: clamp(calc(40 * var(--px)), 4vw, calc(72 * var(--px))); padding-bottom: clamp(calc(36 * var(--px)), 3.3vw, calc(64 * var(--px))); } /* 1440 58/48 */
+    .sec-head-wrap { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--px)); margin-bottom: clamp(calc(30 * var(--px)), 2.8vw, calc(56 * var(--px))); }   /* = 상위 --s-gap-content(1440 ≈ 40) */
+    .sec-head { width: max(100%, 74.7vw); /* 제목은 vw로 커지는데 본문 컨테이너는 고정 폭 → 머리만 vw 폭으로 함께 키워 1920도 1440과 같은 줄 구성. 넓으면 flex 가운데 정렬로 양쪽으로 넘친다 */ text-align: center; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
     .sec-head__eyebrow { margin: 0 0 calc(10 * var(--px)); font-size: calc(13 * var(--px)); font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #C92E6B; }
-    .sec-head__title { margin: 0; font-size: clamp(calc(36 * var(--px)), calc(3.9 * var(--vw)), calc(70 * var(--px))); /* = 상위 --s-h2(1440 = 56 · 1920 = 70). 바로 위 영상 섹션 제목과 같은 크기(F-R1 P2-1) */ font-weight: 800; line-height: 1.08; letter-spacing: -.035em; color: #1B1030; word-break: keep-all; text-wrap: balance; }
+    .sec-head__title { margin: 0; font-size: clamp(calc(36 * var(--px)), calc(3.9 * var(--vw)), calc(70 * var(--px))); /* = 상위 --s-h2(1440 = 56 · 1920 = 70). 바로 위 영상 섹션 제목과 같은 크기 */ font-weight: 800; line-height: 1.08; letter-spacing: -.035em; color: #1B1030; word-break: keep-all; text-wrap: balance; }
     .sec-head__lead { max-width: calc(560 * var(--px)); margin: calc(10 * var(--px)) auto 0; font-size: clamp(calc(16 * var(--px)), 1.4vw, calc(20 * var(--px))); font-weight: 500; line-height: 1.6; color: #4A3A5C; word-break: keep-all; }
     .dark .sec-head__title { color: #fff; }
     .dark .sec-head__lead { color: #cbd5e1; }
@@ -91,7 +91,7 @@
       min-height: 100vh;
     }
 
-    /* Bento Grid Item Wrapper */
+    /* 벤토 그리드 아이템 래퍼 */
     .bento-item {
       position: absolute;
       transition: transform 0.55s var(--spring-bounce), width 0.45s var(--smooth-morph), height 0.45s var(--smooth-morph);
@@ -123,7 +123,7 @@
       cursor: grab;
     }
 
-    /* Card Inner Container & Sculptural Morphing Surface */
+    /* 카드 안쪽 컨테이너·모핑 면 */
     .bento-card-inner {
       position: relative;
       width: 100%;
@@ -141,7 +141,7 @@
       filter: drop-shadow(0 calc(28 * var(--px)) calc(42 * var(--px)) rgba(15, 23, 42, 0.16));
     }
 
-    /* SVG Sculptural Blob Background Layer */
+    /* SVG 블롭 배경 레이어 */
     .blob-bg-svg {
       position: absolute;
       inset: 0;
@@ -173,7 +173,7 @@
     .bento-item.is-tapped .blob-ring { stroke-dashoffset:0; opacity:1; transition: stroke-dashoffset .75s cubic-bezier(.65,0,.35,1), opacity .12s ease; }
     @media (prefers-reduced-motion: reduce) { .blob-ring { transition: opacity .2s ease !important; } }
 
-    /* Clean Corner Link Pill (nevflynn.com inspired) */
+    /* 카드 모서리 링크 알약 */
     .corner-pill {
       display: inline-flex;
       align-items: center;
@@ -229,7 +229,7 @@
       transform: translate(calc(2 * var(--px)), calc(-2 * var(--px)));
     } }
 
-    /* Subtle 6-dot Drag Indicator */
+    /* 6점 드래그 표시 */
     .drag-dots {
       display: grid;
       grid-template-columns: repeat(2, calc(3 * var(--px)));
@@ -246,7 +246,7 @@
       opacity: 0.08;
     }
 
-    /* Drop Placeholder */
+    /* 드롭 자리표시 */
     .grid-placeholder {
       position: absolute;
       border-radius: calc(28 * var(--px));
@@ -262,13 +262,13 @@
       border-color: rgba(255, 255, 255, 0.22);
     }
 
-    /* Sleek Smartphone Mockup Motion */
+    /* 스마트폰 목업 모션 */
     .phone-mockup {
       transform: perspective(calc(800 * var(--px))) rotateY(-8deg) rotateZ(-5deg);
       transition: transform 0.55s var(--smooth-morph);
     }
 
-    /* The phone keeps its original pose throughout hover. */
+    /* 폰은 호버 중에도 원래 자세 유지 */
 
     @media (prefers-reduced-motion: reduce) {
       .bento-item, .bento-card-inner, .blob-bg-svg, .corner-pill, .corner-pill-label {
@@ -276,7 +276,7 @@
       }
     }
 
-    /* Independent, one-shot motion layers. The card and links never follow the pointer. */
+    /* 독립 1회성 모션 레이어. 카드·링크는 포인터를 따라가지 않는다 */
     .bento-item { container-type: inline-size; }
     .motion-art { position:absolute; pointer-events:none; overflow:visible; z-index:1; }
     .motion-art svg { display:block; width:100%; height:100%; overflow:visible; }
@@ -298,20 +298,19 @@
     .social-content .motion-art { inset:calc(56 * var(--px)) calc(18 * var(--px)) calc(78 * var(--px)); }
     /* 4열은 행이 낮아(칸 폭의 0.66) 위아래 inset만으론 일러스트가 작아진다 → 아이콘·링크 알약 사이 가운데 띠까지 올려 쓴다 */
     #bento-grid[data-cols="4"] .social-content .motion-art { inset:calc(26 * var(--px)) calc(52 * var(--px)) calc(78 * var(--px)); }
-    /* 행 높이를 칸 폭의 0.66으로 낮춰(4열) 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내렸다 */
+    /* 4열: 행 높이가 칸 폭의 0.66이라 세로 여백·제목을 한 단계 줄이고, 일러스트는 오른쪽 위 링크 알약 아래로 내린다 */
     .wide-content { color:white; padding:calc(22 * var(--px)) calc(30 * var(--px)) calc(20 * var(--px)); }
     .wide-content .card-copy { max-width:54%; }
     .wide-content .card-copy h2 { font-size:calc(24 * var(--px)); }
     .wide-content .motion-art { width:45%; height:60%; right:calc(24 * var(--px)); top:28%; }
-    /* 12-24 사용자: 다운로드 카드만 완전히 다르게 — SNS 카드(파스텔 + 선 일러스트)와 달리
-       진한 브랜드 그라데이션 · 큰 제목 · 큰 스토어 버튼 · 카드 밖으로 솟는 젤리 U + 실제 앱 화면. 크기는 카드 폭(cqw) 비례 */
+    /* 다운로드 카드만 다른 문법: 진한 브랜드 그라데이션 · 큰 제목 · 큰 스토어 버튼 · 카드 밖으로 솟는 젤리 U + 실제 앱 화면. 크기는 카드 폭(cqw) 비례 */
     .dl { position:absolute; inset:0; z-index:2; color:#fff; }
     .dl__body { position:relative; z-index:3; box-sizing:border-box; height:100%; padding:4.2cqw 4cqw 4cqw; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; pointer-events:none; }
     .dl__title { margin:0; font-size:max(calc(27 * var(--px)), 6.4cqw); line-height:1; font-weight:800; letter-spacing:-.045em; white-space:nowrap; }
     .dl__desc { margin:max(calc(8 * var(--px)), 1.7cqw) 0 0; font-size:max(calc(13 * var(--px)), 2.6cqw); line-height:1.34; font-weight:600; letter-spacing:-.02em; word-break:keep-all; }
     .dl__stores { display:flex; gap:max(calc(6 * var(--px)), 1.1cqw); pointer-events:auto; }
     .dl__store { position:relative; display:inline-flex; align-items:center; gap:.5em; height:max(calc(38 * var(--px)), 6.6cqw); padding:0 max(calc(13 * var(--px)), 2.5cqw); border-radius:calc(999 * var(--px)); background:#fff; color:#1B1030; font-size:max(calc(13 * var(--px)), 2.2cqw); font-weight:800; letter-spacing:-.02em; white-space:nowrap; transition:background .25s ease, color .25s ease; }
-    /* 12/24 터치 44(RESP-DESIGN P1-4): 카드가 좁은 폭(≤1180)·터치 기기에서 38~39 → 44 */
+    /* 터치 44: 좁은 폭(≤1180)·터치 기기에서 버튼 높이 44 */
     @media (max-width:1180px), (pointer:coarse) { .dl__store { height:max(44px, 6.6cqw); } }
     .dl__store svg { flex:none; width:1.25em; height:1.25em; }
     .dl__store::after { content:""; position:absolute; inset:calc(-3 * var(--px)) 0; }
@@ -352,22 +351,22 @@
     }
     @container (max-width: 390px) {
       .wide-content { padding:calc(19 * var(--px)); }
-      .wide-content .card-copy { max-width:60%; }   /* X 설명이 3줄로 감겨 제목이 아이콘에 붙던 것 → 2줄, 세 장 제목 높이 같게 */
+      .wide-content .card-copy { max-width:60%; }   /* X 설명은 2줄, 세 장 제목 높이 같게 */
       .wide-content .card-copy h2 { font-size:calc(21 * var(--px)); }
       .wide-content .card-copy .description { font-size:calc(13 * var(--px)); }
       .wide-content .motion-art { right:calc(10 * var(--px)); }
     }
     @media (prefers-reduced-motion:reduce) { .motion-art .piece { transition:none!important; } }
-    /* 12-10 사용자: 1920에서 SNS 카드가 작아 보임 → 1440 비율(칼럼 1140 = 79.2vw)을 넓은 화면에서도 기준으로 키운다(1920 ≈ 1480px, 1.3배).
-       카드 칸은 폭 기준 자동 계산(computeLayout)이라 같이 커지고, 카드 안 글자·여백도 같은 비율(1440 값 = px 하한)로 따라간다 */
+    /* 넓은 화면에서도 1440 비율을 기준으로 SNS 카드를 키운다(1920 ≈ 1.3배).
+           카드 칸은 폭 기준 자동 계산(computeLayout)이라 같이 커지고, 카드 안 글자·여백도 같은 비율(1440 값 = px 하한)로 따라간다 */
     @media (min-width: 1441px) {
-      /* 1440 넘는 폭의 비율 단위: 증가분의 90%만 따른다 → 1920에서 1440 대비 1.3배(사용자 확정 12-10). 1vw였으면 1.33배 */
+      /* 1440 넘는 폭의 비율 단위: 증가분의 90%만 따른다 → 1920에서 1440 대비 1.3배 */
       :root { --u: calc(.9vw + calc(1.44 * var(--px))); }
-      /* 칼럼 폭은 위 --content-max(1440 1200 → 1920 1500)가 맡는다(예전 79.2 × --u) */
+      /* 칼럼 폭은 위 --content-max(1440 1200 → 1920 1500)가 맡는다 */
       .social-content, .wide-content { padding: calc(1.67 * var(--u)); }
       .wide-content { padding: calc(1.53 * var(--u)) calc(2.08 * var(--u)) calc(1.39 * var(--u)); }
       .card-copy h2 { font-size: calc(1.39 * var(--u)); }
-      /* 12-24: 제목 31 · 핸들 15.7 · 설명 19.5(1920). 핸들과 설명이 거의 같은 크기라 위계가 흐리던 것 정리 */
+      /* 제목 31 · 핸들 15.7 · 설명 19.5(1920) — 핸들과 설명의 위계 */
       .card-copy .handle { font-size: calc(.84 * var(--u)); margin-top: calc(.4 * var(--u)); }
       .card-copy .description { font-size: calc(1.04 * var(--u)); margin-top: calc(.55 * var(--u)); }
       .wide-content .card-copy h2 { font-size: calc(1.67 * var(--u)); }
@@ -385,22 +384,22 @@
       .social-content .corner-pill { height: calc(32 * var(--px)); min-width: calc(32 * var(--px)); }
       .social-content .corner-pill-label { font-size: calc(13 * var(--px)); }
     }
-    /* 12/24 터치(RESP-QA R-06): 태블릿·터치 기기(≥768)도 카드 모서리 링크 알약(34) 히트 44 — 보이는 크기 그대로 */
+    /* 태블릿·터치 기기(≥768)도 카드 모서리 링크 알약(34) 히트 44 — 보이는 크기 그대로 */
     @media (min-width: 768px) and (pointer: coarse) {
       .bento-item .corner-pill { position: relative; overflow: visible; }
       .bento-item .corner-pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap, 44px)); height: max(100%, var(--tap, 44px)); translate: -50% -50%; border-radius: 999px; }
       .corner-pill-label { overflow: hidden; }
     }
-    /* 아주 좁은 카드(320 화면): X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식) — 글자가 카드 밖으로 잘리던 것 */
+    /* 아주 좁은 카드(320 화면): X 카드 설명은 숨김(1x1 카드 ≤220과 같은 방식, 카드 밖으로 잘리지 않게) */
     @media (max-width: 767px) {
       @container (max-width: 300px) {
         .wide-content .card-copy .description { display: none; }
       }
     }
-    /* 모바일 라운드 2(≤767) ------------------------------------------------------------
-       스토어 알약은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
-       드래그 점(재배치 손잡이)은 터치에서 쓸 일이 없어 숨긴다. SNS 카드 일러스트·탭 모션(is-tapped)은 그대로.
-       누름 = scale .97(링크·스토어 알약), reduced-motion은 크기 변화 없음 */
+    /* 모바일(≤767) ------------------------------------------------------------
+           스토어 알약은 방문자 OS 것 하나만(html.os-*, 위 head 스크립트) — 모르면 두 개 그대로.
+           드래그 점(재배치 손잡이)은 터치에서 쓸 일이 없어 숨긴다. SNS 카드 일러스트·탭 모션(is-tapped)은 그대로.
+           누름 = scale .97(링크·스토어 알약), reduced-motion은 크기 변화 없음 */
     @media (max-width: 767px) {
       .drag-dots { display: none; }
       html.os-android [data-store="apple"], html.os-ios [data-store="google"] { display: none; }
@@ -427,8 +426,8 @@
       letter-spacing: -.02em;   /* = 상위 --ls-copy(21px 이상) */
     }
     @media (max-width: 1369.98px) { .sec-head__lead { letter-spacing: -.01em; } }   /* = 상위 --ls-body(20px 이하, css/sections.css와 같은 경계) */
-    /* ===== 12-24 벤토 정렬 시스템 =====
-       카드 여백·아이콘·알약·글자·일러스트 자리를 변수 한 벌로 통일(위의 개별 값보다 우선). ≥1441은 --u → 1920 = 1440의 1.3배 */
+    /* ===== 벤토 정렬 시스템 =====
+           카드 여백·아이콘·알약·글자·일러스트 자리를 변수 한 벌로 통일(위의 개별 값보다 우선). ≥1441은 --u → 1920 = 1440의 1.3배 */
     :root { --pad:calc(24 * var(--px)); --t:calc(22 * var(--px)); --h:calc(13 * var(--px)); --d:calc(15 * var(--px)); --gh:calc(6 * var(--px)); --gd:calc(8 * var(--px)); --ib:calc(40 * var(--px)); --ir:calc(14 * var(--px)); --gl:calc(20 * var(--px)); --pl:calc(34 * var(--px)); --ar:calc(14 * var(--px)); --lb:calc(12 * var(--px)); }
     @media (max-width:1199.98px) { :root { --pad:calc(18 * var(--px)); --d:calc(14 * var(--px)); } }
     @media (min-width:1441px) {
@@ -473,17 +472,17 @@
       .dl__phone { display:none; }
     }
   </style>
-  <!-- Tailwind: Play CDN(런타임 JIT, 로드 시 long task 100~200ms) 대신 이 파일에서 쓰는 클래스만 미리 빌드한 정적 CSS.
-       빌드: tailwindcss v3.4 · darkMode 'class' · fontFamily.sans = "Plus Jakarta Sans", Pretendard, …  · content = 이 파일.
-       클래스를 추가하면 다시 빌드해야 한다. 위 <style>보다 뒤에 둔다(Play CDN이 head 끝에 넣던 순서 유지 → 캐스케이드 동일) -->
+  <!-- Tailwind: Play CDN(런타임 JIT, 로드 시 long task) 대신 이 파일에서 쓰는 클래스만 미리 빌드한 정적 CSS.
+         빌드: tailwindcss v3.4 · darkMode 'class' · fontFamily.sans = "Plus Jakarta Sans", Pretendard, …  · content = 이 파일.
+         클래스를 추가하면 다시 빌드해야 한다. 위 <style>보다 뒤에 둔다(캐스케이드 순서 유지) -->
   <link rel="stylesheet" href="bento-tailwind.css">
 </head>
 <body class="antialiased selection:bg-rose-100 selection:text-rose-900">
 
-  <!-- Main Layout Container -->
+  <!-- 메인 레이아웃 컨테이너 -->
   <div class="max-w-[1140px] mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-20">
 
-    <!-- Refined Editorial Header -->
+    <!-- 헤더 -->
     <header class="sec-head-wrap">
       <div class="sec-head">
         <p class="sec-head__eyebrow">UPICK Global Fandom Platform</p>
@@ -491,7 +490,7 @@
         <p class="sec-head__lead">다양한 채널에서 UPICK의 소식을 확인해보세요.</p>
       </div>
 
-      <!-- Minimal Pill Controls -->
+      <!-- 컨트롤 알약 -->
       <div class="sec-head__tools flex items-center gap-2 shrink-0">
         <button id="theme-btn" type="button" aria-label="Toggle Theme"
           class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-slate-300 dark:hover:border-slate-700 transition-all active:scale-95">
@@ -511,12 +510,12 @@
       </div>
     </header>
 
-    <!-- Draggable Bento Grid -->
+    <!-- 드래그 가능한 벤토 그리드 -->
     <main id="bento-grid" class="relative w-full transition-[height] duration-300 ease-out">
       <div id="grid-placeholder" class="grid-placeholder opacity-0"></div>
     </main>
 
-    <!-- Minimal Footer -->
+    <!-- 푸터 -->
     <footer class="mt-12 pt-6 border-t border-slate-200/60 dark:border-slate-800/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px] text-slate-400 dark:text-slate-500">
       <div id="toast-status" class="font-medium text-slate-600 dark:text-slate-300 opacity-0 transition-opacity duration-300"></div>
     </footer>
@@ -524,8 +523,8 @@
 
   <script>
     /**
-     * UPICK Official Links & Refined Bento Card Definitions
-     */
+         * UPICK 공식 링크·벤토 카드 정의
+         */
     const CARDS_DATA = [
       {
         id: 'hero-download',
@@ -729,9 +728,9 @@
     ];
 
     /**
-     * Two authored silhouettes per card: rounded rectangle and a fixed organic shape.
-     * Both use twelve matching cubic segments so the morph is a one-shot transition.
-     */
+         * 카드마다 실루엣 두 벌: 둥근 사각 + 고정 유기 형태.
+         * 둘 다 같은 수의 3차 세그먼트(12개)라 모핑이 1회 전환으로 끝난다.
+         */
     function generateSculpturalBlobPaths(W, H, variant = 0) {
       const m = Math.min(W, H);
       const k = 0.5522847498;
@@ -748,9 +747,9 @@
       const make = (hover) => {
         const R = hover ? c : r;
         const I = hover ? e : 0;
-        // Keep the organic silhouette outside the content safe area.
-        // Limit inward movement in pixels as well as proportionally,
-        // so wide/large cards never swallow their link pills or text.
+        // 유기 실루엣은 콘텐츠 안전 영역 밖에 둔다.
+        // 안쪽으로 들어오는 양은 비율과 px 둘 다로 제한해
+        // 넓고 큰 카드가 링크 알약·글자를 덮지 않게 한다.
         const topDepth = Math.min(15, q.top * m * 0.58);
         const sideDepth = Math.min(11, m * 0.047);
         const bottomDepth = Math.min(13, q.bottom * m * 0.55);
@@ -787,7 +786,7 @@
       return { restPath: make(false), hoverPath: make(true) };
     }
 
-    // Application State
+    // 앱 상태
     let state = {
       order: CARDS_DATA.map(c => c.id),
       isLocked: false,
@@ -814,19 +813,19 @@
     }
 
     /**
-     * Bento Bin-Packing Layout Algorithm
-     */
+         * 벤토 빈 패킹 레이아웃
+         */
     function computeLayout(orderIds) {
       const containerWidth = gridEl.clientWidth;
       let cols = 4;
       let gap = 20;
 
-      // 태블릿(뷰포트 ≥640, 칼럼 <920)은 3열: 2열이면 히어로(정사각)·X가 칼럼 전폭을 차지해 768에서 2100px+ 세로 띠가 됐다.
+      // 태블릿(뷰포트 ≥640, 칼럼 <920)은 3열: 2열이면 히어로(정사각)·X가 칼럼 전폭을 차지해 세로로 매우 길어진다.
       // 3열 = 2x1 와이드 카드 옆에 1x1 한 장씩, 나머지 1x1은 마지막 행.
       if (containerWidth < 560 || innerWidth < 640) {
         cols = 2;
         gap = containerWidth < 560 ? 14 : 18;
-      } else if (containerWidth < (innerWidth >= 1024 ? 900 : 920)) {   // R5: ≥1024만 920 → 900 — 메인 ≥1024 여백 32 → 56(css/tokens.css)으로 1024 칼럼이 960 → 912가 돼도 4열 유지(예전 1024와 같은 배치). 태블릿은 그대로
+      } else if (containerWidth < (innerWidth >= 1024 ? 900 : 920)) {   // ≥1024는 900 기준: 1024 칼럼(912)에서도 4열 유지. 태블릿은 920
         cols = 3;
         gap = 18;
       } else {
@@ -841,7 +840,7 @@
       const rowSize = cols === 4 ? unitSize * 0.73 : cols === 3 ? Math.max(unitSize * 0.8, 160) : Math.max(unitSize * 0.95, Math.min(unitSize, 124));
       // 카드별 행 하한: 행은 그 행에 걸친 카드 중 가장 큰 하한까지 늘어난다.
       // 다운로드·X·피클매거진은 같은 2×1 높이 하한.
-      // (2열 188px: 320에서 정사각 133px이면 설명이 잘렸다 / 4열 162px: 984 근처에서 설명이 3줄로 감긴다).
+      // (2열 188px: 320에서 설명이 잘리지 않게 / 4열 162px: 984 근처에서 설명이 3줄로 감기지 않게).
       const rowFloor = (card) => {
         if (card.w > 1 && card.h === 1) return cols === 2 ? Math.max(unitSize, 188) : cols === 3 ? 188 : 162;
         return 0;
@@ -923,10 +922,10 @@
     }
 
     /**
-     * Build Card DOM (Zero sparkles, ultra-clean editorial typography)
-     */
+         * 카드 DOM 생성
+         */
 
-    // Each SVG group is a separate, editable motion layer. Artwork is illustrative, not live SNS data.
+    // SVG 그룹마다 독립 모션 레이어. 일러스트는 장식이며 실제 SNS 데이터가 아니다.
     function motionArt(card) {
       const P = (style, content) => `<g class="piece" style="${style}">${content}</g>`;
       const rect = (x,y,w,h,r,fill,extra='') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
@@ -1078,7 +1077,7 @@
           </div>
         `;
       } else {
-        // 1x1 Refined Social Card
+        // 1x1 SNS 카드
         innerContent = `
           <div class="social-content">
             <div class="card-top">
@@ -1120,9 +1119,9 @@
     }
 
     /**
-     * Morph once on pointer enter/leave. No breathing loop or cursor-following tilt.
-     * The final contour stays exactly the same until the next state change.
-     */
+         * 포인터 진입·이탈 때 한 번만 모핑. 숨쉬기 루프·커서 틸트 없음.
+         * 다음 상태 변화까지 최종 윤곽은 그대로다.
+         */
     function bindCardInteractions(item, card) {
       const inner = item.querySelector('.bento-card-inner');
       const pathEl = item.querySelector('.blob-path');
@@ -1155,7 +1154,7 @@
         height = pos.height;
         svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
         paths = generateSculpturalBlobPaths(width, height, card.blobVariant);
-        paths.hoverPath = paths.restPath;   // 12-10 사용자: 호버 때 모양 변형 대신 테두리 그라데이션(.blob-ring)만
+        paths.hoverPath = paths.restPath;   // 호버 = 모양 변형 대신 테두리 그라데이션(.blob-ring)만
         targetHover = hover;
         pathEl.setAttribute('d', paths.restPath);
         ringEl.setAttribute('d', paths.restPath);
@@ -1183,7 +1182,7 @@
             animFrame = null;
             return;
           }
-          // Monotonic ease-out: no bounce, overshoot, or periodic oscillation.
+          // 단조 ease-out: 바운스·오버슈트·진동 없음
           const eased = 1 - Math.pow(1 - t, 3);
           let i = 0;
           pathEl.setAttribute('d', template.replace(/NUM/g, () => {
@@ -1220,7 +1219,7 @@
         tapTimer = setTimeout(untap, 2400);
       });
 
-      // Drag-and-Drop Pointer Logic
+      // 드래그 앤 드롭 포인터 로직
       item.addEventListener('pointerdown', (e) => {
         if (e.target.closest('a') || e.target.closest('button')) return;
         if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -1321,8 +1320,8 @@
     }
 
     /**
-     * Applies calculated coordinates and dimensions to DOM elements
-     */
+         * 계산된 좌표·크기를 DOM에 적용
+         */
     function applyPositions(skipId = null) {
       document.querySelectorAll('.bento-item').forEach(el => {
         const id = el.dataset.id;
@@ -1342,8 +1341,8 @@
     }
 
     /**
-     * Initialize Grid & Controls
-     */
+         * 그리드·컨트롤 초기화
+         */
     function init() {
       computeLayout(state.order);
 
@@ -1354,13 +1353,13 @@
 
       applyPositions();
 
-      // Dark / Light Theme Toggle
+      // 다크/라이트 토글
       themeBtn.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
         showToast(isDark ? '다크 모드로 전환되었습니다.' : '라이트 모드로 전환되었습니다.');
       });
 
-      // Reset Grid Order
+      // 그리드 순서 초기화
       resetBtn.addEventListener('click', () => {
         state.order = CARDS_DATA.map(c => c.id);
         computeLayout(state.order);
@@ -1368,7 +1367,7 @@
         showToast('초기 레이아웃으로 복원되었습니다.');
       });
 
-      // Responsive Resize Handler
+      // 리사이즈 처리
       let resizeTimer;
       window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);

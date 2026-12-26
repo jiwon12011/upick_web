@@ -10,7 +10,7 @@ export function mountHero() {
     word.textContent = line.textContent;
     line.replaceChildren(word);
   }
-  // 모바일(≤767, MOB-HERO-PLAN ⑦): 두 줄 벌어짐(--split)은 끈다 — 15vw 제목이 화면 밖으로 밀려 잘렸다. 글자 그라데이션 흐름(--sweep)은 그대로
+  // 모바일(≤767): 두 줄 벌어짐(--split)은 끈다 — 15vw 제목이 화면 밖으로 밀려 잘린다. 글자 그라데이션 흐름(--sweep)은 그대로
   const narrow = matchMedia('(max-width: 767px)');
   let scheduled=false;
   function update() {

@@ -26,14 +26,14 @@
  .ab-hero[data-v]{padding:calc(95 * var(--px)) var(--content-gutter) calc(96 * var(--px));min-height:auto}
  .ab-hero__inner{display:flex;flex-direction:column}
  .preview-art{position:relative;top:auto;right:auto;transform:none;margin:calc(24 * var(--px)) auto 0;order:2}
- .ab-hero__toc{order:1;margin-top:calc(14 * var(--px))}   /* R5(F-R4 R4-7): 칩을 카피 바로 아래(vote와 같은 순서·간격 14) → 아트는 그 아래 24 */
+ .ab-hero__toc{order:1;margin-top:calc(14 * var(--px))}   /* 칩을 카피 바로 아래(vote와 같은 순서·간격 14) → 아트는 그 아래 24 */
 }
 
-/* 반응형 정리(RESPONSIVE-AUDIT 12/23) — vote·portfolio·projects 히어로와 같은 규칙 */
+/* 반응형 — vote·portfolio·projects 히어로와 같은 규칙 */
 [data-v=F] .ab-hero__sub{letter-spacing:var(--ls-copy,-.02em)}
 @media(max-width:767px){[data-v=F] .ab-hero__sub{letter-spacing:var(--ls-body,-.01em)}}
 @media(min-width:768px) and (max-width:1023px){
  .ab-hero[data-v]{min-height:auto;padding-top:var(--sub-hero-top-tab);padding-bottom:var(--sub-hero-bottom-tab)}
- /* 높이가 줄면서 지구본이 서브카피 끝과 겹치던 것 → 카피는 왼쪽 60%에서 줄바꿈 */
+ /* 높이가 줄면 지구본이 서브카피 끝과 겹치므로 카피는 왼쪽 60%에서 줄바꿈 */
  .ab-hero[data-v] .ab-hero__sub{max-width:60%}
 }

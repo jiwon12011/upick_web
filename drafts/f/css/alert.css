@@ -1,15 +1,15 @@
-/* 시안 C — X 알림(Always Connected). 레퍼런스 「트위터 알림 스크롤.html」 이식.
+/* X 알림(Always Connected) — 원본 「트위터 알림 스크롤.html」 이식.
    - 모든 셀렉터는 #alerts 범위: 사이트의 .phone(phone.css 3D 폰) 등과 섞이지 않게 한다.
-   - 레퍼런스의 세로 줄무늬(.promo-panel::before)는 의도한 게 아니어서 뺐다(모바일 background-size 덮어쓰기 포함).
-   - 카드 등장은 js/alert.js (.is-shown 토글). 값은 레퍼런스와 1:1, 순서도 그대로(뒤 블록이 앞 블록을 덮는다). */
+   - 원본의 세로 줄무늬(.promo-panel::before)는 뺐다(모바일 background-size 덮어쓰기 포함).
+   - 카드 등장은 js/alert.js (.is-shown 토글). 값은 원본과 1:1, 순서도 그대로(뒤 블록이 앞 블록을 덮는다). */
 
 /* ---------- 메인 노출 토글 ---------- */
-/* 메인에서 제외(2026-12-08): html.alert-on(?alert=1, index.html head 스크립트)일 때만 보인다.
+/* 메인 기본 숨김: html.alert-on(?alert=1, index.html head 스크립트)일 때만 보인다.
    display:none이라 자리·포커스 순서·낭독에서 모두 빠지고, main.js는 mountAlert를 부르지 않는다(scroll.js pin·게이트 등록 없음) */
 html:not(.alert-on) #alerts { display: none; }
 
 /* ---------- 바깥 스타일 차단 ---------- */
-/* 레퍼런스는 body에 폰트·색·line-height(normal)를 두므로 섹션에 옮겨 둔다 */
+/* 원본은 body에 폰트·색·line-height(normal)를 두므로 섹션에 옮겨 둔다 */
 #alerts { font-family: 'Inter', 'Pretendard', Arial, 'Malgun Gothic', sans-serif; color: #211d20; line-height: normal; }
 #alerts a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 /* phone.css 전역 .phone / .phone__front / .phone__screen 에서 새어 들어오는 속성 되돌리기
@@ -69,8 +69,8 @@ html:not(.alert-on) #alerts { display: none; }
 #alerts .notif-card:nth-child(even) { --rot: 2deg; }
 /* 등장 = 위에서 스프링으로 떨어져 안착(520ms, 오버슈트 1.56·기울기 ±2° 교대). opacity는 120ms만 → 반투명한 채 폰 베젤 선이 글자 위로 비치는 구간이 없다.
    되감기(.is-shown 해제)는 위 기본 규칙: opacity 160ms + 작은 위 이동. transform/opacity(컴포지터)만 쓴다. 첫 카드의 시작 높이는 폰 시계 아래(스택 top 31cqw - 6cqw)라 시계를 가리지 않는다 */
-/* 배경이 ~93% 불투명이라 backdrop-filter(blur)는 눈에 거의 안 보이면서 카드마다 블러 패스 비용만 컸다 → 제거.
-   상시 will-change도 뺐다: 트랜지션은 그 자체로 합성 레이어를 잠깐 올리므로 충분하다. */
+/* backdrop-filter 없음: 배경이 ~93% 불투명이라 블러는 거의 안 보이고 카드마다 비용만 크다.
+   상시 will-change도 없음: 트랜지션이 그 동안만 합성 레이어를 올린다. */
 #alerts .notif-card.is-shown { opacity: 1; transform: translate3d(var(--offset), 0, 0) rotate(0deg) scale(1); transition: opacity .12s linear, transform .52s var(--ease-jelly); }
 /* 마지막(3번째) 카드가 안착할 때 X 배지가 통통: 개별 scale 속성만(기존 skew/rotate transform은 건드리지 않는다) */
 #alerts .x-badge.is-pop { animation: x-badge-pop .52s var(--ease-flow) both; }
@@ -101,7 +101,7 @@ html:not(.alert-on) #alerts { display: none; }
   #alerts .notif-icon { width: 5.8cqw; height: 5.8cqw; }
 }
 @media (max-width: 767px) and (max-height: 650px) {
-  #alerts .promo-copy { top: calc(88 * var(--px)); } /* 레퍼런스 4% → 고정 UI 아래로 */
+  #alerts .promo-copy { top: calc(88 * var(--px)); } /* 원본 4% → 고정 UI 아래로 */
   #alerts .subtitle { margin-top: calc(10 * var(--px)); }
   #alerts .follow { margin-top: calc(12 * var(--px)); height: calc(36 * var(--px)); }
   #alerts .stage { height: 49%; }
@@ -131,7 +131,7 @@ html:not(.alert-on) #alerts { display: none; }
   #alerts .stage { width: min(96%, 42svh); bottom: 2%; }
 }
 
-/* ---------- 넓은 화면(≥1600): 레퍼런스(≤1440)는 그대로 두고, 1440 상자 안에 갇혀 양옆이 비던 걸 푼다 ----------
+/* ---------- 넓은 화면(≥1600): 원본(≤1440) 값은 그대로 두고, 1440 상자 안에 갇혀 양옆이 비지 않게 푼다 ----------
    상자를 넓히고 카피를 한 단계 키운 뒤, 무대를 안쪽으로 당겨 카피~카드 간격을 1440 화면과 비슷한 비율로 맞춘다 */
 @media (min-width: 1600px) {
   #alerts .promo-inner { max-width: calc(1680 * var(--px)); }

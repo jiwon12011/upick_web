@@ -52,11 +52,11 @@
   <link rel="stylesheet" href="css/press.css">   <!-- 1차 CTA 누름 .97 + 링 · 호버 상승 버튼 -2 / 카드 -3 통일(각 페이지 css 뒤) -->
   <link rel="stylesheet" href="css/page-relay.css">   <!-- Pick Relay 페이지 전환(View Transitions). 미지원은 js/page-transition.js 폴백 -->
   <link rel="stylesheet" href="css/reveal.css">   <!-- 공용 등장 문법: 서브 히어로 제목 줄 마스크 · 섹션 머리·카드 등장(js/reveal.js). 페이지 css 뒤 -->
-  <script type="module" src="js/micro.js"></script>   <!-- 글자 롤링 호버 · rollText · 이메일 복사 반응 -->
-  <script src="js/page-transition.js"></script>   <!-- 서브페이지 간 페이지 전환(GSAP): 본문만 나가고 들어옴. 네비 고정 · reduced-motion이면 끔 -->
-  <link rel="stylesheet" href="css/poster-relay.css">   <!-- Poster Relay(M2): 시상식 카드 포스터 ↔ 상세 포스터(교차 문서 View Transition) -->
+  <script type="module" src="js/micro.js"></script>   <!-- 글자 롤링 호버 · rollText · 투표 클릭 펄스(js/micro.js) -->
+  <script src="js/page-transition.js"></script>   <!-- 서브페이지 간 페이지 전환(WAAPI): 본문만 나가고 들어옴. 네비 고정 · reduced-motion이면 끔 -->
+  <link rel="stylesheet" href="css/poster-relay.css">   <!-- Poster Relay: 시상식 카드 포스터 ↔ 상세 포스터(교차 문서 View Transition) -->
   <script src="js/poster-relay.js"></script>   <!-- 누른 포스터에만 이름 부여 — pagereveal 전에 등록돼야 해서 head 일반 스크립트 -->
-  <link rel="stylesheet" href="css/ph-alt.css">   <!-- 히어로 아트 비교 시안(?ph=0~4일 때만 작동, 개발용) -->
+  <link rel="stylesheet" href="css/ph-alt.css">   <!-- Projects 히어로 아트 비교 토글(js/ph-alt.js). ?ph=0|2|4 = 처음 보여 줄 안, 확정 뒤 파일째 삭제 -->
   <script type="module" src="js/ph-alt.js"></script>
 </head>
 <body>
@@ -66,7 +66,7 @@
        고칠 때 5곳을 함께. 페이지마다 다른 곳 = 홈 링크(index는 #top·"맨 위로", 서브는 index.html·"홈으로") + 현재 탭 aria-current="page" 뿐 -->
   <nav class="c-nav" aria-label="주요">
     <ul class="c-nav__list">
-      <!-- 홈 링크: 히어로 개편 전까지 쓰는 임시 워드마크 -->
+      <!-- 홈 링크: 임시 워드마크 -->
       <li class="c-nav__home"><a href="index.html" aria-label="upick 홈으로">UPICK</a></li>
       <li><a href="vote.html" lang="en">Vote</a></li>
       <li><a href="portfolio.html" lang="en">Portfolio</a></li>
@@ -155,11 +155,6 @@
 
         </header>
         <div class="award-carousel" aria-label="시상식 투표 둘러보기">
-          <div class="award-carousel__controls sc-arrows" role="group" aria-label="시상식 목록 넘기기">
-            <button type="button" class="award-toggle" data-award-toggle aria-label="자동 재생 멈춤" aria-pressed="false" hidden><i aria-hidden="true"></i></button>
-            <button type="button" data-award-prev aria-label="이전 시상식">←</button>
-            <button type="button" data-award-next aria-label="다음 시상식">→</button>
-          </div>
           <div class="award-carousel__viewport">
             <div id="award-projects" class="award-projects award-catalogue" aria-label="시상식 투표 사례"></div>
           </div>
@@ -172,7 +167,7 @@
           <p class="ab-eyebrow">아티스트 감사 인사</p>
           <h2 class="ab-h2" id="thanks-heading" lang="en">Thanks to</h2>
         </header>
-        <!-- 화살표 = Awards와 같은 부품·자리(카드 줄 바로 위 오른쪽, F-SUB-R1 PJ-3) -->
+        <!-- 화살표 = Awards와 같은 부품·자리(카드 줄 바로 위 오른쪽) -->
         <div class="award-carousel">
           <div id="thanks-nav" class="award-carousel__controls sc-arrows" role="group" aria-label="감사 인사 넘기기"></div>
           <div id="messages" aria-label="감사 인사 영상"></div>

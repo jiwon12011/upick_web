@@ -1,18 +1,17 @@
 /* =====================================================================
-   사이트 공통 토큰 (RESPONSIVE-AUDIT.md §5) — 1단계: 서브페이지에만 링크.
-   메인(index.html)은 정리 때 같은 파일을 연결하고 --s-* 를 이 토큰으로 치환한다.
+   사이트 공통 토큰 — 메인·서브페이지 공용.
    값은 360 → 1920 사이에서 연속(브레이크포인트 없이) → 768~1023 "골짜기"가 생기지 않는다.
    규칙: 크면 좁게, 작으면 0, 대문자는 넓게 · 메타/라벨 하한 12px.
    ===================================================================== */
-/* --px 등록(RESP-PERF2 P1-1): 등록 안 된 변수는 'max(1px, 100vw / 1920)' 토큰째 물려줘서 vw 의존이 사용처 ~2,470곳으로 퍼졌다
-   (주소창 높이만 바뀌어도 재계산 3~5배). 등록하면 :root에서 한 번 px로 계산되고 자손은 계산된 길이를 물려받는다. 미지원 브라우저는 지금처럼 동작 */
+/* --px 등록: 등록 안 된 변수는 'max(1px, 100vw / 1920)' 토큰째 물려줘 vw 의존이 모든 사용처로 퍼진다(주소창 높이만 바뀌어도 대량 재계산).
+   등록하면 :root에서 한 번 px로 계산되고 자손은 계산된 길이를 물려받는다. 미지원 브라우저는 등록 없이 동작 */
 @property --px { syntax: '<length>'; inherits: true; initial-value: 1px; }
 :root {
-  /* ── ≥1920 비례 단위(12/24 사용자: "1920 이상은 1920 비율로") ──
-     --px = 1920 화면의 1px. 1920 이하 = 정확히 1px(calc(N * 1px) = Npx → 렌더 변화 0), 그 위 = 화면폭 / 1920.
-     모든 고정 px 값은 calc(N * var(--px))로 쓴다 → 2560 화면은 1920 화면을 ×1.333 확대한 것과 같은 구성
-     (vw 무대·clamp 상한까지 함께 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 정의 사본.
-     예외(그대로 px): 미디어쿼리 조건, @property, SVG 사용자 단위(stroke-width·x·y·r), 전광판 동결 영역(dock.css·.c-reward). */
+  /* ── ≥1920 비례 단위 ──
+       --px = 1920 화면의 1px. 1920 이하 = 정확히 1px(calc(N * 1px) = Npx → 렌더 변화 0), 그 위 = 화면폭 / 1920.
+       모든 고정 px 값은 calc(N * var(--px))로 쓴다 → 2560 화면은 1920 화면을 ×1.333 확대한 것과 같은 구성
+       (vw 무대·clamp 상한까지 함께 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 정의 사본.
+       예외(그대로 px): 미디어쿼리 조건, @property, SVG 사용자 단위(stroke-width·x·y·r), 전광판 동결 영역(dock.css·.c-reward). */
   --px: max(1px, 100vw / 1920);
 
   /* ── 타이포 스케일 (390 / 768 / 1440 / 1920) ── */
@@ -44,8 +43,8 @@
   --head-gap-2:  clamp(calc(12 * var(--px)), .5rem + .6vw, calc(20 * var(--px)));     /* h2 → lead */
   --head-gap-3:  clamp(calc(32 * var(--px)), 1.25rem + 3vw, calc(80 * var(--px)));    /* 섹션 머리 → 콘텐츠 */
 
-  /* ── 콘텐츠 폭(F-R1 P2-2): 메인 하단(벤토 iframe·다운로드·푸터)이 같은 왼쪽 기준선. 1440 = 1200(x120~1320) → 1920 = 1500, 그 아래는 화면 − 여백×2.
-     --fu = 1440 기준 1px이 1920에서 1.25px(증가분 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 식 사본 — 고칠 땐 둘 다 ── */
+  /* ── 콘텐츠 폭: 메인 하단(벤토 iframe·다운로드·푸터)이 같은 왼쪽 기준선. 1440 = 1200(x120~1320) → 1920 = 1500, 그 아래는 화면 − 여백×2.
+       --fu = 1440 기준 1px이 1920에서 1.25px(증가분 비례). 벤토 iframe(assets/bento-reference.html :root)에 같은 식 사본 — 고칠 땐 둘 다 ── */
   --fu: clamp(calc(1 * var(--px)), calc(calc(.25 * var(--px)) + .05208333vw), calc(1.25 * var(--px)));
   --content-max: calc(1200 * var(--fu));
   --content-gutter-0: calc(20 * var(--px));   /* 실제 값 --content-gutter = 이 값과 노치(safe-area) 중 큰 값 — 아래 */
@@ -59,7 +58,7 @@
 
   --tap: calc(44 * var(--px));            /* 최소 터치 높이 */
 
-  /* ── 포커스 링 한 벌(F-R1 P3-1): 핑크 3px · 3px 띄움 + 흰 6px 테(전역 규칙 style.css). 예외 = 어두운 면 위(흰 링)·색점(잉크) ── */
+  /* ── 포커스 링 한 벌: 핑크 3px · 3px 띄움 + 흰 6px 테(전역 규칙 style.css). 예외 = 어두운 면 위(흰 링)·색점(잉크) ── */
   --focus-w: calc(3 * var(--px));
   --focus-c: #FF5FA2;
   --focus-offset: calc(3 * var(--px));
@@ -67,12 +66,11 @@
 }
 
 @media (min-width: 640px) { :root { --content-gutter-0: calc(32 * var(--px)); } }   /* 벤토 iframe의 sm(640) 여백과 같은 경계 */
-/* R5(F-R4 QA P3-1): ≥1024 = 56 — 서브(css/subpage.css, 사이드 레일 자리)와 메인이 같은 값. 예전엔 서브만 56이라 1024~1179에서
-   메인 ↔ 서브를 오갈 때 네비 알약 left·스토어 right가 32 ↔ 56으로 24px 튀었다. 메인의 벤토(iframe 사본)·다운로드·푸터도 같은 식
-   max(56, (100% − --content-max) / 2) → 1024~1279 = 56 · 1366 = 83 · 1440 = 120 · 1920 = 210(1366↑는 예전과 같음) */
+/* ≥1024 = 56 — 메인·서브(css/subpage.css, 사이드 레일 자리) 같은 값이라 페이지를 오갈 때 네비·스토어가 튀지 않는다.
+   메인의 벤토(iframe 사본)·다운로드·푸터도 같은 식: max(56, (100% − --content-max) / 2) → 1024~1279 = 56 · 1366 = 83 · 1440 = 120 · 1920 = 210 */
 @media (min-width: 1024px) { :root { --content-gutter-0: calc(56 * var(--px)); } }
-/* 12/24 viewport-fit=cover(RESP-QA R-15): 가로로 돌린 노치 폰에서 화면 끝이 노치 아래로 들어간다 → 좌우 여백은 노치 폭 이상.
-   노치 없는 화면은 env() = 0 → 예전 값 그대로 */
+/* viewport-fit=cover: 가로로 돌린 노치 폰에서 화면 끝이 노치 아래로 들어가므로 좌우 여백은 노치 폭 이상.
+   노치 없는 화면은 env() = 0 */
 :root {
   --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --content-gutter: max(var(--content-gutter-0), var(--safe-x));

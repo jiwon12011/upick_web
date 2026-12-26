@@ -21,7 +21,7 @@ export const awards = [
   { ...campaigns[0], title:'새로운 시작을 응원하는 한 표', text:'신인상 팬 투표' }
 ];
 export const thanks = [1,3,4,0,2,6].map(i=>({...campaigns[i]}));
-/* 콜라보 프로젝트 — projects.html 카드(page.js: title·album·period·poster·text). 상세 페이지는 없앴다(2026-12-24).
+/* 콜라보 프로젝트 — projects.html 카드(page.js: title·album·period·poster·text). 상세 페이지는 없다.
    poster에 이미지 경로만 넣으면 그라데이션 커버가 사진으로 바뀐다(16:9로 잘림, 가로 1600 권장). 비우면 그라데이션. */
 export const collaborations = [
   {

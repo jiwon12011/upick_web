@@ -11,8 +11,8 @@
   --lg-line: color-mix(in srgb, var(--ink) 12%, transparent);
   --lg-sub: var(--ink-sub, #4A3A5C);
   --lg-accent: #E2408A;              /* 링크·번호 강조(크림 위 대비 ≈ 4.6:1) */
-  /* 왼쪽 기준선 = 다른 서브·푸터와 같은 콘텐츠 폭(F-SUB-R1 LG-1): 1440 x120 · 1920 x210 · ≤1023 --content-gutter.
-     ≥1024는 사이드 레일 자리(.ab와 같은 56)를 최소로 */
+  /* 왼쪽 기준선 = 다른 서브·푸터와 같은 콘텐츠 폭: 1440 x120 · 1920 x210 · ≤1023 --content-gutter.
+       ≥1024는 사이드 레일 자리(.ab와 같은 56)를 최소로 */
   --lg-pad: max(var(--content-gutter), calc((100% - var(--content-max)) / 2));
   background: linear-gradient(180deg, #FFFBF7 0%, #FFF8F1 70%, #FFEEE3 100%);
   color: var(--ink);
@@ -41,7 +41,7 @@
 .lg-tabs a {
   display: inline-flex;
   align-items: center;
-  min-height: calc(40 * var(--px));   /* 사이트 최소 칩 높이(F-SUB-R1 LG-2, 35 → 40) */
+  min-height: calc(40 * var(--px));   /* 사이트 최소 칩 높이 40 */
   padding: 0 calc(18 * var(--px));
   border-radius: calc(999 * var(--px));
   font: 700 calc(14 * var(--px))/1.2 var(--font-body);
@@ -65,14 +65,14 @@
   grid-template-columns: var(--lg-toc) minmax(0, var(--lg-col));
   justify-content: start;
   gap: var(--lg-gap);
-  padding: clamp(calc(40 * var(--px)), 4.5vw, calc(64 * var(--px))) var(--lg-pad) var(--sec-y);   /* DETAIL-SWEEP LG-2: 아래 = 다른 페이지 마지막 섹션과 같은 --sec-y(1440 130 → 144 · 390 80 → 72) */
+  padding: clamp(calc(40 * var(--px)), 4.5vw, calc(64 * var(--px))) var(--lg-pad) var(--sec-y);   /* 아래 = 다른 페이지 마지막 섹션과 같은 --sec-y(1440 144 · 390 72) */
 }
 
 /* 목차 */
 .lg-toc { position: sticky; top: calc(var(--nav-top) + var(--nav-h) + calc(24 * var(--px))); align-self: start; }
 .lg-toc__sum { font: 800 calc(13 * var(--px))/1 var(--font-body); letter-spacing: .02em; color: var(--lg-sub); padding: 0 0 calc(12 * var(--px)); list-style: none; cursor: default; }
 .lg-toc__sum::-webkit-details-marker { display: none; }
-.lg-toc__sum:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: calc(8 * var(--px)); }   /* 사이트 포커스 링 한 벌(F-R3 QA P3-2 — 이 summary만 브라우저 기본 1px 파랑이었다) */
+.lg-toc__sum:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: calc(8 * var(--px)); }   /* 사이트 포커스 링 한 벌(summary도 브라우저 기본 1px 파랑 대신) */
 .lg-toc__list { margin: 0; padding: 0 calc(6 * var(--px)) 0 0; list-style: none; max-height: calc(100svh - var(--nav-top) - var(--nav-h) - calc(130 * var(--px))); overflow-y: auto; overscroll-behavior: contain; border-left: calc(1.5 * var(--px)) solid var(--lg-line); }
 .lg-toc__list a {
   display: block;
@@ -91,7 +91,7 @@
 
 /* 본문 */
 .lg-doc { font: 400 calc(16 * var(--px))/1.8 var(--font-body); color: #2A2040; word-break: keep-all; overflow-wrap: anywhere; }
-.lg-doc { text-wrap: pretty; }   /* DETAIL-SWEEP LG-1: 마지막 줄 한 단어 고아('…경우') 줄임 — 미지원 브라우저는 지금과 같음 */
+.lg-doc { text-wrap: pretty; }   /* 마지막 줄 한 단어 고아 줄임 — 미지원 브라우저는 그대로 */
 .lg-doc p { margin: 0; }
 .lg-doc a { color: var(--lg-accent); text-underline-offset: .2em; }
 /* 본문 링크 터치 히트 영역: 인라인 상하 패딩은 줄 배치를 바꾸지 않고 누를 수 있는 면적만 넓힌다(19px → 약 45px) */
@@ -138,7 +138,7 @@
 @media (prefers-reduced-motion: reduce) { .lg-tabs a, .lg-toc__sum::after { transition: none; } }
 @media (forced-colors: active) { .lg-toc__list a[aria-current="true"] { border-left-color: Highlight; } .lg-tabs a[aria-current="page"] { outline: calc(2 * var(--px)) solid CanvasText; } }
 
-/* 반응형 정리(RESPONSIVE-AUDIT 12/23) — P3-9 터치 높이 44px(모바일·태블릿). 글자 크기·모양은 그대로, 패딩만 */
+/* 반응형 — 터치 높이 44px(모바일·태블릿). 글자 크기·모양은 그대로, 패딩만 */
 @media (max-width: 1023px) {
   .lg-tabs a { display: inline-flex; align-items: center; min-height: calc(44 * var(--px)); padding-block: 0; }
   .lg-toc__list a { display: flex; align-items: center; min-height: calc(44 * var(--px)); padding-block: calc(8 * var(--px)); }
@@ -146,15 +146,15 @@
   .lg-end { align-items: center; }
 }
 
-/* 12/24 터치(RESP-QA R-05): 터치 기기 목차 링크 31 · summary 25 · '맨 위로' 14 → 44. 마우스 화면은 그대로 */
+/* 터치 기기: 목차 링크·summary·'맨 위로' 히트 44. 마우스 화면은 그대로 */
 @media (pointer: coarse) and (min-width: 1024px) {   /* 사이드 목차(≥1024). 그 아래 접히는 상자는 이미 48 */
   .lg-toc__list a { display: flex; align-items: center; min-height: var(--tap); padding-block: 0; }
   .lg-toc__sum { display: flex; align-items: center; min-height: var(--tap); padding-block: 0; }
 }
 @media (pointer: coarse) { .lg-top { min-height: var(--tap); } .lg-tabs a { display: inline-flex; align-items: center; min-height: var(--tap); padding-block: 0; } }   /* 문서 탭 40 → 44(≥1024 터치) */
 
-/* REVIEW-PLAN A-D3(12/25) ─ 1440에서 목차+본문 묶음이 왼쪽에 붙어 오른쪽 ≈240px가 비던 것 → 묶음을 가운데로(머리도 같은 폭·같은 왼쪽 선).
-   '맨 위로'(본문 끝)는 핑크 #E2408A가 크림 끝색 위 3.9:1 → 목차 쪽 '맨 위로'와 같은 보조 잉크(≈10:1). 1023 이하 = 한 단이라 그대로 */
+/* ≥1024: 목차+본문 묶음을 가운데로(머리도 같은 폭·같은 왼쪽 선) — 왼쪽에 붙으면 1440에서 오른쪽 ≈240px가 빈다.
+   '맨 위로'(본문 끝)는 목차 쪽 '맨 위로'와 같은 보조 잉크(≈10:1, 핑크는 크림 위 3.9:1로 부족). 1023 이하 = 한 단이라 그대로 */
 @media (min-width: 1024px) {
   .lg-body { justify-content: center; }
   .lg-head__inner { margin-inline: auto; }

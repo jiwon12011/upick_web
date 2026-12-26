@@ -2,9 +2,9 @@ import {collaborations} from './data.js';
 import {externalAwards} from './award-data.js';
 
 /* 콜라보 프로젝트 상세 — award-detail.html?type=collab&id={id}
-   award-detail.js가 type==='collab'일 때 renderCollabDetail을 부른다.
+   award-detail.js가 type==='collab'일 때 renderCollabDetail을 부른다(현재 award-detail.html head가 이 주소를 projects.html#collab으로 보낸다).
    구조·카드는 시상식 상세(.ad, css/award-detail.css)와 같은 문법, 콜라보 전용 칸만 .cd-*(css/collab-detail.css).
-   지금은 히어로(커버·정보) → 다른 프로젝트만. 캠페인 내용 섹션은 실제 내용이 정해지면 새로 만든다(2026-12-23). */
+   히어로(커버·정보) → 다른 프로젝트만. 캠페인 내용 섹션은 실제 내용이 정해지면 새로 만든다. */
 
 function h(tag,attrs,...children){
  const el=document.createElement(tag);

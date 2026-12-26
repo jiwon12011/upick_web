@@ -1,11 +1,11 @@
-// 투표 상세 v2 (기본) — 데스크톱 2단 모달 · 모바일 바텀시트. 이전 팝업은 vote.html?detail=v1.
+// 투표 상세 v2 — 데스크톱 2단 모달 · 모바일 바텀시트.
 // 구조: 데스크톱 = 2단 모달(왼쪽 배너·제목·CTA / 오른쪽 현황), 모바일(≤767 + 터치 가로 높이 ≤500) = 바텀시트.
 // 같은 #vote/<id> 해시 주소를 쓰고, 이전·다음은 replaceState로 넘겨 '뒤로'가 곧 닫기가 되게 한다.
 
 import { node, mark, ring, stateMark } from './marks.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-// 바텀시트 기준 = 내비(js/nav.js)와 같은 '모바일': 세로 폰(≤767) + 휴대폰 가로(터치·높이 ≤500, QA4 P2-1 — 844×390·667×375에서 데스크톱 팝업으로 열리던 것)
+// 바텀시트 기준 = 내비(js/nav.js)와 같은 '모바일': 세로 폰(≤767) + 휴대폰 가로(터치·높이 ≤500)
 const sheet = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 
 
@@ -55,7 +55,7 @@ export function setupDetailV2(dialog, { close, go }) {
   body.replaceChildren(shell);
 
   let order = [], index = -1;
-  // 스크롤 초기화는 실제로 스크롤된 적이 있을 때만(RESP-PERF P2-1): scrollTop 쓰기는 그 자리에서 강제 레이아웃을 일으킨다.
+  // 스크롤 초기화는 실제로 스크롤된 적이 있을 때만: scrollTop 쓰기는 그 자리에서 강제 레이아웃을 일으킨다.
   // scrollTop이 바뀌면(사용자·앵커링·초기화 모두) scroll 이벤트가 오므로 읽기 없이 표시만 해 둔다.
   let scrolled = false, focusRaf = 0;
   const markScrolled = () => { scrolled = true; };
@@ -63,7 +63,7 @@ export function setupDetailV2(dialog, { close, go }) {
   board.addEventListener('scroll', markScrolled, { passive: true });
   prev.onclick = () => index > 0 && go(order[index - 1], 'prev');
   next.onclick = () => index < order.length - 1 && go(order[index + 1], 'next');
-  // keydown은 document에서 — 다시 그리는 중 포커스가 잠깐 BODY로 빠져도 ←/→가 계속 먹게(F-SUB-R1-QA #1).
+  // keydown은 document에서 — 다시 그리는 중 포커스가 잠깐 BODY로 빠져도 ←/→가 계속 먹게.
   document.addEventListener('keydown', e => {
     if (!dialog.open || dialog.classList.contains('is-closing')) return;
     if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.target.closest?.('input,textarea,[contenteditable]')) return;
@@ -99,7 +99,7 @@ export function setupDetailV2(dialog, { close, go }) {
   bar.addEventListener('pointerup', endDrag);
   bar.addEventListener('pointercancel', endDrag);
 
-  // 내용 영역에서도 끌어내려 닫기(MOBILE-OPT-MOTION #12): 내용이 맨 위(scrollTop 0)일 때 아래로 끄는 손가락만 시트가 받는다.
+  // 내용 영역에서도 끌어내려 닫기: 내용이 맨 위(scrollTop 0)일 때 아래로 끄는 손가락만 시트가 받는다.
   // 위로 밀거나 이미 스크롤된 상태에서 시작한 손가락은 끝까지 스크롤에 맡긴다(한 제스처 = 주인 하나).
   // 포인터 이벤트는 브라우저가 스크롤을 잡는 순간 pointercancel로 끊겨서, 터치 이벤트로 받고 시트가 잡을 때만 preventDefault.
   let pull = null;
@@ -161,10 +161,10 @@ export function setupDetailV2(dialog, { close, go }) {
       const art = node('div', 'vd2-art');
       const banner = ctx.media('poll-banner', poll.banner, poll.color, poll.bannerText);
       art.append(banner);
-      // ≥1024: 배너 칸이 남는 높이까지 늘고, 원본 비율 그대로(contain) 가운데 + 바탕은 같은 이미지를 크게 흐린 것(css/vote-detail-v2.css, F-R3 R3-4).
+      // ≥1024: 배너 칸이 남는 높이까지 늘고, 원본 비율 그대로(contain) 가운데 + 바탕은 같은 이미지를 크게 흐린 것(css/vote-detail-v2.css).
       // 절대 주소로: 사용자 속성 안 상대 url()은 var()를 쓰는 CSS 파일(css/) 기준으로 풀릴 수 있다
       if (poll.banner) art.style.setProperty('--vd2-art-img', `url(${JSON.stringify(new URL(poll.banner, location.href).href)})`);
-      // 상태칩은 배너 밖(메타 줄 맨 앞) — 팝업 배너가 작아 칩이 그림 속 글자를 가리던 문제(REVIEW-DESIGN P2-8)
+      // 상태칩은 배너 밖(메타 줄 맨 앞) — 배너가 작아 칩이 그림 속 글자를 가리지 않게
       const meta = node('p', 'vd2-meta');
       meta.append(stateMark(poll, dday(poll)), node('span', null, '투표 기간'), node('b', null, ctx.period(poll)));
       const title = node('h2', 'vd2-title', poll.title);
@@ -228,7 +228,7 @@ export function setupDetailV2(dialog, { close, go }) {
         void shell.offsetWidth;
         shell.dataset.swap = ctx.dir;
       }
-      // 포커스 이동은 다음 프레임 시작(rAF)으로 미룬다: render 중간에 focus()를 부르면 그 자리에서 스타일·레이아웃을 한 번 더 강제했다.
+      // 포커스 이동은 다음 프레임 시작(rAF)으로 미룬다: render 중간에 focus()를 부르면 그 자리에서 스타일·레이아웃을 한 번 더 강제한다.
       // rAF에서는 프레임 렌더링과 한 번에 계산된다. 그 사이 사용자가 포커스를 옮겼으면(Tab 등) 건드리지 않는다.
       // ←/→는 document keydown, Esc는 dialog 기본 동작이라 포커스가 한 프레임 늦어도 키보드 동작은 같다.
       let target = null;
@@ -281,7 +281,7 @@ export function closeAnimated(dialog) {
   setTimeout(once, 400);
 }
 
-/* ── Poster Relay (M2, css/poster-relay.css) ──
+/* ── Poster Relay (css/poster-relay.css) ──
    열기: 누른 카드 배너 → 상세 배너로 커지며 이어짐 / 닫기(× · Esc · 뒤로 · 끌어내리기): 같은 카드 자리로 돌아감.
    같은 문서 View Transition. 포스터 하나에만 이름(.pv-poster → poll-poster), 그동안 다른 이름(내비·제목)은 html.pv-on이 끈다.
    미지원 브라우저는 카드 중심을 transform-origin으로 삼아 그 자리에서 커지는 팝업(.pv-origin). reduced-motion은 둘 다 없음 */
@@ -330,7 +330,7 @@ function start(cls, from, update) {
 
 /** 카드 클릭으로 열기. update = 팝업을 열고 내용을 그린 뒤 끝나는 Promise(page.js route) */
 export function relayOpen(dialog, card, update) {
-  // 모바일 바텀시트(MOBILE-OPT-MOTION #5): 릴레이(스냅숏·데이터 대기 최대 350ms 동안 화면이 멈춤) 없이 탭 즉시 스크림·시트 슬라이드.
+  // 모바일 바텀시트: 릴레이(스냅숏·데이터 대기 동안 화면이 멈춤) 없이 탭 즉시 스크림·시트 슬라이드.
   // 시트가 슬라이드의 주인이고 포스터·현황은 시트 안에서 채워진다(render의 data-fill)
   if (sheet.matches) {
     dialog.style.transformOrigin = '';
@@ -340,7 +340,7 @@ export function relayOpen(dialog, card, update) {
   const from = card?.querySelector('.poll-banner');
   if (!from || !canRelay() || !onScreen(from)) {
     const done = update();
-    // 폴백(S11): 카드 중심에서 커지게. update가 동기 구간에서 showModal까지 했으므로 지금 팝업 자리를 잴 수 있다
+    // 폴백: 카드 중심에서 커지게. update가 동기 구간에서 showModal까지 했으므로 지금 팝업 자리를 잴 수 있다
     if (from && !reduce.matches && dialog.open && dialog.classList.contains('vd2-on')) {
       const c = from.getBoundingClientRect(), b = dialog.getBoundingClientRect();
       dialog.style.transformOrigin = `${c.left + c.width / 2 - b.left}px ${c.top + c.height / 2 - b.top}px`;
@@ -380,7 +380,7 @@ function relayClose(dialog, done) {
     done();   // 그사이 다시 열렸으면(is-closing 해제) done이 아무것도 하지 않는다
     if (!dialog.open && to && onScreen(to)) to.classList.add(POSTER);   // 돌아갈 카드가 화면 밖이면 포스터는 제자리에서 사라진다
   });
-  // 포커스 복원 대비(QA3 P2-4): 닫힘 전환 중의 클릭은 문서 루트(HTML)에 맞아 dialog.close()가 돌려 둔 포커스를 BODY로 떨어뜨린다
+  // 포커스 복원 대비: 닫힘 전환 중의 클릭은 문서 루트(HTML)에 맞아 dialog.close()가 돌려 둔 포커스를 BODY로 떨어뜨린다
   // (빠르게 열고 닫기 반복). 전환이 끝나거나 건너뛰어진 뒤에도 닫힌 채이고 포커스가 BODY면 이 투표의 카드로 되돌린다
   const card = to?.closest('a.poll-card');
   vt.finished.catch(() => {}).then(() => {

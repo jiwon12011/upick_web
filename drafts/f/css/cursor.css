@@ -30,7 +30,7 @@ html.has-cursor :fullscreen * { cursor: auto !important; }
 
 /* 스프라이트: 1 viewBox 단위 = 1.15cu. 핫스팟(--hx, --hy)이 (0,0)에 오게 당기고, 누름 변형도 그 점 기준 */
 .u-cursor__sprite {
-  --k: calc(1 * var(--cu));   /* 12-10 사용자 "너무 튐" → 1.25에서 20% 줄임(1440 화살표 높이 약 36px) */
+  --k: calc(1 * var(--cu));   /* 1440 화살표 높이 약 36px(튀지 않는 크기) */
   position: absolute;
   left: calc(var(--hx) * var(--k) * -1);
   top: calc(var(--hy) * var(--k) * -1);
@@ -60,7 +60,7 @@ html.has-cursor :fullscreen * { cursor: auto !important; }
   height: calc(24 * var(--cu));
   padding: 0 calc(9 * var(--cu));
   border-radius: calc(5 * var(--cu)) calc(12 * var(--cu)) calc(12 * var(--cu)) calc(12 * var(--cu));
-  /* 평소(화살표): 연한 크림 칩 + 핑크 글자로 조용히. 가리킬 때(PICK)만 아래 규칙이 젤리 핑크로 강조 — 12-10 사용자 "너무 튐" */
+  /* 평소(화살표): 연한 크림 칩 + 핑크 글자로 조용히. 가리킬 때(PICK)만 아래 규칙이 젤리 핑크로 강조 */
   background: #FFF4EC;
   color: #E0468F;
   font: 800 calc(11.5 * var(--cu))/1 var(--font-body, sans-serif);

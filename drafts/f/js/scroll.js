@@ -1,16 +1,16 @@
 import { dev } from './dev.js';
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
-// 한 엔진(이 파일)이 리본·리워드 리빌·폰 자세를 모두 소유한다.
+// 이 엔진 하나가 리본·리워드 리빌·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
 export const TIP = 0.70;     // 리본 선두가 따라가는 화면 높이 비율
-// 전광판 리빌 상태(renderDock → js/dock.js 제목 덩어리). 같은 tick에서 renderDock이 먼저 돈다(render: renderRibbon → sections)
+// 전광판 리빌 상태(renderDock → js/dock.js 제목 덩어리). 같은 tick에서 renderDock이 먼저 돈다
 export const revealState = { on: false, rv: 0, oy: .5 };
 const LEAD = 0.35;           // 선두-목표 최대 차이 (vh × 흐름 상한 k = 길이 단위)
 const POSE = { rx: 2.5, ry: 10, rz: 3 };   // 폰 스크롤 자세 진폭(deg). 모바일은 x0.7
-const TAU = { fine: 0.14, coarse: 0.09 };   // drawn 추종 시간상수(s). 데스크톱은 currentY 추종(0.14)과 한 박자. 터치(모바일)는 손가락 스크롤에 자세가 늦게 따라와 굼뜨므로 .09로 빠르게
-// 디버그(헤드리스 캡처용): ?vscroll=0.5&vh=900 -> 실제 스크롤 없이 엔진이 문서 50% 지점의 900px 뷰포트로 동작한 상태를 만든다.
+const TAU = { fine: 0.14, coarse: 0.09 };   // drawn 추종 시간상수(s). 터치는 손가락 스크롤에 자세가 늦게 따라오지 않게 더 짧게
+// 디버그(헤드리스 캡처용): ?vscroll=0.5&vh=900 → 실제 스크롤 없이 문서 50% 지점·900px 뷰포트 상태를 만든다.
 
 const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(parseFloat(dev.get('hp')))
   ? { frac: clamp(parseFloat(dev.get('vscroll')) || 0), hp: parseFloat(dev.get('hp')), h: +dev.get('vh') || 0 } : null;
@@ -79,7 +79,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
       if (e.cancelable && consume(dy)) e.preventDefault();
     }, { passive: false });
   }
-  // X 알림 게이트(?alert=1, 서브페이지 재사용 예정이라 보존). 기존 scroll 이벤트를 공유한다. 로컬 gate=0은 게이트를 해제한다.
+  // X 알림 게이트(?alert=1, 서브페이지 재사용 예정이라 보존). 기존 scroll 이벤트를 공유한다. gate=0이면 해제.
   const KEY_STEP = { ArrowDown: 40, PageDown: 0.875, ' ': 0.875, End: Infinity };
 
   function registerAlertGate(root, cards, getActive) {
@@ -197,8 +197,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     return () => { const i = measureListeners.indexOf(fn); if (i >= 0) measureListeners.splice(i, 1); };
   }
 
-  // 리본 목표 길이: 화면 70% 높이의 '진행 길이'(ribbon.progressAt: 1px당 증가 1..k로 고르게). 리본 끝(리워드 중심)이 70% 선에 닿으면 완성(문서 끝 tail 보정은 뒤에 섹션이 붙어 죽은 코드라 제거).
-  // 실제 scrollY(targetY) 기준 — lerp된 currentY와 drawn lerp가 겹쳐 생기던 이중 지연을 없앤다. 속도 부스트는 없다(멈출 때 되감김 없음).
+  // 리본 목표 길이: 화면 70% 높이의 '진행 길이'(ribbon.progressAt). 리본 끝(리워드 중심)이 70% 선에 닿으면 완성.
+  // 실제 scrollY(targetY) 기준 — lerp된 currentY를 쓰면 drawn lerp와 이중 지연이 생긴다. 속도 부스트 없음(멈출 때 되감김 방지).
   function ribbonTarget() {
     if (!ribbon) return 0;
     if (reduced || forceFull) return ribbon.total;
@@ -207,28 +207,27 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     return clamp(at(tipY), 0, ribbon.total);
   }
 
-  // 전광판 리빌(「갈라진 제목」): 리본 선단이 접점 PRE 화면 앞에 오면 접점 높이에 2px 잉크 분할선이 왼쪽부터 그어지고, 그 선에서 사진이 위아래로 열린다.
-  // (열리기 시작한 1~4px 사진 띠가 색 조각처럼 보이지 않게 rv .02까지는 사진 0 · 선만, 그 뒤 사진이 선을 대신한다)
-  // 창(프레임)은 끝까지 1배 — 확대·화면 꽉 채움 없음. 창 안 사진만 1+amp → 1로 물러난다(카메라가 뒤로 빠지는 느낌).
-  // 시간 transition이 아니라 drawn에 직결(스크럽): 리본 속도 그대로 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
-  // 물러남은 합성만: SVG <image> scale(매 프레임 사진 재래스터) 대신 벡터 요소 전체를 CSS scale(will-change → GPU 레이어 배율만)로 키운다.
-  //  창(열림 clip)은 배율이 안 걸리는 프레임에 둔다 → 다 열린 뒤 물러나는 동안엔 clip도 그대로라 다시 그릴 것이 없다.
+  // 전광판 리빌(갈라진 제목): 리본 선단이 접점 PRE 화면 앞에 오면 접점 높이에 2px 잉크 분할선이 그어지고, 그 선에서 사진이 위아래로 열린다.
+  // 창(프레임)은 1배 고정, 창 안 사진만 1+amp → 1로 물러난다(카메라가 뒤로 빠지는 느낌).
+  // drawn에 직결(스크럽): 리본 속도를 따라 나오고, 되감으면 리본 끝으로 빨려 들어간다.
+  // 물러남은 합성만: SVG <image> scale(매 프레임 재래스터) 대신 벡터 요소 전체를 CSS scale(will-change)로 키운다.
+  // 창(열림 clip)은 배율이 없는 프레임에 둔다 → 다 열린 뒤 물러나는 동안 다시 그릴 것이 없다.
   // reduced-motion·리본 없음: 무장하지 않아 처음부터 완성 상태(style.css .is-armed)
   const rewardFrame = document.querySelector('[data-reward-frame]');
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
-  // 벡터에는 사용자 정의 속성을 쓰지 않는다: 상속되는 변수가 바뀌면 SVG 자식(image) 스타일이 바뀐 것으로 잡혀 매 프레임 다시 그렸다(레이어 paintCount +1/프레임).
+  // 벡터에는 사용자 정의 속성을 쓰지 않는다: 상속 변수가 바뀌면 SVG 자식(image)이 매 프레임 다시 그려진다.
   // scale·transform-origin을 인라인으로 직접 → 합성 단계의 배율만 바뀐다
   const VEC_PROPS = ['scale', 'transform-origin', 'opacity'];
   const FRAME_VARS = ['--clip-t', '--clip-b'];   // 프레임: 열림 창(@property inherits:false — 자식 SVG로 내려가지 않는다)
-  // 분할선은 씬(프레임의 부모, 같은 상자) 안 전용 요소 하나(.c-reward__seam): 프레임의 열림 창(clip) 밖이라 잘리지 않고, 값은 그 요소에만 직접 쓴다
-  // (프레임에 상속 변수를 쓰면 SVG가 매 프레임 다시 그려졌다). 무장 동안 프레임은 진입 모션 배율·이동이 꺼져(style.css .is-armed) 씬과 같은 자리다
+  // 분할선은 씬(프레임의 부모) 안 전용 요소(.c-reward__seam): 프레임 clip 밖이라 잘리지 않고, 값은 그 요소에만 쓴다.
+  // 무장 동안 프레임은 진입 모션 배율·이동이 꺼져(style.css .is-armed) 씬과 같은 자리다
   let seamEl = null, seamKey = '';
   const PRE = .12;                                   // 리빌 시작: 접점 0.12화면 앞(쌓여 있던 제목 두 덩어리 사이에서 열린다)
   const PULL = { amp: .35, ampM: .15, o: [.36, .34], oM: [.5, .36] };   // 물러남 폭(데스크톱·모바일) · 기준점(프레임 비율) = 사진 속 U 전광판 패널
   let revealKey = '', armedFor = null, rewardTop = 0, rewardH = 0;
   function renderDock() {
     if (!rewardFrame) return;
-    // perf: 접점은 리본이 유휴 시간에 계산한다(로드 때 블롭 둘레 샘플링 40ms@1x / 160ms@4x를 첫 프레임에서 뺐다).
+    // perf: 접점은 리본이 유휴 시간에 계산한다(블롭 둘레 샘플링을 첫 프레임에서 뺌).
     // 아직 계산 전이고 리워드가 두 화면 넘게 아래면 리빌 상태를 건드리지 않는다(화면 밖) — 계산이 끝나면 onContact가 틱을 걸어 무장한다.
     // 가까우면(앵커 점프 포함) ribbon.contact 읽기가 그 자리에서 동기 계산 -> 보이기 전에 항상 올바른 상태.
     if (!reduced && !forceFull && ribbon?.contactPending && targetY + viewportHeight * 2 < rewardTop) return;
@@ -236,7 +235,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     if (!c) {
       revealState.on = false;
       if (revealKey !== 'off') {
-        rewardFrame.classList.remove('is-armed', 'is-docked', 'is-pulling', 'is-panned');
+        rewardFrame.classList.remove('is-armed', 'is-docked', 'is-pulling');
         VEC_PROPS.forEach((name) => rewardVec.style.removeProperty(name));
         FRAME_VARS.forEach((name) => rewardFrame.style.removeProperty(name));
         seamEl?.remove(); seamEl = null; seamKey = '';
@@ -254,8 +253,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     const start = Math.max(0, c.len - viewportHeight * PRE), end = ribbon.total;
     const g = clamp((drawn - start) / Math.max(1, end - start));
     const rv = g < .14 ? 0 : g < .74 ? clamp((smoothstep((g - .14) / .6) - .02) / .98) : 1;
-    // A-M3(12-25): 열리기 시작한 얇은 사진 띠(사진 윗부분 = 밤하늘)가 오른쪽 검은 띠로 보였다 → 창이 30% 열릴 때까지 사진은 0 → 1로 녹아 들고,
-    //   그동안 잉크 분할선이 사진 아래로 같이 녹아 빠진다(선 → 사진으로 바뀌는 한 박자 · 크기 점프 없음)
+    // 열리기 시작한 얇은 사진 띠가 검은 띠처럼 보이지 않게, 창이 30% 열릴 때까지 사진은 0 → 1로 녹아 들고
+    //   그동안 잉크 분할선은 사진 아래로 녹아 빠진다
     const fadeIn = smoothstep(rv / .3);
     const seam = g <= 0 ? 0 : g < .14 ? smoothstep(g / .14) : 1 - fadeIn;
     const mob = mobileQuery.matches;
@@ -278,11 +277,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     if (sk !== seamKey) { seamKey = sk; seamEl.style.opacity = sk; seamEl.style.transform = `translateY(-50%) scaleX(${sk})`; }
     rewardFrame.classList.toggle('is-pulling', g > 0 && g < 1);   // 물러나는 동안만 벡터를 GPU 레이어로(will-change) — 끝나면 1배로 다시 선명하게 래스터
     rewardFrame.classList.toggle('is-docked', g >= 1);
-    // 모바일 패닝(style.css ≤767 .is-panned): 사진이 다 열리고(rv 1) 프레임이 거의 다(92%) 화면에 들어오면 왼쪽 끝 → 오른쪽 끝 1회(시간 기반 CSS 애니메이션).
-    //   (rv 1만 보면 프레임 아래쪽이 아직 화면 밖일 때 훑기 시작했다 — 390 실측 프레임 아랫변 ≈ 화면 +115px)
-    // 끄는 건 사진이 완전히 다시 닫혔을 때(rv 0)만 → 열린 채 살짝 되감았다 내려와도 다시 처음부터 훑지 않는다. 닫힌 자리에선 왼쪽 끝으로 조용히 재무장
-    if (rv >= 1 && rewardTop + rewardH * .92 - targetY <= viewportHeight) rewardFrame.classList.add('is-panned');
-    else if (rv <= 0) rewardFrame.classList.remove('is-panned');
   }
 
   function renderRibbon(dt) {
@@ -314,7 +308,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   function fireSection(item) {
     const vh = viewportHeight;
     // pin(sticky)은 브라우저가 실제 scrollY로 고정·해제하므로 p·visible도 실제 scrollY(targetY) 기준.
-    // 지연된 currentY(τ .14s)로 재면 핀 경계에서 p가 0/1에 붙어 콜백이 안 오다가 한 번에 튄다(원판 카드1 22°→5° 등)
+    // 지연된 currentY로 재면 핀 경계에서 p가 0/1에 붙어 있다가 한 번에 튄다
     const y = item.mode === 'pin' ? targetY : currentY;
     const p = item.mode === 'pin'
       ? clamp((y - item.top) / Math.max(1, item.height - vh))
@@ -338,7 +332,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   // ---- onReach(el, fn, opts): 리본 선두가 el 중심 높이에 닿는 정도 0 -> 1 (단계 설명 등 '리본이 닿을 때 반응'하는 요소용)
   //   선두 y(문서 좌표) = ribbon.tipPoint(drawn).y — drawn의 순수 함수라 되감으면 같은 자리에서 정확히 되돌아온다.
   //   opts.lead(기본 0.3): 선두가 el 중심보다 lead x vh 위에 올 때 0, 중심에 닿으면 1. fn(sp)은 sp가 바뀔 때만(등록 직후 1회 포함).
-  //   reduced·리본 없음: drawn = total / currentY 기반 폴백이라 완성 상태(1)로 간다.
+  //   reduced·리본 없음: drawn = total(currentY 기반 폴백)이라 완성 상태(1)로 간다.
   const reaches = [];
   function measureReach(item) {
     const rect = item.el.getBoundingClientRect();
@@ -366,9 +360,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   }
 
   // 히어로: 젤리 U·커튼(js/jelly-hero.js)은 실제 scrollY의 함수다(페이지가 네이티브 스크롤로 움직이므로 lerp 값을 쓰지 않는다).
-  // 원판 끝 와이프도 여기서 같은 scrollY로 그린다(jelly-hero 풀 모드).
-  // sy = tick 시작에 읽은 실제 scrollY(perf: 리본 쓰기 뒤에 window.scrollY를 다시 읽으면 강제 스타일·레이아웃이 돈다 — 4x CPU 와이프 ~0.5ms/프레임).
-  // tick 밖 호출(초기)이나 디버그 가상 스크롤에서는 sy가 없어 이전처럼 window.scrollY를 읽는다.
+  // 원판 끝 와이프도 같은 scrollY로 그린다(jelly-hero 풀 모드).
+  // sy = tick 시작에 읽은 실제 scrollY(perf: 리본 쓰기 뒤에 window.scrollY를 다시 읽으면 강제 스타일·레이아웃이 돈다).
+  // tick 밖 호출(초기)·디버그 가상 스크롤에서는 sy가 없어 window.scrollY를 읽는다.
   function renderHero(sy) {
     if (heroWrap) heroOnScroll?.(sy ?? window.scrollY);
   }
@@ -378,8 +372,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     if (reaches.length) { const ty = tipScreenY(); reaches.forEach(item => fireReach(item, ty)); }
     renderHero(sy);
     sections.forEach(fireSection);
-    decorHook?.(drawn, currentY, viewportHeight, sy);
-
     phoneItems.forEach(item => {
       if (reduced) { item.setPose(item.base); return; }
       // 화면 위아래 한 화면 밖이면 자세 갱신을 건너뛴다
@@ -397,6 +389,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
         gx: +(item.base.gx + phase * 16).toFixed(2),
       });
     });
+    decorHook?.(drawn, currentY, viewportHeight, sy);   // 폰 자세 다음: 왕관이 이 프레임 자세를 따라간다(js/decor.js follow)
     return ribbonDone;
   }
 
@@ -438,8 +431,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   function onPageShow() { currentY = targetY = scrollNow(); refresh(); }
   function onPageHide(event) { if (!event.persisted) destroy(); else onVisibility(); }
   // 폭이 바뀔 때만 다시 측정한다. flow 높이 변화(폰트 등)는 ResizeObserver가 잡는다.
-  // (flow 안 이미지 load 캡처 리스너는 두지 않는다: 이미지는 width/height로 자리를 예약해 높이가 변하지 않고,
-  //  lazy 이미지마다 measure → ribbon.resize 전체 재빌드가 돌아 모바일 long task를 만들었다)
+  // (flow 안 이미지 load 리스너는 두지 않는다: 이미지는 width/height로 자리를 예약하고,
+  //  lazy 이미지마다 ribbon 전체 재빌드가 돌면 모바일 long task가 생긴다)
   // 폭이 바뀐 경우(창 리사이즈)는 onResize 디바운스에 맡기고, 높이만 바뀐 경우에만 즉시 재측정한다
   let flowW = -1;
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(([entry]) => {
@@ -509,8 +502,8 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
   render(1 / 60, dbg ? undefined : targetY);   // perf: 방금 읽은 scrollY를 넘긴다(리본 쓰기 뒤 window.scrollY 재읽기 = 강제 스타일 재계산)
 
-  // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나,
-  // 게이트가 잠금점으로 되돌렸다(예전 카드 게이트: y≈3930, CHECK에서 멈춤). → 정착 중(deepHold)엔 알림 게이트를 통과시키고,
+  // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나
+  // 게이트가 잠금점으로 되돌린다 → 정착 중(deepHold)엔 알림 게이트를 통과시키고,
   // 첫 measure 직후(load를 기다리지 않음) + 이후 measure마다(load 뒤 3초까지) 대상으로 다시 스크롤한다.
   // 새 scroll 리스너 없이 onMeasure 훅만 쓴다. 사용자가 직접 움직이면 즉시 손을 뗀다.
   const hashId = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return null; } })();   // 깨진 %시퀀스(URIError)면 딥링크 무시

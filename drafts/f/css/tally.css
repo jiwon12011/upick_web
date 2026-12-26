@@ -9,8 +9,8 @@
   clip-path: inset(.08em -.08em);                       /* lh 미지원 대비 */
   clip-path: inset(calc((1lh - .84em) / 2) -.08em);     /* 창 = 숫자 글리프(≈.72em) 둘레 .84em만 — 줄 높이 여백으로 이웃 숫자가 비치지 않게 */
   vertical-align: baseline;
-  /* 굴러가는 동안만 위아래 가장자리 페이드(M6): 지나가는 숫자가 창 끝에서 반으로 싹둑 잘리지 않고 흐려지며 사라진다.
-     멈춰 있을 땐 --tl-f 0%(= 마스크 없음과 같은 그림) → 최종 숫자는 또렷. 합성 마스크라 레이아웃 비용 없음 */
+  /* 굴러가는 동안만 위아래 가장자리 페이드: 지나가는 숫자가 창 끝에서 반으로 싹둑 잘리지 않고 흐려지며 사라진다.
+       멈춰 있을 땐 --tl-f 0%(= 마스크 없음과 같은 그림) → 최종 숫자는 또렷. 합성 마스크라 레이아웃 비용 없음 */
   -webkit-mask-image: linear-gradient(transparent, #000 var(--tl-f), #000 calc(100% - var(--tl-f)), transparent);
   mask-image: linear-gradient(transparent, #000 var(--tl-f), #000 calc(100% - var(--tl-f)), transparent);
 }

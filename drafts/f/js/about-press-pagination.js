@@ -5,7 +5,7 @@ if(list&&nav){
   const pageSize=3;
   const pageCount=Math.ceil(rows.length/pageSize);
   let current=1;
-  // QA6 P2-5: replaceChildren가 누른 버튼까지 새로 만들어 포커스가 body로 빠졌다 → 다시 그린 뒤 같은 자리(aria-label)로, 그 버튼이 꺼졌으면 현재 쪽 번호로
+  // replaceChildren가 누른 버튼까지 새로 만들어 포커스가 body로 빠지므로 → 다시 그린 뒤 같은 자리(aria-label)로, 그 버튼이 꺼졌으면 현재 쪽 번호로
   function render(focusLabel){
     rows.forEach((row,index)=>{row.hidden=Math.floor(index/pageSize)+1!==current});
     const keyboard=nav.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');   // 마우스로 눌렀으면 옮긴 포커스에 링을 띄우지 않는다

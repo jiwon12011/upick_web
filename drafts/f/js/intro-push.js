@@ -1,4 +1,4 @@
-// 인트로 변형 B ?intro=push(별칭 huyml) "u가 이름을 밀어서 완성한다" (~3.4s) — 장면 계약은 js/intro-variant.js 머리말
+// 인트로 변형 ?intro=push(별칭 huyml) "u가 이름을 밀어서 완성한다" (~3.4s) — 장면 계약은 js/intro-variant.js 머리말
 // 히어로 하늘색 젤리 판(벽)을 얼굴 있는 젤리 u가 3박자로 민다(힘줌 >< · 먼지 퍼프 · 판 보잉 · 쉴 때 젤리 땀) → 판 가장자리가 지나는 자리마다
 // 잉크 p·i·c·k가 튀어나오고 카운터 0% → 30% → 60% → 100%(통통 + 하트) → 판이 빠지면 놀람 → 뒤돌아 빈 첫 칸으로 점프 → 착지(행복 ^^ · 글자 도미노 · ✦)
 // → 구름 가장자리 와이프로 히어로 하늘(#CCD4F6) 공개.
@@ -7,7 +7,7 @@
 //  - 연속 상태(벽·u 포즈·점 스프링·카운터) = shell.onFrame 하나에서 transform만 쓴다(점 스프링은 0초부터 고정 스텝 적분 → 결정적)
 //  - 일회성 팝(글자·땀·✦)과 와이프(오버레이 clip-path inset, 잉크 띠, 워드마크 상승) = shell.animate(WAAPI, 장면 시계에 묶임)
 //  - filter·blur·그림자 없음. 셀 그림자 = 하드 엣지 단색 도형
-// 위치 메모(스펙과 다른 점): 글자 팝이 u에 가려지지 않게 1440은 u 바닥 92%·워드마크 37%, 390은 80%·40%.
+// 위치: 글자 팝이 u에 가려지지 않게 1440은 u 바닥 92%·워드마크 37%, 390은 80%·40%.
 // 판 이동량(G)은 "100%"가 화면 안에 들어오는 만큼으로 자동 상한. 390 카운터는 44px(88px "100%"는 남은 판 폭에 들어가지 않는다).
 
 export const PACE = 1;
@@ -118,7 +118,7 @@ export function run(shell) {
     return { pf, t };
   });
   const u = el('div', 'ip-u', stage);
-  // 공용 젤리 u v2(그늘 #C24E94 · 림 #FFD9CC · 면 + 하이라이트 #FFF7F2) + 얼굴(몸통 svg 안 → 린·squash·뒤돌기를 같이 따른다)
+  // 공용 젤리 u(그늘 #C24E94 · 림 #FFD9CC · 면 + 하이라이트 #FFF7F2) + 얼굴(몸통 svg 안 → 린·squash·뒤돌기를 같이 따른다)
   const vb = `${UB.vx} ${UB.vy} ${UB.vw} ${UB.vh}`, dc = `cx="${DOT.cx}" cy="${DOT.cy}" r="${DOT.r}"`;
   const cheeks = (op, rx) => `<ellipse cx="51" cy="196" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/><ellipse cx="101" cy="196" rx="${rx}" ry="4.5" fill="#FF4F86" opacity="${op}"/>`;
   u.innerHTML =
@@ -197,7 +197,7 @@ export function run(shell) {
     const gMax = (W - L.cRight - L.cw - L.band - L.cPad - L.E0) / (W - L.E0);
     L.G = clamp((gMax - 0.05 * gEnd) / 0.57, 0.05, m ? 0.6 : 0.8);
     L.slope = (gEnd - L.G * 0.6) / 0.6;
-    // 워드마크(A-06과 같은 크기)
+    // 워드마크
     L.wmW = m ? 77 * vw : Math.min(47 * vw, 75 * vh);
     L.wk = L.wmW / 626; L.wmH = 308 * L.wk;
     L.wmL = (W - L.wmW) / 2; L.wmT = (H - L.wmH) / 2;   // 화면 정중앙(박스 중심 y159 ≈ 글자 몸통 중심 y154)
@@ -326,7 +326,7 @@ export function run(shell) {
     u.style.transform = `translate3d(${(ps.fx - L.ox).toFixed(1)}px,${(ps.fy - L.oy).toFixed(1)}px,0) rotate(${ps.rot.toFixed(2)}deg) scale(${ps.sx.toFixed(4)},${ps.sy.toFixed(4)})`;
     const [DX, DY] = dotAt(t);
     const [lx, ly] = toLocal(ps, DX, DY);
-    const dz = ez.io(clamp((T.hop1 - t) / 0.12)); // Settle into the logo before landing.
+    const dz = ez.io(clamp((T.hop1 - t) / 0.12)); // 착지 전 로고 자리로 정착
     const dx = clamp(lx - L.ax, -lim(), lim()) * dz, dy = clamp(ly - L.ay + DOT_KICK(t) * L.uH, -lim() * 1.6, lim()) * dz;
     const dsy = DOT_SY(t), dsx = 1 + (1 - dsy) * 0.6;
     // 도착하며 점을 3D U의 점 자리·크기로(실측: 글리프 단위 −5.7, +6.3, ×.85) → 교체 프레임에서 점이 튀지 않는다

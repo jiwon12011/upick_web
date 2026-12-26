@@ -59,7 +59,7 @@ function paintHost(t) {
     ...[...host.children].filter((c) => !c.contains(t.out) && c.tagName !== 'IMG' && c.textContent.trim())];
   let last = '';
   const lay = () => {
-    // 읽기 먼저 다 하고(offsetLeft) 쓰기는 한 번에 — 요소마다 읽기·쓰기를 번갈아 강제 레이아웃이 반복되던 것(RESP-PERF2 P2-4)
+    // 읽기 먼저 다 하고(offsetLeft) 쓰기는 한 번에 — 요소마다 읽기·쓰기를 번갈아 하면 강제 레이아웃이 반복된다
     const w = host.offsetWidth, lh = parseFloat(getComputedStyle(host).lineHeight) || host.offsetHeight;
     const xs = parts.map((el) => {
       let x = 0, n = el;

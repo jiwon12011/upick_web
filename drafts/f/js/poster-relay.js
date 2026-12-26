@@ -1,4 +1,4 @@
-/* Poster Relay ② (M2, 12/25) — projects 시상식 카드 포스터 ↔ award-detail 히어로 포스터(교차 문서 View Transitions)
+/* Poster Relay ② — projects 시상식 카드 포스터 ↔ award-detail 히어로 포스터(교차 문서 View Transitions)
    css/poster-relay.css 와 짝. projects.html · award-detail.html <head>에 일반 스크립트로(pagereveal은 첫 렌더 전에 등록돼야 함).
    - 떠날 때(pageswap): 목적지 주소로 '누른 그 포스터'를 찾아 그 요소에만 view-transition-name: award-poster, 어떤 시상식인지 sessionStorage에 남김.
    - 도착(pagereveal): 남긴 id와 맞는 포스터(상세 = 히어로 포스터, 목록 = 같은 id 카드)에 같은 이름 → 카드 자리에서 상세 자리로 커지며 착지.
@@ -17,8 +17,8 @@
   var KEY = 'upick:poster', NAME = 'award-poster', TTL = 4000;
   var HERO = '#award-detail .ad-poster';
   var named = [];
-  // 모바일(≤767, MOBILE-OPT-MOTION #7): 포스터 이름 없이 화면 전체 크로스페이드 .24s(css/poster-relay.css html.pv-fade).
-  // 작은 화면은 이동 거리가 짧아 얻는 게 적고, 도착 포스터가 디코드 전이면 빈 상자·흰 프레임이 비행 내내 보였다
+  // 모바일(≤767): 포스터 이름 없이 화면 전체 크로스페이드 .24s(css/poster-relay.css html.pv-fade).
+  // 작은 화면은 이동 거리가 짧아 얻는 게 적고, 도착 포스터가 디코드 전이면 빈 상자·흰 프레임이 비행 내내 보인다
   var mob = function () { try { return matchMedia('(max-width: 767px)').matches; } catch (e) { return false; } };
 
   function idOf(href) {

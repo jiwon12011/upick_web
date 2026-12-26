@@ -1,4 +1,4 @@
-/* Projects 히어로 아트 비교 시안(개발용, ?ph=2|4 일 때만 js/ph-alt.js가 .pha를 넣음 · ?ph=0은 토글만). 쿼리 없으면 이 파일의 어떤 선택자도 걸리지 않는다.
+/* Projects 히어로 아트 비교(개발용, js/ph-alt.js가 .pha를 넣을 때만 · ?ph=0은 토글만). .pha가 없으면 이 파일의 어떤 선택자도 걸리지 않는다.
    단위: 오브젝트 내부 = cqw(아트 상자 폭 비례 → 1920 초과도 상자와 함께 커짐), 그 밖 고정 길이 = calc(N * var(--px)).
    모션: 한 번 등장 후 정지(무한 루프 없음). 반응 = stage[data-hl=축] 하나(칩·오브젝트 호버/포커스 → JS가 세팅). reduced-motion = 등장·전환 없음. */
 
@@ -42,7 +42,7 @@
 .p2-holder::before{content:"";position:absolute;left:50%;top:1.1cqw;width:8.4cqw;height:1.3cqw;translate:-50% 0;border-radius:1cqw;background:#e9dfe8;box-shadow:inset 0 .25cqw .4cqw #2a163838}
 .p2-holder::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,#ffffff9e 40%,transparent 47%,transparent 62%,#ffffff4d 66%,transparent 70%);background-size:250% 100%;background-position:100% 0;pointer-events:none;transition:background-position 1s var(--ease-flow,cubic-bezier(.16,1,.3,1))}
 
-/* ── 자리: 아트 상자(.sc-art) 위치는 시안 모드에서만 다시 잡는다(showcase.css는 그대로)
+/* ── 자리: 아트 상자(.sc-art) 위치는 비교 모드에서만 다시 잡는다(showcase.css는 그대로)
    · 오른쪽 끝 = 오른쪽 서브내비 점(.sub-rail) 안쪽에 여백을 두고 멈춤 → 1024~1440에서 점과 안 겹침
    · 세로 = 왼쪽 텍스트 블록(라벨 위 ~ 칩 아래)과 같은 중심(.ab-wrap 기준 50%; 아트 내부 구성도 상자 가운데에 놓는다) */
 @media (min-width:768px){
@@ -55,7 +55,7 @@
 
 /* ══ 2. 목걸이 패스 — U(팬)가 목에 건 세 장. 끈(직조 UPICK·스티치) → 스위블 고리 → 링 → 투명 홀더(코팅 광) → 카드(머리 · 3:4 사진 · 꼬리표) ══
    배치: 세 장 같은 폭 30.5% · 간격 3% · 높이 차(가운데가 가장 높음) 8cqw · 각도 -5 / 1.5 / 6°
-   세로: 카드 묶음(가장 높은 위 ~ 가장 낮은 아래)이 상자 가운데(50%)에 오도록 top 값을 정했다(실측 표 = 문서) */
+   세로: 카드 묶음(가장 높은 위 ~ 가장 낮은 아래)이 상자 가운데(50%)에 오도록 top 값을 정했다 */
 .pha--2{--g:linear-gradient(180deg,#f8f5fb,#cfc7da 48%,#f3eff7 52%,#aaa1b8)}
 .p2-pass{width:30.5%;top:var(--top);rotate:var(--r);transform-origin:50% calc(-1 * var(--top));z-index:var(--z,1)}
 .p2-pass--a{left:1.25%;--top:24.5cqw;--r:-5deg;--c1:#ffab66;--c2:#ff417f}
@@ -175,7 +175,7 @@
   background:rgb(255 255 255 / .72);-webkit-backdrop-filter:blur(calc(12 * var(--px))) saturate(1.3);backdrop-filter:blur(calc(12 * var(--px))) saturate(1.3);
   box-shadow:inset 0 0 0 calc(1 * var(--px)) rgb(255 255 255 / .9),0 calc(6 * var(--px)) calc(22 * var(--px)) calc(-8 * var(--px)) rgb(120 40 90 / .35);font-family:var(--font-body);white-space:nowrap}
 .phc__btn{appearance:none;border:0;margin:0;min-width:calc(40 * var(--px));padding:calc(8 * var(--px)) calc(13 * var(--px));border-radius:calc(99 * var(--px));background:none;font:750 calc(13 * var(--px))/1.2 var(--font-body);color:var(--s-ink,#1B1030);cursor:pointer;transition:color .2s,background-color .2s;position:relative}
-.phc__btn::before{content:'';position:absolute;inset:min(0px,calc(50% - var(--tap) / 2)) 0}   /* 히트 44(QA5 P2-4): translate 반올림 없이 위아래 같은 만큼 확장 */
+.phc__btn::before{content:'';position:absolute;inset:min(0px,calc(50% - var(--tap) / 2)) 0}   /* 히트 44: translate 반올림 없이 위아래 같은 만큼 확장 */
 @media (hover:hover){.phc__btn:hover{color:#e33781}}
 .phc__btn[aria-pressed="true"]{background:var(--s-ink,#1B1030);color:#fff;cursor:default}
 .phc__btn:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}

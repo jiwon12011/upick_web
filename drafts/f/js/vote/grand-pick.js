@@ -1,4 +1,4 @@
-// 그랜드픽 — 메달형(확정 12/25, _audit/GP-REDESIGN.md '확정' 절). "아티스트별 지금 가진 뱃지 개수".
+// 그랜드픽 — 메달형. "아티스트별 지금 가진 뱃지 개수".
 //   행 = 원형 사진(없으면 색 원 + 이니셜) · 이름+그룹 · 가진 뱃지만 실물 크기로 나란히 · 큰 숫자+'개'.
 //   개수 많은 순(같으면 서버 순서). 목표·분모·진행률·순위 번호·1위 강조 없음(데이터의 goal은 쓰지 않는다).
 //   자리: ≥1280 왼쪽 머리 · 오른쪽 2열×3행 / 768–1279 머리 한 줄 + 전폭 2열 / ≤767 머리 위 · 1열.
@@ -81,7 +81,7 @@ function face(artist) {
   box.append(ini);
   if (artist.image) {
     const img = node('img');
-    img.alt = '';   // 이름은 행의 sr 문장이 이미 읽음(QA7 P2-1)
+    img.alt = '';   // 이름은 행의 sr 문장이 이미 읽음
     img.loading = 'lazy';
     img.decoding = 'async';
     img.width = img.height = 112;

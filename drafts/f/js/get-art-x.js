@@ -1,4 +1,4 @@
-// 다운로드 섹션 우측 — 12-23 2차 비교 후보(사용자 고민 중 → 기본값은 그대로 A, 쿼리로만 켠다). 스타일 css/get-art-x.css.
+// 다운로드 섹션 우측 대안 아트(쿼리로만 켠다, 기본값 아님). 스타일 css/get-art-x.css.
 //   ?getart=c    젤리 U 오브제 + 앱 핵심 3가지 유리 칩
 //   ?getart=d    QR 유리 티켓(데스크톱: 폰 카메라로 바로 설치 / 모바일: QR 대신 '이 폰에서 바로 설치' 카드)
 //   ?getart=e    앱 화면을 추상화한 UI 조각(투표 게이지·하트·순위 칩) + 타이포
@@ -133,7 +133,7 @@ function staticFeed(host) {
 // blur는 작은 카드 3~4장에만, 진입·퇴장 순간에만(정지 중엔 filter 없음).
 function runFeed(gsap, host) {
   const stack = host.querySelector('.gx-f__stack');
-  const GAP = 14, MAX = 3, STEP = 1.6, EASE = 'power3.out';   // 레퍼런스 cubic-bezier(.2,.8,.2,1) ≈ power3.out (CustomEase 없이)
+  const GAP = 14, MAX = 3, STEP = 1.6, EASE = 'power3.out';   // cubic-bezier(.2,.8,.2,1) ≈ power3.out (CustomEase 없이)
   const IN = { y: 0, opacity: 1, filter: 'blur(0px)', scale: 1, duration: .9, ease: EASE, clearProps: 'filter' };
   let live = [], tl = null, visible = false, killed = false;
 

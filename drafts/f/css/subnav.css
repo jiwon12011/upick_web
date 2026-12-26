@@ -93,7 +93,7 @@ html.is-download-visible .sub-rail { opacity: 0; visibility: hidden; pointer-eve
   .sub-rail__link[aria-current="true"] .sub-rail__dot { background: Highlight; }
 }
 
-/* 12/24 터치(RESP-QA R-05): 터치 기기에서 레일 칸 24×28 → 히트 54×44. 레일을 넓히면 1024에서 콘텐츠(시상식 화살표)를 덮어 폭은 그대로 둔다. 마우스 화면은 그대로 */
+/* 터치 기기: 레일 칸 24×28 → 히트 54×44. 레일을 넓히면 1024에서 콘텐츠(시상식 화살표)를 덮어 폭은 그대로 둔다. 마우스 화면은 그대로 */
 @media (pointer: coarse) {
   .sub-rail__link { height: var(--tap); }   /* 세로: 칸 자체 44(위아래 이웃과 안 겹침) */
   .sub-rail__link::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-7 * var(--px)); right: calc(-1 * (7 * var(--px) + max(16 * var(--px), 1.39vw))); }   /* 가로: 레일 폭(36)은 그대로 — 콘텐츠 쪽은 레일 테두리까지, 바깥은 화면 끝까지 넓혀 54 */

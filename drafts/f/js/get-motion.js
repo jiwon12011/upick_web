@@ -11,9 +11,9 @@ export function detectOS() {
   return '';
 }
 
-// 12-23 우측 이미지 비교(css/get-art.css): ?getart=phone = 투표→1위 폰 두 대 · ?getart=b = 1위 폰 1대 · ?getart=old = 이전 리본+아이콘. 모듈 평가 시 1회
-// 12-23 2차 후보(js/get-art-x.js · css/get-art-x.css): ?getart=c | d | e | feed — 쿼리일 때만 CSS·모듈을 받는다(기본 로드 비용 0)
-// 12-23 사용자 결정: 기본 = 점묘 지구(stipple), 토글로 코인(뱃지)과 비교. 이전 폰 두 대는 ?getart=phone 으로만
+// 우측 이미지 변형(css/get-art.css): ?getart=phone = 투표→1위 폰 두 대 · ?getart=b = 1위 폰 1대 · ?getart=old = 리본+아이콘. 모듈 평가 시 1회
+// 대안 아트(js/get-art-x.js · css/get-art-x.css): ?getart=c | d | e | feed — 쿼리일 때만 CSS·모듈을 받는다(기본 로드 비용 0)
+// 기본 = 점묘 지구(stipple), 토글로 코인(뱃지)과 비교. 폰 두 대는 ?getart=phone 으로만
 (() => {
   const q = new URLSearchParams(location.search).get('getart');
   const v = q === 'phone' ? '' : (q || 'stipple');
@@ -27,13 +27,13 @@ export function detectOS() {
     document.head.append(css);
     import('./get-art-x.js').then((m) => m.mountGetArtX(sec, v));
   }
-  // 12-23 3차 후보(Kinetic Playground 번안): ?getart=coin = 젤리 U 트로피 코인(three) · ?getart=stipple = U 점묘 지구(canvas)
+  // ?getart=coin = 젤리 U 트로피 코인(three) · ?getart=stipple = U 점묘 지구(canvas)
   //   각자 css/get-art-<v>.css + js/get-art-<v>.js(export mount(sec)) — 쿼리일 때만 받는다
   if (v === 'coin' || v === 'stipple') {
     sec.classList.add('is-art-x', `is-art-${v}`);
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `css/get-art-${v}.css` }));
     import(`./get-art-${v}.js`).then((m) => m.mount(sec));
-    // 두 시안을 화면에서 바로 바꿔 보는 비교 토글(개발용) — 쿼리만 바꿔 #download로 다시 연다(js/get-art-compare.js)
+    // 두 아트를 화면에서 바로 바꿔 보는 비교 토글(개발용) — 쿼리만 바꿔 #download로 다시 연다(js/get-art-compare.js)
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/get-art-compare.css' }));
     import('./get-art-compare.js').then((m) => m.mountCompare(sec, v));
   }
@@ -74,7 +74,7 @@ export function mountGetMotion() {
     sec.classList.add('is-in');
   }, { rootMargin: '0px 0px -20% 0px' });
   io.observe(sec);
-  // QA6 P2-3: 등장 전에 Tab으로 스토어 버튼에 먼저 닿으면 그 자리에서 등장 완료(보임은 css :focus-within이 즉시)
+  // 등장 전에 Tab으로 스토어 버튼에 먼저 닿으면 그 자리에서 등장 완료(보임은 css :focus-within이 즉시)
   const onFocus = () => { io.disconnect(); sec.classList.add('is-in'); sec.removeEventListener('focusin', onFocus); };
   sec.addEventListener('focusin', onFocus);
   return () => { clearTrail(); io.disconnect(); sec.removeEventListener('focusin', onFocus); sec.classList.remove('is-armed', 'is-in'); };

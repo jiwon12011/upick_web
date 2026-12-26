@@ -1,7 +1,7 @@
 // 인트로 "earth"(기본) — 지구U 영상(assets/video/intro-earth-u2.mp4 1080p HEVC 5.01s 기본 / intro-earth-u.mp4 720p H.264 5.03s 모바일·저속 폴백, 둘 다 U만 나오고 글자 없음·U 위치 동일) → 히어로.
 // 영상 끝(U가 서울 구름 위에 앉는 순간)에서 U 자리에 빛 번짐 + 히어로색(라벤더→크림) 안개가 번지고,
 // sky안과 같은 "UPICK 글자 팝 → PICK 흩어짐 → u 가운데로 → 3D 젤리 U 휘리릭(회전) 탁(elastic 착지)"로 히어로가 된다.
-// 연출 값(poseAt·글자 팝·핸드오프)은 js/intro.js(sky안)에서 옮겨 왔다(원본은 건드리지 않는다). 장면 계약은 js/intro-variant.js 머리말.
+// 연출 값(poseAt·글자 팝·핸드오프)은 js/intro.js(sky안)와 같다. 장면 계약은 js/intro-variant.js 머리말.
 //
 // 시계: 영상이 주도한다. 영상 currentTime이 CUE(4.55s)에 닿으면(또는 폴백 시) 그 순간의 셸 시각 b를 기준으로 뒤 연출 전체를 예약한다(schedule(b)).
 //   b + 0.00  안개(히어로색) 페이드 인 0.5s + 영상 U 쪽으로 살짝 당김(scale 1→1.07) + 빛 번짐 2겹(b+.12)
@@ -11,9 +11,8 @@
 //   Tc + 0.82 제목 글자 팝·오브·내비·스토어(셸 heroEnter, heroDelay로 착지에 맞춤) · Tc + 1.40 종료
 // 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g/3g(head가 video를 안 만든다), play() reject, error,
 //   첫 프레임을 START_WAIT(4s) 넘게 못 받음, 장면 시계 6.2s 넘게 CUE 미도달(안전장치).
-// 버퍼링 = 기다린다(12-26 피드백 "인트로 짧아지지 않게"): 영상 currentTime이 STALL_HOLD(0.2s) 넘게 안 움직이면 shell.hold(true)로
+// 버퍼링 = 기다린다(인트로가 짧아지지 않게): 영상 currentTime이 STALL_HOLD(0.2s) 넘게 안 움직이면 shell.hold(true)로
 //   장면 시계를 멈추고, 다시 움직이면 푼다 → 영상이 중간에 잘리지 않고 4.55s 전부 + 연출이 끝까지 나온다(멈춘 시간은 셸 cap에서도 빠짐).
-//   이전(R7)은 'waiting' 0.8s면 멈춘 프레임 위로 안개를 덮어 넘어갔는데(STALL_MS), 4Mbps급 회선에선 영상 0.4s에서 잘려 인트로가 3.9s로 줄었다.
 //   상한: 누적 대기 HOLD_MAX(6s)를 넘기면 그때만 멈춘 프레임 위로 안개(느린 경로, 다운로드도 끊음). 데스크톱·빠른 회선은 대기 0 → 동작 동일.
 import { dev } from './dev.js';
 
@@ -32,7 +31,7 @@ const linearOK = typeof CSS !== 'undefined' && CSS.supports?.('animation-timing-
 const E_POP = linearOK ? `linear(${Array.from({ length: 41 }, (_, i) => +elasticOut(1, 0.5)(i / 40).toFixed(3)).join(', ')})` : 'cubic-bezier(.34,1.56,.64,1)';
 const el7 = elasticOut(1, 0.7);
 const P2IO = 'cubic-bezier(.65,0,.35,1)';
-// 12-24 피드백: U 1바퀴(≈0.33s)가 안 읽혀 ≈0.7s로. 횟수·튐 세기는 그대로
+// U 회전 ≈0.7s(더 짧으면 1바퀴가 읽히지 않는다). 횟수·튐 세기는 그대로
 const DESK = { land: 1.05, hover: 0.10, spin: 1.35, kick: 1.05, h1: 0.52, lag: 0.7 };
 const MOB = { land: 0.93, hover: 0.08, spin: 1.22, kick: 0.93, h1: 0.48, lag: 0.63 };
 
@@ -63,7 +62,7 @@ export function run(shell) {
     vid.className = 'c-ev__video';
     vid.setAttribute('aria-hidden', 'true');
     bg.append(vid);
-    // 폴백으로 넘어갈 때 다운로드까지 끊는다: DOM에서 떼기만 하면 미디어 요청(Range)이 계속돼 저속 모바일에서 수 MB를 버렸다(F-R1-PERF P1-2).
+    // 폴백으로 넘어갈 때 다운로드까지 끊는다: DOM에서 떼기만 하면 미디어 요청(Range)이 계속돼 저속 모바일에서 수 MB를 버린다.
     // source 제거 + src 속성 제거 + load() = 빈 소스로 다시 로드 → 진행 중인 요청 중단(표준 방법)
     const kill = killVid = () => { try { vid.pause(); } catch {} vid.querySelectorAll('source').forEach((s) => s.remove()); vid.removeAttribute('src'); try { vid.load(); } catch {} vid.remove(); };
     const abandon = () => { if (novid) return; novid = true; kill(); };

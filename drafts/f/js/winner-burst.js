@@ -4,10 +4,10 @@
 // 뱃지는 복제하지 않고 실제 .c-crown 하나를 사진 좌표에서 출발시킨다(.c-crown은 폰(z2)보다 위 z3이고 폰 화면 overflow 바깥 층 →
 // 클리핑 없음, 비행 중 제자리에 두 개로 보일 일 없음). 출발 좌표는 매번 getBoundingClientRect로 잰다(3D 폰·모바일 배치 그대로).
 // 팝아웃(여러 단계 연출)은 GSAP 타임라인(기술 스택 규칙: 여러 단계 = GSAP 우선). 파티클·플래시는 기존 WAAPI/CSS 그대로.
-// 규칙(12-23 피드백): 자동으로는 1번만(섹션에 들어와 자동 시연이 처음 1위를 만드는 순간).
+// 규칙: 자동으로는 1번만(섹션에 들어와 자동 시연이 처음 1위를 만드는 순간).
 //   이후엔 사용자가 왕관 뱃지(또는 1위 사진)를 누르거나, 직접 하트로 1위를 만들었을 때만 터진다 — 클릭 재생도 같은 팝아웃.
 // 파티클은 transform/opacity만. 폰 안 파티클은 .ps(overflow hidden) 안이라 3D 폰과 함께 움직인다.
-// 문구 리빌은 matvoyce.tv 레퍼런스의 줄 마스크(아래 102% → 0, power3.out 0.8s, 줄마다 0.1s) — css/winner-burst.css.
+// 문구 리빌은 줄 마스크(아래 102% → 0, power3.out 0.8s, 줄마다 0.1s) — css/winner-burst.css.
 // reduced-motion: 팝아웃·파티클 없이 왕관·사진만 잠깐 밝아진다. GSAP을 못 받으면 팝아웃 없이 제자리에서 팡.
 import { loadGsap } from './gsap-load.js';
 import { EASE } from './ease.js';
@@ -49,7 +49,7 @@ export function mountWinnerBurst(root) {
   if (!hero || !photo) return { fire() {}, auto() {}, consumeAuto() {} };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const badge = document.querySelector('[data-crown]');   // 폰 옆 왕관 뱃지(없으면 폰 안만)
-  // 12-24 사용자: 왕관 뱃지는 처음엔 없다가, 첫 '팡'(자동 시연 1회 또는 사용자가 만든 1위) 때 사진에서 튀어나와 그 뒤로 자리에 남는다
+  // 왕관 뱃지는 처음엔 없다가, 첫 '팡'(자동 시연 1회 또는 사용자가 만든 1위) 때 사진에서 튀어나와 그 뒤로 자리에 남는다
   badge?.classList.add('is-held');
   const wrap = root.closest('.c-phone')?.querySelector('.phone-wrap');   // 반동 '쿵'을 거는 원근 상자(.phone에 걸면 3D가 깨진다)
 
@@ -98,24 +98,26 @@ export function mountWinnerBurst(root) {
     const dy = s.top + s.height / 2 - (b.top + b.height / 2);
     const k0 = Math.min(.9, (s.width / b.width) * .6);   // 출발 크기: 사진 안에 들어가는 정도
     const u = (wrap?.offsetWidth || 340) / 340;          // 폰 340px 기준 1px
-    flight = gsap.timeline({ onComplete: () => { gsap.set(badge, { clearProps: 'all' }); if (wrap) gsap.set(wrap, { clearProps: 'transform' }); flight = null; } })
-      .set(badge, { transformPerspective: 700, transformOrigin: '50% 60%' })
+    // 비행은 안쪽 층(.c-crown__fly)에만 건다 — 바깥 .c-crown의 translate는 폰 자세 따라가기(js/decor.js) 몫이라 GSAP이 건드리면 안 된다
+    const fly = badge.querySelector('.c-crown__fly') || badge;
+    flight = gsap.timeline({ onComplete: () => { gsap.set(fly, { clearProps: 'all' }); if (wrap) gsap.set(wrap, { clearProps: 'transform' }); flight = null; } })
+      .set(fly, { transformPerspective: 700, transformOrigin: '50% 60%' })
       // ① 사진 위로 쏙(화면 안) — 폰 안 플래시와 같은 순간
-      .fromTo(badge, { x: dx, y: dy, z: 0, scale: k0 * .35, rotation: -24, rotationY: 0, opacity: 0 },
+      .fromTo(fly, { x: dx, y: dy, z: 0, scale: k0 * .35, rotation: -24, rotationY: 0, opacity: 0 },
         { y: dy - s.height * .12, scale: k0, rotation: -8, opacity: 1, duration: .2, ease: 'back.out(2.2)' }, .04)
       // ② 폰 경계를 넘어 앞으로 튀어나옴: 사진과 제자리 사이, 뱃지 한 개 높이만큼 위 · 커지며(z) 기울어
-      .to(badge, { x: dx * .42, y: dy * .42 - b.height * .95, z: 160, scale: 1.18, rotation: 14, rotationY: -22, duration: .34, ease: 'power2.out' })
+      .to(fly, { x: dx * .42, y: dy * .42 - b.height * .95, z: 160, scale: 1.18, rotation: 14, rotationY: -22, duration: .34, ease: 'power2.out' })
       // ③ 제자리로 떨어져 눌림
-      .to(badge, { x: 0, y: 0, z: 0, scaleX: 1.16, scaleY: .82, rotation: -3, rotationY: 0, duration: .28, ease: 'power2.in' })
+      .to(fly, { x: 0, y: 0, z: 0, scaleX: 1.16, scaleY: .82, rotation: -3, rotationY: 0, duration: .28, ease: 'power2.in' })
       .addLabel('land')
       // ④ 젤리 반동 → 정지
-      .to(badge, { y: -b.height * .1, rotation: 3, scaleX: .95, scaleY: 1.07, duration: .16, ease: 'power2.out' })
-      .to(badge, { y: 0, rotation: 0, scaleX: 1, scaleY: 1, duration: .4, ease: 'elastic.out(1, .5)' });
+      .to(fly, { y: -b.height * .1, rotation: 3, scaleX: .95, scaleY: 1.07, duration: .16, ease: 'power2.out' })
+      .to(fly, { y: 0, rotation: 0, scaleX: 1, scaleY: 1, duration: .4, ease: 'elastic.out(1, .5)' });
     // 반동 '쿵': 왕관이 폰 경계를 넘어 튀어나가는 순간(②) 폰이 반대쪽(아래·시계 방향)으로 살짝 눌렸다가 젤리로 복귀 → 비행과 폰이 한 사건으로 묶인다.
     // .phone-wrap(원근 상자)에만 건다 — scroll.js 자세(.phone의 --prx…)와 속성이 겹치지 않는다
     if (wrap) {
       flight
-        // F-R2 P2-1: 4u·1.2°는 1440에서 2.5px라 안 보였다 → 6~10px(폰 340 기준 8) · 1.6° · 살짝 눌림. 10px 넘으면 흔들림으로 읽혀 상한
+        // 폰 340 기준 8px(6~10px) · 1.6° · 살짝 눌림. 더 작으면 안 보이고, 10px 넘으면 흔들림으로 읽힌다
         .to(wrap, { y: Math.min(10, Math.max(6, 8 * u)), rotation: 1.6, scale: .985, duration: .12, ease: 'power2.out' }, .24)
         .to(wrap, { y: 0, rotation: 0, scale: 1, duration: .5, ease: EASE.gsapJelly }, .36);
     }
@@ -144,7 +146,7 @@ export function mountWinnerBurst(root) {
     const land = popOut();
     landTimer = setTimeout(() => {
       if (!outer) return;
-      // A-M1: 빠르게 스크롤해 안착 자리가 내비 바로 밑이면 위로 튀는 몫을 줄여 옆·아래로 퍼뜨린다(내비·화면 위에 잘리지 않게)
+      // 빠르게 스크롤해 안착 자리가 내비 바로 밑이면 위로 튀는 몫을 줄여 옆·아래로 퍼뜨린다(내비·화면 위에 잘리지 않게)
       const navB = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
       const r = badge.getBoundingClientRect();
       const nearTop = r.top + r.height / 2 < Math.max(0, navB) + 150;

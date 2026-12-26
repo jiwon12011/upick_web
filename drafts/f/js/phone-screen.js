@@ -6,11 +6,11 @@ import { rollText, microOn } from './micro.js';   // 득표수 글자 롤링(바
 const fmt = new Intl.NumberFormat('ko-KR');
 const rankTimers = new WeakMap();
 const COUNT_MS = 520;
-const MORPH_MS = 680;   // 1위 화면: 행 아바타 → 1위 사진 비행   // 득표 카운트업(투표·1위 화면 공통). FLIP 620ms보다 조금 먼저 끝난다
+const MORPH_MS = 680;   // 득표 카운트업(투표·1위 화면 공통, FLIP 620ms보다 조금 먼저 끝난다) · 1위 화면: 행 아바타 → 1위 사진 비행
 const FLIP_MS = 620;
 const VOTE_STEP = 250000;   // 데모 하트 1회 = 25만 표
-// 하트 1회 → 새 득표수. 바로 위(prev)를 넘어 **정확히 한 칸** 오른다(투표·1위 화면 공통, F-R2 QA P3-2).
-// 예전 max(own, prev) + 25만은 prev + 25만 = 그 위(above)인 순간 동표가 생겼다(1위 화면: 자동 시연 뒤 3위 탭 → 1위와 같은 표의 2위).
+// 하트 1회 → 새 득표수. 바로 위(prev)를 넘어 **정확히 한 칸** 오른다(투표·1위 화면 공통).
+// prev + 25만이 그 위(above)와 같아지면 동표가 생기므로
 // 그 위와 같아지거나 넘으면 prev와 above 사이 가운데로 — 다음 탭에서 above를 넘는다(1위면 그때 '팡')
 // 전제: above − prev ≥ 2(사이에 정수 자리가 있다). 연타로 차이가 1까지 줄면 호출 측이 먼저 liftAbove로 위 행들을 올린다
 const climbCount = (own, prev, above) => {
@@ -18,13 +18,13 @@ const climbCount = (own, prev, above) => {
   if (above == null || next < above) return next;
   return prev + Math.ceil((above - prev) / 2);
 };
-// 연타 한계(F-R3 QA P3-1): 가운데 끼우기를 반복하면 위쪽 표 차이가 반씩 줄어 1표까지 붙는다 → 그 상태에선 자리가 없어 두 칸 이상 뛰었다.
+// 연타 한계: 가운데 끼우기를 반복하면 위쪽 표 차이가 반씩 줄어 1표까지 붙는다.
 // 차이가 2 미만이면 prev보다 위의 행(above와 그 위 전부)이 같이 25만 표 오른다(다른 팬들도 투표 중인 것처럼) —
 // 위쪽끼리 순서·간격은 그대로, prev와 above 사이에 다시 25만 자리가 생겨 이번 탭도 정확히 한 칸 · 동표 0
 const liftAbove = (prev, above) => (above != null && above - prev < 2 ? VOTE_STEP : 0);
 
 // 순위 FLIP: 위치는 레이아웃 좌표(offsetTop + 진행 중 FLIP의 translateY)로 잰다.
-// getBoundingClientRect는 3D로 기운 폰의 투영 좌표라 rz·원근만큼 거리가 틀려 시작 프레임이 튀었다(F-R1 PHONE P2-8).
+// getBoundingClientRect는 3D로 기운 폰의 투영 좌표라 rz·원근만큼 거리가 틀려 시작 프레임이 튄다.
 // el의 root 기준 레이아웃 상자(offsetParent 사슬 합산, transform 무시). root는 position이 있는 .ps
 function boxIn(el, root) {
   let x = 0, y = 0, n = el;
@@ -66,7 +66,7 @@ function highlightRank(node, direction) {
 
 function burst(anchor, gold = false) {
   if (!anchor || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // 5갈래(72도 간격, 위에서 시작), 퍼짐 24~30px(예전 평균 약 40px의 약 70%). 색은 브랜드 톤(1위는 살구 쪽으로)
+  // 5갈래(72도 간격, 위에서 시작), 퍼짐 24~30px. 색은 브랜드 톤(1위는 살구 쪽으로)
   const RAYS = 5;
   const colors = gold ? ['#FF9B63', '#FFB37E', '#FF6F8E'] : ['#FF9B63', '#FF6F8E', '#B99BF2'];
   for (let i = 0; i < RAYS; i++) {
@@ -235,10 +235,10 @@ function mountVoteDemo(root, api) {
   });
 }
 
-// 화면 안에서만 시연한다. 사용자가 만지면 멈추고, 마지막 조작 5초 뒤에 다시 돈다(12-24).
+// 화면 안에서만 시연한다. 사용자가 만지면 멈추고, 마지막 조작 5초 뒤에 다시 돈다.
 // limit표가 쌓이면 fade 대상을 잠깐 흐렸다가 restore()로 처음 값부터 다시(숫자 튐이 안 보이게).
 const RESUME_MS = 5000;
-// first = 처음 보이자마자 한 번만 빠르게(WINNER S1: 멈춘 뒤 무반응 1.9s → 탭 큐 ≤120ms · 첫 표 ≤350ms). io = 보임 판정(기본 .55)
+// first = 처음 보이자마자 한 번만 빠르게(탭 큐 ≤120ms · 첫 표 ≤350ms). io = 보임 판정(기본 .55)
 function mountAutoDemo(root, vote, reduced, rowIndex, { limit, restore, fade, first = null, io = { threshold: .55 } }) {
   if (!('IntersectionObserver' in window)) return { pause() {}, count() {} };
   let seen=false, holdUntil=0, timer=0, cue=null, turn=0, votes=0, primed=!first;
@@ -330,7 +330,7 @@ function mountWinnerDemo(root, api) {
     };
   })];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const crown = mountWinnerBurst(root);   // 12-23 1위 '팡'(js/winner-burst.js): 자동 1회 + 이후 사용자 탭
+  const crown = mountWinnerBurst(root);   // 1위 '팡'(js/winner-burst.js): 자동 1회 + 이후 사용자 탭
   const countFrames = new Map();
   const fmtCount = (el, value) => {
     if (!el) return;
@@ -443,7 +443,7 @@ function mountWinnerDemo(root, api) {
     }
     const newRank = items.indexOf(item) + 1;
     if (newRank === 1 && oldRank > 1) {
-      // 1위 등극: 축하는 '팡'(winner-burst.js .is-pang) 하나로만 — 사진 팝·순위 펄스·문구 마스크가 한 박자(F-R1 PHONE #4).
+      // 1위 등극: 축하는 '팡'(winner-burst.js .is-pang) 하나로만 — 사진 팝·순위 펄스·문구 마스크가 한 박자.
       // 자동 시연은 처음 한 번만, 사용자가 직접 1위를 만들면 매번. 아바타가 날아가는 중이면 착지에 맞춰 터진다
       setTimeout(() => (auto ? crown.auto() : crown.fire()), morphing ? MORPH_MS - 80 : 0);
       if (!reduced.matches) highlightRank(items[1]?.node, 'down');
@@ -476,7 +476,7 @@ function mountWinnerDemo(root, api) {
   };
 
   // 자동 시연: 2·3위 행 하트로 순위 바꾸기를 반복(투표 폰과 같은 탭 큐·타이밍). '팡'은 crown.auto()가 처음 한 번만
-  // S1: 1440×900에선 폰 아래가 접힘선 밑이라 .55에 늦게 닿았다 → .3 + 아래 8% 여유, 첫 탭은 바로(왕관은 여전히 첫 팡 뒤)
+  // 1440×900에선 폰 아래가 접힘선 밑이라 보임 판정은 .3 + 아래 8% 여유, 첫 탭은 바로(왕관은 첫 팡 뒤)
   const autoDemo = mountAutoDemo(root, vote, reduced, 0, { limit: 6, restore, fade: [list, heroPhoto, hero.querySelector('.ps-best__name'), heroCount],
     first: { delay: 120, cue: 230 }, io: { threshold: .3, rootMargin: '0px 0px -8% 0px' } });
   list.addEventListener('click', (event) => {

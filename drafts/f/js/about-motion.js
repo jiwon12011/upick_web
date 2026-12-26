@@ -1,5 +1,5 @@
 // About 모션 — GSAP + ScrollTrigger 3.12.7 (메인과 같은 jsdelivr ESM). Lenis 없음.
-// 소유: motion-engineer. 마크업 훅:
+// 마크업 훅:
 //   히어로  [data-ab-hero] / [data-ab-hero-word] / [data-ab-hero-line="ahead|korea"] / [data-ab-hero-grad](선택)
 //           [data-ab-hero-sub] / [data-ab-hero-chips]
 //   카드    [data-ab-card](핵심가치 ±6deg) · [data-ab-tilt="2"](언론 카드) — 포인터 틸트 --rx/--ry + 빛 위치 --mx/--my(GSAP 없음, fine pointer만)
@@ -47,7 +47,7 @@ async function load() {
     const gsap = gm.gsap || gm.default;
     const ST = sm.ScrollTrigger || sm.default;
     gsap.registerPlugin(ST);
-    // 대기 중 ticker 공회전 줄이기(RESP-PERF P2-4): GSAP 기본은 마지막 애니메이션 뒤 120프레임(≈2s) 더 돌다 잠든다 → 30프레임.
+    // 대기 중 ticker 공회전 줄이기: GSAP 기본은 마지막 애니메이션 뒤 120프레임(≈2s) 더 돌다 잠든다 → 30프레임.
     // 새 트윈·scrub·quickTo는 GSAP가 스스로 ticker를 깨우므로 연출은 그대로다. (about 페이지에서 GSAP를 쓰는 건 이 파일뿐)
     gsap.config({ autoSleep: 30 });
     ST.config({ ignoreMobileResize: true });
@@ -208,7 +208,7 @@ function mountTimeline(gsap, ST) {
       n.classList.toggle('is-past', i < cur);
       n.classList.toggle('is-active', i === cur);
     });
-    // 월 항목은 진행선이 아니라 카드가 화면에 들어올 때 따로 켠다(아래 yearTl 트리거) — 빈 카드가 먼저 보이던 문제(F-SUB-R1-QA #4)
+    // 월 항목은 진행선이 아니라 카드가 화면에 들어올 때 따로 켠다(아래 yearTl 트리거) — 빈 카드가 먼저 보이지 않게
     // 링 퍼짐은 정방향으로 새 노드에 닿을 때 1회
     if (forward && cur >= 0 && !silent) {
       gsap.fromTo(rings[cur], { scale: 1, opacity: 0.18 },

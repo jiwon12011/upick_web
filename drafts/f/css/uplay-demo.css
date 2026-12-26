@@ -172,7 +172,7 @@
   from { transform: translateY(0); opacity: 1; }
   to { transform: translateY(16%); opacity: 0; }
 }
-/* 모바일 자세: 투표·1위 폰처럼 정면에 가깝게(기울기 약 2/3). 방향(왼쪽을 봄)만 반대 — F-R1 PHONE #5 */
+/* 모바일 자세: 투표·1위 폰처럼 정면에 가깝게(기울기 약 2/3). 방향(왼쪽을 봄)만 반대 */
 @media (max-width: 767px) { .c-flow .c-phone--check { left: auto; top: auto; --rx: 2deg; --ry: -12deg; --rz: 4deg; } }
 
 /* JOIN은 화면 하단에서 접근할 수 있게 유지한다. */
@@ -186,7 +186,7 @@
   .c-flow .c-phone--check { top:calc(var(--a-cards-y) + var(--phone-w) * 1.0496); }
   .c-flow .c-step--check { transform:translateY(-50%); }
 }
-/* 02 설명: 글 오른쪽 끝을 폰에 맞춘다 → 폰 ↔ 글 간격이 01·03과 같다(예전엔 빈 칸 폭만큼 40px 더 멀었다).
+/* 02 설명: 글 오른쪽 끝을 폰에 맞춘다 → 폰 ↔ 글 간격이 01·03과 같다.
    1023 이하는 리본을 피해 왼쪽으로 민 자리 유지(style.css) */
 @media (min-width: 1024px) {
   .c-flow .c-step--check { left:auto; right:calc(100% - var(--a-cards-x) + var(--phone-w) * .19 + var(--step-gap)); width:max-content; max-width:var(--step-w); }
@@ -194,12 +194,18 @@
 @media (min-width: 768px) {
   .c-flow .c-step--win { --sx:calc(var(--a-win-x) + var(--phone-w) * .69 + var(--step-gap)); }
 }
+/* 셋 다 아래가 같은 정도로 녹아 잘린다: 02도 01·03과 같은 크롭(.2)·페이드(12%).
+   대신 폰 화면 안에서 Join과 시트 내용을 페이드 시작선 위로 올린다 — 숨는 높이(--hide) = 화면 아랫변(폰 SVG 701.8) − 페이드 시작((.88 − 크롭) × 713.74), 1du = 폰 SVG 1단위.
+   그 자리를 내려고 포스터를 16:9 띠로(폭 72%). 시트는 아래 고정 그대로 두고 아래 패딩만 늘려 버튼 줄을 올린다(아래 빈 부분은 폰과 함께 녹는다) */
 @media (max-width: 767px) {
-  .c-flow .c-phone--check { --phone-crop:0; margin-bottom:0; }   /* 12-23: 목업 2↔3 간격(폰 아래 끝 → 다음 폰 위)을 1↔2와 같게(+16px 제거) */
-  .c-flow .c-phone--check .phone-wrap { -webkit-mask:none; mask:none; }
+  .c-flow .c-phone--check .updemo { --hide: calc((701.8 - (.88 - var(--phone-crop)) * 713.74) * var(--du)); }
+  .c-flow .c-phone--check .updemo__poster { aspect-ratio: 16 / 9; }
+  .c-flow .c-phone--check .updemo [data-updemo-join] { margin-bottom: calc(var(--hide) + 18 * var(--du)); }   /* 18 = 기울기(rz 4°)로 내려간 버튼 오른쪽 모서리까지 페이드 시작선 위에 두는 여유 */
+  .c-flow .c-phone--check .updemo__sheet { padding-bottom: calc(var(--hide) + 22 * var(--du)); }
+  .c-flow .c-phone--check .updemo__hearts { top: calc(55% - 93 * var(--du)); }   /* 포스터가 줄어든 만큼 게이지를 따라 올라간다 */
 }
 
-/* ===== 12-23 U play 시퀀스: Join 하트 차오름 → 시트(다음 화면) 게이지가 천천히 참 (js/uplay-demo.js) ===== */
+/* ===== U play 시퀀스: Join 하트 차오름 → 시트(다음 화면) 게이지가 천천히 참 (js/uplay-demo.js) ===== */
 .updemo [data-updemo-join] { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--du)); }
 .updemo__join-heart {
   --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.2C5.3 16.9 1 12.9 1 8 1 4.3 3.7 1.5 7.1 1.5c2 0 3.8 1 4.9 2.6 1.1-1.6 2.9-2.6 4.9-2.6 3.4 0 6.1 2.8 6.1 6.5 0 4.9-4.3 8.9-11 13.2z'/%3E%3C/svg%3E");
@@ -256,8 +262,8 @@
   .updemo__gauge-hearts { display: none; }
 }
 
-/* 12/24 iOS 입력 확대 방지(RESP-QA R-03): 입력은 16px 실제 글자 + transform 축소(--k = 목업 글자 / 16, js/uplay-demo.js).
-   칸(.updemo__field)이 예전 입력 상자 자리·모양을 그대로 맡는다(흰 바탕·반경·높이 = 옆 잔액 칸과 같은 줄 높이) */
+/* iOS 입력 확대 방지: 입력은 16px 실제 글자 + transform 축소(--k = 목업 글자 / 16, js/uplay-demo.js).
+   칸(.updemo__field)이 입력 상자 자리·모양을 맡는다(흰 바탕·반경·높이 = 옆 잔액 칸과 같은 줄 높이) */
 .updemo__entry .updemo__field { flex: 1; align-self: stretch; position: relative; min-width: 0; padding: 0; overflow: hidden; background: #fff; }
 .updemo__entry .updemo__field input {
   position: absolute; left: 0; top: 0;
@@ -268,7 +274,7 @@
 /* 터치 히트 44(R-03·R-06): Join(375~414에서 38~42) · ALL(27~32). ALL은 왼쪽이 입력칸이라 오른쪽(시트 여백)으로만 넓힌다 */
 .updemo [data-updemo-join], .updemo [data-updemo-all] { position: relative; }
 .updemo [data-updemo-join]::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; }
-/* 12/25 Q2-02: ALL은 오른쪽(시트 여백 14du)만으로는 모자라(390에서 37) 왼쪽 틈(gap 8du)까지 — 입력칸과는 겹치지 않는다 */
+/* ALL 히트: 오른쪽(시트 여백 14du)만으로는 모자라(390에서 37) 왼쪽 틈(gap 8du)까지 — 입력칸과는 겹치지 않는다 */
 .updemo [data-updemo-all]::after { content: ""; position: absolute; left: calc(-8 * var(--du)); right: calc(-14 * var(--du)); top: 50%; height: max(100%, var(--tap)); translate: 0 -50%; }
 /* Cancel·Confirm(높이 27~31): 위아래로만 넓힌다(폭은 이미 79 이상, 좌우로 넓히면 둘이 겹침). 폰이 3D로 기울어 화면 투영이 줄어드는 몫 +6 */
 .updemo__actions button { position: relative; }

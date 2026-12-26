@@ -1,5 +1,5 @@
 // 인트로 변형(?intro=city|push)의 공통 생명주기. 연출(장면)은 모르고 "틀"만 맡는다 — 장면 계약은 js/intro-variant.js 머리말.
-// sky안(js/intro.js)과 같은 규칙을 따른다(그 파일은 건드리지 않는다):
+// sky안(js/intro.js)과 같은 규칙을 따른다:
 // - 스킵 없음이 기본: 인트로 동안 휠·터치 이동·스크롤 키만 preventDefault(overflow 잠금 없음 = CLS 0), 끝나면 즉시 리스너 해제
 // - 탭 숨김 = 전체 일시정지(시계 t0를 숨긴 시간만큼 민다, WAAPI·오버레이 CSS 애니메이션도 멈춤) → 돌아오면 이어 재생
 // - 재생 중 reduced-motion을 켜면 / cap(벽시계 5.0s)을 넘기면 forceEnd(150ms 페이드 → end)
@@ -70,7 +70,7 @@ export function createShell({ kind }) {
   let PACE = 1, cap = CAP, t0 = 0, started = false, ended = false, settled = false, forced = false, raf = 0, hiddenAt = 0, held = [], cleanup = null, skipBtn = null;
   let holdAt = 0, holdSum = 0, holdAnims = [];   // hold: 시작 시각(performance.now, 0 = 아님) · 누적(ms) · 멈춘 WAAPI
   let jelly = null;   // attach 전이면 null(main.js 부트 전). 붙을 때 이미 끝났으면 그때 일반 모드로
-  let th = 0, tu = 0, tuScene = null, hand = {}, uDone = false, heroAnims = [];   // tu = 3D U 등장 시작(performance.now), hand = handoff 옵션   // 핸드오프 실제 시각(performance.now, 0 = 아직), U 등장 종료, 히어로 등장 애니메이션(오버레이 밖: end 뒤에도 끝까지 돈다)
+  let th = 0, tu = 0, tuScene = null, hand = {}, uDone = false, heroAnims = [];   // th = 핸드오프 실제 시각(performance.now, 0 = 아직) · tu = 3D U 등장 시작 · hand = handoff 옵션 · uDone = U 등장 종료 · heroAnims = 히어로 등장 애니메이션(오버레이 밖: end 뒤에도 끝까지 돈다)
 
   // 장면 시계(초, PACE 나눈 값). 시작 전 0, ?introt면 고정
   const clock = (now = performance.now()) => (freezeAt !== null ? freezeAt : started ? Math.max(0, ((holdAt || now) - t0) / 1000 / PACE) : 0);
@@ -231,7 +231,7 @@ export function createShell({ kind }) {
     const units = title ? [...title.querySelectorAll(mobile ? '.c-hero__w' : '.c-hero__ch')] : [];
     const gap = mobile ? 0.04 : 0.018;
     const add = (el, kf, o) => { if (el) heroAnims.push(el.animate(kf, { fill: 'backwards', ...o })); };
-    const lag = +hand.heroDelay || 0;      // (선택) 제목·오브·내비·스토어 등장만 뒤로 미룬다(s). 장면 U 착지에 글자 팝을 맞출 때(gif안)
+    const lag = +hand.heroDelay || 0;      // (선택) 제목·오브·내비·스토어 등장만 뒤로 미룬다(s). 장면 U 착지에 글자 팝을 맞출 때
     const ms = (s) => Math.round((s + lag) * 1000);
     title?.parentElement.classList.add('is-pop');
     add(stage?.querySelector('.c-hero__orb'), [{ scale: '0' }, { scale: '1' }], { duration: Math.round(HERO.orbDur * 1000), delay: ms(HERO.orb), easing: E_SOFT });

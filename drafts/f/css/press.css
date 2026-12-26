@@ -3,7 +3,7 @@
    reduced-motion = 크기·상승·링 없음, 색 변화만. 각 파일(sections.css · vote.css · showcase.css · award-detail.css)의 기존 값을 여기서 덮는다
    → 이 파일은 그 파일들보다 뒤에 링크(css/micro.css 옆). */
 
-/* 누름 .97 (고정 스토어·다운로드 스토어는 .94였다) */
+/* 누름 .97 */
 .c-store__btn:active, .c-get__btn:active { transform: scale(.97); }
 .vote-app-link { transition: transform .25s ease, box-shadow .25s ease, scale .6s var(--ease-jelly); }
 .vote-app-link:active { scale: .97; transition-duration: .25s, .25s, .12s; }
@@ -24,7 +24,7 @@
   .poll-card:hover { transform: none; }
 }
 
-/* A-M5(12-25) 탭·필터·페이지 번호 누름: 칩과 같은 .97 · .12s(개별 scale → 기존 transform·배경 전환과 겹치지 않음) */
+/* 탭·필터·페이지 번호 누름: 칩과 같은 .97 · .12s(개별 scale → 기존 transform·배경 전환과 겹치지 않음) */
 .vote-page .vote-tabs button { transition: background .25s, color .25s, scale .12s ease; }
 #countries button, .showcase .case-pagination button, .about-press-pagination button { transition: scale .12s ease; }
 .vote-page .vote-tabs button:active, #countries button:active,
@@ -39,7 +39,7 @@
 .pill-host.is-pill-flying > button { position: relative; transition: none; }   /* 이전 활성 칸의 배경이 .25s 동안 남아 알약이 둘로 보이지 않게 */
 .pill-host.is-pill-flying > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { z-index: 2; background: transparent !important; border-color: transparent !important; }
 .pill-host.is-pill-measure > button { transition: none !important; }
-/* v2: 날아오는 동안 새 활성 글자는 비활성 잉크(--pill-ink, js가 읽음) → 알약이 거의 닿으면(.is-pill-land) 원래 흰색으로 */
+/* 날아오는 동안 새 활성 글자는 비활성 잉크(--pill-ink, js가 읽음) → 알약이 거의 닿으면(.is-pill-land) 원래 흰색으로 */
 .pill-host.is-pill-flying:not(.is-pill-land) > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { color: var(--pill-ink) !important; transition: none !important; }
 .pill-host.is-pill-flying.is-pill-land > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { transition: color .12s ease !important; }
 

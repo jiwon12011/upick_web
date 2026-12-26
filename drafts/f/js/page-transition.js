@@ -3,16 +3,15 @@
    - 나가기: 같은 사이트 .html 내부 링크 클릭 → 본문(main·푸터)만 페이드아웃(.22s) → 이동(늦어도 .3s). 상단 네비·스토어 버튼은 그대로.
    - 들어오기: 직전 페이지가 남긴 표시(sessionStorage, 3초 유효)가 있을 때만 본문 페이드인(.4s).
      opacity만 — 로드 직후 ScrollTrigger 핀 위치 계산을 흔들지 않기 위해.
-   - opacity 페이드뿐이라 GSAP 대신 WAAPI(Element.animate) — CDN 도착을 기다리지 않는다(저속망 첫 방문 LCP 지연 제거).
-     이식 시 template.tsx 진입 페이드(CSS/WAAPI)로 그대로 옮길 수 있는 수준.
+   - opacity 페이드뿐이라 GSAP 대신 WAAPI(Element.animate) — CDN 도착을 기다리지 않는다(저속망 첫 방문 LCP).
    - 제외: 같은 페이지 해시 이동 · 새 창(target) · 외부 · 다운로드 · mailto/tel · 수정키/가운데 클릭 · 이미 preventDefault된 클릭 · data-no-transition.
    - 메인 index는 인트로가 재생되는 로드(html.intro-on)면 들어오는 전환 생략(인트로가 곧 등장 연출).
    - bfcache 복귀(pageshow persisted)면 숨김·애니메이션을 즉시 원상복구. reduced-motion이면 아무것도 하지 않는다(그냥 이동).
    - 안전장치: WAAPI 미지원·JS 에러여도 링크는 그대로 동작(이동은 타이머로 보장), 숨김은 늦어도 .4s 뒤 페이드 시작.
-   - Pick Relay(12-24): 크로스 도큐먼트 View Transitions 지원 브라우저(Chrome·Edge 126+, Safari 18.2+)는 css/page-relay.css가 전환을 맡고
+   - Pick Relay: 크로스 도큐먼트 View Transitions 지원 브라우저(Chrome·Edge 126+, Safari 18.2+)는 css/page-relay.css가 전환을 맡고
      이 파일은 밑줄 요소 주입·제목 이름 정리·인트로 로드 건너뛰기만 한다. 아래 WAAPI 페이드는 미지원 브라우저(Firefox 등) 폴백.
    - 비교안 ?pt=title(Title Relay, js/pt-title.js): h1 글자가 목적지 제목으로 굴러 바뀐 뒤 페이드·이동, 도착 페이지 h1은 굴러 들어온다.
-     모드는 저장하지 않고 내부 이동 URL에 pt=title을 이어 붙여 유지한다. ?micro=0이면 꺼지고 기본 페이드. 쿼리가 없으면 기존과 동일. */
+     모드는 저장하지 않고 내부 이동 URL에 pt=title을 이어 붙여 유지한다. ?micro=0이면 꺼지고 기본 페이드. */
 (function () {
   'use strict';
   var KEY = 'upick:pt';
@@ -52,7 +51,7 @@
       if (!r.height || r.bottom <= 0 || r.top >= innerHeight) h.classList.add('pr-off');
     };
     // 큰 디스플레이 제목(MONTHLY PICK · ON THE SCREEN · AHEAD KOREA · 시상식 이름): 떠날 때 화면에 보이면 옛 화면(root)에서 떼어
-    // 따로 빨리 걷는다(page-relay.css page-mark, .18s) → 새 제목이 오를 때 옛 큰 제목 잔상과 겹치지 않는다(QA Q2-05)
+    // 따로 빨리 걷는다(page-relay.css page-mark, .18s) → 새 제목이 오를 때 옛 큰 제목 잔상과 겹치지 않는다
     var MARKS = '#monthly-title, .sc-mark, .ab-hero__mark, .ad .ad-title';
     var markOut = function () {
       var m = document.querySelector(MARKS);
@@ -64,7 +63,7 @@
       if (!e.viewTransition) return;
       if (d.classList.contains('intro-on')) { e.viewTransition.ready.catch(function () {}); e.viewTransition.skipTransition(); return; }   // ready 거부(AbortError)는 의도된 것 — 콘솔 에러로 남지 않게
       ensurePick(); fitTitle();
-      // 도착 동기화(css/reveal.css): 히어로 제목·리드·칩 시작을 +.06s(About 글자 물결은 -.1s) → 옛 화면이 걷히는 순간 오르기 시작한다(QA4 P1-2).
+      // 도착 동기화(css/reveal.css): 히어로 제목·리드·칩 시작을 +.06s(About 글자 물결은 -.1s) → 옛 화면이 걷히는 순간 오르기 시작한다.
       // 클래스는 떼지 않는다 — 진행 중인 등장의 delay가 바뀌면 그 자리에서 튄다(첫 렌더 전이라 지금 붙이는 건 안전)
       d.classList.add('pr-arrive');
     };

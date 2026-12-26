@@ -1,5 +1,5 @@
-/* 시안 C 하단 섹션 — 영상 마퀴(c-reel) · 벤토 iframe 프레임(c-bento-frame) · 다운로드(c-get). 푸터는 css/footer-b.css(.upf2)
-   값은 designer 스펙 v3 §7. 토큰은 --s-* 로 묶어 값만 바꾸면 되게 했다. 동작은 js/sections.js · js/reel.js */
+/* 하단 섹션 — 영상 마퀴(c-reel) · 벤토 iframe 프레임(c-bento-frame) · 다운로드(c-get). 푸터는 css/footer-b.css(.upf2)
+   토큰은 --s-* 로 묶어 값만 바꾸면 되게 했다. 동작은 js/sections.js · js/reel.js */
 
 :root {
   /* 색 */
@@ -25,7 +25,7 @@
   --s-ease: var(--ease-flow);   /* 흐름 토큰(style.css) 별칭 */
 }
 @media (max-width: 767px) {
-  :root { --s-pad-x: max(calc(20 * var(--px)), var(--safe-x, 0px)); --s-h2: clamp(calc(28 * var(--px)), calc(8.2 * var(--vw)), calc(32 * var(--px))); --s-r-card: calc(22 * var(--px)); }   /* 섹션 여백은 --sec-y가 연속으로 줄어든다(모바일 68 고정 → 72) */
+  :root { --s-pad-x: max(calc(20 * var(--px)), var(--safe-x, 0px)); --s-h2: clamp(calc(28 * var(--px)), calc(8.2 * var(--vw)), calc(32 * var(--px))); --s-r-card: calc(22 * var(--px)); }   /* 섹션 여백은 --sec-y가 연속으로 줄어든다 */
 }
 /* 넓은 화면(≥1600): 1140 칼럼이 휑해 보이지 않게 칼럼만 한 단계 키운다(제목은 --s-h2 vw로 비례) */
 @media (min-width: 1600px) {
@@ -44,9 +44,9 @@
 
 /* =================== 1. 영상 캐러셀 =================== */
 .c-reel { background: var(--s-soft); overflow-x: clip; }
-/* 리본 섹션(크림)과의 경계: 12-23 크림 → 소프트 전환을 섹션 윗변에서 아랫변(컨트롤 줄 아래)으로 옮겼다.
-   전광판이 이 섹션 윗변으로 내려와 카드에 도킹하는 동안 바로 뒤에서 배경이 크림 → 회백으로 갈려 두 톤으로 보였다.
-   이제 도킹·캐러셀은 리본과 같은 크림 위에서 끝나고, 벤토(--s-soft)로 넘어가기 직전에 같은 길이(1440 ≈ 230px)로 풀린다 */
+/* 리본 섹션(크림)과의 경계: 크림 → 소프트 전환은 섹션 아랫변(컨트롤 줄 아래)에 둔다.
+   윗변에 두면 전광판이 카드에 도킹하는 동안 뒤 배경이 두 톤으로 갈린다.
+   도킹·캐러셀은 리본과 같은 크림 위에서 끝나고, 벤토(--s-soft)로 넘어가기 직전에 풀린다 */
 .c-reel::before {
   content: "";
   position: absolute;
@@ -69,8 +69,8 @@
 .c-reel__tile-play { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(30 * var(--px)); text-shadow: 0 calc(2 * var(--px)) calc(14 * var(--px)) #000; opacity: .78; transition: opacity .2s; }
 @media (hover: hover) { .c-reel__tile:hover .c-reel__tile-play { opacity: 1; } }
 .c-reel__tile.is-playing .c-reel__tile-play, .c-reel__tile.is-playing .c-reel__tile-caption { display: none; }
-/* 캡션 = 왼쪽 위 아티스트 칩(F-R1 P1-1). 썸네일 아래쪽에 장소·날짜 캡션이 이미 박혀 있어, 아래쪽 그라데이션 캡션은 두 겹 글자가 됐다.
-   장소(small)는 마크업·낭독 이름에 그대로 두고 화면에서만 숨긴다(사진 속 캡션이 같은 정보). 칩은 blur 없이 반투명 잉크(재생 닫기 버튼과 같은 면) */
+/* 캡션 = 왼쪽 위 아티스트 칩. 썸네일 아래쪽에 장소·날짜가 이미 박혀 있어 아래 캡션은 두 겹 글자가 된다.
+   장소(small)는 마크업·낭독 이름에 그대로 두고 화면에서만 숨긴다. 칩은 blur 없이 반투명 잉크(재생 닫기 버튼과 같은 면) */
 .c-reel__tile-caption { position: absolute; inset: max(calc(12 * var(--px)), calc(.83 * var(--vw))) auto auto max(calc(12 * var(--px)), calc(.83 * var(--vw))); max-width: calc(100% - 2 * max(calc(12 * var(--px)), calc(.83 * var(--vw)))); padding: .46em .77em; border-radius: calc(999 * var(--px)); background: rgb(20 14 28 / .62); font-size: clamp(calc(12 * var(--px)), calc(.9 * var(--vw)), calc(15 * var(--px))); font-weight: 800; line-height: 1.2; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-reel__tile-caption small { position: absolute; width: calc(1 * var(--px)); height: calc(1 * var(--px)); margin: calc(-1 * var(--px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 재생 중 플레이어(js/reel.js: 썸네일 버튼 → div.c-reel__player = video + 닫기 버튼) */
@@ -82,7 +82,7 @@
 .c-reel__more { display: inline-block; padding-block: calc(12 * var(--px)); margin-block: calc(-12 * var(--px)); color: var(--s-ink-sub); font-size: clamp(calc(14 * var(--px)), calc(1 * var(--vw)), calc(16 * var(--px))); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(74, 58, 92, .35); text-underline-offset: calc(4 * var(--px)); transition: color .2s var(--ease-out), text-decoration-color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 클릭 높이 ≥ 44px, 줄 높이는 그대로 */
 .c-reel__more:active { scale: .97; transition-duration: .2s, .2s, .12s; }   /* 눌림(스텝 01 버튼과 같은 값) */
 @media (hover: hover) { .c-reel__more:hover { color: var(--s-ink); text-decoration-color: currentColor; } }
-.c-reel__more:focus-visible { border-radius: calc(6 * var(--px)); }   /* R5(F-R4 R4-14): 링만 사각(반경 0)이던 것 — 다른 링처럼 둥글게 */
+.c-reel__more:focus-visible { border-radius: calc(6 * var(--px)); }   /* 링도 둥글게 */
 @media (max-width: 767px) {
   .c-reel { padding-top: var(--s-sec-y); padding-bottom: calc(48 * var(--px)); } /* 위: 공통 섹션 여백(390 ≈ 72 = 고정 UI 한 줄 높이). 아래 48 + 벤토 iframe 위 16 = 섹션 사이 64 */
   /* 모바일 = 자동 마퀴 대신 손가락으로 넘기는 가로 스크롤(스냅 가운데). 타일 76vw → 가운데 1장 + 양옆 살짝(≈1.2장).
@@ -98,19 +98,19 @@
   .c-reel__tile-caption { font-size: calc(13 * var(--px)); }
   .c-reel__more { font-size: calc(15 * var(--px)); }
 }
-/* 데스크톱: 도킹 직후 블롭 영상 카드가 작아(1024 ≈ 276px) 아래가 비어 보였다 → 카드를 키우고 마퀴 속도(px/s)는 비슷하게 유지 */
+/* 데스크톱: 도킹 직후 카드가 작아 보이지 않게 카드를 키우고 마퀴 속도(px/s)는 비슷하게 유지 */
 @media (min-width: 768px) {
-  /* 상한 560 → 780(12-10: 1920에서 29%로 작아 보임). 이제 다른 독립 블록처럼 --vw만 따른다(1440 = 560 그대로, 1920 ≈ 700) */
+  /* 다른 독립 블록처럼 --vw만 따른다(1440 = 560, 1920 ≈ 700) */
   .c-reel__track { --tile-w: clamp(calc(300 * var(--px)), calc(38.9 * var(--vw)), calc(780 * var(--px))); animation-duration: 75s; }
 }
 @media (prefers-reduced-motion: reduce) { .c-reel__track { animation: none; } .c-reel__stage { overflow-x: auto; } }   /* 멈출 마퀴가 없다 */
 /* =================== 2. 벤토 =================== */
 .c-bento-frame { background: var(--s-soft); }   /* iframe 안 --bg-page(라이트)와 같은 값 — 바꿀 땐 둘 다 */
 .c-bento-frame iframe { display: block; width: 100%; height: calc(calc(296 * var(--px)) + 236vw); border: 0; }
-/* 로드 전 높이 예약(CLS 방지): bento-frame.js가 실측으로 덮어쓰기 전, 내부 벤토 레이아웃 실측 높이에 맞춘 근사(F-R1 P3-7 재측정 12-23:
-   콘텐츠 폭 토큰 1200·머리 값 통일 뒤). 실측 = 벤토 문서 단독, 같은 폭.
-   <640(1열·2열): 390 1217 (기존 식 유지) · 640~983(3열): 640 957 · 768 1008 · 900 1119 · 983 1210
-   984~1440(4열): 984 714 · 1024 724 · 1180 803 · 1366 882 · 1440 897 · ≥1441(--fu 비례, 1920에서 멈춤): 1600 978 · 1920 1133 · 2560 1137 */
+/* 로드 전 높이 예약(CLS 방지): bento-frame.js가 실측으로 덮어쓰기 전, 내부 벤토 레이아웃 실측 높이에 맞춘 근사(벤토 문서 단독, 같은 폭).
+   <640(1열·2열): 390 1217 · 640~983(3열): 640 957 · 768 1008 · 900 1119 · 983 1210
+   984~1440(4열): 984 714 · 1024 724 · 1180 803 · 1366 882 · 1440 897 · ≥1441(--fu 비례, 1920에서 멈춤): 1600 978 · 1920 1133 · 2560 1137.
+   벤토 레이아웃·콘텐츠 폭을 바꾸면 다시 잰다 */
 @media (min-width: 640px) and (max-width: 983.98px) { .c-bento-frame iframe { height: max(calc(957 * var(--px)), calc(calc(286 * var(--px)) + 94vw)); } }
 @media (min-width: 984px) { .c-bento-frame iframe { height: calc(calc(320 * var(--px)) + 40vw); } }
 @media (min-width: 1441px) { .c-bento-frame iframe { height: min(calc(calc(192 * var(--px)) + 49vw), calc(1137 * var(--px))); } }
@@ -171,11 +171,11 @@
 }
 
 /* =================== 4-1. 다운로드 진입 모션 (js/get-motion.js가 .is-armed → 보이면 .is-in, 1회) ===================
-   제목 마스크 상승 → 버튼 순차. transform/opacity만. (옛 U 마크 .c-get__mark·젤리 안착은 12-25 제거 — 지금 다운로드 아트는 css/get-art.css)
+   제목 마스크 상승 → 버튼 순차. transform/opacity만. 다운로드 아트는 css/get-art.css.
    reduced-motion·JS 없음 = .is-armed가 안 붙어 이 블록 전체가 무관 */
 .c-get.is-armed .c-get__rise { transform: translateY(110%); }
 .c-get.is-armed .c-get__stores li { opacity: 0; transform: translateY(calc(16 * var(--px))); }
-.c-get.is-armed .c-get__stores li:focus-within { opacity: 1; transform: none; transition: none; }   /* QA6 P2-3: 등장 전 Tab 도착 = 즉시 보임(js/get-motion.js가 .is-in 고정) */
+.c-get.is-armed .c-get__stores li:focus-within { opacity: 1; transform: none; transition: none; }   /* 등장 전 Tab 도착 = 즉시 보임(js/get-motion.js가 .is-in 고정) */
 .c-get.is-in .c-get__rise { transform: none; transition: transform .9s var(--ease-flow) .3s; }
 .c-get.is-in .c-get__stores li { opacity: 1; transform: none; transition: opacity .6s ease .45s, transform .8s var(--ease-flow) .45s; }
 .c-get.is-in .c-get__stores li + li { transition-delay: .55s; }
@@ -207,16 +207,14 @@
 
 /* 다운로드 리본 */
 .c-get {background:radial-gradient(ellipse at 78% 48%,#ffe0ee,transparent 47%),linear-gradient(var(--s-soft),var(--s-sky));text-align:left}
-.c-get__inner {display:grid;grid-template-columns:55% 45%;width:min(100%,var(--content-max));max-width:none}   /* 콘텐츠 폭 토큰(css/tokens.css, F-R1 P2-2): 1440 = 1200(x120) · 1920 = 1500 — 벤토·푸터와 같은 왼쪽 기준선 */
+.c-get__inner {display:grid;grid-template-columns:55% 45%;width:min(100%,var(--content-max));max-width:none}   /* 콘텐츠 폭 토큰(css/tokens.css): 1440 = 1200(x120) · 1920 = 1500 — 벤토·푸터와 같은 왼쪽 기준선 */
 .c-get {padding-inline:var(--content-gutter)}
-/* F-R1 P2-3·P2-4: 섹션 사이 빈 공간을 앞 구간(영상 링크 → 벤토 라벨 ≈ 204, 1440)과 맞춘다.
-   예전 위아래 --s-sec-y(1440 143) + 아트(540) 가운데 정렬 여백이 겹쳐 벤토 카드 → 라벨 295 · 스토어 버튼 → 푸터 워드마크 332였다.
-   위 = 섹션 여백 × .4(1440 ≈ 57) · 아래 = × .25(≈ 36, 푸터 윗 여백 86이 이어진다). 모바일(세로 쌓기)은 기존 값 */
+/* 섹션 사이 빈 공간을 앞 구간과 맞춘다: 위 = 섹션 여백 × .4 · 아래 = × .25(푸터 윗 여백이 이어진다). 모바일(세로 쌓기)은 기본 값 */
 @media (min-width: 768px) {
   .c-get {padding-top:calc(var(--s-sec-y) * .4);padding-bottom:calc(var(--s-sec-y) * .25);min-height:0}
 }
 .get-label {font-size:clamp(calc(13 * var(--px)),1.12vw,calc(21 * var(--px)));letter-spacing:var(--ls-caps,.12em);font-weight:800;color:#c22a68}
-.c-get__title {font-size:min(6.25vw,calc(116 * var(--px)));line-height:1.11;letter-spacing:-.045em;margin:.35em 0;font-weight:850}   /* P3-4: -.065 → -.045(한글 굵은 디스플레이 한계선) */
+.c-get__title {font-size:min(6.25vw,calc(116 * var(--px)));line-height:1.11;letter-spacing:-.045em;margin:.35em 0;font-weight:850}   /* 한글 굵은 디스플레이 자간 한계선 */
 .c-get__title b {color:#e33781}
 .get-copy p {font-size:clamp(calc(16 * var(--px)),1.46vw,calc(28 * var(--px)));font-weight:550;margin:0;word-break:keep-all}   /* 자간은 아래 '영문 표제와 설명' 블록 */
 .c-get__stores {justify-content:flex-start;margin-top:clamp(calc(28 * var(--px)),3vw,calc(54 * var(--px)))}
@@ -228,7 +226,7 @@
 .get-art i+i {left:85%;top:66%;color:#ae7bf7;font-size:3vw}
 @media(min-width:768px) and (max-width:980px){.c-get__btn{padding:0 1em}.c-get__stores{gap:calc(8 * var(--px))}}
 @media(max-width:767px){
- .c-get__inner{display:flex;flex-direction:column-reverse;text-align:center;width:100%}   /* 좌우 = 섹션 여백 20(콘텐츠 가장자리 한 벌, F-R1 P2-7) */
+ .c-get__inner{display:flex;flex-direction:column-reverse;text-align:center;width:100%}   /* 좌우 = 섹션 여백 20(콘텐츠 가장자리 한 벌) */
  .get-art{width:min(52vw,calc(230 * var(--px)));margin-bottom:calc(20 * var(--px))}
  .c-get__title{font-size:10.4vw}
  .get-copy p{font-size:4vw}
@@ -247,7 +245,7 @@
   --home-lead-size: clamp(calc(16 * var(--px)), 1.46vw, calc(28 * var(--px)));
   --home-copy-gap: clamp(calc(12 * var(--px)), 1.2vw, calc(24 * var(--px)));
 }
-/* 섹션 머리 간격 = 공통 토큰(서브 .ab-head와 같은 문법): eyebrow →(gap-1) 제목 →(gap-2) 설명. 1440 17/17 → 16/17, 1920 23 → 20 */
+/* 섹션 머리 간격 = 공통 토큰(서브 .ab-head와 같은 문법): eyebrow →(gap-1) 제목 →(gap-2) 설명 */
 .c-reel, .c-get { --home-copy-gap: var(--head-gap-1, clamp(calc(12 * var(--px)), 1.2vw, calc(24 * var(--px)))); }
 .c-reel .c-sec__eyebrow, .c-get .get-label {
   display: block;
@@ -255,7 +253,7 @@
   font-size: var(--home-label-size);
   font-weight: 800;
   line-height: 1.2;
-  letter-spacing: var(--ls-caps, .12em);   /* 대문자 eyebrow 자간 단일 값(.14 → .12, 서브와 같음) */
+  letter-spacing: var(--ls-caps, .12em);   /* 대문자 eyebrow 자간 단일 값(서브와 같음) */
   color: #c22a68;
   text-transform: uppercase;
 }
@@ -265,7 +263,7 @@
   font-size: var(--home-lead-size);
   font-weight: 550;
   line-height: 1.55;
-  letter-spacing: var(--ls-copy, -.02em);   /* -.04 → 21~28px 카피 -.02 / 20px 이하 -.01(아래) — 한글이 뭉치지 않게 */
+  letter-spacing: var(--ls-copy, -.02em);   /* 21~28px 카피 -.02 / 20px 이하 -.01(아래) — 한글이 뭉치지 않게 */
   word-break: keep-all;
 }
 @media (max-width: 1369.98px) {   /* clamp(16px, 1.46vw, 28px)가 20px 아래인 폭 */
@@ -277,11 +275,11 @@
 @media (max-width: 767px) {
   .c-get .c-get__stores { margin-top: calc(24 * var(--px)); }
 }
-/* 12/24 R-17: 벤토 iframe이 Tab 포커스를 받을 때 링이 없던 것 — 사이트 포커스 링 한 벌, 프레임 안쪽에 그린다 */
+/* 벤토 iframe 포커스 링 — 사이트 포커스 링 한 벌, 프레임 안쪽에 그린다 */
 .c-bento-frame iframe:focus-visible { outline: var(--focus-ring); outline-offset: calc(-1 * var(--focus-w) - var(--focus-offset)); }
 
-/* REVIEW-PLAN A-D8: '진행했던 광고 보러가기' 링크 뒤 빈 띠(1440 링크 → Let's UPICK 아이브로 ≈204px) → 섹션 사이 = 공통 토큰 --sec-y 하나.
-   벤토 iframe 안 첫 블록 윗 패딩(assets/bento-reference.html: clamp(40, 4vw, 72))만큼 이 섹션 아래 패딩에서 뺀다. 모바일(48 + 16 = 64)은 그대로 */
+/* 섹션 사이 = 공통 토큰 --sec-y 하나: 벤토 iframe 안 첫 블록 윗 패딩(assets/bento-reference.html: clamp(40, 4vw, 72))만큼 이 섹션 아래 패딩에서 뺀다.
+   모바일(48 + 16 = 64)은 그대로 */
 @media (min-width: 768px) {
   .c-reel { padding-bottom: max(calc(48 * var(--px)), calc(var(--s-sec-y) - clamp(calc(40 * var(--px)), 4vw, calc(72 * var(--px))))); }
 }

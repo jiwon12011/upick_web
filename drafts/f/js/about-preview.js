@@ -9,5 +9,5 @@ if(!world){
   world.setAttribute('aria-hidden','true');
   inner.append(world);
 }
-// 12-24 사용자: About 히어로는 지구본으로 확정(data-v="F"는 about.html 마크업). 라인 안(?v=E·리본 signature 주입)은 12-25 제거
+// About 히어로 = 지구본(data-v="F"는 about.html 마크업)
 globe(world);

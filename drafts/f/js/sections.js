@@ -1,4 +1,4 @@
-// 시안 C 하단 섹션 — 영상 마퀴(js/reel.js) · 다운로드/푸터 노출 신호
+// 하단 섹션 — 영상 마퀴(js/reel.js) · 다운로드/푸터 노출 신호
 // 벤토는 iframe(assets/bento-reference.html, js/bento-frame.js)이라 여기서 마운트하지 않는다. X 알림은 js/alert.js.
 // 자체 scroll 리스너는 쓰지 않는다(진행원은 scroll.js 하나).
 import { mountReel } from './reel.js';

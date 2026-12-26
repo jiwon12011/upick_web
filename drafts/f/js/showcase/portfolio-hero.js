@@ -1,6 +1,5 @@
-// 포트폴리오 히어로 아트 (1223 피드백: 구체 대신 다른 모션)
+// 포트폴리오 히어로 아트
 //   기본       : reel   — 광고 영상 썸네일 4줄이 서로 반대 방향으로 흐르는 필름 릴. 호버하면 부드럽게 감속 정지.
-//   (12-25: 비교안 ?hero=b 스크린 월 · ?hero=sphere 옛 구체는 필름 릴 확정으로 제거)
 // 썸네일은 youtube-ads.js 최신순 → 주간 영상 동기화가 들어오면 히어로도 자동으로 최신 광고를 보여준다.
 import {youtubeAds} from './youtube-ads.js';
 
@@ -36,7 +35,7 @@ function tile(item,cls,load='now'){
   return box;
 }
 
-// 모바일 히어로(MOBILE-OPT-PERF P0-3): 첫 줄 말고는 페이지 load 뒤에 받는다 → 첫 줄 썸네일(LCP)이 폰트·나머지 썸네일과 대역폭을 나누지 않는다.
+// 모바일 히어로: 첫 줄 말고는 페이지 load 뒤에 받는다 → 첫 줄 썸네일(LCP)이 폰트·나머지 썸네일과 대역폭을 나누지 않는다.
 // 그동안 나머지 줄은 타일의 파스텔 바탕이 보인다(썸네일 실패 때와 같은 모습).
 function fillLater(root){
   const fill=()=>root.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src')});

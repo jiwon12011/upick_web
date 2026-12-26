@@ -6,7 +6,7 @@
 @media (max-width: 767px) {
   .m-cta {
     position: fixed;
-    left: calc(12 * var(--px));    /* 떠 있는 크롬(네비·하단 바) 가장자리 = 12 한 벌(F-R1 P2-7). 콘텐츠는 20 */
+    left: calc(12 * var(--px));    /* 떠 있는 크롬(네비·하단 바) 가장자리 = 12 한 벌. 콘텐츠는 20 */
     right: calc(12 * var(--px));
     bottom: max(calc(12 * var(--px)), env(safe-area-inset-bottom));
     z-index: 45;
@@ -66,7 +66,7 @@
   .m-cta__btn:active { scale: none; }   /* 누름은 색만 */
 }
 
-/* 12/24 모바일 가로(RESP-QA R-09 ①): 높이 ≤500에서 전체 폭 56px 바가 화면의 19%를 덮어 스텝 설명을 가림 →
+/* 모바일 가로(높이 ≤500): 전체 폭 56px 바는 화면의 19%를 덮어 스텝 설명을 가린다 →
    오른쪽 아래 작은 알약(44)으로. 노치 쪽 여백은 safe-area */
 @media (max-width: 767px) and (orientation: landscape) and (max-height: 500px) {
   .m-cta { left: auto; right: max(12px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }

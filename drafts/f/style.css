@@ -1,4 +1,4 @@
-/* 시안 C — 페이지·히어로·flow 배치(정지 레이아웃). 폰은 css/phone.css */
+/* 페이지·히어로·flow 배치(정지 레이아웃). 폰은 css/phone.css */
 
 :root {
   /* 큰 화면 완화 단위(독립 블록 전용): 1440 이하는 1vw 그대로, 넘는 폭은 증가분의 3/4만(1920 ≈ 1.25배), 상한 20px.
@@ -12,8 +12,8 @@
   --paper-hi: color-mix(in srgb, var(--paper) 45%, #fff);
   --paper-lo: color-mix(in srgb, var(--paper) 90%, #FFEFF0);
 
-  /* 이징 2종(사용자 확정): 흐름 = expo.out 계열(등장·리빌·페이드·스크럽 보간), 젤리 = 감쇠 스프링(U·블롭·X 알림 카드·덱 부채 등 탄성).
-     JS 쪽 같은 값: js/ease.js(EASE). linear() 미지원 브라우저는 아래 @supports에서 back-out 근사로 내려간다 */
+  /* 이징 2종: 흐름 = expo.out 계열(등장·리빌·페이드·스크럽 보간), 젤리 = 감쇠 스프링(U·블롭·X 알림 카드·덱 부채 등 탄성).
+       JS 쪽 같은 값: js/ease.js(EASE). linear() 미지원 브라우저는 아래 @supports에서 back-out 근사로 내려간다 */
   --ease-flow: cubic-bezier(.16, 1, .3, 1);
   /* 감쇠 스프링 ζ .55 · ω 11(오버슈트 약 12.6%, 끝에서 정착) 31점 샘플 */
   --ease-jelly: linear(0, .058, .2, .383, .572, .745, .889, .997, 1.07, 1.111, 1.126, 1.122, 1.106, 1.084, 1.06, 1.038, 1.018, 1.003, .993, .987, .984, .984, .986, .989, .992, .995, .997, .999, 1.001, 1.001, 1);
@@ -95,9 +95,8 @@ html { overflow-x: clip; }
   top: var(--nav-top);
   left: 50%;
   z-index: 50;
-  /* 1440 = 560. 100% - 760px는 스토어(글자 하한 때문에 비율보다 덜 줄어듦)와의 충돌 가드라 px 유지.
-     width가 아니라 min-width: 내용(탭 라벨 + 언어 버튼)이 더 길면 알약이 내용만큼 늘어난다 — 1180~1250에서 Portfolio·Projects·KO가
-     넘쳤던 문제, 그리고 나중에 번역으로 라벨 길이가 바뀌어도 안전. 평소(1440 등)엔 내용이 더 짧아 기존 폭 그대로 */
+  /* 1440 = 560. 100% - 760px는 스토어와의 충돌 가드라 px 유지.
+       width가 아니라 min-width: 내용(탭 라벨 + 언어 버튼)이 더 길면 알약이 내용만큼 늘어난다(좁은 폭·번역 라벨 대비) */
   min-width: min(calc(38.9 * var(--vw)), calc(100% - calc(760 * var(--px))));
   height: var(--nav-h);
   border: calc(1 * var(--px)) solid rgba(255, 255, 255, .7);
@@ -150,11 +149,10 @@ html { overflow-x: clip; }
   transition: transform .2s ease;
 }
 @media (hover: hover) { .c-nav__list a:hover::after { transform: scaleX(1); } }
-/* 홈 워드마크(히어로 개편 전 임시): 메뉴 링크와 같은 크기·색, 굵기·자간만 달리해 구분 */
+/* 홈 워드마크: 메뉴 링크와 같은 크기·색, 굵기·자간만 달리해 구분 */
 .c-nav__home a { font-weight: 800; letter-spacing: .08em; }
-/* 메인에 있을 때(index.html만 홈 링크에 aria-current="page")는 워드마크를 브랜드 그라데이션 글자로.
-   색은 히어로 원판 "UPICK"(.c-lede strong · css/hero.css)과 같은 글자용 그라데이션 → 같은 페이지의 큰 UPICK과 짝.
-   같은 색을 거울처럼 한 번 더 이어 붙인 200% 크기: 평소엔 앞 절반(주황→보라 전체), 호버 때 뒤 절반(보라→주황)으로 천천히 흐른다(상시 애니메이션 없음) */
+/* 메인(index.html만 홈 링크에 aria-current="page")에서는 워드마크를 브랜드 그라데이션 글자로 — 히어로 원판 "UPICK"(css/hero.css)과 같은 색.
+   같은 색을 거울처럼 이어 붙인 200% 크기: 평소엔 앞 절반, 호버 때 뒤 절반으로 흐른다(상시 애니메이션 없음) */
 .c-nav__home a[aria-current="page"] {
   background: linear-gradient(100deg, #F2692E, #EE4C78, #CC4D9E, #8C6BE0, #CC4D9E, #EE4C78, #F2692E) 0 0 / 200% 100%;
   -webkit-background-clip: text;
@@ -204,8 +202,7 @@ html { overflow-x: clip; }
 .c-store { transition: opacity .25s ease, visibility .25s; }
 html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility: hidden; }
 
-/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백 ~ 스토어 사이에 끼운다. 좌우 여백 = 콘텐츠 여백 토큰(--content-gutter, 768~1023 = 32 · 1024~1179 = 56, R5) —
-   콘텐츠 시작 32 vs 네비 40이 어긋나던 문제(F-R2 QA P3-4). 스토어 오른쪽도 같은 값(좌우 대칭). 서브페이지도 같은 파일·같은 토큰 */
+/* 768~1179: 가운데 정렬을 풀고 왼쪽 여백 ~ 스토어 사이에 끼운다. 좌우 여백 = --content-gutter(콘텐츠 시작선과 일치, 좌우 대칭). 서브페이지도 같은 토큰 */
 @media (max-width: 1179px) and (min-width: 768px) {
   .c-nav { left: var(--content-gutter); right: calc(380 * var(--px)); width: auto; transform: none; }
   .c-store { right: var(--content-gutter); }
@@ -220,9 +217,9 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* 모바일 메뉴 버튼·시트·스크림은 ≤767 전용(index.html 사본 마크업). 768 이상은 위 데스크톱 네비 그대로 */
 .c-nav__menu, .c-nav__sheet, .c-nav__scrim { display: none; }
 
-/* 모바일(≤767): 모바일 네이티브 바 — 왼쪽 UPICK 워드마크 | 오른쪽 메뉴 버튼(44). 섹션 링크·스토어는 드롭다운 시트(js/nav.js).
-   바 위치·높이(top 12 · 44 → 하단 56)는 이전과 같다: 앵커 scroll-margin(.c-reward 32 · .c-sec 84 · 스텝 제목 180)이 이 값에 맞춰져 있다.
-   아래로 스크롤하면 바가 위로 빠지고(html.is-nav-hidden), 위로 스크롤하면 돌아온다 — 판정은 scroll.js 틱 훅(새 scroll 리스너 없음) */
+/* 모바일(≤767) 바: 왼쪽 UPICK 워드마크 | 오른쪽 메뉴 버튼(44). 섹션 링크·스토어는 드롭다운 시트(js/nav.js).
+   바 위치·높이(top 12 · 44 → 하단 56)는 앵커 scroll-margin(.c-reward 32 · .c-sec 84 · 스텝 제목 180)의 기준이다.
+   아래로 스크롤하면 바가 숨고(html.is-nav-hidden) 위로 스크롤하면 돌아온다 — 판정은 scroll.js 틱 훅 */
 @media (max-width: 767px) {
   .c-nav {
     top: calc(12 * var(--px));
@@ -342,6 +339,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   .c-nav__links a small { color: var(--ink-sub); font: 600 calc(13 * var(--px))/1 var(--font-body); letter-spacing: 0; }
   .c-nav__links a:active { background: rgba(255, 95, 162, .1); }
   .c-nav__links a:focus-visible { outline: var(--focus-ring); outline-offset: calc(-3 * var(--px)); }   /* 패널 안쪽(넘침 잘림)이라 안으로 그린다 */
+  [data-nav-sheet]:focus { outline: none; }   /* 탭으로 메뉴를 열 때 시트 자체가 포커스를 받음(js/nav.js) — 시트에는 링 없음 */
   .c-nav__stores { display: grid; grid-template-columns: 1fr 1fr; gap: calc(8 * var(--px)); margin-top: calc(8 * var(--px)); }
   .c-nav__store {
     display: flex;
@@ -373,8 +371,8 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
   }
   html.is-nav-open .c-nav__scrim { opacity: 1; visibility: visible; transition: opacity .25s ease, visibility 0s; }
 }
-/* 12-10 모바일 2차: 누름 감(press) 통일 — 메뉴 버튼·시트 링크·스토어 버튼(여기), 하단 CTA(css/mcta.css)·폰 하트(css/phone-screen.css).
-   scale(개별 속성)만 → 기존 transform과 섞이지 않는다. 짧게 눌리고(.1s) 젤리로 돌아온다. reduced-motion은 scale 없이 색만 */
+/* 누름 감 통일 — 메뉴 버튼·시트 링크·스토어 버튼(여기), 하단 CTA(css/mcta.css)·폰 하트(css/phone-screen.css).
+   scale 개별 속성만 써서 기존 transform과 섞이지 않는다. 짧게 눌리고(.1s) 젤리로 복귀. reduced-motion은 색만 */
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .c-nav__menu, .c-nav__links a, .c-nav__store { transition: scale .32s var(--ease-jelly), background-color .15s ease; }
   .c-nav__menu:active, .c-nav__links a:active, .c-nav__store:active { scale: .97; transition-duration: .1s, .15s; }
@@ -385,7 +383,7 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
 /* 리본 섹션 배경: 크림 바탕에 구간별 색 온도 이동(01 따뜻 → 02 앰버 → 03 라벤더, 좌우 교차, 스텝 y 약 22/52/83%에 맞춤) */
 .c-flow {
   position: relative;
-  z-index: 4; /* 원판(.c-breath, z 3) 위: 화면 밖 진입점에서 오는 리본이 플로 윗변 위(원판 끝자리)로 넘쳐도 잘리지 않는다(와이프가 원판 문구를 숨긴 뒤에만 보이는 구간) */
+  z-index: 4; /* 원판(.c-breath, z 3) 위: 화면 밖에서 오는 리본이 플로 윗변 위로 넘쳐도 잘리지 않게(와이프가 원판 문구를 숨긴 뒤에만 보이는 구간) */
   overflow-x: clip; /* 카드 스트립·리본이 만드는 가로 넘침을 섹션에서 자른다 */
   background-color: var(--paper);
   /* 맨 위 층: 윗변에서 50svh 동안 평평한 크림 → 원판 끝(평평한 크림)과 이어지게 아래 색 번짐을 덮는다(윗변 수평 이음매 방지) */
@@ -393,15 +391,14 @@ html.is-download-visible .c-store { opacity: 0; pointer-events: none; visibility
     linear-gradient(180deg, var(--paper) 0, color-mix(in srgb, var(--paper) 0%, transparent) 50svh),
     /* 아랫변: 마지막 라벤더 번짐을 평평한 크림으로 눕혀 끝낸다 → 다음 섹션(.c-reel::before 크림 → --s-soft)과 선 없이 이어짐 */
     linear-gradient(0deg, var(--paper) 0, color-mix(in srgb, var(--paper) 0%, transparent) 45svh),
-    /* [미리보기] U 로고 사선(-25°) 반복 패턴 — 정적, 위 두 크림 덮개 아래라 윗·아랫변에서 자연스럽게 사라진다. ?upattern=0이면 끔(js/dev.js → html.no-upattern) */
+    /* U 로고 사선(-25°) 반복 패턴 — 정적, 위 두 크림 덮개 아래라 윗·아랫변에서 자연스럽게 사라진다. ?upattern=0이면 끔(js/dev.js → html.no-upattern) */
     var(--upattern-img),
-    /* 구간별 색 온도 번짐(radial 4개). U 패턴이 켜져 있으면 뺀다(12-10 사용자: 패턴과 겹치면 지저분) — ?upattern=0일 때만 되살린다 */
+    /* 구간별 색 온도 번짐(radial 4개). U 패턴과 겹치면 지저분해서 ?upattern=0일 때만 쓴다 */
     var(--flow-glow);
   background-size: 100% 100%, 100% 100%, var(--upattern-size) var(--upattern-size), 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-position: center top;
   --flow-glow: linear-gradient(#0000, #0000);
-  /* 패턴 타일(220 정사각, U 2개를 -25° 로 엇갈려 배치, 주황 4.5%). 12-10 사용자: U를 더 크게·더 연하게·주황으로(주황 4.5%).
-     타일 크기는 폭 비율(1440 ≈ 360px → U 높이 약 150px, 좁은 폰은 하한 220px) */
+  /* 패턴 타일(U 2개를 -25°로 엇갈려 배치, 주황 4.5%). 타일 크기는 폭 비율(1440 ≈ 360px), 좁은 폰은 하한 220px */
   --upattern-size: max(calc(220 * var(--px)), calc(25 * var(--vw)));
   --upattern-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%23FF8A3D' fill-opacity='.045'%3E%3Cg transform='translate(55 55) rotate(-25) scale(.52) translate(-77 -138)'%3E%3Cpath d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle cx='118' cy='78.78' r='24.38'/%3E%3C/g%3E%3Cg transform='translate(165 165) rotate(-25) scale(.52) translate(-77 -138)'%3E%3Cpath d='M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z'/%3E%3Ccircle cx='118' cy='78.78' r='24.38'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
@@ -416,24 +413,20 @@ html.no-upattern .c-flow {
 /* reduced-motion: 와이프·문구 숨김이 없어 정적 원판 칸3과 겹치지 않게 기존 쌓임(원판 아래)으로 */
 @media (prefers-reduced-motion: reduce) { .c-flow { z-index: auto; } }
 .c-flow__box {
-  /* 높이/폭. 1위 폰 -> 전광판 구간을 절반으로 줄였다(앞 구간의 절대 위치는 그대로: 이전 3.2222 기준 vote 14%/cards 30%/win 70%).
-     카드 스트립 폭 = 3×card-w+여백 ≈ 55.4cqw → left 40%면 오른쪽 95% 안에 완전히 들어온다(JS 밀어내기 불필요) */
-  /* 02 CHECK → 03 YOUR PICK 단축(사용자 확정): 1위 폰과 그 아래 전부를 0.40W 당겼다(2.54 → 2.14).
-     vote·cards는 절대 위치(W 배수) 그대로 → %만 새 비율로 환산. 리본 꼬리 점(ribbon.js DESKTOP_POINTS)도 같은 만큼 압축 */
-  /* 꼬리 단축(2.14 → 2.0, QA 빈 화면): 1위 폰 그림자 아래 0.24W가 리본만 보이는 빈 화면이었다 → 0.14W 당김.
-     모든 목업·소품은 절대 위치(W 배수) 그대로 %만 환산(×1.07). 리본은 DESKTOP_POINTS가 절대 위치라 마지막 하강만 짧아진다 */
+  /* 높이/폭. 카드 스트립 폭 ≈ 55.4cqw → left 40%면 오른쪽 95% 안에 들어온다(JS 밀어내기 불필요) */
+  /* vote·cards는 절대 위치(W 배수) 기준을 %로 환산한 값. 리본 꼬리 점(ribbon.js DESKTOP_POINTS)과 함께 조정한다 */
   --flow-ratio: 2.12;
   --a-vote-x: 23%;  --a-vote-y: 22.61%; /* 투표폰 중심(= 0.452W, 이전과 같음) */
   --a-cards-x: 40%; --a-cards-y: 35%; /* 카드 스트립을 첫 구간 쪽으로 당겨 스텝 간격을 조정 */
   --a-win-x: 54%;   --a-win-y: 70%;   /* WIN 목업과 설명을 왼쪽으로 모으고 리본이 뒤로 지나갈 여백을 둔다 */
   /* 설명은 자기 목업의 세로 중앙에 붙이고, 회전한 폰 외곽에서 약 44px 떨어뜨린다. */
-  /* 목업 ↔ 설명 간격은 폰 크기에 비례(12-10: 폰을 키운 1920에서 글이 붙어 보임). 1440 ≈ 51px, 1920 ≈ 76px */
+  /* 목업 ↔ 설명 간격은 폰 크기에 비례(1440 ≈ 51px, 1920 ≈ 76px) */
   --step-gap: max(calc(44 * var(--px)), calc(var(--phone-w) * .2));
   --step-w: clamp(calc(380 * var(--px)), 26.4cqw, calc(560 * var(--px)));
   --a-s1-x: calc(var(--a-vote-x) + var(--phone-w) * .69 + var(--step-gap));
   --a-s1-y: var(--a-vote-y);
   --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w));
-  --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);   /* 02 설명 = U play 폰 세로 중심(폰 높이 = 폭 × 2.0992의 절반). 예전엔 motion.js가 카드 줄 높이를 재서 넣었다 */
+  --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);   /* 02 설명 = U play 폰 세로 중심(폰 높이 = 폭 × 2.0992의 절반) */
   --a-s3-x: calc(var(--a-win-x) - var(--phone-w) * .615 - var(--step-gap) - var(--step-w));
   --a-s3-y: var(--a-win-y);
   --phone-w: max(calc(190 * var(--px)), calc(var(--ribbon-w) * .85));   /* 리본 굵기에 비례(1440=257, 1920=343, 모바일은 190 하한) */
@@ -443,7 +436,7 @@ html.no-upattern .c-flow {
   aspect-ratio: 1 / var(--flow-ratio);
   container-type: inline-size; /* 카드 치수 cqw = 박스 폭 */
 }
-/* F-R2 P2-2: 스텝 02 글 → 폰 거리(1440 ≈ 180, 01·03 ≈ 100) — 리본이 글·폰 사이를 지나가서 리본 여유를 남기는 +40까지만 당긴다(+80은 글 끝이 리본에 닿음) */
+/* 스텝 02 글 → 폰 거리: 리본이 글·폰 사이를 지나가므로 리본 여유를 남기는 +40까지만 당긴다(+80은 글 끝이 리본에 닿음) */
 @media (min-width: 1280px) {
   .c-flow__box { --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w) + calc(40 * var(--px))); }
 }
@@ -505,7 +498,7 @@ html.no-upattern .c-flow {
   min-height: calc(3 * 1.55em);   /* 타이핑 전후 높이 동일 */
   margin: 0;
   color: var(--ink-sub);
-  font: 500 clamp(calc(22 * var(--px)), 1.53cqw, calc(30 * var(--px)))/1.55 var(--font-body);   /* 상한 26 → 30: 1920에서 커진 폰·카드와 비율 맞춤(1920 ≈ 29) */
+  font: 500 clamp(calc(22 * var(--px)), 1.53cqw, calc(30 * var(--px)))/1.55 var(--font-body);   /* 1920에서 커진 폰·카드와 비율 맞춤 */
   word-break: keep-all;
   text-wrap: balance;   /* 끝 어절 한 개만 다음 줄로 떨어지지 않게 */
 }
@@ -530,8 +523,7 @@ html.no-upattern .c-flow {
 .c-phone--win  { left: var(--a-win-x);  top: var(--a-win-y); }
 
 /* =================== 리워드: 빌보드 블롭 벡터(사진 리빌·도킹, js/dock.js · js/scroll.js) =================== */
-/* 리본 꼬리가 프레임 왼쪽 가장자리 +20px 안쪽(세로 중앙)으로 들어가 숨는다 → 프레임 z(3) > 리본(0).
-   (예전 진입 모션 motion.css --rs/--ry는 마크업 없이 헛돌아 제거) */
+/* 리본 꼬리가 프레임 왼쪽 가장자리 +20px 안쪽(세로 중앙)으로 들어가 숨는다 → 프레임 z(3) > 리본(0) */
 .c-reward {
   position: relative;
   /* #reward는 섹션 앵커: 상단 패딩을 빼고 프레임을 고정 내비 하단 + 비율 여백(1440=32px)에 놓는다. 내비가 큰 화면에서 커져도 같이 따라간다 */
@@ -558,8 +550,7 @@ html.no-upattern .c-flow {
 }
 
 /* 리워드 끝 장면: 전광판은 직사각형 프레임으로 펼쳐진다 */
-/* 데스크톱은 화면 폭의 62%로 1440·1920 같은 비율(1440 → 893px, 1920 → 1190px). 80vw는 과하게 커 보여 약 22% 줄였다.
-   태블릿 쪽은 780px 아래로 줄지 않되 92vw를 넘지 않고, 낮은 화면에선 높이(78svh)로 멈춘다.
+/* 데스크톱은 화면 폭의 62%(1440·1920 같은 비율). 태블릿은 780px 아래로 줄지 않되 92vw를 넘지 않고, 낮은 화면은 높이(78svh)로 멈춘다.
    리본·윤곽 경로는 JS가 씬 박스를 실측하므로 크기만 바꿔도 따라온다 */
 .c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; width: min(92vw, max(calc(780 * var(--px)), 62vw), 78svh * 1709 / 967); }
 .c-reward__frame {
@@ -571,19 +562,19 @@ html.no-upattern .c-flow {
 .c-reward__vector { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(24 * var(--px)) calc(30 * var(--px)) rgba(83, 43, 110, .12)); }
 /* 리본이 닿으면 분할선에서 직사각형 사진이 위아래로 열린다(js/scroll.js renderDock). 창(clip)은 프레임에 — 프레임은 1배.
    창 안 사진은 1.35(모바일 1.15) → 1로 물러난다: 벡터 요소 전체의 scale(JS 인라인, 합성)만 바뀐다. 도킹(.is-docked)·연출 축소(js/dock.js 인라인 clip)에서는 이 창을 쓰지 않는다 */
-/* 창 변수는 프레임 자신만 쓴다 → 상속 끔: 상속되면 매 프레임 SVG 자식까지 스타일이 바뀐 것으로 잡혀 사진 레이어를 다시 그렸다 */
+/* 창 변수는 프레임 자신만 쓴다 → 상속 끔(상속되면 매 프레임 SVG 자식 스타일이 바뀐 것으로 잡혀 사진 레이어를 다시 그린다) */
 @property --clip-t { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
 @property --clip-b { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
 .c-reward__frame.is-armed:not(.is-docked) { clip-path: inset(var(--clip-t) 0 var(--clip-b)); }
 .c-reward__frame.is-armed .c-reward__vector { opacity: 1; }
-/* 물러나는 동안만: GPU 레이어 + overflow hidden(사진은 viewBox와 같은 상자라 잘리는 것 없음). overflow visible이면 배율이 바뀔 때마다
-   SVG 바깥 넘침 영역이 바뀐 것으로 잡혀 매 프레임 다시 그렸다(측정: 60프레임 중 37회 → 1회) */
+/* 물러나는 동안만: GPU 레이어 + overflow hidden(사진은 viewBox와 같은 상자라 잘리는 것 없음).
+   overflow visible이면 배율이 바뀔 때마다 SVG 넘침 영역이 바뀐 것으로 잡혀 매 프레임 다시 그린다 */
 .c-reward__frame.is-armed.is-pulling .c-reward__vector { will-change: transform; overflow: hidden; }
 /* 분할선(js/scroll.js가 씬에 만드는 .c-reward__seam): 리본이 닿기 직전 접점 높이에 2px 잉크 선이 왼쪽부터 그어지고(opacity·scaleX),
-   사진이 열리기 시작하면(rv > 0) 사라진다 — 1~4px 사진 띠가 색 조각처럼 보이던 구간이 없다. 프레임(z 3) 위 */
+   사진이 열리기 시작하면(rv > 0) 사라진다. 프레임(z 3) 위 */
 .c-reward__seam { position: absolute; z-index: 4; left: 0; top: 50%; width: 100%; height: calc(2 * var(--px)); background: #1b1030; opacity: 0; transform-origin: left center; pointer-events: none; }
 /* 리빌 중엔 drop-shadow 끔(clip repaint마다 blur 재계산 방지), 도킹되면 부드럽게 켠다.
-   포인터도 통과: 물러나는 동안 벡터 상자는 1.35배로 프레임 밖까지 걸친다(보이는 건 clip 창뿐) → 위쪽 섹션 버튼(태블릿 U play Confirm 등)을 가로채지 않게 */
+   포인터도 통과: 물러나는 동안 벡터 상자가 1.35배로 프레임 밖까지 걸쳐 위쪽 버튼을 가로채지 않게 */
 .c-reward__frame.is-armed:not(.is-docked) .c-reward__vector { filter: none; pointer-events: none; }
 .c-reward__frame.is-armed .c-reward__vector { transition: filter .5s var(--ease-flow); }
 /* 도킹 한 방: .is-docked가 붙는 순간 1회. 젤리 안착(transform) + 핑크 글로우(별도 레이어 opacity/transform만, filter 애니메이션 없음).
@@ -595,7 +586,6 @@ html.no-upattern .c-flow {
 }
 .c-reward__frame.is-armed.is-docked .c-reward__vector { transform-origin: 50% 55%; animation: c-dock-settle .32s var(--ease-flow, ease-out) both; }
 .c-reward__frame.is-armed.is-docked::after { animation: c-dock-glow .9s ease-out both; }
-@keyframes c-bb-pan { from { transform: none; } to { transform: translateX(-1233.33px); } }   /* 모바일 전광판 패닝(아래 ≤767 규칙에서만 건다) */
 @keyframes c-dock-settle {
   0% { transform: scale(1); }
   38% { transform: scale(.992); }
@@ -613,12 +603,11 @@ html.no-upattern .c-flow {
   .c-reward__frame::after, .c-reward__frame .c-reward__vector { animation: none !important; }
 }
 .c-reward__vector image { width: 100%; height: 100%; }
+.c-reward__chip { display: none; }   /* 모바일(≤767) 풀백 리빌 전용 장소 칩 — 아래 ≤767 블록에서만 보인다 */
 
-/* 데스크톱 좌우 균형(12-10 사용자: VOTE 오른쪽이 비고 CHECK는 너무 왼쪽, YOUR PICK은 오른쪽 치우침 — 1920에서 두드러짐).
-   01 폰+설명 → 오른쪽, 02 설명+스트립 → 오른쪽, 03 설명+1위 폰 → 왼쪽. 설명 위치는 목업 앵커에서 계산되므로 앵커만 옮긴다.
-   1440 넘는 폭에서는 폰·카드를 1440 비율보다 한 단계 더 키운다(12-10 사용자: 1920에서 목업·CHECK 카드가 작아 보임).
-   --xw = 1440 넘는 폭(이하 0) → 모든 값이 폭에 대해 연속(구간 경계에서 튀지 않음). 1920: 폰 ≈ 381px(1440 비율이면 343), 카드 ≈ 292px,
-   세 폰의 가로 자리는 맨 아래 '바깥 여백' 블록의 --pin-x가 정한다.
+/* 데스크톱 좌우 균형: 01 폰+설명 → 오른쪽, 02 설명+스트립 → 오른쪽, 03 설명+1위 폰 → 왼쪽. 설명 위치는 목업 앵커에서 계산되므로 앵커만 옮긴다.
+   1440 넘는 폭에서는 폰·카드를 1440 비율보다 한 단계 더 키운다.
+   --xw = 1440 넘는 폭(이하 0) → 모든 값이 폭에 대해 연속. 세 폰의 가로 자리는 맨 아래 '바깥 여백' 블록의 --pin-x가 정한다.
    cqw는 이 변수를 쓰는 자손(.c-phone) 기준으로 풀리므로 = .c-flow__box 폭 */
 @media (min-width: 1280px) {
   .c-flow__box {
@@ -628,17 +617,17 @@ html.no-upattern .c-flow {
 }
 
 /* =================== 모바일 =================== */
-/* 12-10 모바일 정리(사용자 승인): 절대 배치(박스 % 앵커) 대신 세로 흐름 스택.
-   이전 5.34W 박스(390 = 2083px)는 카드 → 빈칸 → 기운 폰 → 빈칸이 반복됐고, 폰(190px) 글자 ~6px·하트 18–21px로 작았다.
-   지금: 설명 카드(배지+제목 한 줄) → 12px → 폰(62vw, 정면에 가깝게, 아래 20%는 크림으로 녹아 잘림) → 다음 설명.
+/* 모바일은 절대 배치(박스 % 앵커) 대신 세로 흐름 스택:
+   설명 카드(배지+제목 한 줄) → 12px → 폰(62vw, 정면에 가깝게, 아래 20%는 크림으로 녹아 잘림) → 다음 설명.
    리본(js/ribbon.js mobileGeometry)은 요소 레이아웃 박스를 실측하므로 흐름 배치를 그대로 따라온다.
    왕관(css/decor.css)은 --a-win-x/y를 읽는다 → 1위 폰이 박스 마지막 자식이라 박스 아래 기준으로 계산해 넘긴다 */
 @media (max-width: 767px) {
   .c-flow__box {
     --phone-w: clamp(calc(200 * var(--px)), 62vw, calc(280 * var(--px)));
     --phone-h: calc(var(--phone-w) * 2.0992);   /* 폰 높이 = 폭 × 713.74/340 */
-    --phone-crop: .2;                            /* 아래 20%는 레이아웃에서 빼고 마스크로 녹인다 */
-    --box-pb: 0px;   /* 12-10 모바일 2차: 1위 폰 잘림선 = 박스 바닥(리워드가 바로 이어 올라온다) */
+    /* 아래 20%는 레이아웃에서 빼고 마스크로 녹인다(세 폰 공통, 페이드 = 폰 높이 12%). 02 화면 안 Join·시트는 페이드 위로 올려 둔다(css/uplay-demo.css) */
+    --phone-crop: .2;
+    --box-pb: 0px;   /* 1위 폰 잘림선 = 박스 바닥(리워드가 바로 이어 올라온다) */
     --a-win-x: 56%;
     --a-win-y: calc(100% - var(--box-pb) - var(--phone-h) * (.5 - var(--phone-crop)));
     aspect-ratio: auto;
@@ -660,11 +649,11 @@ html.no-upattern .c-flow {
     row-gap: calc(8 * var(--px));
     width: auto;
     max-width: none;
-    margin: 0 calc(20 * var(--px));   /* 12-10 모바일 2차: 화면 좌우 20px 고정(기존 4%) */
+    margin: 0 calc(20 * var(--px));   /* 화면 좌우 20px 고정 */
     padding: calc(14 * var(--px)) calc(18 * var(--px)) calc(16 * var(--px));
     border: calc(1 * var(--px)) solid rgba(255, 255, 255, .7);
     border-radius: calc(22 * var(--px));
-    background: rgba(255, 251, 227, .62);   /* 12-10 사용자: 불투명하면 리본이 잘린 것처럼 보임 → 반투명으로 리본 선이 살짝 비치게(배지는 크림 테로 분리) */
+    background: rgba(255, 251, 227, .62);   /* 반투명: 불투명하면 리본이 잘린 것처럼 보인다(배지는 크림 테로 분리) */
     box-shadow: 0 calc(8 * var(--px)) calc(24 * var(--px)) calc(-14 * var(--px)) rgb(45 27 58 / .25);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다 */
   }
@@ -689,7 +678,7 @@ html.no-upattern .c-flow {
     margin: calc(12 * var(--px)) auto calc(var(--phone-h) * var(--phone-crop) * -1);
   }
   /* 아래 20% 페이드: 기울어진 폰 테두리가 상자 밖으로 나가므로, 원근 상자(.phone-wrap)를 위 6%·양옆 15% 넓히고 거기에 마스크를 건다
-     (상자 폭에 마스크/클립을 걸면 양옆 테두리가 잘렸다). .phone은 원래 자리로 되돌려 크기·원근은 그대로 */
+       (상자 폭에 걸면 양옆 테두리가 잘린다). .phone은 원래 자리로 되돌려 크기·원근은 그대로 */
   .c-flow .c-phone .phone-wrap {
     top: -6%; left: -15%; right: -15%; bottom: 0;
     perspective-origin: calc(11.5385% + var(--po, 50%) * .76923) 52.83%;
@@ -704,68 +693,76 @@ html.no-upattern .c-flow {
 
 /* 리워드·리본 토큰 모바일 */
 @media (max-width: 767px) {
-  :root { --ribbon-w: 18vw; }   /* js/ribbon.js mobileGeometry stroke(W × .18)와 동일. 26vw는 화면을 덮었다 */
+  :root { --ribbon-w: 18vw; }   /* js/ribbon.js mobileGeometry stroke(W × .18)와 동일 */
   .c-reward { scroll-margin-top: calc(48 * var(--px)); padding-top: calc(24 * var(--px)); }   /* 내비 하단 56 + 여유 16 - 섹션 패딩 24 */
   .c-reward__frame { padding: 0; border-radius: 0; }
-  /* 12-10 사용자: 모바일 전광판은 세로 블롭. 가로 블롭(1709:967)은 390에서 326×184(화면 높이 22%)로 답답했다.
-     viewBox 900×1200(3:4)과 같은 비율 — 블롭 윤곽·사진 크롭은 index.html 스크립트가 바꾼다(데스크톱 그대로).
-     폭은 화면 거의 전부(좌우 8px, 블롭 볼록부만 닿고 나머진 안쪽으로 들어가 여백처럼 보인다), 낮은 화면은 높이 68svh에서 멈춘다.
-     390×844 → 374×499(59%) · 360×740 → 344×459(62%) · 320×568 → 290×386(68%) · 430×932 → 414×552(59%) */
-  .c-reward__scene { aspect-ratio: 3 / 4; width: min(100vw - 2 * var(--content-gutter, calc(20 * var(--px))), 68svh * 3 / 4); }   /* 12-15 A안: 블롭 → 둥근 사각 카드(윤곽은 index.html data-d-m). 좌우 = 콘텐츠 여백 20(F-R1 P2-7, 예전 92vw = 390에서 16/15) */
-  /* 12-23 세로 크롭(578×770) 왼쪽 가장자리 간판 글자('Apple Music' → 'usic')가 반쯤 잘려 보였다.
-     이미지 상자(viewBox 900×1200 단위, CSS가 width/height 속성보다 우선)를 4/3배로 키우고 오른쪽 끝을 맞춰 원본 왼쪽 225 단위를 프레임 밖으로 민다.
-     135만 밀면 'usic'은 빠지지만 그 아래 왼쪽 'pelé' 간판이 반쯤 잘렸다 → 둘 다 빠지는 225. 세로 여분 400은 위 1/3 · 아래 2/3(군중)에서 던다.
-     대가: 표시 밀도 1.61x → 1.21x(파일 교체 없이 가능한 범위). U 전광판이 화면 중심이 된다 */
+  /* 모바일 전광판은 세로 비율 — viewBox 900×1200(3:4). 윤곽·사진 크롭은 index.html 스크립트가 바꾼다(데스크톱 그대로).
+       폭은 화면 거의 전부(좌우 8px), 낮은 화면은 높이 68svh에서 멈춘다 */
+  .c-reward__scene { aspect-ratio: 3 / 4; width: min(100vw - 2 * var(--content-gutter, calc(20 * var(--px))), 68svh * 3 / 4); }   /* 둥근 사각 카드(윤곽은 index.html data-d-m). 좌우 = 콘텐츠 여백 20 */
+  /* 세로 크롭 왼쪽 가장자리 간판 글자가 반쯤 잘려 보이지 않게, 이미지 상자(viewBox 단위, CSS가 width/height 속성보다 우선)를 4/3배로 키우고
+       오른쪽 끝을 맞춰 원본 왼쪽 225 단위를 프레임 밖으로 민다. 세로 여분 400은 위 1/3 · 아래 2/3에서 던다. U 전광판이 화면 중심이 된다 */
   .c-reward__vector { overflow: hidden; }   /* 커진 상자가 viewBox 밖으로 넘친 부분을 자른다(리빌 clip-path가 없는 정적·reduced-motion 상태에서도) */
-  /* 12-26 피드백("잘리는데, 왼쪽부터 오른쪽까지 한 번 샤악 다 보이게"): 세로 크롭 파일 대신 가로 사진(16:9)을 높이에 맞춰 cover(폭 2133.33 단위)로 넣는다.
-     확대 없음(cover 그대로) — 이동만. 정적(JS 없음·reduced-motion) = 가운데(-616.67). 리빌 무장 중엔 왼쪽 끝에서 기다렸다가
-     사진이 다 열리면(.is-panned, js/scroll.js renderDock) 오른쪽 끝(-1233.33)까지 한 번 훑는다. 되감아 사진이 다시 닫히면(rv 0) 왼쪽 끝으로 재무장.
-     SVG 자식 transform이라 합성이 아닌 재래스터지만 상자가 화면 폭 하나(≈374×499)이고 1.6s 한 번뿐 */
-  .c-reward__vector image { x: 0; y: 0; width: 2133.33px; height: 1200px; transform: translateX(-616.67px); }   /* SVG 사용자 단위(viewBox 900×1200 기준) — --px 변환 대상 아님 */
-  .c-reward__frame.is-armed .c-reward__vector image { transform: none; }
-  .c-reward__frame.is-armed.is-panned:not(.is-pan-scrub) .c-reward__vector image { animation: c-bb-pan 1.6s cubic-bezier(.45, 0, .2, 1) .08s both; }   /* B3(12-25): 도킹 연출이 살아 있으면(.is-pan-scrub) js/dock.js가 스크롤만큼 옮긴다 — 이 시간 팬은 연출이 꺼진 경우의 대비책 */
-  @media (prefers-reduced-motion: reduce) { .c-reward__frame .c-reward__vector image { transform: translateX(-616.67px) !important; animation: none !important; } }
-  /* 아래 여백: 리워드 아래 패딩 + 캐러셀 상단 패딩이 겹쳐 블롭 밑이 크게 비었다 → 리워드 쪽 하단 패딩 0
-     (모바일은 영상 섹션 헤더도 숨기지 않는다 — js/dock.js) */
+  /* 풀백 리빌(js/dock.js): 가로 사진(16:9)을 높이에 맞춘 상자(2133.33×1200 단위)에 넣고, 기본 = U 광고 클로즈업(3:4 창, ×1.35).
+       연출 중엔 dock.js가 이 transform을 스크롤만큼 사진 전체(×.421875)까지 바꾸고 창(프레임 clip)은 아래부터 줄어든다.
+       정적(JS 없음·연출 소비 뒤) = 클로즈업. SVG 자식 transform이라 재래스터지만 화면 폭 하나 크기라 비용이 작다 */
+  .c-reward__vector image { x: 0; y: 0; width: 2133.33px; height: 1200px; transform: translate(-594px, -54px) scale(1.35); }   /* SVG 사용자 단위(viewBox 900×1200 기준) — --px 변환 대상 아님 */
+  .c-reward__vector { border-radius: var(--s-r-card, calc(22 * var(--px))); }   /* 창 모서리 = 릴 카드 반경(착지 clip의 round와 같은 값) */
+  /* 장소 칩(index.html .c-reward__chip): 풀백 끝 창 아랫변 가운데. 위치(창을 따라 올라감)는 dock.js transform, 켜짐은 .is-chip(시간 페이드) */
+  .c-reward__chip {
+    display: block; position: absolute; z-index: 2; left: 50%; bottom: calc(12 * var(--px)); transform: translateX(-50%);
+    padding: calc(6 * var(--px)) calc(12 * var(--px)); border-radius: 999px; background: rgb(18 10 32 / .72); color: #fff;
+    font-size: calc(12 * var(--px)); font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none;
+    opacity: 0; transition: opacity .3s var(--ease-flow);
+  }
+  .c-reward__frame.is-chip .c-reward__chip { opacity: 1; }
+  /* 모바일은 리본 접점 분할선 리빌(js/scroll.js renderDock)을 쓰지 않는다 — 열리기 시작한 얇은 사진 띠가 조각처럼 보인다.
+       첫 프레임부터 3:4 창으로 아래에서 올라온다(풀백은 js/dock.js가 프레임 인라인 clip으로, 이 규칙보다 우선) */
+  .c-reward__frame.is-armed:not(.is-docked) { clip-path: none; }
+  .c-reward__frame.is-armed .c-reward__vector { opacity: 1 !important; scale: none !important; }
+  .c-reward__seam { display: none; }
+  /* reduced-motion: 정적 16:9 사진 전체 + 칩. 씬을 16:9로 바꾸고 viewBox(900×1200, preserveAspectRatio none)의 세로 늘림을 이미지 배율로 되돌린다 */
+  @media (prefers-reduced-motion: reduce) {
+    .c-reward__scene { aspect-ratio: 16 / 9; }
+    .c-reward__frame .c-reward__vector image { transform: scale(.421875, 1) !important; animation: none !important; }
+    .c-reward__chip { opacity: 1; transition: none; }
+  }
+  /* 리워드 아래 패딩 + 캐러셀 상단 패딩이 겹치지 않게 리워드 쪽 하단 패딩 0 */
   .c-reward { padding-bottom: 0; }
-  /* 12-10 모바일 2차: 1위 폰(아래 20% 크림으로 녹음)과 블롭 사이 빈 띠(~250px) → 블롭을 폰 페이드 구간까지 끌어올린다.
-     리본 접점은 js/ribbon.js가 씬 박스를 실측하므로 그대로 따라온다(.c-reward는 z-index 없음 → 프레임 z3이 리본 위) */
-  .c-reward { margin-top: calc(24 * var(--px)); }   /* 12-11 사용자: -48은 블롭이 폰 페이드와 겹쳐 보였다 → 폰이 다 녹은 뒤 여백을 두고 시작 */
+  /* 1위 폰(아래 20% 페이드)과 블롭 사이 빈 띠를 없애려 블롭을 폰 페이드 구간까지 끌어올린다.
+       리본 접점은 js/ribbon.js가 씬 박스를 실측하므로 그대로 따라온다(.c-reward는 z-index 없음 → 프레임 z3이 리본 위) */
+  .c-reward { margin-top: calc(24 * var(--px)); }   /* 폰이 다 녹은 뒤 여백을 두고 시작(더 당기면 페이드와 겹친다) */
 }
 
-/* 리본 끝 hand-off: 쐐기(깔때기)·블롭 둘레 테두리 선은 쓰지 않는다(마크업·규칙 제거).
-   리본은 끝까지 원래 굵기 + round cap으로 접점에 닿고, 블롭은 접점에서 원형 clip으로 열린다. */
+/* 리본 끝: 쐐기·테두리 선 없이 원래 굵기 + round cap으로 접점에 닿고, 블롭은 접점에서 열린다 */
 
-/* Wide desktop navigation, continuous from the 1440 layout. */
+/* 넓은 데스크톱 내비: 1440 레이아웃에서 연속 */
 @media(min-width:1441px){
   :root {--nav-h:clamp(calc(52 * var(--px)),calc(4.16667vw - calc(8 * var(--px))),calc(76 * var(--px)))}
   .c-nav {--vw: min(1vw,calc(20 * var(--px)))}
 }
 
-/* Main flow links and long titles */
+/* 메인 flow 링크·긴 제목 */
 .c-step--vote .c-step__title { white-space: normal; }
-.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: calc(48 * var(--px)); padding: .65em 1.2em; border: calc(1 * var(--px)) solid #ce4686; border-radius: calc(999 * var(--px)); color: #a72f6b; font-size: clamp(calc(14 * var(--px)), 1.05vw, calc(20 * var(--px))); font-weight: 700; text-decoration: none; background: #fff; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 바탕 불투명(F-R1 P2-8: 768에서 반투명 #fff8 아래로 리본 분홍이 비쳤다) */
+.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: calc(48 * var(--px)); padding: .65em 1.2em; border: calc(1 * var(--px)) solid #ce4686; border-radius: calc(999 * var(--px)); color: #a72f6b; font-size: clamp(calc(14 * var(--px)), 1.05vw, calc(20 * var(--px))); font-weight: 700; text-decoration: none; background: #fff; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 바탕 불투명(반투명이면 아래 리본이 비친다) */
 .c-step__link:focus-visible { background: #a72f6b; color: white; } @media (hover: hover) { .c-step__link:hover { background: #a72f6b; color: white; } }
 /* 눌림 = 스토어 버튼과 같은 결(scale, .12s), 놓으면 젤리 복귀. reduced-motion은 크기 변화 없음 */
 .c-step__link:active { scale: .97; transition-duration: .2s, .2s, .12s; }
 @media (prefers-reduced-motion: reduce) { .c-step__link:active { scale: none; } }
-/* F-R1 P1-3: ≥1024 설명은 <br>로 항상 2줄 → 최소 높이도 2줄(3줄이면 빈 줄 ≈34px가 끼어 설명 → 버튼 54px, 02·03 글자가 폰 중심보다 17px 위로 떴다).
-   버튼은 설명에 붙되 숨은 조금 더(행 간격 + 8). 768~1023은 좁은 폭에서 3줄로 꺾이므로 기존 3줄 유지 */
+/* ≥1024 설명은 <br>로 항상 2줄 → 최소 높이도 2줄(3줄이면 빈 줄이 끼어 글이 폰 중심보다 뜬다). 버튼은 설명에 붙되 행 간격 + 8.
+   768~1023은 좁은 폭에서 3줄로 꺾이므로 3줄 유지 */
 @media (min-width: 1024px) {
   .c-step__desc { min-height: calc(2 * 1.55em); }
   .c-step__link { margin-top: calc(8 * var(--px)); }
 }
 @media (min-width: 768px) and (max-width: 923px) {
   .c-flow__box { --step-w: clamp(calc(220 * var(--px)), 26vw, calc(240 * var(--px))); }
-  .c-step__title { font-size: calc(30 * var(--px)); }   /* P2-2: 설명 폭 220에서 32px 'MONTHLY PICK'이 넘쳐 3줄 → 30px로 'MONTHLY PICK' / '/ 1PICK' 두 줄(390 24px보다는 큼) */
+  .c-step__title { font-size: calc(30 * var(--px)); }   /* 설명 폭 220에서 'MONTHLY PICK / 1PICK'이 두 줄에 들도록 30px */
 }
-/* P3-2: 768~1023 좁은 설명 폭에서 마지막 어절만 떨어지던 줄('주어져요!') — balance가 <br> 뒤 구간엔 안 먹어 pretty로 끝줄 고아만 막는다 */
+/* 768~1023 좁은 폭의 끝줄 고아 방지 — balance는 <br> 뒤 구간엔 안 먹어 pretty */
 @media (min-width: 768px) and (max-width: 1023px) { .c-step__desc { text-wrap: pretty; } }
-/* R5(F-R4 R4-9): 03 WINNER 설명만 3줄('글로벌한 광고의 / 기회가 주어져요!')이던 것 → 03 칸만 296으로 넓혀 01·02처럼 2줄.
-   03은 1위 폰 오른쪽 빈 자리(768 x389~685, 여백 736 안)라 리본·폰과 겹치지 않는다 */
+/* 03 설명만 3줄로 꺾이지 않게 칸을 296으로 넓힌다. 1위 폰 오른쪽 빈 자리라 리본·폰과 겹치지 않는다 */
 @media (min-width: 768px) and (max-width: 1023px) { .c-step--win { width: max(var(--step-w), calc(296 * var(--px))); } }
-/* F-R1 P2-8: 768~943에서 02 설명 둘째 줄 끝('해보세요!')이 리본 위에 걸렸다(768 겹침 36% · 900 1%, 화면 실측).
-   리본 왼쪽 레인 안으로 폭에 비례해 민다: 768 −96px → 900 −24px → 944부터 0. (실측: 768 −96에서 겹침 0%) */
+/* 768~943: 02 설명 둘째 줄 끝이 리본에 걸리지 않게 리본 왼쪽 레인 안으로 폭에 비례해 민다(768 −96px → 944부터 0) */
 @media (min-width: 768px) and (max-width: 1023px) {
   .c-step--check { margin-left: min(0px, max(calc(-96 * var(--px)), calc(54.5vw - calc(514.6 * var(--px))))); }
 }
@@ -775,32 +772,31 @@ html.no-upattern .c-flow {
 @media (min-width: 768px) {
   .c-flow__box {
     --flow-ratio: 2.42;
-    /* 12-24 피드백: 폰 바깥 여백을 1440 기준 하나로(01 왼쪽 = 02 오른쪽 = 03 왼쪽). 세 폰 중심이 --pin-x를 좌우 대칭으로 나눠 쓴다.
-       30% = 01의 기존 자리(더 왼쪽이면 01 오른쪽이 빈다). 좁아지면 24%까지 이어서 줄어든다(1280 → 약 880) */
+    /* 폰 바깥 여백을 하나로(01 왼쪽 = 02 오른쪽 = 03 왼쪽). 세 폰 중심이 --pin-x를 좌우 대칭으로 나눠 쓴다.
+           30% = 01 자리, 좁아지면 24%까지 줄어든다 */
     --pin-x: clamp(24%, calc(43vw - calc(166 * var(--px))), 30%);
     --a-vote-x: var(--pin-x);
     --a-cards-x: calc(100% - var(--pin-x) - var(--phone-w) * .5);
     --a-win-x: var(--pin-x);
     --a-vote-y: 19.66%;
     --a-cards-y: 31.5%;
-    /* 12-23 피드백: 목업 2↔3 간격을 1↔2와 같게. CHECK 폰 중심 = cards-y + 폰 높이/2 → WIN 중심 = CHECK 중심 + (CHECK 중심 − VOTE 중심) */
+    /* 목업 2↔3 간격 = 1↔2: WIN 중심 = CHECK 중심 + (CHECK 중심 − VOTE 중심). CHECK 폰 중심 = cards-y + 폰 높이/2 */
     --a-win-y: calc(var(--a-cards-y) * 2 - var(--a-vote-y) + var(--phone-w) * 2.0992);
     --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);
-    /* WIN이 올라간 만큼 박스 아래를 당겨 1위 폰 → 리워드 여백은 그대로(이전 win-y 70%와의 차이, 높이% → 폭% = × flow-ratio) */
+    /* WIN이 올라간 만큼 박스 아래를 당겨 1위 폰 → 리워드 여백 유지(높이% → 폭% = × flow-ratio) */
     margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio));
   }
 }
 
-/* 12/24 터치(RESP-QA R-05): 터치 태블릿(768~1180)은 데스크톱 내비를 쓰는데 링크 높이 24~34 → 겉보기 그대로 히트만 44.
-   ::after는 밑줄이라 ::before를 히트 레이어로 */
+/* 터치 태블릿(768~1180)은 데스크톱 내비를 쓰므로 겉보기 그대로 히트만 44. ::after는 밑줄이라 ::before를 히트 레이어로 */
 @media (pointer: coarse) and (min-width: 768px) {
   .c-nav__list a::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; }
 }
 
-/* 12/25 모바일 최적화 C-2: 휴대폰 가로(터치 + 높이 ≤500, 예 844×390). 폭이 768 이상이라 데스크톱 내비가 상시 고정돼 화면 높이의 ~15%를 가리던 것 →
-   내비·스토어 높이 40 + 모바일과 같은 '아래로 스크롤 시 숨김 / 위로 올리면 복귀'(판정 js/nav.js — 같은 조건 matchMedia).
-   스토어 버튼은 이 폭에선 메뉴 시트가 없어 유일한 앱 링크라 지우지 않고 내비와 함께 숨고 돌아온다(정보 손실 0). 히트는 ::before로 44.
-   ≤767(세로 폰)은 위 모바일 바 그대로. index 전용 장면(고정 해제 등)은 여기서 다루지 않는다 */
+/* 휴대폰 가로(터치 + 높이 ≤500): 폭 ≥768이라 데스크톱 내비가 화면을 많이 가리므로
+   내비·스토어 높이 40 + 모바일처럼 '아래로 스크롤 시 숨김 / 위로 올리면 복귀'(판정 js/nav.js, 같은 조건 matchMedia).
+   스토어 버튼은 이 폭의 유일한 앱 링크라 내비와 함께 숨고 돌아온다. 히트는 ::before로 44.
+   index 전용 장면은 여기서 다루지 않는다 */
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 768px) {
   :root { --nav-h: calc(40 * var(--px)); --store-h: calc(40 * var(--px)); }
   .c-store__label { display: none; }

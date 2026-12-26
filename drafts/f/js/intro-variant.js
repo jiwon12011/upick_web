@@ -4,7 +4,7 @@
 // → 이후 mountIntroVariant({jelly})가 젤리 U를 붙이고 done을 받는다.
 // 기본(sky안) 경로는 이 파일을 받지 않는다(요청 +0).
 //
-// ===== 장면 모듈 계약 (js/intro-city.js · js/intro-push.js, motion-engineer 소유) =====
+// ===== 장면 모듈 계약 (js/intro-city.js · js/intro-push.js) =====
 //   export function run(shell) { ... return cleanup? }   // 필수. mount 때 한 번 호출. 동기적으로 장면 DOM을 만들고 연출을 예약한다
 //   export const PACE = 1;       // 선택. 전역 배율(장면 초 × PACE = 실제 초). 개발용 ?intropace= 로 덮어쓸 수 있다
 //   export const DURATION = 4.4; // 선택. 장면 길이(장면 초). cap = max(5.0, DURATION × PACE + 0.6)s

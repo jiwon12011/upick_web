@@ -239,7 +239,7 @@ function mountWorld(footer, logo) {
     for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * .4; parts.push([Math.cos(a) * r * .74, Math.sin(a) * r * .74, r * .22]); }
     return body(parts, spr);
   };
-  // ---- 12-24 추가 소품: 하트 풍선 · 말풍선 · 확성기 · 코인 · 카메라 · 음표 · 선물(기존 팔레트만) ----
+  // ---- 추가 소품: 하트 풍선 · 말풍선 · 확성기 · 코인 · 카메라 · 음표 · 선물(기존 팔레트만) ----
   const grad = (g, x0, y0, x1, y1, a, b) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
   const rrect = (g, x, y, w, h, r, fill) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
   const balloonBody = (r, a, b) => {
@@ -517,7 +517,7 @@ function mountWorld(footer, logo) {
     bodies.forEach((b) => { b.vx = b.vy = b.w = 0; });
     draw();
   };
-  // 같은 정착(settle과 같은 700×3 스텝·같은 순서 = 같은 더미)을 유휴 시간에 나눠 돈다(RESP-PERF P1-2: 회전·창 드래그 때 동기 settle이 긴 작업 124~218ms).
+  // 같은 정착(settle과 같은 700×3 스텝·같은 순서 = 같은 더미)을 유휴 시간에 나눠 돈다(회전·창 드래그 때 동기 settle은 긴 작업이 된다).
   // 새 더미(next)를 따로 굴리는 동안 화면에는 기존 더미(x 비율 이동)가 그대로 보이고, 다 정착하면 한 번에 바꿔 그린다.
   let job = 0, jobW = 0, seq = 0;                           // job = 진행 중인 정착 id(0 = 없음)
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 120 }) : (f) => setTimeout(f, 16);
@@ -542,7 +542,7 @@ function mountWorld(footer, logo) {
     settleLater(next);
   };
 
-  // 캔버스 픽셀 예산 ≈3.2MP(RESP-PERF P1-1): 2560@2 = 7.1MP·4K@2 = 10.7MP였다. 1440@2(≈3.1MP)·모바일은 지금처럼 DPR 2 그대로
+  // 캔버스 픽셀 예산 ≈3.2MP: 큰 화면(2560@2·4K)에서만 DPR을 낮춘다. 1440@2·모바일은 DPR 2 그대로
   const PX_BUDGET = 3.2e6;
   let needRebuild = false;
   const resize = () => {
@@ -607,7 +607,7 @@ function mountWorld(footer, logo) {
     if (reduce.matches || !built || job) return;
     const [x, y] = local(e);
     ptr.x = x; ptr.y = y; ptr.t = e.timeStamp;
-    // 링크·버튼 탭은 이동이 목적 — 더미를 튀기고 물리를 다시 깨우지 않는다(MOBILE-OPT-MOTION #11)
+    // 링크·버튼 탭은 이동이 목적 — 더미를 튀기고 물리를 다시 깨우지 않는다
     if (e.pointerType === 'touch') { if (!e.target.closest('a, button')) kick(x, y, 0, -1800, 80); return; }
     if (e.target.closest('a, button')) return;
     const b = hit(x, y);

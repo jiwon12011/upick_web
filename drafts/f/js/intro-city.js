@@ -1,10 +1,10 @@
-// 인트로 변형 A ?intro=city "픽이 도시를 켜는 순간" v5 — 6컷 하드컷 셀 애니(인라인 SVG + CSS 그라데이션, 이미지 0)
-// v5 = v3의 그림·컷·구도·디테일 그대로 + 색만 메인 히어로 팔레트(--hero-bg 하늘·라벤더 오브·구름 줄 톤·파스텔 4톤 빌딩·크림 전광판·브랜드 젤리).
-//  예외 3가지: ① 비행 꼬리(슬랫 스미어·트레일) 삭제 ② u = B와 같은 젤리 u + 얼굴(신남 / >< / ^^) ③ 끝 = B와 같은 UPICK 장면 + 구름 가장자리 와이프 + shell.handoff.
+// 인트로 변형 ?intro=city "픽이 도시를 켜는 순간" — 6컷 하드컷 셀 애니(인라인 SVG + CSS 그라데이션, 이미지 0)
+// 색은 메인 히어로 팔레트(--hero-bg 하늘·라벤더 오브·구름 줄 톤·파스텔 4톤 빌딩·크림 전광판·브랜드 젤리).
+// u = 공용 젤리 u + 얼굴(신남 / >< / ^^), 끝 = UPICK 장면 + 구름 가장자리 와이프 + shell.handoff.
 // 계약: js/intro-variant.js 머리말(run(shell) / PACE / DURATION). 시계·일시정지·?introt 고정·cancel은 shell.animate가 맡는다.
 //
-// 그림체 v2(designer-polish): "크림 종이 + 잉크 선화 + 젤리 u". u를 뺀 입체에는 잉크 외곽선(최전경 2.1px / 중경 1.4px / 원경 없음, 폭 <768은 1.4 / 1 / 0 — lines() 참고),
-// u만 선 없는 반짝이 젤리(공용 u v2 = B와 같은 구조). 보라는 그늘·화면에만, 빌딩 면은 크림·블러시·하늘·민트(라벤더는 4동 중 1동).
+// 그림체: "크림 종이 + 선화 + 젤리 u". u를 뺀 입체에는 외곽선(최전경 2.1px / 중경 1.4px / 원경 없음, 폭 <768은 1.4 / 1 / 0 — lines() 참고),
+// u만 선 없는 반짝이 젤리. 보라는 그늘·화면에만.
 // 겹침은 불투명 단색 단계로(opacity 섞기 금지 — glow-spill·창빛만 예외).
 //
 // 컷(장면 초, PACE 1 = 4.4s · ?intropace=.82 ≈ 3.6s)
@@ -13,7 +13,7 @@
 //   03 1.20–1.55 닿음: 스틸 잉크 프레임 코너 클로즈업 + u 머리. 잉크/크림 2톤 임팩트 프레임 0.08s(2장) + 히트스톱 찌그러짐 + 불투명 ✦ 하나
 //   04 1.55–2.45 점등: 거리 앙각(블러시 상가·민트 아파트·베이지 간판 빌딩, 가로등·새). 접점에서 셀 원판 확산 + LED 그리드 + 크림 픽셀 u + 빛 번짐
 //   05 2.45–3.15 줌스루: 젤리 LED 셀 근접 → 크림 셀 하나로 지수 줌 → 그 셀이 화면을 채우는 크림 종이
-//   06 3.15–4.40 서명(= B 최종 장면): 크림 점 그리드 + 잉크 p·i·c·k 팝 → u가 떨어져 슬롯에 착지(^^) → 도미노·✦ → 구름 가장자리 와이프로 히어로 하늘
+//   06 3.15–4.40 서명: 크림 점 그리드 + 잉크 p·i·c·k 팝 → u가 떨어져 슬롯에 착지(^^) → 도미노·✦ → 구름 가장자리 와이프로 히어로 하늘
 // 규칙: transform/opacity(+정적 clip-path)만. filter·blur 없음. 큰 움직임(u·집중선·원판)은 HTML 박스(합성), 배경 레이어는 SVG <g> steps.
 // 레이어 슬롯: 01컷 <g data-slot="sky|cloud-back|far|namsan|mid|bb|near|cloud-front"> — 나중에 래스터 플레이트로 통째 교체 가능.
 // 좌표: 컷마다 viewBox(데스크톱 1440×900 기준, 모바일은 컷별 viewBox/전용 배치). 무대 .ci-st = viewBox 크기 div를 scale(k)로 slice 맞춤.
@@ -26,11 +26,11 @@ export const DURATION = 3.85;
 const T = { c2: 0.65, c3: 1.2, hit: 1.24, c4: 1.55, c5: 2.6, pop0: 2.8, pop1: 3.35, res: 3.34, swap: 3.68 };
 const CUTS = [0, T.c2, T.c3, T.c4, T.c5];
 
-// ---------- 팔레트 v2 ----------
+// ---------- 팔레트 ----------
 const INK = '#1B1030', CREAM = '#FFFBE3';
-// 선화(v6): 잉크 대신 라벤더-플럼(파스텔 위에서 탁하지 않게). 간판 글자 막대·충격선 같은 작은 핵심 선만 한 단계 진하게. 잉크는 u 얼굴에만
+// 선화: 잉크 대신 라벤더-플럼(파스텔 위에서 탁하지 않게). 간판 글자 막대·충격선 같은 작은 핵심 선만 한 단계 진하게. 잉크는 u 얼굴에만
 const LINE = '#9A8FC4', LINE2 = '#7A6FA8';
-// v5: 메인 히어로 팔레트로 재매핑(구름 = .c-hero__row 앞줄 #FFFBF4 / 뒷줄 #F6F3FE, 그늘 라벤더 · 산 = 라벤더 언덕 · 전광판 = 크림 프레임 + #DCD8EE 화면)
+// 구름 = .c-hero__row 앞줄 #FFFBF4 / 뒷줄 #F6F3FE, 그늘 라벤더 · 산 = 라벤더 언덕 · 전광판 = 크림 프레임 + #DCD8EE 화면
 const C = {
   cloudHi: '#FFFBF4', cloudMid: '#F6F3FE', cloudLo: '#C4BEE6', cloudWarm: '#FFF1E0',
   far: '#D2D8F0', ground: '#CBC7E6',
@@ -41,8 +41,7 @@ const C = {
   winW: '#FFFFFF', winB: '#C9D0F4', lit: '#F4CDD7',
   tank: '#B8BCF4', tankSh: '#A3A8EE', door: '#DCC5D3',
 };
-// 빌딩 면/그늘면: 크림 · 블러시 · 하늘 · 라벤더(4동 중 1동만) · 민트(근경 아파트) · 베이지(근경 상가)
-// v5: 파스텔 4톤(라벤더 · 페리윙클 · 블러시 · 크림). 민트 → 라벤더, 베이지 → 크림
+// 빌딩 면/그늘면: 파스텔 4톤(라벤더 · 페리윙클 · 블러시 · 크림)
 const BC = { cream: ['#FFF1E0', '#F1DCC8'], blush: ['#EEDDE4', '#DCC5D3'], sky: ['#C6CEE6', '#AEBBDD'], lav: ['#DDD8F2', '#C6C0E6'], mint: ['#E1DCF3', '#C9C3E6'], beige: ['#FFF1E0', '#F1DCC8'] };
 // off 커튼월 스트라이프 / 사선 반사 단색(벽색별, opacity 섞기 대체)
 const OFF_TINT = { sky: ['#DCE2F4', '#D3DAF1'], lav: ['#E8E5F6', '#E1DEF2'], mint: ['#E9E5F6', '#E3DFF3'], cream: ['#FFFBF4', '#FFF7EC'], blush: ['#F6ECF1', '#F2E5EB'], beige: ['#FFFBF4', '#FFF7EC'] };
@@ -50,9 +49,9 @@ const SIGNS = ['#F7B48F', '#B4BFE9', '#CDBDF2', '#F5A3BC'];
 
 // ---------- 젤리 u (로고 lg-u와 같은 도형) ----------
 const U_BODY = 'M116.02,111.39c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87-13.61,0-24.63,10.24-24.63,22.88v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z';
-const U_VB = [8, 50, 138, 188];   // = B 젤리 u 무대(얼굴 포함)
+const U_VB = [8, 50, 138, 188];   // 젤리 u 무대(얼굴 포함)
 const UA = U_VB[2] / U_VB[3];     // 가로/세로
-const UB = { ox: 76, oy: 220.05 };   // 글리프 바닥 가운데(B와 같은 기준점)
+const UB = { ox: 76, oy: 220.05 };   // 글리프 바닥 가운데
 const SPARK = 'M0-15c1.2 8.2 6.8 13.8 15 15-8.2 1.2-13.8 6.8-15 15-1.2-8.2-6.8-13.8-15-15C-6.8-1.2-1.2-6.8 0-15Z';   // ✦ 팔 15
 
 // E_POP = js/intro.js와 같은 식(elastic.out(1, .5))
@@ -167,17 +166,17 @@ function spark(x, y, arm, fill, sw = 0, extra = '') {
   return `<path d="${SPARK}" fill="${fill}"${st} transform="translate(${f1(x)},${f1(y)}) scale(${f1(s * 100) / 100})" ${extra}/>`;
 }
 // 화면 px 선 굵기 → 이 컷의 viewBox 단위
-const lines = (m, k) => ({ F: (m ? 1.4 : 2.1) / k, M: (m ? 1 : 1.4) / k });   // v6: v3 대비 −30%
+const lines = (m, k) => ({ F: (m ? 1.4 : 2.1) / k, M: (m ? 1 : 1.4) / k });   // 선 굵기 배율
 
 // u 한 장(svg). part: 'all' | 'body' | 'dot'
-// face: 'ex' 신남 | 'st' >< | 'hp' ^^ (defs #ci-fex/#ci-fst/#ci-fhp, B와 같은 얼굴 + A 전용 신남)
+// face: 'ex' 신남 | 'st' >< | 'hp' ^^ (defs #ci-fex/#ci-fst/#ci-fhp)
 function uSvg(part = 'all', face = '') {
   const f = face && part !== 'sil' ? `<use href="#ci-f${face}"/>` : '';
   const inner = part === 'sil' ? `<use href="#ci-ubp" fill="${face}"/><circle cx="118" cy="78.78" r="24.38" fill="${face}"/>` : part === 'body' ? `<use href="#ci-ubody"/>${f}` : part === 'dot' ? '<use href="#ci-udot"/>' : `<use href="#ci-ubody"/><use href="#ci-udot"/>${f}`;
   return `<svg viewBox="${U_VB.join(' ')}" width="100%" height="100%" focusable="false" style="display:block;overflow:visible">${inner}</svg>`;
 }
 
-// ---------- 공용 defs: 젤리 u v2(designer P0, B와 같은 구조) ----------
+// ---------- 공용 defs: 젤리 u ----------
 // 그늘 #C24E94(오른쪽·아래 크레센트 5~7u) → 림 라이트 #FFD9CC(왼쪽·위 2~3u) → 면(브랜드 4스톱). 하이라이트 #FFF7F2. 점은 같은 3층을 circle로
 function defsMarkup() {
   const DOT = 'cx="118" cy="78.78" r="24.38"';
@@ -337,7 +336,7 @@ function cut01(shell, S) {
   const h = 76, w = h * UA;
   const p0 = m ? [842, 110] : [672, 142], p1 = m ? [918, 196] : [800, 214];
   const rig = S.box('ci-urig', S.vb[0], S.vb[1], 0, 0);
-  // 꼬리(v6): 짧고 연한 리본 하나(브랜드 그라데이션, 진행 방향 반대로 가늘어짐, 선·줄무늬 없음). 빨리 옅어진다
+  // 꼬리: 짧고 연한 리본 하나(브랜드 그라데이션, 진행 방향 반대로 가늘어짐, 선·줄무늬 없음). 빨리 옅어진다
   const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
   const rb = el('div', 'ci-rib', `left:0;top:0;transform:rotate(${f1(ang)}deg)`);
   rb.innerHTML = `<svg viewBox="-120 -16 124 32" width="124" height="32" style="position:absolute;left:-120px;top:-16px;display:block;overflow:visible"><defs><linearGradient id="ci-rbg" x1="0" x2="1"><stop offset="0" stop-color="#B99BF2" stop-opacity="0"/><stop offset=".55" stop-color="#FF9EB5" stop-opacity=".5"/><stop offset="1" stop-color="#F4CDD7" stop-opacity=".9"/></linearGradient></defs><path d="M-118,0C-80,-3 -40,-13 -6,-14Q4,-14 4,0Q4,14 -6,14C-40,13 -80,3 -118,0Z" fill="url(#ci-rbg)"/></svg>`;
@@ -409,7 +408,7 @@ function cut02(shell, S) {
   }));
   const mk = (cls, inner) => { const b = el('div', `ci-u ${cls}`, `width:${f1(w)}px;height:${h}px;left:${f1(-w / 2)}px;top:${-h / 2}px`); b.innerHTML = inner; S.st.append(b); return b; };
   const opt = { at: T.c2, dur: T.c3 - T.c2 };
-  // 꼬리(v6): 연한 젤리 잔상 3장(단색 실루엣, 선·줄무늬 없음). 진행 반대쪽으로 짧게 늦고, 앞쪽일수록 진하다. 컷 끝에서 먼저 옅어진다
+  // 꼬리: 연한 젤리 잔상 3장(단색 실루엣, 선·줄무늬 없음). 진행 반대쪽으로 짧게 늦고, 앞쪽일수록 진하다. 컷 끝에서 먼저 옅어진다
   [[m ? 66 : 96, '#F4CDD7', 0.15], [m ? 44 : 64, '#FFC4D6', 0.22], [m ? 22 : 32, '#FF9EB5', 0.32]].forEach(([bk, fill, op]) => {
     const gh = mk('ci-ghost', uSvg('sil', fill));
     shell.animate(gh, kf(0, bk), opt);

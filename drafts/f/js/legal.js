@@ -1,6 +1,6 @@
 // 정책 문서(terms · privacy) 목차: 데스크톱(≥1024)은 늘 펼침 + 현재 조항 표시, 그 아래는 접힌 상자로 시작(항목을 누르면 닫힌다).
 // scroll 리스너 없음(scrollend·wheel만, 목차 클릭 잠금 해제용) — 현재 조항 = IntersectionObserver 띠(화면 위 20%~30%)에 걸린 마지막 h2.
-import './focus.js';   // REVIEW-PLAN A-D3: Tab 이동 중엔 smooth 끔(html.is-keynav) + 포커스가 고정 내비 밑에 깔리지 않게 — 메인과 같은 모듈
+import './focus.js';   // Tab 이동 중엔 smooth 끔(html.is-keynav) + 포커스가 고정 내비 밑에 깔리지 않게 — 메인과 같은 모듈
 const box = document.querySelector('.lg-toc__box');
 const links = [...document.querySelectorAll('.lg-toc__list a')];
 const wide = matchMedia('(min-width: 1024px)');
@@ -30,7 +30,7 @@ const mark = (a) => {
   }
 };
 if (links.length && 'IntersectionObserver' in window) {
-  // QA4 P2-3: 목차로 이동하면 띠 판정을 믿지 않는다 — 즉시 점프(reduced-motion)는 띠를 건너뛰고, 위로 가는 부드러운 스크롤은
+  // 목차로 이동하면 띠 판정을 믿지 않는다 — 즉시 점프(reduced-motion)는 띠를 건너뛰고, 위로 가는 부드러운 스크롤은
   // 목표 h2가 띠(20%) 위 scroll-margin 자리에 멈춰 한 칸 아래 조항이 남는다. → 누른 항목을 바로 표시하고 스크롤이 끝날 때까지 IO를 잠근다.
   let pinned = null, pinTimer = 0;
   const unpin = () => {

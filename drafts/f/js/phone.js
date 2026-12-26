@@ -90,13 +90,13 @@ export function mountPhones(nodes) {
   return Array.from(nodes || [], (phone) => {
     prepare(phone);
 
-    // M3에서 회전이 시작될 때 디코드 지연으로 끊기지 않게 미리 디코드 (lazy면 로드 후 resolve)
+    // 회전이 시작될 때 디코드 지연으로 끊기지 않게 미리 디코드 (lazy면 로드 후 resolve)
     const img = phone.querySelector('.phone__screen img');
     img?.decode?.().catch(() => {});
 
     // 자세 변수는 배치 상자에 둔다 → 폰 회전과 접지 그림자가 같은 값을 읽는다
     const box = phone.closest('.c-phone');
-    if (WIDE && box) box.style.setProperty('--ry', box.matches('.c-phone--win, .c-phone--vote') ? '24deg' : '-24deg');   // 12-23: 투표폰도 1위 폰처럼 오른쪽을 본다
+    if (WIDE && box) box.style.setProperty('--ry', box.matches('.c-phone--win, .c-phone--vote') ? '24deg' : '-24deg');   // 투표폰도 1위 폰처럼 오른쪽을 본다
 
     // 자세는 소비하는 잎 요소에만 비상속 변수로 쓴다(phone.css @property --prx…): 서브트리 재계산 방지
     const shadow = box?.querySelector('.phone__shadow');

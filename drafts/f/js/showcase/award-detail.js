@@ -1,9 +1,9 @@
 import {externalAwards} from './award-data.js';
-import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게(QA7 P2-3)
+import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게
 
 /* award-detail.html
    ?id={시상식 id}               → 시상식 상세: 히어로(포스터·정보) → 수상 부문 → 관련 소식 → 다른 시상식
-   ?type=collab                  → 콜라보 상세는 없앴다(12/24). award-detail.html <head>에서 projects.html#collab으로 보냄
+   ?type=collab                  → 콜라보 상세 없음. award-detail.html <head>에서 projects.html#collab으로 보냄
    &demo=1                       → 관련 소식이 비어 있을 때 '예시' 카드로 레이아웃 미리보기 */
 const root=document.querySelector('#award-detail');
 const params=new URLSearchParams(location.search);
@@ -46,7 +46,7 @@ function renderAward(award){
    return;
  }
  document.title=award.name+' | UPICK';
- // DETAIL-SWEEP AD-1: 수상자·소식이 둘 다 비면 정보 없는 상자 두 개 대신 한 블록(상자 하나)으로
+ // 수상자·소식이 둘 다 비면 정보 없는 상자 두 개 대신 한 블록(상자 하나)으로
  const body=!award.winners.length&&!(award.news||[]).length&&!demo?[pending()]:[winners(award),news(award)];
  root.append(hero(award),...body.filter(Boolean),others(award));   // news()는 소식이 없으면 null
 }
@@ -147,7 +147,7 @@ function news(award){
  let items=award.news||[];
  const isDemo=!items.length&&demo;
  if(isDemo)items=[1,2,3].map(n=>({title:'예시 기사 제목 '+n+' — 실제 기사로 교체될 자리입니다',source:'언론사명',date:award.voteEnd||'',url:'',thumb:''}));
- if(!items.length)return null;   // REVIEW-PLAN A-D1: 소식이 없으면 섹션 자체를 그리지 않는다(빈 머리 + 안내문만 남던 것). 수상자·소식 둘 다 없으면 위 pending() 상자
+ if(!items.length)return null;   // 소식이 없으면 섹션 자체를 그리지 않는다. 수상자·소식 둘 다 없으면 위 pending() 상자
  const list=h('ul',{class:'ad-news'});
  items.forEach((item,i)=>{
    const inner=[
@@ -177,7 +177,7 @@ function others(award){
  for(const a of rest){
    list.append(h('li',{},h('a',{class:'ad-other',href:'award-detail.html?id='+encodeURIComponent(a.id)},
      h('span',{class:'ad-other__poster'},a.poster?h('img',{src:a.poster,alt:'',loading:'lazy',decoding:'async'}):null),
-     h('span',{class:'ad-other__year',lang:'en'},'Awards · '+a.year),   // 메타 한 형식(콜라보 상세 '다른 프로젝트'와 같게, F-R3 R3-6)
+     h('span',{class:'ad-other__year',lang:'en'},'Awards · '+a.year),   // 메타 한 형식(콜라보 상세 '다른 프로젝트'와 같게)
      h('strong',{class:'ad-other__name'},a.name))));
  }
  sec.append(list);
@@ -187,7 +187,7 @@ function others(award){
 /* 실행(상수 선언 뒤에 둬야 TDZ 없음) */
 if(type!=='collab')renderAward(externalAwards.find(item=>item.id===id));   // collab은 이동 중이라 그리지 않음
 
-// R6(F-R5-QA P3-1): 가로 스크롤 '다른 시상식'에서 반쯤 걸친 카드에 Tab하면 그 카드가 보이도록 줄을 넘김(scroll-snap mandatory가 기본 스크롤을 붙잡음)
+// 가로 스크롤 '다른 시상식'에서 반쯤 걸친 카드에 Tab하면 그 카드가 보이도록 줄을 넘김(scroll-snap mandatory가 기본 스크롤을 붙잡음)
 document.addEventListener('focusin', e => {
   const li = e.target.closest?.('.ad-others li');
   const row = li?.parentElement;

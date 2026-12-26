@@ -1,5 +1,5 @@
-// 다운로드 우측 시안 비교 토글 — 기본(점묘 지구)·?getart=coin 일 때 get-motion.js가 붙인다. 스타일 css/get-art-compare.css.
-// 두 시안 모듈(three 코인 · canvas 지구)은 언마운트가 없다 → 동적 교체 대신 쿼리만 바꿔 새로 연다(location.replace: 뒤로가기 기록 안 쌓임).
+// 다운로드 우측 아트 비교 토글 — 기본(점묘 지구)·?getart=coin 일 때 get-motion.js가 붙인다. 스타일 css/get-art-compare.css.
+// 두 아트 모듈(three 코인 · canvas 지구)은 언마운트가 없다 → 동적 교체 대신 쿼리만 바꿔 새로 연다(location.replace: 뒤로가기 기록 안 쌓임).
 //   · ?intro=0 보장(인트로 재생 안 함) · 다른 쿼리는 보존 · #download 해시 → scroll.js 딥링크 정착이 섹션으로 바로 데려간다
 //   · WebGL 컨텍스트가 동시에 둘 생기지 않는다(메모리 부담 0)
 const CHOICES = [['stipple', '지구'], ['coin', '뱃지']];

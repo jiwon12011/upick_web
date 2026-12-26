@@ -1,5 +1,5 @@
-// 다운로드 우측 3차 후보 ?getart=stipple — 「U 점묘 지구」(canvas 2D). 스타일 css/get-art-stipple.css. get-motion.js가 쿼리일 때만 import.
-// 새 인트로(지구 → U)와 수미상관: 브랜드 그라데이션 점으로 된 지구가 돌다가, 누르면 점들이 U로 모이고 → 앱 아이콘이 팝 → 스토어 버튼 하이라이트.
+// 다운로드 우측 비교안 ?getart=stipple — 「U 점묘 지구」(canvas 2D). 스타일 css/get-art-stipple.css. get-motion.js가 쿼리일 때만 import.
+// 브랜드 그라데이션 점으로 된 지구가 돌다가, 누르면 점들이 U로 모이고 → 앱 아이콘이 팝 → 스토어 버튼 하이라이트.
 //   진입: 섹션이 보이면 흩어진 점이 날아와 지구로 모인다(1회)
 //   상시: 천천히 자전 · 앞면 진하게/뒷면 흐리게 · 몇몇 점이 '한 표'처럼 반짝
 //   커서: 가까운 점이 밀려났다 스프링으로 복귀(마우스·데스크톱만)
@@ -215,7 +215,7 @@ export function mount(sec) {
   let iconAt = 0, backTimer = 0, holdTimer = 0, ctaTimer = 0, demo = false;   // demo = 자동 시연 중(복귀를 조금 빨리)
   let mx = -1e3, my = -1e3, pointerOn = false;       // 커서(단위 공간)
   let visible = false, raf = 0, last = 0, now = 0;
-  // 자동 1회 시연(12-23 피드백: 힌트 대신): 진입이 끝나고 지구를 AUTO_WAIT 보여 준 뒤 U → 아이콘 → 지구를 한 번만.
+  // 자동 1회 시연(힌트 UI 대신): 진입이 끝나고 지구를 AUTO_WAIT 보여 준 뒤 U → 아이콘 → 지구를 한 번만.
   // rAF 안에서만 판단 → 화면 밖·탭 숨김이면 자연히 미뤄진다. 먼저 누르면 취소, reduced면 안 한다
   let autoPending = !reduced, autoAt = 0;
   const AUTO_WAIT = 1000, AUTO_BACK_DEMO = 2400;
@@ -317,7 +317,7 @@ export function mount(sec) {
 
   function frame(t) {
     raf = 0;
-    // 모바일(≤767)은 30fps 상한(PLAN A-P5): 직전 그리기에서 29ms가 안 지났으면 이번 프레임은 건너뛴다.
+    // 모바일(≤767)은 30fps 상한: 직전 그리기에서 29ms가 안 지났으면 이번 프레임은 건너뛴다.
     // 회전·진입·모프·물리는 모두 dt 기준이라 속도는 그대로, 그리는 횟수만 절반
     if (last && narrow.matches && t - last < 29) { loop(); return; }
     const dt = Math.min(.05, last ? (t - last) / 1000 : .016);
@@ -396,7 +396,7 @@ export function mount(sec) {
     const w = cv.clientWidth;
     if (!w) return;
     const d = Math.min(1.5, devicePixelRatio || 1);
-    if (w === S && d === dpr && cv.width === Math.round(S * dpr)) return;   // 크기 그대로(주소창·창 높이만 변경)면 백버퍼를 다시 할당하지 않는다(RESP-PERF P2-5)
+    if (w === S && d === dpr && cv.width === Math.round(S * dpr)) return;   // 크기 그대로(주소창·창 높이만 변경)면 백버퍼를 다시 할당하지 않는다
     S = w; dpr = d;
     cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

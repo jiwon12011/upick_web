@@ -1,10 +1,10 @@
-/* 그랜드픽(#grand-pick) — 메달형(확정 12/25). "아티스트별 지금 가진 뱃지 개수".
+/* 그랜드픽(#grand-pick) — 메달형. "아티스트별 지금 가진 뱃지 개수".
    행 = 원형 사진(52, 없으면 색 원 + 이니셜) · 이름 24 + 그룹 · 가진 뱃지만 36 나란히(빈 슬롯 없음) · 숫자 44 + '개'.
-   목표·분모·진행률·순위·1위 강조 없음. 마크업·모션 js/vote/grand-pick.js · 근거·실측 _audit/GP-REDESIGN.md '확정' 절.
+   목표·분모·진행률·순위·1위 강조 없음. 마크업·모션 js/vote/grand-pick.js.
    크기 단위 --u: ≥1024 = --fu(1440 = 1px → 1920 = 1.25px, css/tokens.css) · ≤1023 = --px. 섹션 안에 누를 것 없음 — hover 없음. */
 #grand-pick {--u:var(--fu,var(--px))}
 @media(max-width:1023px){ #grand-pick {--u:var(--px)} }
-/* 같은 배경인 다음 섹션까지 틈 = 위쪽 틈의 .56(DETAIL-SWEEP V-3) */
+/* 같은 배경인 다음 섹션까지 틈 = 위쪽 틈의 .56 */
 #grand-pick {padding-bottom:calc(var(--ab-sec-y) * .56)}
 #grand-pick .ab-eyebrow {display:flex;width:fit-content}   /* inline-flex는 줄 상자(strut) 위에 앉아 처짐 → 윗선 = 목록 잉크 선 */
 

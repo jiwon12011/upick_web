@@ -1,11 +1,11 @@
-/* Poster Relay (M2, 12/25) — 누른 카드의 포스터가 상세 포스터로 커지며 이어진다. 닫기·뒤로가기는 같은 길로 돌아간다.
+/* Poster Relay — 누른 카드의 포스터가 상세 포스터로 커지며 이어진다. 닫기·뒤로가기는 같은 길로 돌아간다.
    ① vote: 투표 카드 배너 → 상세 팝업 배너(같은 문서 View Transition, js/vote/detail-v2.js relayOpen·relayClose · 이름 poll-poster)
    ② projects ↔ award-detail: 시상식 카드 포스터 ↔ 상세 히어로 포스터(교차 문서, js/poster-relay.js · 이름 award-poster)
       award-detail → '다른 시상식' 포스터 → 다음 상세 히어로도 같은 규칙.
    - 이름은 누른 그 요소 하나에만, 전환 직전에 JS가 붙이고 끝나면 뗀다(중복 이름 = 전환 취소 방지).
    - 그림 비율이 다르면(카드 2:3 → 상세 3:4, 카드 배너 1.67 → 원본 1.64) 늘이지 않고 cover로 잘라 맞춘다(왜곡 0).
    - 옛 포스터는 비행 중반까지 불투명으로 덮고 있다가 걷힌다 → 두 그림이 반투명으로 겹친 '유령' 프레임 없음.
-   - 미지원 브라우저: vote는 카드 자리에서 커지는 팝업(transform-origin 폴백, .pv-origin), projects는 기존 페이드.
+   - 미지원 브라우저: vote는 카드 자리에서 커지는 팝업(transform-origin 폴백, .pv-origin), projects는 기본 페이드.
    - reduced-motion: 이름도 애니메이션도 없다(즉시). 합성(transform·opacity)만. */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -20,10 +20,10 @@
      도착 페이지 포스터 이미지가 아직 로드 전이어도(교차 문서 첫 렌더) 빈 그라데이션 상자가 비행 앞부분에 드러나지 않는다 */
   ::view-transition-old(poll-poster), ::view-transition-old(award-poster) { z-index: 1; }
   ::view-transition-old(poll-poster) { animation: pv-old-out .5s linear both; }
-  /* 시상식 포스터 크롭 맞춤(QA3 P2-1): 원본(≈1:√2 = .707)을 카드는 2:3(높이 꽉·좌우 잘림), 상세는 3:4(폭 꽉·위아래 잘림)로 자른다.
-     둘 다 cover로 같은 상자에 넣으면 옛 그림이 도착 상자에서 √(4/3·2/3)… 즉 6% 크게 보여 글자가 두 겹(유령)·위쪽 띠가 생긴다.
-     두 비율의 원본 배율 차는 앞·뒤 모두 k = .943(= .667/.707 = .707/.75)이라, 옛 그림은 1 → k, 새 그림은 k → 1로 상자 곡선과 같이 줄이면
-     비행 내내 두 스냅숏의 원본 좌표가 겹친다(가장자리 2.8%는 아래 깔린 새 그림이 메움). 그 위에서 옛 그림 걷힘은 25→60%로 짧게 */
+  /* 시상식 포스터 크롭 맞춤: 원본(≈1:√2 = .707)을 카드는 2:3(높이 꽉·좌우 잘림), 상세는 3:4(폭 꽉·위아래 잘림)로 자른다.
+       둘 다 cover로 같은 상자에 넣으면 옛 그림이 도착 상자에서 6% 크게 보여 글자가 두 겹(유령)·위쪽 띠가 생긴다.
+       두 비율의 원본 배율 차는 앞·뒤 모두 k = .943(= .667/.707 = .707/.75)이라, 옛 그림은 1 → k, 새 그림은 k → 1로 상자 곡선과 같이 줄이면
+       비행 내내 두 스냅숏의 원본 좌표가 겹친다(가장자리 2.8%는 아래 깔린 새 그림이 메움). 그 위에서 옛 그림 걷힘은 25→60%로 짧게 */
   ::view-transition-old(award-poster) { animation: pv-old-out-k .56s linear both, pv-crop-old .56s var(--ease-flow) both; }
   ::view-transition-new(award-poster) { animation: pv-crop-new .56s var(--ease-flow) both; }
   /* VT 스냅숏은 cover로 넘친 부분을 자르지 않고 상자 밖까지 그린다(→ 옛 그림이 위아래로 삐져나온 '옅은 띠'). 짝 상자에서 잘라 준다.
@@ -48,13 +48,13 @@
 
   /* ② 시상식 카드: 떠나는 순간 화살표는 스냅샷에서 뺀다(포스터만 날아가게) */
   .pv-lift .award-card__arrow { visibility: hidden; }
-  /* 이름 붙은 포스터는 그림자 없이 찍는다(QA3 P2-1 '위쪽 옅은 띠'): 그림자(잉크 넘침)까지 스냅숏에 들어가면 cover로 다시 맞출 때
-     옛 그림이 상자보다 커져 위로 삐져나온다. 끝나고 pv-lift가 떨어지면 그림자는 .3s 동안 돌아온다 */
+  /* 이름 붙은 포스터는 그림자 없이 찍는다: 그림자(잉크 넘침)까지 스냅숏에 들어가면 cover로 다시 맞출 때
+       옛 그림이 상자보다 커져 위로 삐져나온다. 끝나고 pv-lift가 떨어지면 그림자는 .3s 동안 돌아온다 */
   .pv-lift { box-shadow: none !important; }
   .ad .ad-poster { transition: box-shadow .3s ease; }   /* 상세 히어로 포스터만(카드·다른 시상식 포스터는 이미 box-shadow 전환이 있다) */
 
-  /* ③ 모바일(≤767, MOBILE-OPT-MOTION #7): 포스터 이름 없이 root 크로스페이드 .24s(js/poster-relay.js가 도착 문서에 html.pv-fade).
-     page-relay.css의 모바일 root(.22s)보다 뒤·더 구체적이라 이쪽이 이긴다 */
+  /* ③ 모바일(≤767): 포스터 이름 없이 root 크로스페이드 .24s(js/poster-relay.js가 도착 문서에 html.pv-fade).
+       page-relay.css의 모바일 root(.22s)보다 뒤·더 구체적이라 이쪽이 이긴다 */
   @media (max-width: 767px) {
     html.pv-fade::view-transition-old(root) { animation-duration: .24s; }
   }

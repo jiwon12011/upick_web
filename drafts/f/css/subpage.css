@@ -42,10 +42,10 @@
   pointer-events: none;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) { .c-sub { padding-inline: var(--content-gutter); } }   /* 히어로·본문 왼쪽 기준선 하나(F-SUB-R1 P1-1) */
-/* 서브 ≥1024 왼쪽 기준선 하나(F-R3 QA P2-1 · DESIGN R3-1): 오른쪽 사이드 레일(.sub-rail) 자리 때문에 서브의 최소 여백은 56.
+@media (min-width: 768px) and (max-width: 1023px) { .c-sub { padding-inline: var(--content-gutter); } }   /* 히어로·본문 왼쪽 기준선 하나 */
+/* 서브 ≥1024 왼쪽 기준선 하나: 오른쪽 사이드 레일(.sub-rail) 자리 때문에 서브의 최소 여백은 56.
    콘텐츠 여백 토큰을 서브에서만 56으로 올리면 → 푸터(--pad)·약관(--lg-pad)·본문(--ab-pad-x)·네비 알약(1024~1179 left)·스토어(right)가
-   모두 max(56, (100% − --content-max) / 2) 한 식을 따른다. 히어로는 about.css 끝(같은 --ab-pad-x). R5부터 메인도 css/tokens.css에서 같은 값(이 줄은 중복이지만 서브 단독 안전용으로 둔다).
+   모두 max(56, (100% − --content-max) / 2) 한 식을 따른다. 히어로는 about.css 끝(같은 --ab-pad-x). 메인도 css/tokens.css에서 같은 값(서브 단독 안전용으로 중복 유지).
    결과: 1024~1279 = 56 · 1366 = 83 · 1440 = 120 · 1920 = 210 */
 @media (min-width: 1024px) { :root { --content-gutter-0: calc(56 * var(--px)); } }
 @media (max-width: 767px) {

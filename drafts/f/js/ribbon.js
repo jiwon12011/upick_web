@@ -7,8 +7,8 @@ const TILE_DESKTOP = 560;   // 타일 높이(px): 모바일은 DPR3라 300으로
 const TILE_MOBILE = 300;
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 // progressAt: 스크롤 1px당 선단 진행(경로 px) 상한. 가로로 긴 구간에서 선단이 튀지 않게 누르고, 밀린 만큼 세로 구간에서 따라잡는다.
-// 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)  (1.7 -> 1.55: 가로 구간 선두 가속이 줄고, 따라잡는 구간도 덜 급하다)
-const FLOW_K = 2.5;   // 사용자 결정(2026-12-08): 가로 구간 슬로우 모션 완화(1.55 -> 2.5)
+// 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)
+const FLOW_K = 2.5;   // 높을수록 가로 구간 슬로우 모션이 약하다
 const FLOW_DY = 4;          // progress 테이블 y 간격(px)
 const FLOW_SMOOTH = 96;     // 속도(기울기) 평활 창 반폭(px, 2회 박스 필터 = 삼각 창). 상한/하한 사이 전환을 둥글게
 
@@ -18,13 +18,10 @@ const GRAD_STOPS = BRAND_STOPS.map((offset, i) => [offset, brandVar(i)]);
 // 데스크톱 중심선(상단 플로 박스 비율). 왼쪽 위에서 들어와 카드 뒤 대각선 -> 오른쪽 큰 턴
 // -> 왼쪽으로 크게 쓸어내려 리워드 프레임에 안착. 진입 이후 중심선은 항상 화면 안, y는 단조 증가.
 // 실제 시작점은 이 앞에 withEntry가 덧붙이는 화면 밖 진입점이다(시작 캡이 화면에 보이지 않게).
-// 곡률: 이 점들은 '설계 곡선'이다. 실제 중심선은 fairCenterline이 다듬어 최소 곡률반경 >= 반폭 x FAIR_RATIO(1.75)를 보장한다
-// (1290~1920 실측 약 1.67~1.75. 다듬기 전 Catmull-Rom은 1.35 + 점마다 곡률 계단 -> 안쪽 윤곽 꺾임).
+// 곡률: 이 점들은 '설계 곡선'이다. 실제 중심선은 fairCenterline이 다듬어 최소 곡률반경 >= 반폭 x FAIR_RATIO를 보장한다.
 // 점을 크게 옮기면 ribbon.fairRatio 로 다시 확인.
 const DESKTOP_POINTS = [
-  // 2026-12-08 곡률 다듬기(디자이너 감사): 직선 뒤 급꺾임 → 턴을 길게 펴서 꺾임 정점을 낮춘다
-  //  - VOTE 폰 무릎 [.26,.21] -> [.29,.205]: 직선 끝에서 -0.49로 꺾이던 턴이 -0.35(반폭 배수 곡률)로, 폭은 더 넓게
-  //  - 카드 U턴 [.80,.295][.87,.36] -> [.77,.29][.835,.35]: 진입 계단·출구 급락 완화. 정점(apex) x는 이전과 ±10px
+  // 턴은 길게 펴서 직선 뒤 급꺾임을 피한다(VOTE 폰 무릎, 카드 U턴)
   [-0.07, 0.015], [0.095, 0.07], [0.17, 0.13], [0.305, 0.198],
   [0.64, 0.26], [0.75, 0.30], [0.77, 0.37],
   // 02 → 03: 오른쪽 큰 굽이의 어깨부터 왼쪽으로 이어지는 긴 곡선으로 돌아서 WIN 폰 뒤를 따라 내려간다.
@@ -34,15 +31,14 @@ const DESKTOP_POINTS = [
 ];
 
 const FLOW_RATIO0 = 3.2222;
-// 12-23 피드백: 리본 시작부를 흐리게 — 앞 섹션 → 플로 전환(흐린 색 번짐 와이프)과 어울리게 화면 왼쪽 가장자리에서 투명 → 불투명으로 녹아 들어온다.
+// 리본 시작부는 화면 왼쪽 가장자리에서 투명 → 불투명으로 녹아 들어온다(앞 섹션 → 플로 전환의 흐린 번짐과 어울리게).
 // 진입 방향(첫 구간) 축의 선형 알파 마스크(SVG mask, userSpaceOnUse). 시작 = 중심선이 x = −반폭×LEAD_X0인 지점, 길이 = 굵기 × LEAD_LEN.
 // 걸치는 타일(보통 1~2장)에만 붙는다 → 나머지 타일 비용 0. 굵기·모양은 그대로, 투명도만
 const LEAD_X0 = 0.6;
 const LEAD_LEN = 1.5;
 const LEAD_STOPS = [[0, 0], [0.22, 0.1], [0.5, 0.45], [0.78, 0.85], [1, 1]];   // smoothstep 근사(시작·끝 완만)
-// 진행 중 선두 = 본체 stroke의 round linecap(굵기와 정확히 같은 반원). 별도 헤드 도형·테이퍼 없음(mindmarket과 같은 방식) → 이음새가 구조적으로 없다.
+// 진행 중 선두 = 본체 stroke의 round linecap(굵기와 정확히 같은 반원). 별도 헤드 도형·테이퍼 없음 → 이음새가 구조적으로 없다.
 
-// 2026-12-08 사용자 피드백으로 꺼 둔 리본 광택·가장자리 선(SHOW_SHEEN)·정거장 링(SHOW_RINGS)과 CHECK 카드 앞 레이어는 12-25 코드째 제거.
 const el =(tag, attrs = {}) => {
   const node = document.createElementNS(SVG_NS, tag);
   for (const key in attrs) node.setAttribute(key, attrs[key]);
@@ -55,7 +51,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 // lean: { 점 인덱스: 접선 x 배율 } — 0이면 세로 접선. 꼬리에서 x가 꺾이는 점의 접선이 옆으로 누우면 점을 지나쳐 S자로 출렁인다.
 // 리워드로 들어가는 마지막 구간(덧붙인 점 -> 리워드 중심)은 Catmull-Rom 대신 Hermite로 따로 잡는다:
 //  - 손잡이 = 현(chord) x .45 / .30: 이웃 차분/6 손잡이는 현이 긴 이 구간에서 너무 짧아 시작부에 턴이 몰렸다(곡률 급등).
-//    들어오는 쪽을 길게 둬 턴을 늦고 넓게 편다(1024 compact 최대 곡률 5.35 -> 3.86 /W, 실측)
+//    들어오는 쪽을 길게 둬 턴을 늦고 넓게 편다
 //  - 자연 끝: c2를 c1 -> 끝점 직선 위에 둔다(끝에서 2차 도함수 ∥ 접선 -> 곡률 0). 한쪽 차분 접선은 안착 직전 갈고리를 만들었다
 function smoothSegments(points, tension = 0.5, lean = {}) {
   const last = points.length - 1;
@@ -89,13 +85,13 @@ function smoothSegments(points, tension = 0.5, lean = {}) {
 // 그래서 설계 곡선을 등간격으로 샘플링한 뒤
 //  ① 전역 라플라시안 평활(≈ 가우시안 σ = FAIR_SIGMA·반폭): 곡률을 연속으로 — 계단 제거
 //  ② 국소 평활: 반경 < FAIR_RATIO·반폭 인 곳만 반복 평활해 턴을 넓힌다(점 배치·방향은 그대로, 빡빡한 곳만 푼다)
-//     가중 창은 0/1 계단이 아니라 코사인 테이퍼(가운데 1 → 가장자리 0) — 계단 창은 평활된 곳/안 된 곳 경계마다 곡률 턱을 남겼다
+//     가중 창은 0/1 계단이 아니라 코사인 테이퍼(가운데 1 → 가장자리 0) — 계단 창은 경계마다 곡률 턱을 남긴다
 //  ③ 마무리 전역 평활(σ = FAIR_POST·반폭): ②가 남긴 미세 요철을 걷어 낸다(턴 반경은 사실상 그대로)
 // 결과를 호 길이 등간격 매듭(≈ FAIR_KNOT px)의 C2 자연 3차 스플라인으로 다시 쓴다.
-//  - C2 = 매듭에서 2차 도함수까지 연속 → 곡률 계단 없음(예전 24px Catmull-Rom은 매듭마다 곡률 톱니, 디자이너 실측 RMS .08~.12)
-//  - 매듭을 전체 길이에 고르게 나눠 마지막 구간이 1~3px 조각이 되지 않는다(예전 끝 갈고리: 제어점이 끝점을 넘어 접선 역행)
+//  - C2 = 매듭에서 2차 도함수까지 연속 → 곡률 계단 없음
+//  - 매듭을 전체 길이에 고르게 나눠 마지막 구간이 1~3px 조각이 되지 않는다(끝 갈고리 방지)
 //  - 자연 끝(끝에서 2차 도함수 0) → 시작·끝 곡률 0, 블롭으로 곧게 들어간다
-//  - 좌표 소수 둘째 자리(0.1px 반올림 자체가 곡률 잡음 ±.05·반폭을 만들었다)
+//  - 좌표는 소수 둘째 자리(0.1px 반올림 자체가 곡률 잡음을 만든다)
 // resize/geometry 변경 때만 돈다(1440 기준 수 ms).
 const FAIR_STEP = 6;        // 샘플 간격(px)
 const FAIR_SIGMA = 0.64;    // ① 평활 폭(반폭 배수)
@@ -267,9 +263,9 @@ function docOffset(node) {
 }
 // 박스 기준 좌표(px)로 요소 위치를 읽는다. origin: 박스(컨테이너) 요소.
 // layout = true: **레이아웃 박스(transform 무시)**. 폰 목업은 스크롤 자세 연출로 회전·이동(transform)하는데
-//   getBoundingClientRect는 그걸 반영해 스크롤 위치마다 경로 d가 달라졌다(모바일 측정 패스마다 전체 재빌드 + 같은 화면이 다른 경로).
+//   getBoundingClientRect는 그걸 반영해 스크롤 위치마다 경로 d가 달라진다(측정 패스마다 전체 재빌드).
 //   offset 체인은 transform을 보지 않는다(대신 정수 px). offsetParent가 없는 요소(SVG·fixed·display:none)는 rect로 폴백.
-// layout = false: rect(소수 px). transform이 없는 요소(플로 박스·리워드 씬)용 — 데스크톱 경로를 기존과 비트 단위로 같게 유지.
+// layout = false: rect(소수 px). transform이 없는 요소(플로 박스·리워드 씬)용.
 function boxOf(node, origin, layout = false) {
   if (!node) return null;
   if (layout && node.offsetParent) {
@@ -297,7 +293,7 @@ function desktopGeometry(root, origin, W, H) {
   const win = boxOf(root.querySelector('.c-phone--win'), origin, true);
   if (!flow || !reward) return null;
   const winCenter = win ? (win.x + win.w * .5) / W : .43;
-  // 12-23 목업 간격 조정(style.css --a-win-y): WIN 폰이 설계 자리(박스 70%)보다 올라갔다 → 02→03 구간 y를 그만큼 눌러 담는다.
+  // WIN 폰이 설계 자리(박스 70%)보다 위에 있으므로(style.css --a-win-y) 02→03 구간 y를 그만큼 눌러 담는다.
   // 설계 좌표(DESKTOP_POINTS)는 그대로 두고, CHECK 아래(Y_HOLD)부터 설계 WIN 중심까지를 실제 WIN 중심으로 압축(SQ_POW 곡선), 그 아래는 같은 만큼 평행 이동.
   // 박스 아래 여백(margin-bottom)도 같은 양만큼 당겨졌으므로 리워드까지의 꼬리 모양은 이전과 같다. y 단조 증가 유지
   const SQ_POW = 1.4;    // 압축 곡선 지수(>1): 왼쪽으로 쓸어 가는 가로 구간을 더 위로 당겨 03 설명(폰 중심 위쪽)과 겹치지 않게, 폰 뒤 세로 하강은 덜 눌린다
@@ -317,13 +313,11 @@ function desktopGeometry(root, origin, W, H) {
       ? x + (Math.max(x, .70) - x) * clear03
       : originalY <= 1.66 ? x : x + (winCenter - x) * Math.min(1, (originalY - 1.66) / .4);
     return [laneX * W, squeeze(compressedY) * W];
-  }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
+  }), W, stroke);   // y는 박스 비율 3.2222 기준 절대 위치 — 박스 높이가 바뀌어도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.
   const compact = innerWidth >= 768 && innerWidth < 1280;
-  // compact 꼬리: 예전 .12 -> .02 -> .05 는 가운데 점이 양옆보다 바깥이라 화면 끝에서 S자로 출렁였고(곡률 부호 2회 반전),
-  // 그다음 '같은 x(.03) + 세로 접선' 레인은 -0.43 꺾임 -> 600px 완전 직선 -> -0.44 꺾임의 'ㄷ'자였다.
-  // 지금: 레인 위·아래 점을 살짝 안쪽/바깥으로 엇갈려(.15 -> .02 -> .08) 레인 전체가 같은 방향으로 완만히 휘는 한 호(곡률 >= 0.2)로,
-  // 두 모서리는 0.35~0.42로 낮춘다. 03 본문과의 간격은 예전과 같다(측정 확인).
+  // compact 꼬리: 레인 위·아래 점을 살짝 안쪽/바깥으로 엇갈려(.15 -> .02 -> .08) 레인 전체가 같은 방향으로 완만히 휘는 한 호로 만든다.
+  // (가운데 점이 바깥이면 S자로 출렁이고, 같은 x + 세로 접선이면 'ㄷ'자가 된다)
 
   // WIN 폰 뒤에서 리워드 프레임으로 바로 이어지는 한 번의 완만한 하강 호로 끝낸다.
   pts.push([reward.x + reward.w * .46, reward.y + reward.h * .52]);
@@ -332,12 +326,12 @@ function desktopGeometry(root, origin, W, H) {
 
 // 모바일: 같은 S를 투표폰 -> 02 U play 폰 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
 function mobileGeometry(root, origin, W, H) {
-  const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일(12-10: 26vw는 짧아진 세로 스택에서 화면을 덮었다)
+  const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일
   const right = W * 0.88, left = W * 0.115;
   const phones = root.querySelectorAll('[data-phone]');
   const vote = boxOf(phones[0], origin, true);
-  const check = boxOf(root.querySelector('.c-phone--check'), origin, true);   // 02 U play 폰(예전 [data-cards] 카드 줄 자리)
-  const stop2 = boxOf(root.querySelector('.c-phone--win') || phones[1], origin, true);   // 두 번째 정지점 = 두 번째 폰(정거장 [data-stop] 마크업은 없어졌다)
+  const check = boxOf(root.querySelector('.c-phone--check'), origin, true);   // 02 U play 폰
+  const stop2 = boxOf(root.querySelector('.c-phone--win') || phones[1], origin, true);   // 두 번째 정지점 = 두 번째 폰
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin, true);
   if (![vote, check, reward].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
@@ -353,7 +347,7 @@ function mobileGeometry(root, origin, W, H) {
     const prev = points[points.length - 1];
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
-  // 12-15 A안: 카드(둥근 사각) 상단 중앙으로 수직 진입 — 접근점이 위 중앙에 있어 리본이 윗변을 곧게 뚫고 들어간다
+  // 카드(둥근 사각) 상단 중앙으로 수직 진입 — 리본이 윗변을 곧게 뚫고 들어간다
   points.push([cx(reward), reward.y - stroke * 0.48]);
   points.push([cx(reward), reward.y + reward.h * .45]);
   const entered = withEntry(points, W, stroke);
@@ -363,8 +357,8 @@ function mobileGeometry(root, origin, W, H) {
 // 리본 중심선이 블롭(#reward-shape) 안으로 처음 들어가는 길이. 씬(변형 없음) 박스 기준으로 viewBox 좌표에 대응시킨다.
 // 둥근 선단의 반폭이 외곽에 닿을 때부터 이미지/무지개색을 펼친다.
 // 블롭 둘레 241점(viewBox 좌표)은 모양(d)에만 의존 -> d별로 한 번만 SVG에서 샘플링
-// perf(2026-12-08): getPointAtLength는 호출마다 윤곽을 처음부터 다시 잰다(1회 ~0.17ms@1x, 241회 = 40ms@1x / 160ms@4x —
-//   로드 때 mountRibbon 시간의 절반 이상). 값은 그대로 SVG에서 얻되 유휴 시간에 조금씩(blobPoints budget) 채우고,
+// perf: getPointAtLength는 호출마다 윤곽을 처음부터 다시 잰다(241회면 로드 시간의 큰 몫).
+//   값은 그대로 SVG에서 얻되 유휴 시간에 조금씩(blobPoints budget) 채우고,
 //   다 차기 전에 필요하면(budget 없이 호출) 남은 점만 그 자리에서 채운다 -> 결과는 한 번에 잰 것과 같다.
 let blobMemo = { d: '', points: null };
 let blobWork = null;   // 진행 중 샘플링 { d, path(분리된 path), L, pts }
@@ -393,7 +387,7 @@ const idle = typeof requestIdleCallback === 'function'
 const cancelIdle = typeof cancelIdleCallback === 'function' ? cancelIdleCallback : clearTimeout;
 // pointAt(len) -> {x,y}(박스 좌표), total: 중심선 JS 룩업(buildLookup). SVG getPointAtLength를 쓰지 않는다.
 // 씬 박스(박스 좌표 x·y + 레이아웃 w·h). resize의 읽기 구간(쓰기 전, 레이아웃 깨끗)에서 재서 접점 계산에 넘긴다.
-// 계산을 유휴 시간/필요 시점으로 미뤄도 '그 resize 때의 씬'을 쓴다 — 나중에 재면 GSAP 등장·도킹 transform이 rect에 섞여 접점이 어긋났다.
+// 계산을 유휴 시간/필요 시점으로 미뤄도 '그 resize 때의 씬'을 쓴다 — 나중에 재면 GSAP 등장·도킹 transform이 rect에 섞여 접점이 어긋난다.
 function sceneBox(root, origin) {
   const scene = root.querySelector('[data-reward]');
   if (!scene) return null;
@@ -419,7 +413,7 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
   let found = null;
   try {
     const inside = (l) => { const p = pointAt(l); return blob.isPointInFill(new DOMPoint((p.x - sx) / sw * VW, (p.y - sy) / sh * VH)); };
-    // 16px로 성기게 찾고, 직전 칸을 4px로 다시 훑는다(기존 4px 전수 탐색과 같은 결과 — 블롭은 16px보다 훨씬 크다)
+    // 16px로 성기게 찾고, 직전 칸을 4px로 다시 훑는다(블롭은 16px보다 훨씬 크므로 4px 전수 탐색과 같은 결과)
     let hit = -1;
     for (let l = 0; l <= total; l += 16) if (inside(l)) { hit = l; break; }
     if (hit >= 0) for (let l = Math.max(0, hit - 12); l <= hit; l += 4) if (inside(l)) { hit = l; break; }
@@ -590,7 +584,7 @@ export function mountRibbon(container) {
   }
 
   function buildLookup(geo, H) {
-    // 중심선(d와 같은 큐빅)을 JS로 평탄화해 길이·좌표 룩업을 만든다(SVG getPointAtLength 제거: 1440에서 ~50ms -> 수 ms).
+    // 중심선(d와 같은 큐빅)을 JS로 평탄화해 길이·좌표 룩업을 만든다(SVG getPointAtLength보다 훨씬 빠르다).
     const flat = flattenCubics(geo.cubics);
     total = flat.total;
     let seg = 0;

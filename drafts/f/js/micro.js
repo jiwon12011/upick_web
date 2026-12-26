@@ -2,7 +2,7 @@
 //   1) 글자 롤링 호버: 메뉴·CTA·스토어 버튼 글자가 위로 굴러 나가고 같은 글자가 아래에서 올라온다.
 //      원문 텍스트 노드는 흐름 안에 그대로 둔다 → 레이아웃 폭·높이 0px 변화, 스크린리더는 원문을 그대로 읽는다.
 //      굴리는 순간에만 글자별 위치를 Range로 실측해 aria-hidden 오버레이를 그 자리에 깐다(커닝·자간까지 일치).
-//   2) 투표 클릭 펄스: 누른 지점에서 링 + 하트 입자 + 젤리 눌림 (pulseAt). (푸터 이메일 Copy 버튼은 사용자 요청으로 제거)
+//   2) 투표 클릭 펄스: 누른 지점에서 링 + 하트 입자 + 젤리 눌림 (pulseAt).
 //   공개 API: rollText(el, nextText, opts) · bindRoll(trigger, textEl?) · pulseAt(el, x?, y?, opts) · microOn()
 // 끄기: ?micro=0 → head 인라인 스크립트가 html[data-micro="off"] (저장 안 함). 끄면 마크업을 하나도 만들지 않는다.
 // reduced-motion · forced-colors: 롤링·눌림 없음, 텍스트만 바뀐다.
@@ -378,7 +378,7 @@ function listenPulse() {
 
 function init() {
   if (!microOn()) return;
-  import('./pill-flip.js').then((m) => m.mountPillFlip()).catch(() => {});   // A-M5 활성 알약 이동(탭·필터·페이지 번호가 있는 페이지에서만 할 일이 있다)
+  import('./pill-flip.js').then((m) => m.mountPillFlip()).catch(() => {});   // 활성 알약 이동(탭·필터·페이지 번호가 있는 페이지에서만 할 일이 있다)
   autoBind();
   listen();
   listenPulse();

@@ -1,7 +1,7 @@
 /* 다운로드 우측 3차 후보 ?getart=coin — 젤리 U 트로피 코인. 마크업·모션은 js/get-art-coin.js(three). 쿼리일 때만 로드된다.
    무대 = 기존 .get-art(정사각). 코인 캔버스가 무대를 꽉 채우고, 그림자·힌트·포커스 링은 CSS. 높이 상태는 JS가 --lift(0 바닥 ~ 1 공중)로 넘긴다. */
 
-/* 기존 무대(폰 두 대·이전 리본)는 숨기고, 코인은 눌러야 하니 포인터를 살린다(sections.css의 .get-art는 pointer-events: none) */
+/* 기본 무대(폰 두 대·리본)는 숨기고, 코인은 눌러야 하니 포인터를 살린다(sections.css의 .get-art는 pointer-events: none) */
 .c-get.is-art-coin .get-art > :not(.coin) { display: none; }
 .c-get.is-art-coin .get-art { pointer-events: auto; }
 
@@ -28,7 +28,7 @@
 }
 .coin.is-dragging .coin__btn { cursor: grabbing; }
 .coin__btn:focus { outline: none; }
-/* 포커스 링: 코인 둘레 원(쉼 위치 = 무대 가운데에서 살짝 아래, 지름 ≈ 무대 64% — js CAM_Z 5.8과 짝, F-R2 P2-3) */
+/* 포커스 링: 코인 둘레 원(쉼 위치 = 무대 가운데에서 살짝 아래, 지름 ≈ 무대 64% — js CAM_Z 5.8과 짝) */
 .coin__btn::after {
   content: '';
   position: absolute;
@@ -83,7 +83,7 @@
 .coin__hint-coarse { display: none; }
 @media (hover: none) { .coin__hint-fine { display: none; } .coin__hint-coarse { display: inline; } }
 
-/* 모바일: 정사각 300 — 390 첫 화면에 그림 + 제목 + 스토어 버튼 두 개가 다 들어오게(F-R2 P2-6). 알약 → 라벨 32(지구 시각 간격과 맞춤, F-R2 P1-3) */
+/* 모바일: 정사각 300 — 390 첫 화면에 그림 + 제목 + 스토어 버튼 두 개가 다 들어오게. 알약 → 라벨 32(지구 시각 간격과 맞춤) */
 @media (max-width: 767px) {
   .c-get.is-art-coin .get-art { width: min(100%, clamp(calc(220 * var(--px)), 100svh - calc(540 * var(--px)), calc(300 * var(--px)))); max-width: none; margin-bottom: calc(32 * var(--px)); }   /* 낮은 화면은 높이로 한 번 더(하한 220), 지구와 같은 식 */
 }

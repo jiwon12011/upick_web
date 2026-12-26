@@ -1,5 +1,5 @@
 // U play 화면 데모: [Join 탭 → 버튼 하트가 차오름 → 다음 화면(핑크잼 입력 시트) → Confirm → 그 화면의 게이지가 천천히 참].
-// 12-23 피드백: 예전엔 숫자를 입력하는 동안 뒤(어두운 막 아래) 메인 게이지가 바로 올라가 안 보였다
+// 숫자를 입력하는 동안 뒤(어두운 막 아래) 메인 게이지는 보이지 않으므로
 // → 입력 중엔 게이지를 건드리지 않고, Confirm 뒤 '시트 안 게이지'가 보이는 자리에서 천천히 찬다.
 // 시트 게이지·Join 하트는 데모 전용 장식이라 마크업 대신 여기서 붙인다(index.html 공용 파일 최소 수정).
 const FILL_MS = 1800;      // 시트 게이지 채움 시간(천천히 보이게)
@@ -22,7 +22,7 @@ export function mountUplayDemo() {
   const percent = root.querySelector('[data-updemo-percent]');
   if (!join || !sheet || !amount || !all || !cancel || !confirm || !total) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // iOS는 글자 16px 미만 입력칸에 포커스하면 화면을 확대한다(RESP-QA R-03). 폰 목업 글자는 7~13px라
+  // iOS는 글자 16px 미만 입력칸에 포커스하면 화면을 확대한다. 폰 목업 글자는 7~13px라
   // 실제 입력 글자는 16px로 두고 감싼 칸(.updemo__field) 크기로 transform 축소해 보이게 한다 — --k = 목업 글자 / 16
   const field = document.createElement('span');
   field.className = 'updemo__field';

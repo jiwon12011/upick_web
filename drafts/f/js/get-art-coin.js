@@ -1,4 +1,4 @@
-// 다운로드 우측 3차 후보 ?getart=coin — 젤리 U 1위 트로피 코인(three). 스타일 css/get-art-coin.css, 연결 js/get-motion.js(쿼리일 때만 로드).
+// 다운로드 우측 비교안 ?getart=coin — 젤리 U 1위 트로피 코인(three). 스타일 css/get-art-coin.css, 연결 js/get-motion.js(쿼리일 때만 로드).
 //   앞면 = 진주빛 메달 면 + 월계수·원형 각인 + 히어로와 같은 젤리 U(jelly-u.js 재사용, z만 눌러 양각) / 뒷면 = 브랜드 그라데이션 + WINNER · 앱 아이콘 · No.1
 //   진입: 화면에 들어오면 회전하며 떨어져 두 번 튀고 착지 / 상시: 둥실 + 표면을 지나가는 빛 / 드래그: 좌우 회전(관성 → 스프링 복귀) / 탭·Enter·Space: 코인 토스
 //   뒷면이 나오면 스토어 버튼에 짧은 하이라이트(.coin-cta-flash)
@@ -16,8 +16,8 @@ const mark = (n) => { try { performance.mark(n); } catch {} };
 const easeOutCubic =(p) => 1 - (1 - p) ** 3;
 const easeInOutSine = (p) => -(Math.cos(Math.PI * p) - 1) / 2;
 
-// 장면 치수(월드 유닛): 코인 반지름 1, 카메라 fov 30 · z 5.8 → 화면 반높이 ≈ 1.554(예전 6.4 · 1.715). 쉼 위치가 약간 아래(토스 머리 공간)
-const R = 1, T = 0.15, REST_Y = -0.12, CAM_Z = 5.8;   // 5.8: 지름 ≈ 무대 64%(지구 80%와 비교 무게 맞춤, F-R2 P2-3). 토스 최고점 1.48 < 화면 반높이 1.554 → 안 잘림. CSS 포커스 원·바닥 그림자와 짝
+// 장면 치수(월드 유닛): 코인 반지름 1, 카메라 fov 30 · z 5.8 → 화면 반높이 ≈ 1.554. 쉼 위치가 약간 아래(토스 머리 공간)
+const R = 1, T = 0.15, REST_Y = -0.12, CAM_Z = 5.8;   // 5.8: 지름 ≈ 무대 64%. 토스 최고점 1.48 < 화면 반높이 1.554 → 안 잘림. CSS 포커스 원·바닥 그림자와 짝
 const ENTRY_H = 2.9, ENTRY_DUR = 1.5, TOSS_H = 0.6, TOSS_DUR = 0.95;
 const IDLE_SLEEP_MS = 12000;   // 이만큼 손대지 않으면 둥실을 잦아들게 하고 rAF를 멈춘다(보이면·만지면 다시 깨어남)
 
@@ -304,7 +304,7 @@ function createWorld(THREE, host, btn, reduced) {
   const sideMat = chrome.clone();
   sideMat.bumpMap = mill; sideMat.bumpScale = 3; sideMat.iridescence = 0;   // 옆면은 얇아 무지개 막이 안 보인다 → 셰이더 비용만 덜기
   addSweep(sideMat, sweep, 0.3);
-  // 금속감은 테두리·옆면이 맡고, 면은 클리어코트 에나멜(금속을 올리면 핑크 반사가 섞여 색이 탁해졌다)
+  // 금속감은 테두리·옆면이 맡고, 면은 클리어코트 에나멜(금속을 올리면 핑크 반사가 섞여 색이 탁해진다)
   const faceOpts = { metalness: 0.12, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1, bumpScale: 2.2 };
   const frontMat = new THREE.MeshPhysicalMaterial({ ...faceOpts, map: tex.fc, bumpMap: tex.fb });
   const backMat = new THREE.MeshPhysicalMaterial({ ...faceOpts, map: tex.bc, bumpMap: tex.bb, metalness: 0.18 });
