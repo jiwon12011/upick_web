@@ -1,8 +1,8 @@
-// 시안 C 히어로 — 젤리 U. 히어로에서는 숨쉬기·커서 틸트·등장만 하고, 스크롤하면 U가 원판(.c-breath) 가운데 하단으로 내려와
+// 히어로 젤리 U. 히어로에서는 숨쉬기·커서 틸트·등장만 하고, 스크롤하면 U가 원판(.c-breath) 가운데 하단으로 내려와
 // 원판 구간 내내 그 자리에서 고개·축하 한 바퀴를 하고, 원판이 끝나면 브랜드 그라데이션 와이프 띠에 덮여 퇴장한다.
 //
 // 소유권: fixed U 레이어(.c-jelly), 히어로 → 숨 고르기 커튼 전환(stage·오브·카피·.c-breath의 CSS 변수),
-//         원판 끝 → .c-flow 와이프(같은 three 캔버스의 풀스크린 쿼드, 시안 D 와이프 셰이더). 리본 진행(drawn)은 scroll.js가 소유한다.
+//         원판 끝 → .c-flow 와이프(같은 three 캔버스의 풀스크린 쿼드). 리본 진행(drawn)은 scroll.js가 소유한다.
 // 위치·크기·커튼·와이프는 실제 scrollY의 순수 함수라 되감아도 같은 장면이 나온다. 시간 기반은 장식뿐: 등장 스프링·숨쉬기·출렁임·커서 틸트.
 //
 // 경로: 키프레임 사이를 Hermite로 잇고 각 키프레임에 '속도'를 준다.
@@ -29,15 +29,20 @@ const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
 // hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
 // 모바일(≤767, pin 없는 소개 한 장): mg = U가 섹션의 U 자리에 닿는 순간의 화면 위치(바닥, H 배수), mhMax = 높이 상한(높이 = min(50vw, 23svh))
-const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.58, mhMax: 0.23, hMax: 0.40 };   // mg(모바일 착지 화면 높이): 홈(.65H)보다 .07H 위 — 12-10 모바일 2차에 홈과 함께 6% 올림(.64 → .58)
-// 원판 구간 U 회전: 응원 띠 7겹이 브랜드 그라데이션으로 녹는 동안(p .76–.84) 축하 한 바퀴(원판 1안 payoff).
+const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.58, mhMax: 0.23, hMax: 0.40 };   // mg(모바일 착지 화면 높이): 홈(.65H)보다 .07H 위
+// 원판 구간 U 회전: 응원 띠 7겹이 브랜드 그라데이션으로 녹는 동안(p .76–.84) 축하 한 바퀴.
 //   그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
 const SPIN = { from: 0.76, to: 0.84, sway: 15 * Math.PI / 180 };
 // 와이프(원판 끝 → .c-flow): pin 끝(축하 한 바퀴 직후)부터 len·H 스크롤. p 0..burst = U 중심에서 브랜드 그라데이션 원이 톡 터지며 커져
-//   U를 덮고, 이어서 시안 D의 대각 노이즈 띠가 그 원 가장자리에서 피어나 왼쪽 위 → 오른쪽 아래로 쓸고 지나간다.
+//   U를 덮고, 이어서 대각 노이즈 띠가 그 원 가장자리에서 피어나 왼쪽 위 → 오른쪽 아래로 쓸고 지나간다.
 //   pos1 = 끝(p 1)의 띠 선두 d(띠 뒤가 오른쪽 아래 모서리를 다 지난 값), r0 = 원 시작 반지름, bloom = 띠가 원에서 퍼지는 속도(반지름/p, 화면 높이 단위).
 //   cards: 이 p부터 원판 문구·색점을 숨긴다(띠 아래에 있을 때 — 띠 뒤로 드러나는 원판 잔여 영역은 .c-flow와 같은 빈 크림).
 const WIPE = { len: 1.2, burst: 0.20, r0: 0.03, pos1: 2.65, bloom: 11, cards: 0.45 };
+// 시험 토글 ?wipe=circle(로컬 미리보기 전용, 기본은 위 대각 띠): 'U가 문을 연다' — 같은 원 터짐(burst)으로 U를 덮은 뒤
+//   원은 화면 끝까지 선명하게 커지고(out: p burst → .6), U 자리에서 크림 구멍(hole: p .25 → 1)이 따라 열려 .c-flow를 드러낸다 → 브랜드 링이 바깥으로 퍼지며 빠진다.
+//   노이즈·번짐 없음(가장자리 1px 미만 smoothstep). 같은 풀스크린 쿼드 한 장(새 레이어·clip-path 없음) → 합성 비용은 대각 띠와 같거나 적다
+const WIPE_CIRCLE = dev.get('wipe') === 'circle';
+const CIRC = { out: 0.6, hole: [0.25, 1] };
 // 커튼(히어로 → .c-breath): 데스크톱 / 모바일(≤767)
 const CURTAIN = {
   d: { end: 1.00, s: 0.06, r: 32, y: 0.30, dark: 0.06, orbY: 0.10, orbS: 0.06, copyY: 0.12, waveY: 1.08 },
@@ -60,20 +65,36 @@ const d3 = (p0, p1, m0, m1, t) => {
   const t2 = t * t;
   return (6 * t2 - 6 * t) * p0 + (3 * t2 - 4 * t + 1) * m0 + (-6 * t2 + 6 * t) * p1 + (3 * t2 - 2 * t) * m1;
 };
-// 와이프 띠(시안 D 4→5 와이프 셰이더 이식 + 원 터짐 항): 풀스크린 쿼드(카메라 무관). 노이즈 2옥타브로 일렁이는 대각 경계, 띠 안은 브랜드 그라데이션.
-//   d = 좌상 0 → 우하 1.3(시안 D 그대로). 원(uC 중심, uR 반지름) ∪ (선두 반평면 ∩ 원에서 퍼지는 반지름 uR2) − 띠 뒤(trail).
+// 와이프 띠(+ 원 터짐 항): 풀스크린 쿼드(카메라 무관). 노이즈 2옥타브로 일렁이는 대각 경계, 띠 안은 브랜드 그라데이션.
+//   d = 좌상 0 → 우하 1.3. 원(uC 중심, uR 반지름) ∪ (선두 반평면 ∩ 원에서 퍼지는 반지름 uR2) − 띠 뒤(trail).
 //   색은 원·띠 모두 같은 g(띠 좌표) 식 → 원 안은 분홍~라벤더, 띠로 이어질 때 이음매 없음. 경계 하이라이트도 같은 톤.
-//   색 = brand.js(--b1~b4 우선)의 b1·b2·b4 세 점(g 0 / .5 / 1). 원래 와이프 룩(3색 smoothstep)을 그대로 두려고 BRAND_STOPS 4점은 쓰지 않는다.
+//   색 = brand.js(--b1~b4 우선)의 b1·b2·b4 세 점(g 0 / .5 / 1). 와이프 룩(3색 smoothstep) 유지를 위해 BRAND_STOPS 4점은 쓰지 않는다.
 //   셰이더 상수처럼 sRGB 값을 그대로 넣는다(THREE.Color는 선형 변환이 끼어 색이 바뀐다 — jelly-u.js와 같은 방식).
 const hexToVec = (THREE, hex) => new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
 const WIPE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const WIPE_FRAG = `
-  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; uniform vec3 uCol0, uCol1, uCol2; uniform vec3 uW[7]; uniform float uWN; varying vec2 vUv;
+  uniform float uPos; uniform float uAspect; uniform vec2 uC; uniform float uR; uniform float uR2; uniform vec3 uCol0, uCol1, uCol2; uniform vec3 uW[7]; uniform float uWN; uniform float uMode; uniform float uRh; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+  vec3 pal(float gs){
+    vec3 col = mix(mix(uCol0, uCol1, clamp(gs * 2.0, 0.0, 1.0)), uCol2, clamp(gs * 2.0 - 1.0, 0.0, 1.0));
+    if (uWN > 0.5) { float x = gs * 6.0; col = uW[0]; for (int i = 1; i < 7; i++) col = mix(col, uW[i], smoothstep(float(i) - 1.0, float(i), x)); }
+    return col;
+  }
   void main(){
     vec2 q = vec2(vUv.x * uAspect, vUv.y);
+    if (uMode > 0.5) {   // B4 원형 리빌(?wipe=circle): 바깥 원 uR − 크림 구멍 uRh, 선명한 경계
+      float rc = length(q - vec2(uC.x * uAspect, uC.y));
+      float aa = 1.5 / 900.0;
+      float a = smoothstep(uR, uR - aa, rc) * (uRh > 0.0 ? smoothstep(uRh - aa, uRh, rc) : 1.0);
+      float gs = smoothstep(0.0, 1.0, clamp((vUv.x * 0.75 + (1.0 - vUv.y) * 0.55) / 1.3, 0.0, 1.0));   // 색은 화면 대각(띠와 같은 축) — 반지름 기준은 과녁 줄무늬처럼 보였다
+      vec3 col = pal(gs);
+      col += (uWN > 0.5 ? 0.07 : 0.12) * exp(-pow((rc - uR + 0.012) / 0.012, 2.0));   // 바깥 가장자리 하이라이트 한 줄
+      col += (h(gl_FragCoord.xy) - 0.5) / 255.0;
+      gl_FragColor = vec4(col, a);
+      return;
+    }
     float d = vUv.x * 0.75 + (1.0 - vUv.y) * 0.55;                 // 좌상 → 우하
     float n = vn(q * 3.2) * 0.6 + vn(q * 7.5 + 4.0) * 0.4;
     float e = d + (n - 0.5) * 0.34;
@@ -106,8 +127,6 @@ export function mountJellyHero({ stage, ribbon }) {
   const orb = stage.querySelector('.c-hero__orb');
   const waves = stage.querySelector('[data-hero-waves]');
   const shade = stage.querySelector('[data-hero-shade]');
-  const themeSlot = stage.querySelector('[data-hero-theme-slot]');
-  const themeSwitch = stage.querySelector('[data-hero-theme-switch]');   // 비교 토글: 퇴장 초반(hx .01~.09)에 opacity 페이드(themeFx)
   const breath = document.querySelector('.c-breath');
   const uSlot = breath?.querySelector('[data-breath-u-slot]');   // 모바일 소개 한 장의 U 자리(데스크톱 display:none)
   if (!root || !body || !shadow) return null;
@@ -152,7 +171,7 @@ export function mountJellyHero({ stage, ribbon }) {
   let spinK = 1;              // idle 좌우 돌기 가중치(apply가 씀)
   let docked = false;         // 모바일: 자리에 닿은 뒤 .c-jelly를 문서 좌표(absolute)로 → 브라우저 스크롤이 직접 옮긴다(JS 한 프레임 지연·떨림 없음)
   let wipeY0 = 0, wipeLen = 1, wipeHideP = 1;   // 와이프 시작 스크롤(= pin 끝)·길이(px), U가 원에 다 덮이는 p
-  const wg = { cx: 0.5, cy: 0.2, r1: 0.3, pos0: 1 };   // 와이프 기하: 원 중심(uv, 아래 = 0)·최종 반지름(화면 높이 단위)·띠 시작 pos
+  const wg = { cx: 0.5, cy: 0.2, r1: 0.3, pos0: 1, rMax: 1.2 };   // 와이프 기하: 원 중심(uv, 아래 = 0)·최종 반지름(화면 높이 단위)·띠 시작 pos
 
   let y = window.scrollY, lastY = -1, lastSetT = 0, velY = 0, moveT = 0;
   let sway = 0, swayV = 0, wob = 0, tapT0 = -1e9, lastTap = -1e9;
@@ -230,7 +249,7 @@ export function mountJellyHero({ stage, ribbon }) {
     measureCopy();
     // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
     const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
-    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.65 : 0.73), copyTop - 18) };   // 모바일 .65(12-10 2차: nav↔U 빈칸 축소, 이전 .71)
+    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.65 : 0.73), copyTop - 18) };   // 모바일 .65
     const navBottom = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
     UhH = Math.max(1, Math.min(UhH, home.g - navBottom - 20));
     Ubase = Math.max(UhH, UhF);
@@ -241,7 +260,7 @@ export function mountJellyHero({ stage, ribbon }) {
     // ---- U 경로 키프레임(화면 좌표 x, g=U 바닥) ----
     const K0 = { y: 0, x: home.x, g: home.g, h: UhH, v: [0, 0] };
     // 원판 구간: 가운데 하단. 홈에서 곧장 내려와(커튼과 같은 박자) A 구간 안에 정지 → pin 끝까지 그 자리에서 회전만
-    // 모바일(소개 한 장, 12-10 사용자): U 자리(.c-breath__u-slot) 바닥 − 4px에 내려앉는다. 자리 바닥은 문서 좌표로 여기서만 잰다(측정·리사이즈 때만).
+    // 모바일(소개 한 장): U 자리(.c-breath__u-slot) 바닥 − 4px에 내려앉는다. 자리 바닥은 문서 좌표로 여기서만 잰다(측정·리사이즈 때만).
     //   yA = U가 화면 mg·H에서 자리에 닿는 scrollY. 그때까지는 히어로에서 따라오고(키프레임), 그 뒤로는 gy = 자리 − scrollY라 문서와 1:1로 올라간다.
     //   자리가 공간을 미리 차지해 레이아웃 점프 없음, 문서 좌표라 iOS 주소창(innerHeight 변화)과 무관(svh 기반 크기)
     const hM = Math.min(Ubase, W * 0.5, H * BREATH.mhMax);
@@ -265,6 +284,7 @@ export function mountJellyHero({ stage, ribbon }) {
     const uR = Math.hypot(KB.h * aspect / 2, KB.h / 2) / H;
     wg.cx = KB.x / W; wg.cy = 1 - (KB.g - KB.h / 2) / H; wg.r1 = uR + 0.1;
     wg.pos0 = wg.cx * 0.75 + (1 - wg.cy) * 0.55 + Math.hypot(0.75 / (W / H), 0.55) * wg.r1;
+    { const A = W / H, cx = wg.cx * A; wg.rMax = Math.max(...[[0, 0], [A, 0], [0, 1], [A, 1]].map(([x, yv]) => Math.hypot(x - cx, yv - wg.cy))) + 0.02; }   // 원형 리빌: 가장 먼 모서리까지
     wipeHideP = WIPE.burst * (1 - Math.cbrt(1 - clamp((uR + 0.06 - WIPE.r0) / (wg.r1 - WIPE.r0))));   // easeOutCubic 역함수
     sizeRenderer();
   }
@@ -282,12 +302,18 @@ export function mountJellyHero({ stage, ribbon }) {
     };
   }
   const preLean = (vx) => 6 * clamp(vx / 2, -1, 1);   // 하강 중: 수평 이동 방향으로 최대 6°
-  // 와이프 진행(스크롤의 순수 함수, 시안 D updateWipe와 같은 꼴). reduced면 0
+  // 와이프 진행(스크롤의 순수 함수). reduced면 0
   const wipeAt = (yy) => (reducedMq.matches || dock ? 0 : clamp((yy - wipeY0) / wipeLen));   // 모바일: 와이프 없음
   // p → 원 반지름(터짐: easeOutCubic)·띠 선두 pos·띠가 원에서 퍼진 반지름(화면 높이 단위)
   function wipeShape(p) {
     const b = WIPE.burst, r = p < b ? lerp(WIPE.r0, wg.r1, easeOutCubic(p / b)) : wg.r1;
     const t = Math.max(0, p - b);
+    if (WIPE_CIRCLE) {
+      // 원: 터짐(burst) 뒤 화면 끝(rMax)까지 · 구멍: CIRC.hole 구간에 0 → rMax(+여유). 화면 높이 단위
+      const ro = p < b ? r : lerp(wg.r1, wg.rMax, easeOutCubic(clamp((p - b) / (CIRC.out - b))));
+      const hp = clamp((p - CIRC.hole[0]) / (CIRC.hole[1] - CIRC.hole[0]));
+      return { r: ro, rh: hp > 0 ? wg.rMax * (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2) : 0, pos: 0, r2: 0 };
+    }
     return { r, pos: wg.pos0 + t / (1 - b) * (WIPE.pos1 - wg.pos0), r2: r + t * WIPE.bloom };
   }
 
@@ -315,108 +341,34 @@ export function mountJellyHero({ stage, ribbon }) {
     return P;
   }
 
-  // ---------- 히어로 테마 장면 퇴장(hx 0~1): 레이어·반짝이·토글에 transform/opacity를 직접 쓴다 ----------
-  // perf: 예전엔 .ht-slot에 상속 변수 --hx 하나를 쓰고 CSS calc가 레이어별 값을 만들었다 → 매 프레임 슬롯 아래 SVG 전체(아이스 120~250개)가
-  //   스타일 재계산됐다. 이제 바뀌는 건 바깥 래퍼 ~14개의 비상속 속성뿐이라 자식은 재계산되지 않는다.
-  //   식은 예전 css/hero-theme-motion.css 그대로(그 파일에 원본 식 주석). 배치·transform-origin·will-change·idle·인트로는 CSS 소유 그대로.
-  //   q = clamp((hx - h0) / hl), e = smoothstep(q). 장면은 hero-theme.js가 비동기로 넣고 바꾸므로 슬롯 자식이 바뀌면 다시 모은다(MutationObserver).
-  const HT_LAYERS = {   // ice: [h0, hl, (e,q,mob) → transform, 모바일 opacity]
-    'rack-left-near': [0, 0.55, (e, q) => `translate3d(${(-120 * e).toFixed(3)}vw, 0px, 0px) scale(${(1 + 0.15 * q).toFixed(4)})`],
-    'rack-right-near': [0, 0.55, (e, q) => `translate3d(${(120 * e).toFixed(3)}vw, 0px, 0px) scale(${(1 + 0.15 * q).toFixed(4)})`],
-    'rack-left-far': [0.03, 0.6, (e, q, mob) => `translate3d(${((mob ? -80 : -45) * e).toFixed(3)}vw, 0px, 0px)`, true],
-    'rack-right-far': [0.03, 0.6, (e, q, mob) => `translate3d(${((mob ? 80 : 45) * e).toFixed(3)}vw, 0px, 0px)`, true],
-    glow: [0, 0.6, (e) => `scale(${(1 + 0.35 * e).toFixed(4)})`],
-    sparks: [0, 0.55, null],
-  };
-  let htScene = null, htItems = [], htKey = '';
-  function collectTheme() {
-    htScene = themeSlot?.firstElementChild || null;
-    htItems = [];
-    htKey = '';
-    if (!htScene || htScene.dataset.ht !== 'ice') return;
-    htScene.querySelectorAll('.ht-layer[data-layer]').forEach((el) => {
-      const d = HT_LAYERS[el.dataset.layer];
-      if (d) htItems.push({ el, h0: d[0], hl: d[1], tf: d[2], mobOp: !!d[3], last: '' });
-    });
-    htScene.querySelectorAll('.ht-spark').forEach((el) => {
-      const v = (n) => parseFloat(el.style.getPropertyValue(n)) || 0;
-      htItems.push({ el, spark: true, i: v('--i'), dx: v('--dx'), dy: v('--dy'), rot: v('--rot'), last: '' });
-    });
-  }
-  if (themeSlot && typeof MutationObserver === 'function') {
-    new MutationObserver(() => { collectTheme(); curtainKey = ''; apply(); }).observe(themeSlot, { childList: true });
-  }
-  collectTheme();
-  const opStr = (v) => (v >= 1 ? '' : Math.max(0, v).toFixed(4));   // 1이면 인라인을 지워 CSS 기본값(1)으로
-  function themeFx(hx) {
-    const reduced = reducedMq.matches;
-    if (themeSwitch) {
-      const o = opStr(1 - clamp((hx - 0.01) / 0.08));   // :focus-within이면 CSS(!important)가 1로 되돌린다(키보드 접근)
-      if (themeSwitch.style.opacity !== o) themeSwitch.style.opacity = o;
-    }
-    if (themeSlot && themeSlot.firstElementChild !== htScene) collectTheme();
-    const key = `${hx.toFixed(4)}|${reduced}|${mobile}`;
-    if (key === htKey) return;
-    htKey = key;
-    for (const it of htItems) {
-      let tf = '', op = '';
-      if (it.spark) {
-        // reduced: 개별 반짝이는 정지(레이어 전체가 페이드한다)
-        if (!reduced) {
-          const q = clamp((hx - 0.02 - it.i * 0.025) / 0.42), t = q * (2 - q);
-          tf = `translate3d(${(it.dx * t).toFixed(3)}vw, ${(it.dy * t).toFixed(3)}svh, 0px) rotate(${(it.rot * t).toFixed(2)}deg) scale(${(1 + 0.5 * t).toFixed(4)})`;
-          op = opStr(1 - q * q);
-        }
-      } else {
-        // reduced: 이동 없이 opacity 페이드만(근거리 랙·반짝이 레이어는 hl .45, 먼 랙·빛은 .6 유지 — 예전 CSS 특이도 그대로)
-        const hl = reduced && it.hl === 0.55 ? 0.45 : it.hl;
-        const q = clamp((hx - it.h0) / hl), e = q * q * (3 - 2 * q);
-        if (reduced) op = opStr(1 - e);
-        else {
-          tf = it.tf ? it.tf(e, q, mobile) : '';
-          if (it.mobOp && mobile) op = opStr(1 - 0.7 * e);
-        }
-      }
-      const k = tf + '|' + op;
-      if (k === it.last) continue;
-      it.last = k;
-      it.el.style.transform = tf;
-      it.el.style.opacity = op;
-    }
-  }
-
   // ---------- 커튼(히어로 → 숨 고르기). CSS 변수만 쓰고, 값이 바뀔 때만 쓴다 ----------
   const setVar = (el, name, v) => el && el.style.setProperty(name, v);
   function curtain(yy) {
     const C = mobile ? CURTAIN.m : CURTAIN.d;
-    // hx = 히어로 테마 장면 퇴장 진행값(0~1). reduced-motion에서도 그대로 써서 CSS가 opacity 페이드만 한다(css/hero-theme-motion.css)
+    // hx = 히어로 퇴장 진행값(0~1). reduced-motion이면 커튼(p)은 0이고, 원판 뒤 배경 이음매(--bd-y)만 hx를 쓴다
     const hx = clamp((yy - 0.05 * H) / ((C.end - 0.05) * H));
     const p = reducedMq.matches ? 0 : hx;
-    const theme = document.documentElement.dataset.heroTheme;
-    // 테마 장면에선 레이어 흩어짐이 주연출이라 어두워짐은 약하게(배경이 원판 뒤로 '이어지는' 느낌 유지)
-    const themed = theme === 'ice';
-    const dark = themed ? C.dark * 0.3 : C.dark;
+    const dark = C.dark;
     const s = 1 - C.s * easeOutCubic(p);
     const r = Math.round(C.r * clamp(p / 0.35));
     const ty = Math.round(C.y * H * p * 10) / 10;
     // .c-breath: 아치 바깥 배경도 히어로 shade와 같은 --c-d로 어두워진다(흰 틈 제거, 새 리스너 없이 여기서 함께 쓴다)
     cur = { s, ty, hy: -C.copyY * H * p };
-    const key = `${hx.toFixed(4)}|${p > 0}|${mobile}|${theme}`;
+    const key = `${hx.toFixed(4)}|${p > 0}|${mobile}`;
     if (key === curtainKey) return;
     curtainKey = key;
-    themeFx(hx);   // 테마 장면·토글: 래퍼에 transform/opacity 직접(상속 변수 없음 → 자식 SVG 재계산 없음)
     setVar(stage, '--c-s', s.toFixed(4));
     setVar(stage, '--c-y', `${ty}px`);
     setVar(stage, '--c-r', `${r}px`);
-    // 이음매 띠(stage::after, 테마만): 원판 아치 바깥(--paper-lo)과 히어로 하단이 만나는 수평 경계가 퇴장 초반부터 보여 빨리 올린다
-    setVar(stage, '--seam-a', (themed ? 0.92 : smooth(p / 0.06)).toFixed(4));   // 아이스: 처음부터 하단을 아치 바깥 톤으로 녹여 둔다(정지 상태에서도 경계선이 안 보이게)
+    // 이음매 띠(stage::after): 원판 아치 바깥(--paper-lo)과 히어로 하단이 만나는 수평 경계가 퇴장 초반부터 보여 빨리 올린다
+    setVar(stage, '--seam-a', smooth(p / 0.06).toFixed(4));
     const d = (dark * p).toFixed(4);
     setVar(shade, '--c-d', d);
     setVar(stage, '--c-d', d);   // 이음매 띠(stage::after)가 shade와 같은 어두움을 색에 섞는다(상속 없음 → ::after에서 inherit)
     setVar(breath, '--bd', d);   // 미등록 변수라 ::before가 상속
-    // 원판 뒤 배경(::before)을 위로 민 양(테마만): hx 0 = 한 화면(윗변 = 히어로 하단 톤) → 1 = 0(화면 고정, 기존과 같음).
+    // 원판 뒤 배경(::before)을 위로 민 양: hx 0 = 한 화면(윗변 = 히어로 하단 톤) → 1 = 0(화면 고정, 기존과 같음).
     // 1-hx³: 아치가 대부분을 덮을 때까지 이음매를 하단 톤으로 붙잡는다. 같은 키 안에서만 써서 추가 비용 없음
-    setVar(breath, '--bd-y', `${(-H * (1 - hx * hx * hx)).toFixed(1)}px`);   // classic도 같은 방식(이음매 띠 ::after와 짝, QA 390 classic 수평 이음매)
+    setVar(breath, '--bd-y', `${(-H * (1 - hx * hx * hx)).toFixed(1)}px`);   // classic도 같은 방식(이음매 띠 ::after와 짝)
     setVar(orb, '--o-y', `${(C.orbY * H * p).toFixed(1)}px`);
     setVar(orb, '--o-s', (1 + C.orbS * p).toFixed(4));
     setVar(waves, '--wave-y', `${(-C.waveY * H * easeOutCubic(p)).toFixed(1)}px`);
@@ -518,7 +470,7 @@ export function mountJellyHero({ stage, ribbon }) {
       const dt = Math.max(0.008, (now - lastSetT) / 1000);
       if (lastY >= 0) {
         velY = (ny - lastY) / dt;
-        if (!dock) wob = Math.max(wob, clamp(Math.abs(velY) / 4000, 0, 0.6));   // 모바일: 스크롤 속도로 출렁이지 않는다(안착감, 12-10 사용자)
+        if (!dock) wob = Math.max(wob, clamp(Math.abs(velY) / 4000, 0, 0.6));   // 모바일: 스크롤 속도로 출렁이지 않는다(안착감)
       }
       lastSetT = now; moveT = now; lastY = ny; y = ny;
       if (introDone === false && ny > 40) introDone = true;
@@ -595,14 +547,13 @@ export function mountJellyHero({ stage, ribbon }) {
       await gate(false);
       const { createJellyU } = await import('./jelly-u.js');
       await gate(true);
-      // 터치·모바일: MSAA 끔(타일 GPU에서 대역폭·메모리 비용이 크다. 젤리 U는 부드러운 셰이딩이라 계단이 거의 안 보인다)
-      // 12-10: 모바일도 MSAA 켬 — 끄면 U 윤곽이 계단처럼 지글거렸다(사용자 보고). 버퍼는 U 상자뿐이고 2.5MP 예산이 상한이라 비용이 작다
+      // MSAA는 모바일도 켠다 — 끄면 U 윤곽이 계단처럼 지글거린다. 버퍼는 U 상자뿐이고 2.5MP 예산이 상한이라 비용이 작다
       const glOpts = { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' };
       const gl = canvas.getContext('webgl2', glOpts) || canvas.getContext('webgl', glOpts);
       if (!gl) throw new Error('no webgl');
       renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
       renderer.setClearColor(0x000000, 0);
-      dprBase = Math.min(devicePixelRatio || 1, 2);   // 12-10: 모바일 1.25 상한이 3x 화면에서 U를 흐리고 계단지게 했다 → 2(버퍼는 U 상자 ≈ 200²px)   // 터치·모바일 1.25 상한(적응형 DPR은 이 아래에서만 오르내린다)
+      dprBase = Math.min(devicePixelRatio || 1, 2);   // 상한 2(낮추면 3x 화면에서 U가 흐리고 계단진다. 버퍼는 U 상자 ≈ 200²px). 적응형 DPR은 이 아래에서만 오르내린다
       dpr = dprBase;
       dprFloor = lowGpu ? Math.min(dprBase, 1.5) : 0.8;   // 적응형 하한: 모바일은 1.5 아래로 내리면 U가 지글거린다
       await gate(true);
@@ -616,7 +567,7 @@ export function mountJellyHero({ stage, ribbon }) {
       // 와이프 쿼드(풀 모드에서만 보임): 카메라 무관, 항상 마지막(U 위)에 그린다. 아래 선컴파일에 포함되게 보이는 상태로 추가
       wipeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         vertexShader: WIPE_VERT, fragmentShader: WIPE_FRAG, transparent: true, depthTest: false, depthWrite: false,
-        uniforms: { uPos: { value: 0 }, uAspect: { value: 1.6 }, uC: { value: new THREE.Vector2(0.5, 0.2) }, uR: { value: 0 }, uR2: { value: 0 },
+        uniforms: { uPos: { value: 0 }, uAspect: { value: 1.6 }, uC: { value: new THREE.Vector2(0.5, 0.2) }, uR: { value: 0 }, uR2: { value: 0 }, uMode: { value: WIPE_CIRCLE ? 1 : 0 }, uRh: { value: 0 },
           uCol0: { value: hexToVec(THREE, brand[0]) }, uCol1: { value: hexToVec(THREE, brand[1]) }, uCol2: { value: hexToVec(THREE, brand[3]) },
           uW: { value: Array.from({ length: 7 }, () => new THREE.Vector3()) }, uWN: { value: 0 } },
       }));
@@ -654,7 +605,7 @@ export function mountJellyHero({ stage, ribbon }) {
     wipeMesh.visible = full;
     if (full) {
       const U = wipeMesh.material.uniforms, S = wipeShape(wipeP);
-      U.uPos.value = S.pos; U.uR.value = S.r; U.uR2.value = S.r2;
+      U.uPos.value = S.pos; U.uR.value = S.r; U.uR2.value = S.r2; U.uRh.value = S.rh || 0;
       U.uAspect.value = fullW / Math.max(1, fullH); U.uC.value.set(wg.cx, wg.cy);
     }
     ju.setTint?.(tint.out, tint.outK);   // 물든 정지점 색은 jelly-u.js가 oklch로 섞는다(값이 바뀔 때만 계산)
@@ -675,11 +626,11 @@ export function mountJellyHero({ stage, ribbon }) {
 
   // ---------- 물들임(시간 기준). 진행 중이면 true(tick의 moving 조건) ----------
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  // 물들임 색은 흰색 22%를 섞은 파스텔로 쓴다: 원색(라임·실버·스카이)을 젤리 음영(C4 ×0.85·조명)과 섞으면 칙칙한 올리브/회색이 됐다(QA)
+  // 물들임 색은 흰색 22%를 섞은 파스텔로 쓴다: 원색을 젤리 음영과 섞으면 칙칙한 올리브/회색이 된다
   const tintRgb = (h) => hexRgb(h).map((c) => c + (1 - c) * 0.22);
-  const tintRgbBand = (h) => hexRgb(h).map((c) => c + (1 - c) * 0.20);   // 액체 색 = 흰색 20%(12%는 가득 찼을 때 민트가 쨍한 시안으로 떴다)
-  const FLASH_K = 0.3;    // 섬광(은은하게): 아직 액체가 안 찬 윗부분이 잠깐 그 색으로. 흡수 신호는 닿은 지점의 잉크 번짐 + 수위가 맡는다(.55 → .3)
-  const HOLD_K = 0;       // 정착 물들임 없음(원판 1안): 흡수 상태는 응원 띠(쌓기)가 보여 준다. 예전 '갈아끼우기'는 U 전체를 마지막 색 33%로 덮었다
+  const tintRgbBand = (h) => hexRgb(h).map((c) => c + (1 - c) * 0.20);   // 액체 색 = 흰색 20%(덜 섞으면 민트가 쨍한 시안으로 뜬다)
+  const FLASH_K = 0.3;    // 섬광(은은하게): 아직 액체가 안 찬 윗부분이 잠깐 그 색으로. 흡수 신호는 닿은 지점의 잉크 번짐 + 수위가 맡는다
+  const HOLD_K = 0;       // 정착 물들임 없음: 흡수 상태는 응원 띠(쌓기)가 보여 준다
   function tintStep(now, dt) {
     const T = tint;
     const a = 1 - Math.exp(-dt / 0.22);
@@ -703,7 +654,7 @@ export function mountJellyHero({ stage, ribbon }) {
     T.k = lerp(T.k, T.tK, a);
     if (Math.abs(T.k - T.tK) < 0.002) T.k = T.tK; else busy = true;
     if (T.tCol && Math.abs(T.col[0] - T.tCol[0]) + Math.abs(T.col[1] - T.tCol[1]) + Math.abs(T.col[2] - T.tCol[2]) > 0.004) busy = true;
-    // 흡수 섬광 동안은 섬광 색을 그대로 쓴다(바탕색이 직전 색에서 교차하는 0.22s 동안 두 응원색이 섞여 회갈색이 되던 것 방지)
+    // 흡수 섬광 동안은 섬광 색을 그대로 쓴다(바탕색 교차 0.22s 동안 두 응원색이 섞여 회갈색이 되지 않게)
     let col = T.flash && fk > T.k ? T.flash.col : T.col, k = Math.max(T.k, fk);
     if (T.prev) {
       const t = now - T.prev.t0;
@@ -852,7 +803,7 @@ export function mountJellyHero({ stage, ribbon }) {
       renderOnce(now);
       wake();
     },
-    kick(v = 1) { wob = Math.max(wob, v); swayV += 0.8 * v; wake(); },   // 착지 출렁임(기존 uWob 임펄스). 스웨이도 같은 세기 비율로(v = 1이면 예전과 같다)
+    kick(v = 1) { wob = Math.max(wob, v); swayV += 0.8 * v; wake(); },   // 착지 출렁임(uWob 임펄스). 스웨이도 같은 세기 비율로
     end() {
       if (!intro) return;
       intro = null;
@@ -884,7 +835,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (!ju || !band.hex) return;
     ju.setPalette?.(band.hex.map(tintRgbBand));
     if (wipeMesh) {
-      // 와이프 = 브랜드 그라데이션 위주 + 7색은 잔향만(사용자 12-12 '좀 은은하게'): 각 응원색을 같은 위치(i/6)의 브랜드색 쪽으로
+      // 와이프 = 브랜드 그라데이션 위주 + 7색은 잔향만: 각 응원색을 같은 위치(i/6)의 브랜드색 쪽으로
       // oklch 60% 당기고(탁해지지 않는 극좌표 보간) 흰색 8%로 채도를 살짝 낮춘다 → 무지개가 아니라 브랜드 띠에 색 기운만
       const br = readBrandColors().map(hexRgb);
       const brandAt = (t) => {

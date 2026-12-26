@@ -2,13 +2,37 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>포트폴리오 | UPICK</title>
+  <!-- 공유 미리보기(OG·트위터 카드): 크롤러는 JS를 안 돌리므로 정적 값. 절대 주소 기준 = https://jiwon12011.github.io/upick_web/drafts/c-jelly-1/ (GitHub Pages) — 배포 주소가 바뀌면 9개 HTML에서 이 문자열만 일괄 치환.
+       이미지 = assets/og/og-*.jpg 1200×630(사이트 히어로 아트로 렌더) · 아이콘 = assets/og/apple-touch-icon.png 180 -->
+  <meta name="description" content="팬들의 응원이 세상에 펼쳐지는 순간. UPICK의 투표들이 모여 전 세계 스크린이 됩니다.">
+  <meta name="theme-color" content="#FF6F8E">
+  <link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UPICK">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="UPICK — 포트폴리오">
+  <meta property="og:description" content="팬들의 응원이 세상에 펼쳐지는 순간. UPICK의 투표들이 모여 전 세계 스크린이 됩니다.">
+  <meta property="og:url" content="https://jiwon12011.github.io/upick_web/drafts/c-jelly-1/portfolio.html">
+  <meta property="og:image" content="https://jiwon12011.github.io/upick_web/drafts/c-jelly-1/assets/og/og-portfolio.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="UPICK 포트폴리오 — ON THE SCREEN, 전광판에 걸린 UPICK 광고">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UPICK — 포트폴리오">
+  <meta name="twitter:description" content="팬들의 응원이 세상에 펼쳐지는 순간. UPICK의 투표들이 모여 전 세계 스크린이 됩니다.">
+  <meta name="twitter:image" content="https://jiwon12011.github.io/upick_web/drafts/c-jelly-1/assets/og/og-portfolio.jpg">
+  <meta name="twitter:image:alt" content="UPICK 포트폴리오 — ON THE SCREEN, 전광판에 걸린 UPICK 광고">
 
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="js/showcase/portfolio-hero.js">   <!-- 히어로 릴(LCP) 모듈을 미리 받는다(page.js의 동적 import 한 왕복 단축). youtube-ads.js는 FCP를 늦춰 미리 받지 않는다 -->
+  <link rel="preconnect" href="https://i.ytimg.com">   <!-- 히어로 릴 썸네일(LCP)·리스트 썸네일 도메인. 이미지라 crossorigin 없음 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/lang.css">
@@ -22,7 +46,16 @@
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/showcase.css">
+  <link rel="stylesheet" href="css/autoplay-toggle.css">
+  <script type="module" src="js/autoplay-toggle.js"></script>   <!-- 자동 재생 상태 html[data-motion](WCAG 2.2.2). page.js보다 먼저 = 정지 상태를 먼저 정한다 -->
   <script type="module" src="js/showcase/page.js"></script>
+  <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
+  <link rel="stylesheet" href="css/micro.css">
+  <link rel="stylesheet" href="css/press.css">   <!-- 1차 CTA 누름 .97 + 링 · 호버 상승 버튼 -2 / 카드 -3 통일(각 페이지 css 뒤) -->
+  <link rel="stylesheet" href="css/page-relay.css">   <!-- Pick Relay 페이지 전환(View Transitions). 미지원은 js/page-transition.js 폴백 -->
+  <link rel="stylesheet" href="css/reveal.css">   <!-- 공용 등장 문법: 서브 히어로 제목 줄 마스크 · 섹션 머리·카드 등장(js/reveal.js). 페이지 css 뒤 -->
+  <script type="module" src="js/micro.js"></script>   <!-- 글자 롤링 호버 · rollText · 투표 클릭 펄스(js/micro.js) -->
+  <script src="js/page-transition.js"></script>   <!-- 서브페이지 간 페이지 전환(WAAPI): 본문만 나가고 들어옴. 네비 고정 · reduced-motion이면 끔 -->
 </head>
 <body>
   <a class="c-skip" href="#main">본문으로 건너뛰기</a>
@@ -31,7 +64,7 @@
        고칠 때 5곳을 함께. 페이지마다 다른 곳 = 홈 링크(index는 #top·"맨 위로", 서브는 index.html·"홈으로") + 현재 탭 aria-current="page" 뿐 -->
   <nav class="c-nav" aria-label="주요">
     <ul class="c-nav__list">
-      <!-- 홈 링크: 히어로 개편 전까지 쓰는 임시 워드마크 -->
+      <!-- 홈 링크: 임시 워드마크 -->
       <li class="c-nav__home"><a href="index.html" aria-label="upick 홈으로">UPICK</a></li>
       <li><a href="vote.html" lang="en">Vote</a></li>
       <li><a href="portfolio.html" aria-current="page" lang="en">Portfolio</a></li>
@@ -99,7 +132,8 @@
         <h1 class="ab-hero__eyebrow" id="sc-title">포트폴리오 <span lang="en">Portfolio</span></h1>
         <div class="sc-mark" lang="en"><span><b>ON THE</b></span> <span><b>SCREEN</b></span></div>
         <p class="sc-copy"><b>팬들의 응원</b>이 세상에 펼쳐지는 순간</p>
-        <div class="sc-art"><div id="constellation" data-cursor="grab" role="group" tabindex="0" aria-label="광고 사진 구체, 좌우로 드래그하거나 방향키로 회전"></div></div>
+        <!-- 히어로 아트: js/showcase/portfolio-hero.js (필름 릴) -->
+        <div class="sc-art" data-hero-art></div>
         <nav class="sc-links" aria-label="페이지 내 바로가기"><a class="ab-chip" href="#archive">광고 사례 보기 ↓</a></nav>
       </div>
     </section>
@@ -126,8 +160,8 @@
           <h2 class="ab-h2" id="archive-heading">전광판 광고 사례</h2>
         </header>
         <div class="sc-tools">
-          <div id="countries" role="group" aria-label="광고 국가"></div>
-          <label class="sc-search"><span class="sr-only">아티스트 또는 장소 검색</span><input type="search" placeholder="아티스트, 장소 검색"></label>
+          <div id="countries" role="group" aria-label="광고 분류"></div>
+          <label class="sc-search"><span class="sr-only">아티스트 검색</span><input type="search" placeholder="아티스트 검색"></label>
         </div>
         <p id="count" aria-live="polite"></p>
 
@@ -143,23 +177,21 @@
   </main>
 
 <footer class="upf2" data-upf aria-label="UPICK 푸터">
-<!-- 푸터: 워드마크(브랜드 그라데이션 + 빛줄기) · 이메일 · SNS · 메뉴 · 사업자 정보 + UPICK 더미 물리 캔버스(js/footer.js) -->
+<!-- 푸터: 워드마크(브랜드 그라데이션 + 빛줄기) · SNS(X·Instagram 강조) · 메뉴 · 사업자 정보(+문의 이메일) + UPICK 더미 물리 캔버스(js/footer.js) -->
 <div class="upf2-inner">
   <div class="upf2-head">
     <h2 class="upf2-mark"><span class="sr-only" lang="en">UPICK</span><svg viewBox="0 0 625.61 307.41" class="upf2-logo" aria-hidden="true" focusable="false"><defs>
     <linearGradient id="upf2-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="625.61" y2="0"><stop offset="0" stop-color="#FF9B63"></stop><stop offset=".38" stop-color="#FF6F8E"></stop><stop offset=".7" stop-color="#E96AB4"></stop><stop offset="1" stop-color="#B99BF2"></stop></linearGradient>
     <linearGradient id="upf2-s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".78"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
     <clipPath id="upf2-clip"><path d="M104.7,105.83c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87C11.03,82.97,0,93.21,0,105.85v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"></path><rect x="299.53" y="82.96" width="43.92" height="131.76" rx="21.96" ry="21.96"></rect><path d="M590.46,150.06l28.73-28.73c8.58-8.58,8.58-22.48,0-31.06-8.58-8.58-22.48-8.58-31.06,0l-49.47,49.47V21.96c0-12.13-9.83-21.96-21.96-21.96h0c-12.13,0-21.96,9.83-21.96,21.96v170.81c0,12.13,9.83,21.96,21.96,21.96h0c6.88,0,12.94-3.23,16.97-8.18.55-.46,1.15-.84,1.66-1.36l24.07-24.07,27.5,27.5c8.58,8.58,22.48,8.58,31.06,0,8.58-8.58,8.58-22.48,0-31.06l-27.51-27.51Z"></path><path d="M214.13,82.96c-36.33,0-65.79,29.42-65.88,65.73h0v136.76c0,12.13,9.83,21.96,21.96,21.96h.06c12.13,0,21.96-9.83,21.96-21.96v-74.53c6.86,2.42,14.21,3.81,21.9,3.81,36.39,0,65.88-29.5,65.88-65.88s-29.5-65.88-65.88-65.88ZM214.13,175.69c-14.82,0-26.84-12.02-26.84-26.84s12.02-26.84,26.84-26.84,26.84,12.02,26.84,26.84-12.02,26.84-26.84,26.84Z"></path><path d="M446.01,164.17c-5.13,7.37-13.86,12.04-23.65,11.46-13.77-.8-25.03-12.61-25.23-26.41-.21-15,11.89-27.23,26.84-27.23,7.98,0,15.15,3.49,20.06,9.02,4.81,5.41,11.83,8.31,18.94,6.91h0c14.58-2.86,20.78-20.38,11.17-31.72-13.49-15.9-34.37-25.31-57.36-22.87-30.28,3.21-54.9,27.68-58.26,57.95-4.42,39.76,26.59,73.43,65.46,73.43,21.85,0,41.21-10.65,53.18-27.03,8.51-11.65,2-28.2-12.2-30.79l-1.77-.32c-6.74-1.23-13.25,1.97-17.17,7.59Z"></path><circle cx="106.68" cy="73.22" r="24.38"></circle><circle cx="321.49" cy="49.48" r="21.96"></circle></clipPath></defs><g fill="url(#upf2-g)"><path d="M104.7,105.83c-13.61,0-24.63,10.24-24.63,22.88v25.73c0,7.88-6.9,14.3-15.39,14.3-8.49,0-15.4-6.41-15.4-14.29v-48.6c0-12.63-11.04-22.87-24.65-22.87C11.03,82.97,0,93.21,0,105.85v48.6c.01,33.1,29.03,60.03,64.68,60.03,35.66,0,64.66-26.94,64.66-60.05v-25.73c0-12.63-11.04-22.87-24.64-22.87Z"></path><rect x="299.53" y="82.96" width="43.92" height="131.76" rx="21.96" ry="21.96"></rect><path d="M590.46,150.06l28.73-28.73c8.58-8.58,8.58-22.48,0-31.06-8.58-8.58-22.48-8.58-31.06,0l-49.47,49.47V21.96c0-12.13-9.83-21.96-21.96-21.96h0c-12.13,0-21.96,9.83-21.96,21.96v170.81c0,12.13,9.83,21.96,21.96,21.96h0c6.88,0,12.94-3.23,16.97-8.18.55-.46,1.15-.84,1.66-1.36l24.07-24.07,27.5,27.5c8.58,8.58,22.48,8.58,31.06,0,8.58-8.58,8.58-22.48,0-31.06l-27.51-27.51Z"></path><path d="M214.13,82.96c-36.33,0-65.79,29.42-65.88,65.73h0v136.76c0,12.13,9.83,21.96,21.96,21.96h.06c12.13,0,21.96-9.83,21.96-21.96v-74.53c6.86,2.42,14.21,3.81,21.9,3.81,36.39,0,65.88-29.5,65.88-65.88s-29.5-65.88-65.88-65.88ZM214.13,175.69c-14.82,0-26.84-12.02-26.84-26.84s12.02-26.84,26.84-26.84,26.84,12.02,26.84,26.84-12.02,26.84-26.84,26.84Z"></path><path d="M446.01,164.17c-5.13,7.37-13.86,12.04-23.65,11.46-13.77-.8-25.03-12.61-25.23-26.41-.21-15,11.89-27.23,26.84-27.23,7.98,0,15.15,3.49,20.06,9.02,4.81,5.41,11.83,8.31,18.94,6.91h0c14.58-2.86,20.78-20.38,11.17-31.72-13.49-15.9-34.37-25.31-57.36-22.87-30.28,3.21-54.9,27.68-58.26,57.95-4.42,39.76,26.59,73.43,65.46,73.43,21.85,0,41.21-10.65,53.18-27.03,8.51-11.65,2-28.2-12.2-30.79l-1.77-.32c-6.74-1.23-13.25,1.97-17.17,7.59Z"></path></g><circle cx="106.68" cy="73.22" r="24.38" class="upf2-dot" fill="url(#upf2-g)" style="--k: 0;"></circle><circle cx="321.49" cy="49.48" r="21.96" class="upf2-dot" fill="url(#upf2-g)" style="--k: 1;"></circle><g clip-path="url(#upf2-clip)"><path class="upf2-shine" d="M90 -20 H230 L150 330 H10 Z" fill="url(#upf2-s)"></path></g></svg></h2>
-    <p class="upf2-tag">글로벌 팬덤 플랫폼</p>
   </div>
   <div class="upf2-side">
-    <a class="upf2-mail" href="mailto:help.upick@gmail.com">help.upick@gmail.com</a>
     <ul class="upf2-sns" aria-label="UPICK 채널">
           <!-- SNS 글리프: 패스 출처 Simple Icons v16.41.0(CC0, simpleicons.org) — Naver Blog만 예외(Simple Icons에 없음 → blog.naver.com 파비콘의 'b|' 모양을 따라 그림).
                원본 24 좌표를 라이브 영역(가운데 20×20, 패딩 2)에 맞춰 좌표 자체로 환산했다(transform 없음). 크기는 CSS .upf2-sns-glyph 한 곳.
                광학 보정(맞춤 상자): X·TikTok 20 · Instagram 19(꽉 찬 사각이라 커 보임) · YouTube·Weibo 21(가로로 길고 성김) · 小红书 22(가로 워드마크) · Naver Blog 18(속이 꽉 찬 굵은 b) -->
-          <li><a href="https://x.com/UPICK_twt" target="_blank" rel="noopener" aria-label="X (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.862 10.468 21.147 2h-1.727l-6.326 7.353L8.042 2H2.215l7.64 11.119L2.215 22H3.942l6.68-7.765L15.957 22h5.828zm-2.364 2.749-.774-1.107L4.563 3.3h2.652l4.971 7.11 .774 1.108 6.462 9.242h-2.652z"></path></svg></a></li>
-          <li><a href="https://www.instagram.com/upick_official_/" target="_blank" rel="noopener" aria-label="Instagram (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.066 2.567c-1.011 .048-1.701 .209-2.305 .446-.624 .243-1.154 .57-1.681 1.099-.527 .529-.851 1.058-1.093 1.684-.234 .605-.392 1.296-.437 2.307-.045 1.011-.055 1.336-.05 3.916 .005 2.58 .016 2.903 .065 3.917 .048 1.011 .209 1.701 .446 2.304 .244 .625 .57 1.154 1.099 1.681 .529 .527 1.058 .85 1.685 1.092 .604 .234 1.295 .393 2.306 .437 1.011 .044 1.337 .055 3.916 .05 2.579-.005 2.904-.016 3.917-.064 1.013-.048 1.7-.21 2.304-.446 .625-.244 1.154-.57 1.681-1.099 .526-.529 .851-1.059 1.092-1.685 .234-.604 .393-1.295 .437-2.306 .044-1.014 .055-1.338 .05-3.917-.005-2.579-.017-2.903-.065-3.916-.048-1.013-.209-1.701-.446-2.305-.244-.625-.57-1.153-1.099-1.681C19.361 3.553 18.831 3.229 18.205 2.988 17.6 2.754 16.91 2.595 15.899 2.551 14.887 2.507 14.562 2.496 11.982 2.501 9.402 2.506 9.079 2.517 8.066 2.566m.111 17.174c-.926-.04-1.429-.194-1.764-.323-.444-.171-.76-.378-1.094-.709-.334-.331-.539-.648-.712-1.091-.13-.335-.287-.838-.33-1.764-.047-1.001-.057-1.302-.063-3.838-.006-2.536 .004-2.837 .048-3.838 .04-.925 .194-1.429 .323-1.764 .171-.444 .377-.76 .709-1.094 .332-.334 .648-.539 1.091-.713 .335-.131 .837-.286 1.763-.33 1.002-.047 1.302-.057 3.838-.063 2.536-.006 2.837 .004 3.839 .048 .925 .04 1.429 .194 1.764 .323 .444 .171 .76 .376 1.094 .709 .334 .332 .54 .647 .713 1.091 .131 .334 .286 .836 .33 1.762 .048 1.002 .059 1.302 .063 3.838 .005 2.536-.004 2.837-.048 3.838-.04 .926-.194 1.429-.323 1.765-.171 .444-.377 .76-.709 1.094-.332 .334-.648 .539-1.091 .712-.334 .131-.837 .286-1.762 .33-1.002 .047-1.302 .057-3.839 .063-2.537 .006-2.836-.005-3.838-.048M15.921 6.923A1.14 1.14 0 1 0 17.059 5.781a1.14 1.14 0 0 0-1.138 1.142M7.122 12.009c.005 2.694 2.193 4.873 4.887 4.868 2.694-.005 4.874-2.193 4.869-4.887-.005-2.694-2.194-4.874-4.888-4.869-2.694 .005-4.873 2.194-4.868 4.888M8.833 12.006a3.167 3.167 0 1 1 3.173 3.16A3.166 3.166 0 0 1 8.833 12.006"></path></svg></a></li>
+          <li><a href="https://x.com/UPICK_twt" target="_blank" rel="noopener" aria-label="X @UPICK_twt (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.862 10.468 21.147 2h-1.727l-6.326 7.353L8.042 2H2.215l7.64 11.119L2.215 22H3.942l6.68-7.765L15.957 22h5.828zm-2.364 2.749-.774-1.107L4.563 3.3h2.652l4.971 7.11 .774 1.108 6.462 9.242h-2.652z"></path></svg></a></li>
+          <li><a href="https://www.instagram.com/upick_official_/" target="_blank" rel="noopener" aria-label="Instagram @upick_official_ (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.066 2.567c-1.011 .048-1.701 .209-2.305 .446-.624 .243-1.154 .57-1.681 1.099-.527 .529-.851 1.058-1.093 1.684-.234 .605-.392 1.296-.437 2.307-.045 1.011-.055 1.336-.05 3.916 .005 2.58 .016 2.903 .065 3.917 .048 1.011 .209 1.701 .446 2.304 .244 .625 .57 1.154 1.099 1.681 .529 .527 1.058 .85 1.685 1.092 .604 .234 1.295 .393 2.306 .437 1.011 .044 1.337 .055 3.916 .05 2.579-.005 2.904-.016 3.917-.064 1.013-.048 1.7-.21 2.304-.446 .625-.244 1.154-.57 1.681-1.099 .526-.529 .851-1.059 1.092-1.685 .234-.604 .393-1.295 .437-2.306 .044-1.014 .055-1.338 .05-3.917-.005-2.579-.017-2.903-.065-3.916-.048-1.013-.209-1.701-.446-2.305-.244-.625-.57-1.153-1.099-1.681C19.361 3.553 18.831 3.229 18.205 2.988 17.6 2.754 16.91 2.595 15.899 2.551 14.887 2.507 14.562 2.496 11.982 2.501 9.402 2.506 9.079 2.517 8.066 2.566m.111 17.174c-.926-.04-1.429-.194-1.764-.323-.444-.171-.76-.378-1.094-.709-.334-.331-.539-.648-.712-1.091-.13-.335-.287-.838-.33-1.764-.047-1.001-.057-1.302-.063-3.838-.006-2.536 .004-2.837 .048-3.838 .04-.925 .194-1.429 .323-1.764 .171-.444 .377-.76 .709-1.094 .332-.334 .648-.539 1.091-.713 .335-.131 .837-.286 1.763-.33 1.002-.047 1.302-.057 3.838-.063 2.536-.006 2.837 .004 3.839 .048 .925 .04 1.429 .194 1.764 .323 .444 .171 .76 .376 1.094 .709 .334 .332 .54 .647 .713 1.091 .131 .334 .286 .836 .33 1.762 .048 1.002 .059 1.302 .063 3.838 .005 2.536-.004 2.837-.048 3.838-.04 .926-.194 1.429-.323 1.765-.171 .444-.377 .76-.709 1.094-.332 .334-.648 .539-1.091 .712-.334 .131-.837 .286-1.762 .33-1.002 .047-1.302 .057-3.839 .063-2.537 .006-2.836-.005-3.838-.048M15.921 6.923A1.14 1.14 0 1 0 17.059 5.781a1.14 1.14 0 0 0-1.138 1.142M7.122 12.009c.005 2.694 2.193 4.873 4.887 4.868 2.694-.005 4.874-2.193 4.869-4.887-.005-2.694-2.194-4.874-4.888-4.869-2.694 .005-4.873 2.194-4.868 4.888M8.833 12.006a3.167 3.167 0 1 1 3.173 3.16A3.166 3.166 0 0 1 8.833 12.006"></path></svg></a></li>
           <li><a href="https://www.youtube.com/channel/UCHYS3hBmHNv_-Dj4f_m-nDA" target="_blank" rel="noopener" aria-label="YouTube (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22.061 6.913a2.639 2.639 0 0 0-1.857-1.869C18.567 4.602 12 4.602 12 4.602s-6.567 0-8.205 .442A2.64 2.64 0 0 0 1.939 6.913C1.5 8.561 1.5 12 1.5 12s0 3.439 .439 5.087a2.639 2.639 0 0 0 1.857 1.869c1.637 .442 8.204 .442 8.204 .442s6.567 0 8.205-.442a2.638 2.638 0 0 0 1.857-1.869C22.5 15.439 22.5 12 22.5 12s0-3.439-.439-5.087zM9.852 15.122V8.878L15.341 12l-5.489 3.122z"></path></svg></a></li>
           <li><a href="https://www.tiktok.com/@upick_tv" target="_blank" rel="noopener" aria-label="TikTok (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.438 2.017c1.092-.017 2.175-.008 3.258-.017 .067 1.275 .525 2.575 1.458 3.475 .933 .925 2.25 1.35 3.533 1.492v3.358c-1.2-.042-2.408-.292-3.5-.808-.475-.217-.917-.492-1.35-.775-.008 2.433 .008 4.867-.017 7.292-.067 1.167-.45 2.325-1.125 3.283-1.092 1.6-2.983 2.642-4.925 2.675-1.192 .067-2.383-.258-3.4-.858-1.683-.992-2.867-2.808-3.042-4.758-.017-.417-.025-.833-.008-1.242 .15-1.583 .933-3.1 2.15-4.133 1.383-1.2 3.317-1.775 5.125-1.433 .017 1.233-.033 2.467-.033 3.7-.825-.267-1.792-.192-2.517 .308-.525 .342-.925 .867-1.133 1.458-.175 .425-.125 .892-.117 1.342 .2 1.367 1.517 2.517 2.917 2.392 .933-.008 1.825-.55 2.308-1.342 .158-.275 .333-.558 .342-.883 .083-1.492 .05-2.975 .058-4.467 .008-3.358-.008-6.708 .017-10.058z"></path></svg></a></li>
           <li><a href="https://blog.naver.com/upickapp" target="_blank" rel="noopener" aria-label="Naver Blog (새 창)"><svg class="upf2-sns-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.169 3.9h3.6v5.064A6.3 5.85 0 1 1 6.769 19.536V20.1h-3.6ZM9.469 11.1a2.7 3.15 0 1 0 0 6.3a2.7 3.15 0 1 0 0-6.3ZM18.581 3h2.25v18h-2.25Z"></path></svg></a></li>
@@ -168,8 +200,8 @@
         </ul>
     <nav class="upf2-nav" aria-label="푸터 메뉴"><ul class="upf2-menu"><li><a href="vote.html" lang="en">Vote</a></li><li><a href="portfolio.html" lang="en" aria-current="page">Portfolio</a></li><li><a href="projects.html" lang="en">Projects</a></li><li><a href="about.html" lang="en">About</a></li></ul><ul class="upf2-policy"><li><a href="terms.html">이용약관</a></li><li><a href="privacy.html">개인정보처리방침</a></li></ul></nav>
     <div class="upf2-legal">
-      <p class="upf2-company">(주) 어헤드 코리아 <span lang="en">© 2022 AHEAD Korea Corp.</span></p>
-      <dl class="upf2-biz"><div><dt>주소</dt><dd>서울특별시 강남구 테헤란로20길 16 금정빌딩 9층</dd></div><div><dt>사업자등록번호</dt><dd>784-88-02180</dd></div><div><dt>통신판매업신고</dt><dd>제 2022-서울강남-05684 호</dd></div></dl>
+      <p class="upf2-company">(주)어헤드코리아 <span lang="en">© 2022 AHEAD Korea Corp.</span></p>
+      <dl class="upf2-biz"><div><dt>주소</dt><dd>서울특별시 강남구 테헤란로20길 16 금정빌딩 9층</dd></div><div><dt>사업자등록번호</dt><dd>784-88-02180</dd></div><div><dt>통신판매업신고</dt><dd>제 2022-서울강남-05684 호</dd></div><div><dt>문의</dt><dd><a class="upf2-mail" href="mailto:help.upick@gmail.com">help.upick@gmail.com</a></dd></div></dl>
     </div>
   </div>
 </div>

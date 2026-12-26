@@ -1,5 +1,5 @@
 /* 서브페이지 공통 사이드 레일(js/subnav.js가 만든다). 오른쪽 세로 가운데 알약 안의 도트 — 현재 섹션은 세로 필, 라벨은 호버·포커스 때만 왼쪽 툴팁.
-   색은 아래 토큰에서만(규칙 안 하드코딩 색 0개). 웜 기본, About ?tone=cool(html[data-tone=cool])이면 쿨 값.
+   색은 아래 토큰에서만(규칙 안 하드코딩 색 0개). 웜 톤.
    흔들림 방지: 칸 높이는 28px 고정, 활성 표시는 레이아웃이 아닌 그리기 속성(clip-path)만 바뀐다 → 레일 전체 높이 불변.
    블러 없음: 고정 네비(.c-nav)가 이미 backdrop-filter를 쓴다(화면당 블러 최대 2개 — 네비 + 갤러리 글래스 카드) → 레일은 거의 불투명한 면 */
 :root {
@@ -9,36 +9,23 @@
   --rail-dot: #DCC6D2;
   --rail-dot-hover: #C9A0B4;
   --rail-ink: #2A2220;
-  --rail-focus: #D1558A;
   --rail-surface: #FFFFFF;           /* 툴팁 면 */
   --rail-bg: #FFFDFB;                /* 컨테이너 면(.92) */
   --rail-border: #EDE3DC;
   --rail-shade: #965046;
-}
-html[data-tone="cool"] {
-  --rail-g1: #7B63D9;
-  --rail-g2: #6B79D9;
-  --rail-g3: #5B8FD9;
-  --rail-dot: #CFC8EC;
-  --rail-dot-hover: #A99BE0;
-  --rail-ink: #1F1B2E;
-  --rail-focus: #7B63D9;
-  --rail-bg: #FFFFFF;
-  --rail-border: #E6E2F2;
-  --rail-shade: #50408C;
 }
 
 .sub-rail {
   position: fixed;
   z-index: 40;
   top: 50%;
-  right: max(16px, 1.39vw);
+  right: max(calc(16 * var(--px)), 1.39vw);
   translate: 0 -50%;
-  padding: 10px 6px;
-  border: 1px solid var(--rail-border);
-  border-radius: 999px;
+  padding: calc(10 * var(--px)) calc(6 * var(--px));
+  border: calc(1 * var(--px)) solid var(--rail-border);
+  border-radius: calc(999 * var(--px));
   background: color-mix(in srgb, var(--rail-bg) 92%, transparent);
-  box-shadow: 0 8px 24px -14px color-mix(in srgb, var(--rail-shade) 28%, transparent);
+  box-shadow: 0 calc(8 * var(--px)) calc(24 * var(--px)) calc(-14 * var(--px)) color-mix(in srgb, var(--rail-shade) 28%, transparent);
   transition: opacity .25s ease, visibility 0s linear 0s;
 }
 .sub-rail ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -48,24 +35,24 @@ html[data-tone="cool"] {
   position: relative;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 28px;
+  width: calc(24 * var(--px));
+  height: calc(28 * var(--px));
   color: var(--rail-ink);
   text-decoration: none;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
 }
 /* 도트 = 8×22 알약을 늘 같은 크기로 두고, 비활성일 땐 가운데 8×8만 보이게 잘라 동그라미로.
    clip-path inset(+ round)은 끝 모양이 그대로 둥글다(scaleY로 늘리면 끝이 타원으로 찌그러짐) */
 .sub-rail__dot {
-  width: 8px;
-  height: 22px;
-  border-radius: 999px;
+  width: calc(8 * var(--px));
+  height: calc(22 * var(--px));
+  border-radius: calc(999 * var(--px));
   background: var(--rail-dot);
-  clip-path: inset(7px 0 round 4px);
+  clip-path: inset(calc(7 * var(--px)) 0 round calc(4 * var(--px)));
   transition: clip-path .35s cubic-bezier(.16, 1, .3, 1), background-color .25s ease;
 }
 .sub-rail__link[aria-current="true"] .sub-rail__dot {
-  clip-path: inset(0 0 round 4px);
+  clip-path: inset(0 0 round calc(4 * var(--px)));
   background: linear-gradient(180deg, var(--rail-g1), var(--rail-g2), var(--rail-g3));
 }
 @media (hover: hover) and (pointer: fine) {
@@ -76,22 +63,21 @@ html[data-tone="cool"] {
 .sub-rail__label {
   position: absolute;
   top: 50%;
-  right: calc(100% + 14px);
-  translate: 4px -50%;
-  padding: 4px 10px;
-  border-radius: 999px;
+  right: calc(100% + calc(14 * var(--px)));
+  translate: calc(4 * var(--px)) -50%;
+  padding: calc(4 * var(--px)) calc(10 * var(--px));
+  border-radius: calc(999 * var(--px));
   background: var(--rail-surface);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--rail-shade) 14%, transparent), 0 0 0 1px var(--rail-border);
+  box-shadow: 0 calc(4 * var(--px)) calc(14 * var(--px)) color-mix(in srgb, var(--rail-shade) 14%, transparent), 0 0 0 calc(1 * var(--px)) var(--rail-border);
   color: var(--rail-ink);
-  font: 600 12px/1.4 var(--font-body, system-ui, sans-serif);
+  font: 600 calc(12 * var(--px))/1.4 var(--font-body, system-ui, sans-serif);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
   transition: opacity .2s ease, translate .25s cubic-bezier(.16, 1, .3, 1);
 }
-.sub-rail__link:hover .sub-rail__label,
-.sub-rail__link:focus-visible .sub-rail__label { opacity: 1; translate: 0 -50%; }
-.sub-rail__link:focus-visible { outline: 2px solid var(--rail-focus); outline-offset: 1px; }
+.sub-rail__link:focus-visible .sub-rail__label { opacity: 1; translate: 0 -50%; } @media (hover: hover) { .sub-rail__link:hover .sub-rail__label { opacity: 1; translate: 0 -50%; } }
+.sub-rail__link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 @media (prefers-reduced-motion: reduce) {
   .sub-rail__dot, .sub-rail__label { transition: none; }
@@ -105,4 +91,10 @@ html.is-download-visible .sub-rail { opacity: 0; visibility: hidden; pointer-eve
   .sub-rail { border-color: CanvasText; }
   .sub-rail__dot { background: CanvasText; }
   .sub-rail__link[aria-current="true"] .sub-rail__dot { background: Highlight; }
+}
+
+/* 터치 기기: 레일 칸 24×28 → 히트 54×44. 레일을 넓히면 1024에서 콘텐츠(시상식 화살표)를 덮어 폭은 그대로 둔다. 마우스 화면은 그대로 */
+@media (pointer: coarse) {
+  .sub-rail__link { height: var(--tap); }   /* 세로: 칸 자체 44(위아래 이웃과 안 겹침) */
+  .sub-rail__link::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-7 * var(--px)); right: calc(-1 * (7 * var(--px) + max(16 * var(--px), 1.39vw))); }   /* 가로: 레일 폭(36)은 그대로 — 콘텐츠 쪽은 레일 테두리까지, 바깥은 화면 끝까지 넓혀 54 */
 }

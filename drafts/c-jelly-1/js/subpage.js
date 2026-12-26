@@ -1,14 +1,42 @@
 // 서브페이지(vote · portfolio · projects · about) 진입점 — 랜딩의 main.js(인트로·GSAP·리본·폰 등)는 싣지 않는다.
-// 필요한 것만: 모바일 내비(메뉴 시트·스크롤 숨김) + 푸터(모션·사업자 정보 토글). 언어 선택은 js/lang.js를 따로 싣는다.
+// 필요한 것만: 모바일 내비(메뉴 시트·스크롤 숨김) + 푸터(모션 — 화면 근처에서 지연 로드). 언어 선택은 js/lang.js를 따로 싣는다.
 import { mountNav } from './nav.js';
-import './footer.js';
-import './card-light.js';
+import './card-light.js';   // 카드 등장 빛 쓸기 — 호버가 아니라 화면 진입 효과라 터치에서도 쓴다(1.7KB) → 그대로 정적
 import './subnav.js';   // 오른쪽 사이드 레일([data-subnav] 대상 2개 이상일 때만 생성)
-import { mountCursor } from './cursor.js';
 import { dev } from './dev.js';
+import { markOffscreen } from './inview.js';   // 푸터 빛줄기: 화면 밖 표시(모바일은 진입 때 1회 재생, css/footer-b.css)
 
-// 커스텀 커서: 랜딩(main.js)과 같은 모듈. 마우스 기기에서만 스스로 켠다(?cursor=0: 개발용 끄기)
-if (dev.get('cursor') !== '0') mountCursor();
+// 필요할 때만 불러오기: 아래 둘은 첫 화면에 필요 없어서 이 진입점의 정적 의존에서 뺐다
+// → nav 등 첫 화면 모듈이 37KB 푸터 물리보다 먼저 받아지고 먼저 돈다.
+
+// 푸터 물리(footer.js): 푸터가 화면 아래 1.5화면 거리까지 오면 import(). 푸터 자체 IO(threshold .2)가 그 뒤에 떨어뜨리기를 시작하므로
+// 보통 스크롤에서는 도착 전에 이미 준비돼 있다. 푸터 글자·링크는 HTML에 있어 JS 전에도 그대로 보인다.
+const footer = document.querySelector('[data-upf]');
+markOffscreen(footer);   // .is-offscreen → 모바일 빛줄기는 푸터에 들어올 때마다 한 번
+if (footer) {
+  const load = () => import('./footer.js');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      load();
+    }, { rootMargin: '0px 0px 150% 0px' });
+    // 감시는 페이지 load 뒤(또는 첫 스크롤)부터 — JS가 본문을 채우기 전엔 푸터가 화면 근처라 바로 받아 버려 첫 화면 자원과 대역폭을 나눈다
+    let armed = false;
+    const arm = () => { if (armed) return; armed = true; removeEventListener('scroll', arm); io.observe(footer); };
+    if (document.readyState === 'complete') arm();
+    else { addEventListener('load', arm, { once: true }); addEventListener('scroll', arm, { passive: true }); }
+  } else load();
+}
+
+// 커스텀 커서: 랜딩(main.js)과 같은 모듈. 마우스 기기에서만 받는다(?cursor=0: 개발용 끄기).
+// 터치 기기는 모듈 자체를 안 받는다 — 나중에 마우스가 붙어 조건이 바뀌면 그때 받는다(mountCursor가 이후 변화를 스스로 따라감)
+const FINE = matchMedia('(hover: hover) and (pointer: fine)');
+if (dev.get('cursor') !== '0') {
+  const mount = () => import('./cursor.js').then((m) => m.mountCursor());
+  if (FINE.matches) mount();
+  else FINE.addEventListener('change', function once() { if (!FINE.matches) return; FINE.removeEventListener('change', once); mount(); });
+}
 
 const nav = mountNav();
 

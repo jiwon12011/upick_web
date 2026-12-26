@@ -1,4 +1,0 @@
-html[data-intro=gif] .c-intro{background:linear-gradient(#668bce,#fff2e5)}
-.c-intro__v--gif {position:absolute;inset:0;overflow:hidden}
-.c-intro__v--gif > * {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.c-intro__v--gif::after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 63%,#fff6ea00 10%,#f7edffbb 54%,#cee2ff 100%);opacity:var(--mist,0)}

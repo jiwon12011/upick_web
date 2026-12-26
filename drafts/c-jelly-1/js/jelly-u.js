@@ -1,5 +1,5 @@
-// 시안 C — 젤리 U (three 메시 + 단일 패스 셰이더)
-// 출처: drafts/d/js/chrome-u.js 의 U 지오메트리(튜브 + 끝 캡 + 점)만 복사해 포크했다. D 파일은 수정하지 않는다.
+// 젤리 U (three 메시 + 단일 패스 셰이더)
+// U 지오메트리(튜브 + 끝 캡 + 점)는 drafts/d/js/chrome-u.js에서 포크(원본은 수정하지 않는다).
 // 재질: 브랜드 그라데이션(리본과 같은 --b1~b4) + 가짜 두께(SSS) + 노멀 오프셋 가짜 굴절 + 프레넬 림 + 큰 소프트 하이라이트 1 + 점 하이라이트 1
 //       + 버텍스 흔들림(uWob/uSway/uBreath). transmission·포스트프로세싱·환경맵 없음 → 드로 콜 4, 삼각형 수만 조절.
 // 색 일관성: 조명 곱이 1.0 근처가 되게 잡아 정면 평균색이 SVG 리본과 같다. 보간·출력은 sRGB 그대로(셰이더가 색공간 변환을 하지 않음).
@@ -42,7 +42,7 @@ function linFromOklch(L, C, h) {
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
   ];
 }
-// sRGB 밖이면 채도만 줄여 안으로(채널 자르기는 하늘·민트 쪽에서 형광 시안이 됐다)
+// sRGB 밖이면 채도만 줄여 안으로(채널 자르기는 하늘·민트 쪽에서 형광 시안이 된다)
 function fromOklch(L, C, h) {
   const inG = (c) => c.every((v) => v >= -1e-4 && v <= 1 + 1e-4);
   let rgb = linFromOklch(L, C, h);
@@ -53,7 +53,7 @@ function fromOklch(L, C, h) {
   }
   return rgb.map(toSrgb);
 }
-// 색상각 경로: 짧은 호가 황록(올리브, ~100–150°)을 지나면 반대 호로 돈다(민트 흡수 때 주황 정지점이 올리브로 탁해지던 것).
+// 색상각 경로: 짧은 호가 황록(올리브, ~100–150°)을 지나면 반대 호로 돈다(주황 정지점이 올리브로 탁해지지 않게).
 //   예) 민트(183°): 주황·분홍 정지점은 보라 → 파랑 쪽으로 돌아 하늘·민트로. 레몬(86°): 라벤더 정지점은 분홍 → 주황 쪽으로
 const TAU2 = Math.PI * 2, OLIVE = (125 / 180) * Math.PI;
 const crosses = (a, d) => { const t = (((OLIVE - a) % TAU2) + TAU2) % TAU2; return d >= 0 ? t <= d : TAU2 - t <= -d && t > 0; };
@@ -213,7 +213,7 @@ export function createJellyU(THREE, { coarse = false, colors = readBrandColors()
     if (rgb) U.uDropCol.value.fromArray(rgb);
     U.uDrop.value.z = age; U.uDrop.value.w = age < 1 ? k : 0;
   }
-  // 물들임(js/jelly-hero.js tick → setTint(rgb, k)). 정지점별 목표: C1 = tint 18% 밝게, C2·C3 = tint, C4 = tint ×0.85(예전 셰이더와 같은 목표색)
+  // 물들임(js/jelly-hero.js tick → setTint(rgb, k)). 정지점별 목표: C1 = tint 18% 밝게, C2·C3 = tint, C4 = tint ×0.85
   let tintKey = '', tintRgb = [1, 1, 1], tintK = 0;
   function applyTint() {
     const t = tintRgb, k = tintK;

@@ -1,32 +1,53 @@
-/* 후반부 전환 ① 리워드 블롭 줌아웃 도킹 ② 영상 카드 덱 -> 부채. 로직은 js/dock.js.
-   JS가 붙이는 클래스가 없으면(JS 실패·reduced-motion) 아래 규칙은 아무것도 하지 않는다 = 정적 최종 상태. */
+/* 후반부 전환: ① 전광판 축소 도킹 + 갈라진 제목 ② 영상 카드 덱 → 부채. 로직은 js/dock.js.
+   JS 클래스가 없으면(JS 실패·reduced-motion) 아래 규칙은 적용되지 않는다 = 정적 최종 상태. */
 
-/* ---------- ① 줌 중: 그림자 filter 끄기(줌마다 blur 재계산 방지), 포인터 통과 ---------- */
+/* ---------- ① 축소·크로스페이드: 그림자 filter 전환 끄기, 포인터 통과 ---------- */
 .c-reward__frame.is-zooming { pointer-events: none; }
 .c-reward__frame.is-zooming .c-reward__vector { filter: none; transition: none; }
-/* 연출이 살아 있는 동안(dock.js inited~consumed) 그림자 filter 전환을 끈다: style.css의 transition: filter .5s가
-   is-zooming 해제 때 1152×652 레이어에 blur 애니메이션을 돌리던 것 → 그림자는 즉시 복귀. (style.css와 같은 특이도, 뒤에 로드) */
+/* 연출 중(dock.js inited~consumed)에는 style.css의 filter 전환을 끈다 — is-zooming 해제 때 큰 레이어에 blur 애니메이션이 돌지 않게.
+   style.css와 같은 특이도, 뒤에 로드 */
 .c-reward__frame.is-dock-live .c-reward__vector { transition: none; }
 
-/* 첫 페인트 가림: index.html head의 인라인 스크립트가 html.dock-pending을 붙이고 dock.js가 첫 적용 뒤 뗀다.
-   줌 구간에서 새로고침하면 원래 빌보드가 잠깐 보였다가 줌 상태로 바뀌던 것 방지.
-   JS 모듈이 아예 실패해도 2.5s 뒤에는 보이게 안전장치(애니메이션은 클래스가 떨어지면 함께 사라진다) */
+/* 모바일 하단 고정 CTA(css/mcta.css)는 전광판 → 캐러셀 전환(.is-zooming) 동안 내린다(제목·카드가 CTA에 가려지므로). 연출이 끝나면 복귀 */
+@media (max-width: 767px) {
+  html.is-mcta-on:has(.c-reward__frame.is-zooming) .m-cta {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(calc(100% + calc(24 * var(--px))));
+    transition: opacity .2s ease, transform .35s var(--ease-flow), visibility 0s linear .35s;
+    pointer-events: none;
+  }
+}
+
+/* 첫 페인트 가림: index.html head 인라인 스크립트가 html.dock-pending을 붙이고 dock.js가 첫 적용 뒤 뗀다(줌 구간 새로고침 시 깜빡임 방지).
+   JS가 실패해도 2.5s 뒤에는 보이도록 안전장치 */
 .dock-pending [data-reward-frame] { opacity: 0; animation: dock-safety 0s linear 2.5s forwards; }
 @keyframes dock-safety { to { opacity: 1; } }
 
+/* ---------- 데스크톱: WINNER → 전광판 사이 빈 화면 줄이기 ----------
+   리워드를 박스 폭의 37%만큼 끌어올린다(margin %는 폭 기준). 리본·도킹 좌표는 씬 박스를 실측하므로 그대로 따라온다.
+   .c-reward margin-top은 박스의 음수 margin-bottom(style.css ≥768)과 상쇄되므로 같은 식에 -37%를 더한다 */
+@media (min-width: 1024px) {
+  .c-flow .c-flow__box { margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio) - 37%); }
+}
+/* 태블릿(768~1023): 세로 화면이라 14%만 당긴다 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .c-flow .c-flow__box { margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio) - 14%); }
+}
+
 /* ---------- ② 영상 스테이지 ---------- */
 /* 부채로 펼칠 때 기울어진 카드 모서리가 overflow에 잘리지 않게 위아래 여유 */
-.c-reel__stage { padding-block: clamp(12px, calc(1.2 * var(--vw)), 24px); }
-/* 펼치는 동안만 세로 overflow를 연다(가로는 clip 유지 → 트랙은 여전히 잘림). 기울기·호로 올라간 바깥 카드 모서리 잘림 0 */
+.c-reel__stage { padding-block: clamp(calc(12 * var(--px)), calc(1.2 * var(--vw)), calc(24 * var(--px))); }
+/* 펼치는 동안만 세로 overflow를 연다(가로는 clip 유지) — 기울어진 바깥 카드 모서리 잘림 방지 */
 .c-reel.is-fanning .c-reel__carousel, .c-reel.is-fanning .c-reel__stage { overflow: clip visible; }
 /* 겹침 순서는 JS가 --z로 준다(가운데가 맨 위) */
 .c-reel__slide { z-index: var(--z, auto); }
 
-/* 도킹 중 head·컨트롤 줄(정지 토글·YouTube 링크)은 숨겼다가 도킹이 끝나면 아래서 올라오며 나타난다(400ms) */
+/* 도킹 중 head·컨트롤 줄은 숨겼다가 도킹이 끝나면 아래서 올라온다(400ms) */
 .c-reel :is(.c-sec__head, .c-reel__controls) { transition: opacity .4s var(--ease-flow), translate .4s var(--ease-flow); }
-.c-reel.is-dock-wait :is(.c-sec__head, .c-reel__controls) { opacity: 0; translate: 0 16px; pointer-events: none; }
+.c-reel.is-dock-wait :is(.c-sec__head, .c-reel__controls) { opacity: 0; translate: 0 calc(16 * var(--px)); pointer-events: none; }
 
-/* 덱: 모든 카드가 도킹 칸에 겹쳐 있다(뒤 카드는 작게). 전환 없음 -> 되감을 때도 즉시 덱으로.
+/* 덱: 모든 카드가 도킹 칸에 겹쳐 있다(뒤 카드는 작게). 전환 없음 → 되감을 때도 즉시 덱으로.
    도킹 칸(.is-dock)의 opacity·translate는 JS가 인라인으로 크로스페이드한다 */
 .c-reel.is-deck .c-reel__slide { translate: var(--dx, 0px) 0; scale: var(--ds, 1); opacity: 0; }
 .c-reel.is-deck .c-reel__slide.is-dock { translate: none; scale: none; }
@@ -45,4 +66,57 @@
   .c-reel.is-deck .c-reel__tile-caption, .c-reel.is-fanning .c-reel__tile-caption { opacity: 1; }
   .c-reward__frame.is-zooming { transform: none !important; opacity: 1 !important; }
   .dock-pending [data-reward-frame] { opacity: 1; animation: none; }
+}
+
+/* ---------- 갈라진 제목(js/dock.js relayApply): #fans 제목을 두 덩어리(.c-relay__p)로 나눠 전광판 위아래에서 카드 위로 모은다 ---------- */
+/* 대기(.is-dock-wait) 중에도 제목은 보인다(JS가 이동). 아이브로우·리드만 숨었다가 착지 즈음 올라온다.
+   translate = 제목 덩어리의 세로 이동(--rl-dy, 스크롤 직결), 페이드업 16px은 transform으로 따로(400ms) → 착지 전 제목과 겹치지 않음 */
+.c-reel.is-relay.is-dock-wait .c-sec__head { opacity: 1; translate: none; pointer-events: auto; }
+.c-reel.is-relay .c-sec__head > :not(.c-sec__title) { translate: 0 var(--rl-dy, 0px); transition: opacity .4s var(--ease-flow), transform .4s var(--ease-flow); }
+.c-reel.is-relay.is-dock-wait .c-sec__head > :not(.c-sec__title) { opacity: 0; transform: translateY(calc(16 * var(--px))); }
+.c-relay__p { display: inline-block; transform-origin: 0 0; }
+/* 좁은 데스크톱에서 아래 덩어리가 사진 가장자리에 걸치는 동안만 크림 후광(.is-halo, js/dock.js) */
+.c-reel.is-relay .c-relay__p { transition: text-shadow .2s var(--ease-flow); }
+.c-relay__p.is-halo { text-shadow: 0 0 calc(6 * var(--px)) rgb(255 250 236 / .95), 0 0 calc(18 * var(--px)) rgb(255 250 236 / .8); }
+
+/* ---------- 모바일·터치(크로스페이드 경로): 제목을 사진 위에 띄우지 않고 착지 즈음 제자리에서 줄 마스크로 올린다(.is-mask, js/dock.js) ----------
+   값은 공용 등장 문법(css/reveal.css)과 같다: 줄 마스크 105% → 0 · .9s --ease-flow · 줄 간격 80ms → 아이브로우 +.15s · 리드 +.23s · 컨트롤 +.3s.
+   창(clip-path)과 글자가 같은 곡선으로 움직여 창은 제자리에 있다(좁은 폭 두 줄에서도 줄마다 마스크).
+   대기로 되감으면 .35s로 거꾸로 숨는다. 시간 전환이라 히스테리시스는 JS(MASK_ON/OFF) */
+.c-reel.is-mask.is-dock-wait .c-sec__head { opacity: 1; translate: none; }
+.c-reel.is-mask .c-relay__p {
+  clip-path: inset(-.2em -.2em -.2em -.2em);
+  transition: transform .9s var(--ease-flow), clip-path .9s var(--ease-flow);
+}
+.c-reel.is-mask .c-relay__p + .c-relay__p { transition-delay: 80ms; }
+.c-reel.is-mask .c-sec__head > :not(.c-sec__title), .c-reel.is-mask .c-reel__controls {
+  transition: opacity .6s var(--ease-out) var(--mk-d, .15s), transform .6s var(--ease-out) var(--mk-d, .15s);
+}
+.c-reel.is-mask .c-sec__lead { --mk-d: .23s; }
+.c-reel.is-mask .c-reel__controls { --mk-d: .3s; translate: none; }
+.c-reel.is-mask.is-dock-wait .c-relay__p {
+  transform: translateY(105%);
+  clip-path: inset(0 -.2em 105% -.2em);
+  transition-duration: .35s;
+  transition-delay: 0s;
+}
+.c-reel.is-mask.is-dock-wait .c-sec__head > :not(.c-sec__title), .c-reel.is-mask.is-dock-wait .c-reel__controls {
+  opacity: 0;
+  transform: translateY(calc(16 * var(--px)));
+  transition-duration: .3s;
+  transition-delay: 0s;
+}
+
+/* 폰 풀백 리빌(.is-pull, js/dock.js): 제목은 머묾 시작에, 리드는 풀백 뒤(.is-lead-wait 해제), 컨트롤은 카드 교체 뒤(.is-ctl-wait 해제).
+   숨는 값·되감기 전환은 위 대기 규칙과 같다 */
+.c-reel.is-mask.is-pull.is-lead-wait .c-sec__lead, .c-reel.is-mask.is-pull.is-ctl-wait .c-reel__controls {
+  opacity: 0;
+  transform: translateY(calc(16 * var(--px)));
+  transition-duration: .3s;
+  transition-delay: 0s;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-relay__p { transform: none !important; clip-path: none !important; }
 }

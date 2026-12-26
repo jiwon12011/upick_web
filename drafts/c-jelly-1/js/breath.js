@@ -1,4 +1,4 @@
-// 시안 C — 원판 회전 구간(.c-breath, 사용자 확정. 레퍼런스: 원을 따라 기울어진 문구가 아래에서 돌아 올라와 꼭대기에서 수평이 됐다 지나간다)
+// 원판 회전 구간(.c-breath): 원을 따라 기울어진 문구가 아래에서 돌아 올라와 꼭대기에서 수평이 됐다 지나간다
 //
 // 구조
 // - 원판 레이어는 없다. 카드·색점마다 left 50% · top = 정점, transform-origin = (50%, 50% + R) → 개별 rotate(φ)만. φ = a − θ.
@@ -7,30 +7,32 @@
 // - 쓰기: 요소당 rotate·opacity(값이 바뀔 때만, toFixed(2)). 색점 비행만 안쪽 <i>에 WAAPI(translate·scale·opacity, 합성).
 //   레이아웃 읽기는 scroll.onMeasure에서만(카드는 순수 CSS 단위, 색점 원 반지름·정점·비행 거리는 px로 캐시).
 // - 젤리 U(jelly-hero)는 가운데 하단에서 앞면을 유지하며 문구 회전 속도만큼 고개만 돌리고(jelly.breathSway, ±15°),
-//   원판 1안 '응원이 모여 브랜드색이 된다': 흡수한 색이 U 아래부터 한 겹씩 쌓이고(jelly.bands, 7겹 p≈.70) → p .76–.84 브랜드 그라데이션으로 녹으며 축하 한 바퀴.
+//   '응원이 모여 브랜드색이 된다': 흡수한 색이 U 아래부터 한 겹씩 쌓이고(jelly.bands, 7겹 p≈.70) → p .76–.84 브랜드 그라데이션으로 녹으며 축하 한 바퀴.
 //   여기서는 띠(jelly.bands.*)·섬광/미리보기(jelly.tint.*)·고개 값만 넘긴다. U 좌표는 jelly.breathU() 공유값.
 // - 발견성: 색점은 정점에 가까울수록 커지고(<i> scale), 다음 차례 점만 펄스, 데스크톱도 힌트(색점이 화면에 있는 동안만).
 //   칸은 원근감(scale .92 + .08·visible, 카드 중심 기준 보정). 마지막 흡수 순간 칸3의 U가 젤리 U와 같이 출렁인다.
-// - pin 끝(p .9–1): 아치 바깥 테마 배경(::before)을 --bo로 크림에 섞는다(CSS color-mix, 불투명도 페이드는 라벤더→크림 사이 회색을 지났다)
-//   → unpin 때 .c-flow 크림과 끊김 없음. 비교 토글은 --bo < .6이면 숨긴다(흐린 토글이 비활성 버튼처럼 보였다).
+// - pin 끝(p .9–1): 아치 바깥 테마 배경(::before)을 --bo로 크림에 섞는다(CSS color-mix — 불투명도 페이드는 라벤더→크림 사이 회색을 지난다)
+//   → unpin 때 .c-flow 크림과 끊김 없음.
 // - 흡수(데스크톱): 색점이 정점(φ=0)에 닿으면 U 중심(바닥에서 0.55·Uh 위)으로 0.18s ease-in → U가 출렁이며 그 색 띠가 한 겹 차오른다(+ 윗부분 섬광·후광).
 //   되감기: 정점에서 다시 튀어나오고(0.2s) U는 새로 물들지 않는다(바탕색만 직전 흡수색으로).
 //   흡수 여부 = θ ≥ 색점 각(스크롤의 순수 함수, 히스테리시스 없음) → 같은 위치면 정·역방향 같은 상태·같은 물들임.
 //   한 번에 크게 건너뛰면(빠른 스크롤·앵커 점프·화면 밖) 애니메이션 없이 상태만 맞춘다.
-// - 모바일(≤767, 12-10 사용자): 'static' — pin·회전·카드 덱·응원색 칩·물들임 없이 소개 한 장(css/hero.css 일반 흐름). 여기서는 아무것도 쓰지 않는다.
+// - 모바일(≤767): 'static' — pin·회전·카드 덱·응원색 칩·물들임 없이 소개 한 장(css/hero.css 일반 흐름). 지표 카운트만 쓴다.
 //   U는 jelly-hero.js가 섹션의 U 자리(.c-breath__u-slot)에 내려앉힌다.
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
 import { EASE } from './ease.js';
 import { dev } from './dev.js';
+import { mountTally, runTally, setTally } from './tally.js';   // 지표 숫자 = 자릿수 세로 롤(집계판). 실패하면 아래 텍스트 카운트로
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // θ(p) 매듭(도). 데스크톱 칸 4개(칸1 문구 · 칸2 누적 가입자 · 칸3 평균 MAU · 칸4 유저 국가+색점): 각 칸 정면 θ = 0 · 56 · 112 · 168. pin 310svh(css 410svh).
-// 수평 정지(|φ| ≤ 2°): 칸1 p .06–.14 · 칸2 .24–.32 · 칸3 .42–.50 · 칸4 .58–.84(1440×900 pin 2790px 기준 각 ≈ 223px, 칸4 ≈ 725px). 칸4 이후(색점 흡수 .60–.71 · 녹음 .76 · 톤암 .84 · 크림 .9)는 pin이 길어져 px만 늘고 p 비율은 그대로.
-// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 + 칸3 퇴장 페이드(exit p .9–1) → p 1에 칸3 0(왼쪽에 잘린 글자 잔상 없음)
+// 수평 정지(|φ| ≤ 2°): 칸1 p .05–.09 · 칸2 .17–.29 · 칸3 .37–.50 · 칸4 .58–.84. 칸4 이후: 색점 흡수 .60–.71 · 녹음 .76 · 톤암 .84 · 크림 .9.
+// 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래에 머문다). 끝 θ 150 + 칸3 퇴장 페이드(exit p .9–1) → p 1에 칸3 0
 const DESK = {
-  knots: [[0, -22], [0.06, -2], [0.14, 2], [0.24, 54], [0.32, 58], [0.42, 110], [0.50, 114], [0.58, 168], [0.84, 168.6], [1, 206]],
-  // vis: 카드는 [28,38](끝에 칸3이 왼쪽 가장자리에 잘린 채 남지 않게 44 → 38), 색점은 [28,44] 그대로(오른쪽 아래에서 일찍 보여야 발견된다)
+  // 지표 칸(2·3)은 최종값이 선 뒤 충분히 머물도록 정지 구간을 길게(칸2 .12 · 칸3 .13), 칸1 문구 정지·회전 구간은 짧게
+  knots: [[0, -22], [0.05, -2], [0.09, 2], [0.17, 54], [0.29, 58], [0.37, 110], [0.50, 114], [0.58, 168], [0.84, 168.6], [1, 206]],
+  // vis: 카드는 [28,38](끝에 칸3이 왼쪽 가장자리에 잘린 채 남지 않게), 색점은 [28,44](오른쪽 아래에서 일찍 보여야 발견된다)
   // 색점 87 + 3.9·i(마지막 110.4 ≈ p .69): 7겹이 p≈.70에 다 차고 칸3과 함께 선다(머묾 .70–.76) → 녹음·축하 한 바퀴 .76–.84
   cards: [0, 56, 112, 168], vis: [28, 38], dotP: [0.60, 0.018], release: [0.88, 0.96], sway: 400,
   melt: [0.76, 0.08],      // 응원 띠 7겹 → 브랜드 그라데이션(pin p). jelly-hero SPIN(.76–.84)과 같은 구간
@@ -69,47 +71,8 @@ export function mountBreath({ scroll, jelly }) {
   const scene = document.querySelector('[data-breath-scene]');
   if (!scene || !scroll?.onSection) return null;
   const stage = scene.querySelector('.c-breath__stage');
-  // 원판 스킨: 크림 바탕 LP(기본, .is-creamlp) / 젤리 반투명 판(.is-jelly). 둘 다 톤암 있음.
-  // ?disc= 쿼리 > localStorage > 크림 LP. 비교 시안용 — 토글 버튼은 HTML에 없는 스킨만 여기서 채운다(index.html 그대로)
-  const DISC_KEY = 'upick-c-disc-v3';   // v3: 기본이 크림 LP로 바뀌어 예전 저장값(LP 비교 때 저장분) 무시
-  // 토글은 크림 LP · 젤리 판 2개만(최종 후보). 예전 차콜 LP판(lp)·크림 판(cream)은 CSS까지 제거 → 예전 저장값은 크림 LP로 떨어진다
-  const SKINS = { creamlp: '크림 LP', jelly: '젤리 판' };
-  const discSwitch = scene.querySelector('[data-breath-switch]');
-  if (discSwitch) {
-    let prevBtn = null;
-    for (const [k, label] of Object.entries(SKINS)) {
-      let b = discSwitch.querySelector(`[data-disc="${k}"]`);
-      if (!b) {
-        b = document.createElement('button');
-        b.type = 'button'; b.dataset.disc = k; b.textContent = label; b.setAttribute('aria-pressed', 'false');
-      }
-      if (prevBtn) prevBtn.after(b); else discSwitch.prepend(b);   // 순서: 크림 LP → 젤리 판
-      prevBtn = b;
-    }
-  }
-  let disc = 'creamlp', armV = '', siV = '';
-  const setDisc = (v) => {
-    disc = v in SKINS ? v : 'creamlp';
-    scene.classList.toggle('is-jelly', disc === 'jelly');
-    scene.classList.toggle('is-creamlp', disc === 'creamlp');
-    discSwitch?.querySelectorAll('[data-disc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.disc === disc)));
-    armV = ''; siV = ''; stage.style.removeProperty('--si');
-    if (mode && mode !== 'reduced') update(lastP, false);
-  };
-  let discInit = new URLSearchParams(location.search).get('disc');
-  if (!discInit) { try { discInit = localStorage.getItem(DISC_KEY); } catch { /* 무시 */ } }
-  // 사용자가 고를 때만 저장(첫 로드는 쓰지 않는다). 쿼리가 우선이라 주소에 ?disc=가 있으면 같이 바꾼다(hero-theme.js choose()와 같은 방식)
-  const chooseDisc = (v) => {
-    const val = v in SKINS ? v : 'creamlp';
-    try { localStorage.setItem(DISC_KEY, val); } catch { /* 저장 불가 환경 무시 */ }
-    const url = new URL(location.href);
-    if (url.searchParams.has('disc')) { url.searchParams.set('disc', val); history.replaceState(history.state, '', url); }
-    setDisc(val);
-  };
-  discSwitch?.addEventListener('click', (e) => {
-    const b = e.target instanceof Element ? e.target.closest('[data-disc]') : null;
-    if (b) chooseDisc(b.dataset.disc);
-  });
+  // 원판 스킨 = 크림 바탕 LP 하나(.is-creamlp, index.html 고정)
+  let armV = '', siV = '';
   const cards = [...scene.querySelectorAll('[data-breath-card]')].map((el) => ({ el, r: '', o: '' }));
   const group = scene.querySelector('[data-breath-dots]');
   const dots = [...scene.querySelectorAll('[data-breath-dot]')].map((el, i) => ({
@@ -119,42 +82,64 @@ export function mountBreath({ scroll, jelly }) {
   const hint = scene.querySelector('.c-breath__hint');
   const arm = scene.querySelector('.c-breath__arm');
   const bigU = scene.querySelector('.c-breath__card--4 .c-stat__row');   // 마지막 흡수 순간 U와 같이 출렁이는 칸4 숫자
-  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라와 수평에 가까워지면(|φ| ≤ 14°) 0 → 목표값(easeOutQuart). 쓰는 건 숫자 텍스트뿐(rAF 하나로 같이).
+  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라오는 중(|φ| ≤ 40°)에 0 → 목표값 롤(1100ms) → 판이 정면에 올 때 최종값이 서서 머문다.
+  //   보조 숫자(.c-stat__sub)는 굴리지 않는다(작은 글자는 굴리면 판독 불가) — 큰 숫자가 선 뒤 +80ms에 opacity .6s.
+  //   모바일 static은 칸마다 90ms 시차.
   // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 50°) 0으로 접어 되돌아올 때 다시 센다.
   // reduced·모바일 static은 처음부터 최종값(statFinalAll). 스크린리더는 .c-stat__sr의 최종값만 읽고 보이는 숫자는 aria-hidden. [미리보기] ?statsfinal=1 → 즉시 완료(검수용)
-  const STAT_MS = dev.get('statsfinal') ? 1 : 1600;
+  const STAT_MS = dev.get('statsfinal') ? 1 : 1100;
+  const scanVals = (el) => [...el.querySelectorAll('[data-count-to]')].map((n) => { const out = n.querySelector('[data-count-val]'); const sub = n.closest('.c-stat__sub'); return { to: Number(n.dataset.countTo) || 0, out, txt: '', sub, tl: sub ? null : mountTally(out, n.dataset.final) }; });
+  // 칸3 광고 수(js/ad-total.js)는 원판 마운트 뒤에 도착할 수 있다 → 굴리기·접기 직전에 숫자 칸이 늘었으면 다시 읽는다(main.js가 기다리지 않게)
+  const rescan = (s) => { if (s.vals.length < s.el.querySelectorAll('[data-count-to]').length) s.vals = scanVals(s.el); };
   const statEls = [...scene.querySelectorAll('[data-stat]')].map((el) => ({
     el,
-    vals: [...el.querySelectorAll('[data-count-to]')].map((n) => ({ to: Number(n.dataset.countTo) || 0, out: n.querySelector('[data-count-val]'), txt: '' })),
+    vals: scanVals(el),
     run: false, done: false, t0: 0,
   }));
   let statRaf = 0;
-  const statWrite = (s, e) => s.vals.forEach((v) => { const t = Math.round(v.to * e).toLocaleString('en-US'); if (v.out && t !== v.txt) { v.txt = t; v.out.textContent = t; } });
+  // 집계 롤(v.tl): 0·최종값은 즉시 상태로, 굴리기는 statStart의 WAAPI 한 번(프레임마다 쓰지 않는다). 롤을 못 만든 값만 텍스트 카운트
+  const statWrite = (s, e) => s.vals.forEach((v) => {
+    if (v.sub) { if (e <= 0 || e >= 1) { v.fade?.cancel(); v.fade = null; v.sub.style.opacity = e >= 1 ? '' : '0'; } return; }   // 보조 숫자 = 글자 그대로, 보임/숨김만
+    if (v.tl) { if (e <= 0 || e >= 1) setTally(v.tl, e >= 1 ? 1 : 0); return; }
+    const t = Math.round(v.to * e).toLocaleString('en-US'); if (v.out && t !== v.txt) { v.txt = t; v.out.textContent = t; }
+  });
   function statTick(now) {
     let busy = false;
     statEls.forEach((s) => {
       if (!s.run || s.done) return;
       const t = clamp((now - s.t0) / STAT_MS);
-      statWrite(s, 1 - Math.pow(1 - t, 4));
+      const e = 1 - Math.pow(1 - t, 4);
+      s.vals.forEach((v) => { if (!v.tl && !v.sub) statWrite({ vals: [v] }, e); });   // 롤 값은 WAAPI가 굴리는 중 — 여기선 끝 시각만 잰다
       if (t < 1) busy = true; else s.done = true;
     });
     statRaf = busy ? requestAnimationFrame(statTick) : 0;
   }
-  const statStart = (s) => { if (s.run) return; s.run = true; s.done = false; if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; } s.t0 = performance.now() + 120; if (!statRaf) statRaf = requestAnimationFrame(statTick); };
-  const statZero = (s) => { s.run = false; s.done = false; statWrite(s, 0); };
+  const statStart = (s, lag = 0) => {
+    if (s.run) return; rescan(s); s.run = true; s.done = false;
+    if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; }
+    const delay = 120 + lag;
+    s.t0 = performance.now() + delay;
+    s.vals.forEach((v) => {
+      if (!v.sub) { runTally(v.tl, { duration: STAT_MS, delay }); return; }
+      v.sub.style.opacity = '';   // 큰 숫자가 눈에 선 시점(flow 곡선 70% ≈ 위치 99%) + 80ms에 들어온다 — 끝 시각(100%)까지 기다리면 판이 이미 돌아 나간다
+      v.fade = v.sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: delay + STAT_MS * 0.7 + 80, easing: EASE.out, fill: 'backwards' });
+    });
+    if (!statRaf) statRaf = requestAnimationFrame(statTick);
+  };
+  const statZero = (s) => { rescan(s); s.run = false; s.done = false; statWrite(s, 0); };
   cards.forEach((c) => { c.stat = statEls.find((s) => s.el === c.el) || null; });   // 칸 ↔ 지표(칸1 문구 칸은 지표 없음)
   const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
-  // 모바일 static(12-15 사용자: "숫자 모션 없는 거 아쉬움"): 원판이 없으니 각 칸이 화면에 절반쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
+  // 모바일 static: 원판이 없으니 각 칸이 화면에 절반쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
   // 렌더 전 첫 칠에서 숫자가 최종값으로 번쩍이지 않게 관찰 시작 때 0으로 접는다. reduced는 여전히 최종값.
   const statIO = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
-    ents.forEach((en) => { if (!en.isIntersecting) return; const s = statEls.find((x) => x.el === en.target); if (s) statStart(s); statIO.unobserve(en.target); });
+    ents.forEach((en) => { if (!en.isIntersecting) return; const s = statEls.find((x) => x.el === en.target); if (s) statStart(s, statEls.indexOf(s) * 90); statIO.unobserve(en.target); });   // 3열 90ms 시차
   }, { threshold: 0.5 }) : null;
   const statMobile = () => {
     if (!statIO) { statFinalAll(); return; }
     cancelAnimationFrame(statRaf); statRaf = 0;
     statEls.forEach((s) => { statZero(s); statIO.observe(s.el); });
   };
-  // 흡수 후광(데스크톱): U 뒤(캔버스 z30 아래)에서 흡수한 색으로 한 번 번졌다 사라진다. 물들임만으로는 정착 25%가 거의 안 보였다(캡처 확인).
+  // 흡수 후광(데스크톱): U 뒤(캔버스 z30 아래)에서 흡수한 색으로 한 번 번졌다 사라진다(물들임만으로는 흡수가 잘 안 보인다).
   // 장식이라 aria-hidden. 위치·크기는 measure에서 px로(U 중심), 애니메이션은 opacity·scale(WAAPI)만
   const glow = group ? document.createElement('i') : null;
   if (glow) { glow.className = 'c-breath__glow'; glow.setAttribute('aria-hidden', 'true'); stage.append(glow); }   // 색점 줄이 칸3 안으로 들어가 후광은 stage 직속(U 좌표 = stage 좌표)
@@ -177,7 +162,6 @@ export function mountBreath({ scroll, jelly }) {
   function reset() {
     th = NaN; bo = ''; hintOn = null; swayV = NaN;
     scene.style.removeProperty('--bo');
-    discSwitch?.classList.remove('is-gone');
     siV = ''; stage.style.removeProperty('--si');
     hint?.classList.remove('is-on');
     cards.forEach((c) => { c.r = c.o = c.t = ''; c.el.style.rotate = ''; c.el.style.opacity = ''; c.el.style.transform = ''; });
@@ -278,7 +262,6 @@ export function mountBreath({ scroll, jelly }) {
     if (b === bo) return;
     bo = b;
     if (b === '1.00') scene.style.removeProperty('--bo'); else scene.style.setProperty('--bo', b);
-    discSwitch?.classList.toggle('is-gone', +b < 0.6);   // 토글 자신에만(장면 전체 재계산 없음)
   }
 
   // ---------- 장면(p → θ → 각 요소 φ) ----------
@@ -293,8 +276,8 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
-      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 14) statStart(st); else if (ap > 50 && st.run) statZero(st); }
-      // 칸3: pin 끝(p .9–1)에 따로 빠진다(끝 θ 150에서도 각도 페이드만으로는 ~.4가 남아 잘린 글자가 보였다). 원근 scale은 각도 기준 그대로
+      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 40) statStart(st); else if (ap > 50 && st.run) statZero(st); }   // 회전 중에 일찍 굴려 정면에 설 때 이미 최종값
+      // 칸3: pin 끝(p .9–1)에 따로 빠진다(각도 페이드만으로는 잘린 글자가 남는다). 원근 scale은 각도 기준 그대로
       const o = i === 3 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
       write(c, c.el, 'o', 'opacity', o.toFixed(2));
@@ -360,7 +343,6 @@ export function mountBreath({ scroll, jelly }) {
     requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' }); });
   });
 
-  setDisc(discInit in SKINS ? discInit : 'creamlp');
   const sec = { top: 0, span: 0 };
   const offMeasure = scroll.onMeasure?.(measure) || (measure(), () => {});
   const offSection = scroll.onSection(scene, (_, { visible: vis, actualY, top, height, vh }) => {
@@ -377,8 +359,8 @@ export function mountBreath({ scroll, jelly }) {
   // 마우스휠·트랙패드·터치·스크롤바 드래그만 스냅 대상: 키보드·포커스 스크롤·앵커 이동은 건드리지 않는다(사용자 입력 표식 sUser, 판정 때 소비).
   // 칸4는 점 흡수(p ≥ .60)를 끌어당겨 망치지 않게 진입 정면점(.58)만: 그 앞쪽 SNAP.radius ~ 뒤쪽 SNAP.lastAfter까지만 붙는다. 모바일 static·reduced·원판 밖(범위 밖)은 꺼짐.
   const SNAP = {
-    stops: [0.10, 0.28, 0.46, 0.58],   // 칸1~4 정면 p(DESK.knots의 정지 구간 가운데, 칸4 = 진입 정면)
-    radius: 0.05,                      // 허용 반경(p). 칸 사이 회전 구간(≈.10)의 절반 미만
+    stops: [0.07, 0.23, 0.435, 0.58],   // 칸1~4 정면 p(DESK.knots의 정지 구간 가운데, 칸4 = 진입 정면) — 매듭과 함께 바꾼다
+    radius: 0.05,                      // 허용 반경(p). 이웃 칸 허용 범위와 겹치지 않음(정면 사이 ≥ .16)
     lastAfter: 0.012,                  // 칸4만: 정면점 뒤쪽 허용(점 흡수 시작 .60 전)
     delay: 150,                        // 마지막 스크롤 이벤트 뒤 이만큼(ms) 조용하면 '멈춤'
     ms: 520,                           // 붙는 시간(ms), easeOutCubic

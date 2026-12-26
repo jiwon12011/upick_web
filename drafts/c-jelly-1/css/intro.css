@@ -1,4 +1,4 @@
-/* 시안 인트로 "sky" — 라벤더-블루 하늘 → 빛나는 u + 브랜드 리본 낙하 → 구름 속에서 노을(= 히어로 배경)로 전환 → U 글로우가 톡 튀며 링/물방울 확산 → 글자 순차 젤리 팝 upick → 3D 젤리 U 착지.
+/* 인트로 "sky" — 라벤더-블루 하늘 → 빛나는 u + 브랜드 리본 낙하 → 구름 속에서 노을(= 히어로 배경)로 전환 → U 글로우가 톡 튀며 링/물방울 확산 → 글자 순차 젤리 팝 upick → 3D 젤리 U 착지.
    연출 본체·타임라인은 js/intro.js. 재생 여부는 index.html head 인라인 스크립트가 첫 페인트 전에 html.intro-on으로 정한다. 없으면 display:none(=레이아웃 영향 0).
    첫 페인트부터 도는 것 = 하늘 배경(.c-intro__sky) 카메라 드리프트 하나(js/intro.js는 그 startTime을 t0로 쓴다).
    이미지 파일 없음: 하늘·구름은 전부 CSS 그라데이션. transform/opacity 위주, filter·큰 blur 없음. 크기는 전부 --vw/vw/svh/% */
@@ -98,9 +98,8 @@ html.intro-on body { color-scheme: light; }
 .c-intro.is-covered .c-intro__ch:not(.c-intro__ch--u),
 .c-intro.is-covered .c-intro__lg-glow { visibility: hidden; }
 
+/* 장면형 인트로(html[data-intro], 기본 earth): sky안 오버레이 자식은 숨기고 장면 무대만 */
 :where(html[data-intro]) .c-intro > :not([data-intro-v]) { display: none; }
-:where(html[data-intro="city"] .c-intro) { background: linear-gradient(#5A86EA, #BFD5F8 55%, #FFEFE3 71%); }
-:where(html[data-intro="push"] .c-intro) { background: #1B1030; }
 
 /* ---------- 모바일(≤767): 로고·링 크게(세로 화면) ---------- */
 @media (max-width: 767px) {
@@ -114,7 +113,7 @@ html.intro-on body { color-scheme: light; }
 }
 
 /* ---------- 히어로 제목: 글자 단위 팝용 분해(정적 HTML). 화면 낭독은 .sr-only 원문 ---------- */
-/* 평소엔 inline(= 한 덩어리 텍스트 → LCP 후보가 h1 하나로 잡힌다. inline-block이면 글자마다 따로 잡혀 모바일 LCP가 서브카피로 바뀌었다).
+/* 평소엔 inline(= 한 덩어리 텍스트 → LCP 후보가 h1 하나. inline-block이면 글자마다 따로 잡혀 모바일 LCP가 서브카피로 바뀐다).
    transform이 필요한 팝 동안만 .is-pop(js/intro.js, 오버레이 아래에서 붙였다 끝에서 뗌)으로 inline-block. 커닝은 항상 꺼 두어 두 상태의 글자 위치가 같다 */
 .c-hero__title { font-kerning: none; }
 .c-hero__w { white-space: nowrap; }

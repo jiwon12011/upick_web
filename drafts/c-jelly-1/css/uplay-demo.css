@@ -36,7 +36,7 @@
 }
 .updemo__store {
   margin-left: auto;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   padding: calc(5 * var(--du)) calc(9 * var(--du));
   background: linear-gradient(#ffc04b, #ff719c);
   color: #20151b;
@@ -71,7 +71,7 @@
 .updemo__poster-mark, .updemo__poster-name { position: relative; }
 .updemo__poster-mark { font-size: calc(11 * var(--du)); letter-spacing: .14em; }
 .updemo__poster-name { font-size: calc(23 * var(--du)); font-weight: 800; }
-.updemo__meta, .updemo__title, .updemo__period, .updemo__progress {
+.updemo__meta, .updemo__title, .updemo__progress {
   margin-left: calc(16 * var(--du));
   margin-right: calc(16 * var(--du));
 }
@@ -85,11 +85,10 @@
 .updemo__meta > :first-child {
   padding: calc(3 * var(--du)) calc(10 * var(--du));
   background: #7356eb;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   color: #fff;
 }
 .updemo__title { margin-top: calc(8 * var(--du)) !important; font-size: calc(16 * var(--du)); font-weight: 700; }
-.updemo__period { margin-top: calc(4 * var(--du)) !important; color: #aaa; font-size: calc(11 * var(--du)); }
 .updemo__progress {
   display: flex;
   align-items: center;
@@ -97,11 +96,11 @@
   margin-top: calc(15 * var(--du));
   font-size: calc(13 * var(--du));
 }
-.updemo__bar { flex: 1; height: calc(10 * var(--du)); border-radius: 99px; overflow: hidden; background: #303030; }
-.updemo__bar i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); width: var(--progress, 73%); transition: width .65s cubic-bezier(.2,.8,.2,1); }
+.updemo__bar { flex: 1; height: calc(10 * var(--du)); border-radius: calc(99 * var(--px)); overflow: hidden; background: #303030; }
+.updemo__bar i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); width: var(--progress, 73%); transition: width .65s var(--ease-out); }
 .updemo__hearts { position:absolute; z-index:2; left:0; right:0; top:calc(55% + 8 * var(--du)); height:calc(48 * var(--du)); overflow:visible; pointer-events:none; }
-.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 2px 8px #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) cubic-bezier(.18,.72,.32,1) both; }
-@keyframes updemo-heart-pop { 0% { opacity:0; transform:translate3d(-50%,8px,0) scale(.45) rotate(-12deg); } 18% { opacity:1; } 72% { opacity:1; } 100% { opacity:0; transform:translate3d(calc(-50% + 8px),-42px,0) scale(1.18) rotate(12deg); } }
+.updemo__heart { position:absolute; left:var(--heart-x); bottom:0; color:#ff58aa; font-size:calc(16 * var(--du)); font-style:normal; line-height:1; text-shadow:0 calc(2 * var(--px)) calc(8 * var(--px)) #ff58aa66; animation:updemo-heart-pop 1s var(--heart-delay,0ms) var(--ease-out) both; }
+@keyframes updemo-heart-pop { 0% { opacity:0; transform:translate3d(-50%,calc(8 * var(--px)),0) scale(.45) rotate(-12deg); } 18% { opacity:1; } 72% { opacity:1; } 100% { opacity:0; transform:translate3d(calc(-50% + calc(8 * var(--px))),calc(-42 * var(--px)),0) scale(1.18) rotate(12deg); } }
 .updemo__details {
   margin-top: calc(15 * var(--du));
   padding: calc(13 * var(--du)) calc(16 * var(--du));
@@ -117,7 +116,7 @@
   margin: calc(12 * var(--du)) auto 0;
   padding: calc(9 * var(--du));
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(999 * var(--px));
   background: var(--mint);
   color: #09271d;
   font-size: calc(15 * var(--du));
@@ -133,7 +132,7 @@
   padding: calc(15 * var(--du)) calc(14 * var(--du)) calc(27 * var(--du));
   border-radius: calc(20 * var(--du)) calc(20 * var(--du)) 0 0;
   background: #292929;
-  box-shadow: 0 -1000px 0 1000px #0009, 0 -5px 20px #0005;
+  box-shadow: 0 calc(-1000 * var(--px)) 0 calc(1000 * var(--px)) #0009, 0 calc(-5 * var(--px)) calc(20 * var(--px)) #0005;
   color: #fff;
   font-size: calc(12 * var(--du));
 }
@@ -152,23 +151,29 @@
 .updemo__total { justify-content: flex-end; margin: calc(15 * var(--du)) 0; color: var(--mint); font-size: calc(16 * var(--du)); }
 .updemo__actions button {
   flex: 1;
-  border: 1px solid #777;
-  border-radius: 999px;
+  border: calc(1 * var(--px)) solid #777;
+  border-radius: calc(999 * var(--px));
   padding: calc(9 * var(--du));
   background: #101010;
   color: #fff;
 }
 .updemo__actions [data-updemo-confirm] { background: var(--mint); color: #09271d; border-color: transparent; }
-.updemo__note { margin-top: calc(12 * var(--du)) !important; color: #aaa; font-size: calc(10 * var(--du)); line-height: 1.5; }
 .updemo [data-updemo-status] { color: var(--mint); font-size: calc(11 * var(--du)); }
 @media (prefers-reduced-motion: no-preference) {
-  .updemo__sheet:not([hidden]) { animation: updemo-sheet-in .35s ease-out both; }
+  .updemo__sheet:not([hidden]) { animation: updemo-sheet-in .35s var(--ease-out) both; }
+  /* 닫힘: 등장과 대칭(아래로 16% + 페이드). js/uplay-demo.js가 animationend 뒤에 hidden을 붙인다 */
+  .updemo__sheet.is-closing:not([hidden]) { animation: updemo-sheet-out .28s var(--ease-out) both; pointer-events: none; }
 }
 @keyframes updemo-sheet-in {
   from { transform: translateY(16%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-@media (max-width: 767px) { .c-flow .c-phone--check { left: auto; top: auto; } }
+@keyframes updemo-sheet-out {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(16%); opacity: 0; }
+}
+/* 모바일 자세: 투표·1위 폰처럼 정면에 가깝게(기울기 약 2/3). 방향(왼쪽을 봄)만 반대 */
+@media (max-width: 767px) { .c-flow .c-phone--check { left: auto; top: auto; --rx: 2deg; --ry: -12deg; --rz: 4deg; } }
 
 /* JOIN은 화면 하단에서 접근할 수 있게 유지한다. */
 .updemo { display: flex; flex-direction: column; }
@@ -181,14 +186,96 @@
   .c-flow .c-phone--check { top:calc(var(--a-cards-y) + var(--phone-w) * 1.0496); }
   .c-flow .c-step--check { transform:translateY(-50%); }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .c-flow__box { --a-win-x:24%; }
+/* 02 설명: 글 오른쪽 끝을 폰에 맞춘다 → 폰 ↔ 글 간격이 01·03과 같다.
+   1023 이하는 리본을 피해 왼쪽으로 민 자리 유지(style.css) */
+@media (min-width: 1024px) {
+  .c-flow .c-step--check { left:auto; right:calc(100% - var(--a-cards-x) + var(--phone-w) * .19 + var(--step-gap)); width:max-content; max-width:var(--step-w); }
 }
-
 @media (min-width: 768px) {
   .c-flow .c-step--win { --sx:calc(var(--a-win-x) + var(--phone-w) * .69 + var(--step-gap)); }
 }
+/* 셋 다 아래가 같은 정도로 녹아 잘린다: 02도 01·03과 같은 크롭(.2)·페이드(12%).
+   대신 폰 화면 안에서 Join과 시트 내용을 페이드 시작선 위로 올린다 — 숨는 높이(--hide) = 화면 아랫변(폰 SVG 701.8) − 페이드 시작((.88 − 크롭) × 713.74), 1du = 폰 SVG 1단위.
+   그 자리를 내려고 포스터를 16:9 띠로(폭 72%). 시트는 아래 고정 그대로 두고 아래 패딩만 늘려 버튼 줄을 올린다(아래 빈 부분은 폰과 함께 녹는다) */
 @media (max-width: 767px) {
-  .c-flow .c-phone--check { --phone-crop:0; margin-bottom:16px; }
-  .c-flow .c-phone--check .phone-wrap { -webkit-mask:none; mask:none; }
+  .c-flow .c-phone--check .updemo { --hide: calc((701.8 - (.88 - var(--phone-crop)) * 713.74) * var(--du)); }
+  .c-flow .c-phone--check .updemo__poster { aspect-ratio: 16 / 9; }
+  .c-flow .c-phone--check .updemo [data-updemo-join] { margin-bottom: calc(var(--hide) + 18 * var(--du)); }   /* 18 = 기울기(rz 4°)로 내려간 버튼 오른쪽 모서리까지 페이드 시작선 위에 두는 여유 */
+  .c-flow .c-phone--check .updemo__sheet { padding-bottom: calc(var(--hide) + 22 * var(--du)); }
+  .c-flow .c-phone--check .updemo__hearts { top: calc(55% - 93 * var(--du)); }   /* 포스터가 줄어든 만큼 게이지를 따라 올라간다 */
 }
+
+/* ===== U play 시퀀스: Join 하트 차오름 → 시트(다음 화면) 게이지가 천천히 참 (js/uplay-demo.js) ===== */
+.updemo [data-updemo-join] { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--du)); }
+.updemo__join-heart {
+  --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.2C5.3 16.9 1 12.9 1 8 1 4.3 3.7 1.5 7.1 1.5c2 0 3.8 1 4.9 2.6 1.1-1.6 2.9-2.6 4.9-2.6 3.4 0 6.1 2.8 6.1 6.5 0 4.9-4.3 8.9-11 13.2z'/%3E%3C/svg%3E");
+  position: relative;
+  flex: none;
+  width: calc(17 * var(--du));
+  height: calc(15.5 * var(--du));
+  background: #09271d38;   /* 빈 하트(버튼색 위 옅은 실루엣) */
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}
+/* 채움: 아래에서 위로 차오르는 핑크(scaleY, 합성만) */
+.updemo__join-heart i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #f02d91, #ff8ccb);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+}
+.updemo [data-updemo-join].is-filling .updemo__join-heart i { animation: updemo-heart-fill .72s var(--ease-out) both; }
+.updemo [data-updemo-join].is-filling .updemo__join-heart { animation: updemo-heart-beat .72s var(--ease-out) both; }
+.updemo [data-updemo-join].is-filling { animation: updemo-join-press .72s var(--ease-out) both; }
+@keyframes updemo-heart-fill { 0% { transform: scaleY(0); } 78% { transform: scaleY(1); } 100% { transform: scaleY(1); } }
+@keyframes updemo-heart-beat { 0%, 70% { scale: 1; } 84% { scale: 1.35; } 100% { scale: 1; } }
+@keyframes updemo-join-press { 0% { scale: 1; } 14% { scale: .95; } 70% { scale: 1; } 100% { scale: 1; } }
+
+/* 시트 상단 게이지: 지금 보이는 화면에서 차오른다 */
+.updemo__gauge { margin-bottom: calc(14 * var(--du)); }
+.updemo__sheet-head { margin-top: calc(-4 * var(--du)); }
+.updemo__gauge-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: calc(7 * var(--du)); color: #cfcfcf; font-size: calc(11 * var(--du)); }
+.updemo__gauge-head b { color: var(--mint); font-size: calc(17 * var(--du)); font-weight: 800; font-variant-numeric: tabular-nums; }
+.updemo__gauge-bar { position: relative; display: block; height: calc(12 * var(--du)); border-radius: calc(99 * var(--px)); background: #3a3a3a; }
+.updemo__gauge-bar > i { display: block; width: 73%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #407bee, var(--mint)); box-shadow: 0 0 calc(10 * var(--du)) #29f3b255; }
+.updemo__gauge-hearts { position: absolute; top: 50%; left: 73%; width: 0; height: 0; pointer-events: none; }
+.updemo__gauge-hearts .updemo__heart {
+  position: absolute; left: 0; bottom: 0; color: #ff58aa; font-size: calc(14 * var(--du)); font-style: normal; line-height: 1;
+  text-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) #ff58aa66;
+  animation: updemo-gauge-heart .9s var(--heart-delay, 0ms) var(--ease-out) both;
+}
+@keyframes updemo-gauge-heart {
+  0% { opacity: 0; transform: translate3d(-50%, 30%, 0) scale(.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(-50% + var(--heart-dx, 0px)), calc(-34 * var(--du)), 0) scale(1.15); }
+}
+.updemo__gauge-done { height: 0; overflow: hidden; margin: 0; color: var(--mint); font-size: calc(12 * var(--du)); font-weight: 700; text-align: center; opacity: 0; transition: opacity .3s ease; }
+/* 채우는 동안·완료: 입력줄은 물러나고 게이지에 시선 */
+.updemo__sheet :is(.updemo__entry, .updemo__total, .updemo__actions) { transition: opacity .3s ease; }
+.updemo__sheet:is(.is-filling, .is-done) :is(.updemo__entry, .updemo__total, .updemo__actions) { opacity: .28; }
+.updemo__sheet.is-done .updemo__gauge-done { height: auto; margin-top: calc(8 * var(--du)); opacity: 1; }
+.updemo__actions [data-updemo-confirm].is-pressed { scale: .95; filter: brightness(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  .updemo [data-updemo-join].is-filling, .updemo [data-updemo-join].is-filling .updemo__join-heart,
+  .updemo [data-updemo-join].is-filling .updemo__join-heart i { animation: none; }
+  .updemo__gauge-hearts { display: none; }
+}
+
+/* iOS 입력 확대 방지: 입력은 16px 실제 글자 + transform 축소(--k = 목업 글자 / 16, js/uplay-demo.js).
+   칸(.updemo__field)이 입력 상자 자리·모양을 맡는다(흰 바탕·반경·높이 = 옆 잔액 칸과 같은 줄 높이) */
+.updemo__entry .updemo__field { flex: 1; align-self: stretch; position: relative; min-width: 0; padding: 0; overflow: hidden; background: #fff; }
+.updemo__entry .updemo__field input {
+  position: absolute; left: 0; top: 0;
+  width: calc(100% / var(--k, 1)); height: calc(100% / var(--k, 1));
+  padding: 0 calc(9 * var(--du) / var(--k, 1)); border-radius: 0; background: none;
+  font-size: 16px; transform: scale(var(--k, 1)); transform-origin: 0 0;
+}
+/* 터치 히트 44(R-03·R-06): Join(375~414에서 38~42) · ALL(27~32). ALL은 왼쪽이 입력칸이라 오른쪽(시트 여백)으로만 넓힌다 */
+.updemo [data-updemo-join], .updemo [data-updemo-all] { position: relative; }
+.updemo [data-updemo-join]::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); translate: -50% -50%; }
+/* ALL 히트: 오른쪽(시트 여백 14du)만으로는 모자라(390에서 37) 왼쪽 틈(gap 8du)까지 — 입력칸과는 겹치지 않는다 */
+.updemo [data-updemo-all]::after { content: ""; position: absolute; left: calc(-8 * var(--du)); right: calc(-14 * var(--du)); top: 50%; height: max(100%, var(--tap)); translate: 0 -50%; }
+/* Cancel·Confirm(높이 27~31): 위아래로만 넓힌다(폭은 이미 79 이상, 좌우로 넓히면 둘이 겹침). 폰이 3D로 기울어 화면 투영이 줄어드는 몫 +6 */
+.updemo__actions button { position: relative; }
+.updemo__actions button::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, calc(var(--tap) + calc(6 * var(--px)))); translate: 0 -50%; }

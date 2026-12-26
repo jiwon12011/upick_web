@@ -41,7 +41,7 @@ const SPRITES = {
   },
 };
 
-// 젤리 재질(12-10 사용자: 통통·글로우, 안쪽 선(광택 줄·손가락 주름) 없음): 굵고 둥근 흰 테(통통함) → 브랜드 그라데이션 채움
+// 젤리 재질(통통·글로우, 안쪽 선(광택 줄·손가락 주름) 없음): 굵고 둥근 흰 테(통통함) → 브랜드 그라데이션 채움
 // → 왼쪽 위 부드러운 빛 번짐(radial) + 아래쪽 은은한 그늘(linear)로 볼륨. 선은 하나도 없고 면의 명암으로만 부푼 느낌. 바깥 핑크 글로우는 css/cursor.css
 const sprite = (name, { hx, hy, w, h, d }) =>
   `<svg class="u-cursor__sprite" data-sprite="${name}" viewBox="0 0 ${w} ${h}" style="--w:${w};--h:${h};--hx:${hx};--hy:${hy}">` +

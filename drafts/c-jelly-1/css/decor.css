@@ -1,6 +1,6 @@
 /* 플로 꾸밈(js/decor.js): 왕관 뱃지·정거장 사이 반짝이 2개.
    레이어는 .c-flow__box 좌표(%·cqw)를 공유한다. z-index를 주지 않아 쌓임 맥락을 만들지 않는다 →
-   소품·왕관은 리본(z0)·폰 위에 놓인다. 잼 한 쌍은 제거(나중에 SVG로 다시 넣을 예정: index.html [data-decor] 자리).
+   소품·왕관은 리본(z0)·폰 위에 놓인다. index.html [data-decor] 자리는 나중에 SVG 소품용으로 비워 둠.
    transform/opacity/background-position만 움직인다. filter 금지. 화면 밖(.is-offscreen)이면 idle 정지. */
 .c-decor {
   position: absolute;
@@ -19,7 +19,9 @@
   aspect-ratio: 1;
   margin: calc(var(--phone-w) * -.22) 0 0 calc(var(--phone-w) * -.22);
 }
-.c-crown__land, .c-crown__float, .c-crown__img { position: absolute; inset: 0; display: block; }
+/* 층: .c-crown(자세 따라가기 translate, js/decor.js) > __fly(팝아웃 GSAP, js/winner-burst.js) > __pose(폰 기울기 rotate·scale, js/decor.js)
+   > __land(착지) > __float(둥실) > __img(스프라이트·마우스 끌림). 층마다 transform 주인이 하나 */
+.c-crown__fly, .c-crown__pose, .c-crown__land, .c-crown__float, .c-crown__img { position: absolute; inset: 0; display: block; }
 .c-crown__land { opacity: 0; transform: scale(.6); transform-origin: 50% 90%; }
 .c-crown__img {
   background: 45.45% 0 / 1200% 100% no-repeat;
@@ -36,12 +38,12 @@
   background: radial-gradient(closest-side, rgba(120, 60, 30, .26), rgba(120, 60, 30, 0));
 }
 .c-crown.is-on .c-crown__land { animation: c-crown-land .9s both; }
-/* 착지 1회 흔들림(스프라이트 프레임) → 정면 프레임(45.45%)에 서서 아주 약한 부드러운 흔들(transform, steps 없음).
-   상시 흔들림은 예전(프레임 3↔8 steps(5) + rotate 5deg 둥실)의 약 40%: 회전 ±1.6deg, 둥실 -2.8% */
+/* 착지 1회 흔들림(스프라이트 프레임) → 정면 프레임(45.45%)에 서서 약한 흔들·둥실을 2번만 하고 제자리(0)에서 멈춘다(무한 루프 금지).
+   키프레임 처음·끝이 기본 자세라 끝나도 튀지 않는다. 회전 ±1.6deg, 둥실 -2.8% */
 .c-crown.is-on .c-crown__img {
-  animation: c-crown-wobble .8s both, c-crown-sway 4.4s 1s ease-in-out infinite alternate;
+  animation: c-crown-wobble .8s both, c-crown-sway 4.4s 1s ease-in-out 2;
 }
-.c-crown.is-on .c-crown__float { animation: c-crown-float 4.8s 1s ease-in-out infinite; }
+.c-crown.is-on .c-crown__float { animation: c-crown-float 4.8s 1s ease-in-out 2; }
 .c-crown.is-still .c-crown__land { animation: none; opacity: 1; transform: none; }
 .c-crown.is-out .c-crown__land { animation: c-crown-out .28s var(--ease-flow) both; }
 /* scale .6 → 1.08 → 1 젤리 착지(위에서 톡) */
@@ -61,7 +63,7 @@
   100% { background-position-x: 45.45%; }
 }
 /* transform만 쓴다 → 마우스 끌림(개별 translate/rotate 속성)과 합성돼 서로 덮지 않는다 */
-@keyframes c-crown-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@keyframes c-crown-sway { 0%, 100% { transform: none; } 25% { transform: rotate(-1.6deg); } 75% { transform: rotate(1.6deg); } }
 @keyframes c-crown-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.8%); } }
 
 /* ---------- 정거장 사이 반짝이(q1·p3) ---------- */
@@ -86,8 +88,8 @@
 .c-decor__svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .c-decor__svg.is-lav { fill: url(#decorLav); color: #B99BF2; }
 .c-decor__svg.is-apricot { fill: url(#decorApricot); color: #FFB37E; }
-.c-decor__prop--q1 { --x: 52%;   --y: 10.5%;  --s: clamp(22px, 2.2cqw, 40px); }   /* 01 설명 위 빈 상단 */
-.c-decor__prop--p3 { --x: 7.8%;  --y: 40.87%; --s: clamp(24px, 2.4cqw, 44px); }   /* 01→02 사이 왼쪽 여백 */
+.c-decor__prop--q1 { --x: 52%;   --y: 10.5%;  --s: clamp(calc(22 * var(--px)), 2.2cqw, calc(40 * var(--px))); }   /* 01 설명 위 빈 상단 */
+.c-decor__prop--p3 { --x: 7.8%;  --y: 40.87%; --s: clamp(calc(24 * var(--px)), 2.4cqw, calc(44 * var(--px))); }   /* 01→02 사이 왼쪽 여백 */
 
 @keyframes c-twinkle-once {
   0%, 100% { transform: scale(1); opacity: 1; }

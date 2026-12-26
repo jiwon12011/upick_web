@@ -1,5 +1,5 @@
 // About 모션 — GSAP + ScrollTrigger 3.12.7 (메인과 같은 jsdelivr ESM). Lenis 없음.
-// 소유: motion-engineer. 마크업 훅:
+// 마크업 훅:
 //   히어로  [data-ab-hero] / [data-ab-hero-word] / [data-ab-hero-line="ahead|korea"] / [data-ab-hero-grad](선택)
 //           [data-ab-hero-sub] / [data-ab-hero-chips]
 //   카드    [data-ab-card](핵심가치 ±6deg) · [data-ab-tilt="2"](언론 카드) — 포인터 틸트 --rx/--ry + 빛 위치 --mx/--my(GSAP 없음, fine pointer만)
@@ -10,10 +10,8 @@
 //   히어로 진입(words, CSS keyframes) ≠ 히어로 scrub(lines/grad) ≠ 카드 틸트·빛(li/article의 CSS 변수 → transform, 이 파일 · GSAP 없음) ≠ 아이콘 드로우 ≠ 연혁 ≠ 구분선.
 //   호버 상승·그림자·테두리 진하기·썸네일 확대·화살표 밀림 = CSS(transition) 소유. 파트너 캐러셀 = CSS keyframes + js/about.js(.is-paused).
 //   .ab-rv 등장(opacity + translate/scale 속성)은 js/about.js + CSS 소유 → GSAP 대상엔 .ab-rv를 붙이지 않는다(틸트는 transform 속성이라 등장과 충돌 없음).
-// ?hero=constellation이면 히어로 scrub은 js/about-hero-constellation.js 소유(mountHero 건너뜀).
 
-const GSAP_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm';
-const ST_URL = 'https://cdn.jsdelivr.net/npm/gsap@3.12.7/ScrollTrigger/+esm';
+import { GSAP_URL, ST_URL } from './gsap-load.js';   // URL 단일 출처
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -35,7 +33,6 @@ async function init() {
   window.__abMo = 1; // head 인라인 게이트의 안전 해제 타이머가 보는 표식
   pauseNowOffscreen();
   mountCardTilt();   // GSAP 불필요 → 바로(진입 전 호버는 CSS만으로도 깊이가 보인다)
-  mountHeroTilt();
   idle(load);
 }
 
@@ -50,6 +47,9 @@ async function load() {
     const gsap = gm.gsap || gm.default;
     const ST = sm.ScrollTrigger || sm.default;
     gsap.registerPlugin(ST);
+    // 대기 중 ticker 공회전 줄이기: GSAP 기본은 마지막 애니메이션 뒤 120프레임(≈2s) 더 돌다 잠든다 → 30프레임.
+    // 새 트윈·scrub·quickTo는 GSAP가 스스로 ticker를 깨우므로 연출은 그대로다. (about 페이지에서 GSAP를 쓰는 건 이 파일뿐)
+    gsap.config({ autoSleep: 30 });
     ST.config({ ignoreMobileResize: true });
 
     mountHero(gsap);
@@ -76,8 +76,7 @@ function pauseNowOffscreen() {
 /* ---------- 히어로 scrub: AHEAD ←, KOREA → (모바일 ±4vw) ---------- */
 function mountHero(gsap) {
   const hero = $('[data-ab-hero]');
-  // ?hero=constellation: 히어로 scrub 소유자는 js/about-hero-constellation.js(지도 줌/페이드) → 여기선 손대지 않는다
-  if (!hero || root.dataset.hero === 'constellation') return;
+  if (!hero) return;
   const ahead = $('[data-ab-hero-line="ahead"]', hero);
   const korea = $('[data-ab-hero-line="korea"]', hero);
   const mm = gsap.matchMedia();
@@ -87,11 +86,8 @@ function mountHero(gsap) {
       defaults: { ease: 'none' },
       scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
     });
-    // ?hero= 새 안: KOREA에 깊이 시차만 얹는다(같은 타임라인·같은 소유자, x는 그대로)
-    const alt = root.dataset.hero;
-    const kz = alt === 'stack' ? { rotationX: -6, z: -60 } : alt === 'ribbon-depth' ? { z: -40 } : {};
     if (ahead) s.to(ahead, { x: () => -innerWidth * vw / 100 }, 0);
-    if (korea) s.to(korea, { x: () => innerWidth * vw / 100, ...kz }, 0);
+    if (korea) s.to(korea, { x: () => innerWidth * vw / 100 }, 0);
   });
 }
 
@@ -125,23 +121,6 @@ function mountCardTilt() {
       el.style.removeProperty('--ry');
     });
   });
-}
-
-/* ---------- ?hero=stack 포인터 틸트(±4deg, fine pointer만). 워드마크에 --hx/--hy ---------- */
-function mountHeroTilt() {
-  if (root.dataset.hero !== 'stack' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  const hero = $('[data-ab-hero]');
-  const mark = $('.ab-hero__mark', hero || document);
-  if (!hero || !mark) return;
-  let raf = 0, x = 0, y = 0;
-  const paint = () => { raf = 0; mark.style.setProperty('--hy', (x * 4).toFixed(2) + 'deg'); mark.style.setProperty('--hx', (-y * 4).toFixed(2) + 'deg'); };
-  hero.addEventListener('pointermove', (e) => {
-    const r = hero.getBoundingClientRect();
-    x = ((e.clientX - r.left) / r.width - 0.5) * 2;
-    y = ((e.clientY - r.top) / r.height - 0.5) * 2;
-    if (!raf) raf = requestAnimationFrame(paint);
-  });
-  hero.addEventListener('pointerleave', () => { x = y = 0; if (!raf) raf = requestAnimationFrame(paint); });
 }
 
 /* ---------- 핵심가치 아이콘: 선 드로우 -> 포인트 면 ---------- */
@@ -229,14 +208,21 @@ function mountTimeline(gsap, ST) {
       n.classList.toggle('is-past', i < cur);
       n.classList.toggle('is-active', i === cur);
     });
-    // 월 항목: cur 이하 연도는 보이고, 그 아래 연도는 숨김(역스크롤 대응)
-    yearTl.forEach((t, i) => { if (t) (i <= cur ? t.play() : t.reverse()); });
+    // 월 항목은 진행선이 아니라 카드가 화면에 들어올 때 따로 켠다(아래 yearTl 트리거) — 빈 카드가 먼저 보이지 않게
     // 링 퍼짐은 정방향으로 새 노드에 닿을 때 1회
     if (forward && cur >= 0 && !silent) {
       gsap.fromTo(rings[cur], { scale: 1, opacity: 0.18 },
         { scale: 2.2, opacity: 0, duration: 0.8, ease: 'power2.out', overwrite: true });
     }
   };
+
+  // 월 항목: 카드(.ab-tl__list) 윗변이 화면 88%에 닿으면 재생, 카드가 화면 아래로 완전히 내려가면 되돌림(역스크롤 대응 유지)
+  yearTl.forEach((t, i) => {
+    if (!t) return;
+    const card = $('[data-ab-tl-month]', nodes[i].closest('[data-ab-tl-year]') || nodes[i].parentElement)?.closest('.ab-tl__list') || nodes[i].parentElement;
+    ST.create({ trigger: card, start: 'top 88%', onEnter: () => t.play(), onEnterBack: () => t.play() });
+    ST.create({ trigger: card, start: 'top bottom', onLeaveBack: () => t.reverse() });
+  });
 
   measure();
   const smooth = gsap.quickTo(state, 'p', { duration: 0.5, ease: 'power3.out', onUpdate: () => apply() });

@@ -5,7 +5,7 @@ const campaign = (id, country, location, artist) => ({
 });
 
 export const campaigns = [
-  campaign('nyc-times-square','미국','뉴욕 타임스스퀘어','ENHYPEN NI-KI'),
+  campaign('nyc-times-square','미국','뉴욕 타임스퀘어','ENHYPEN NI-KI'),
   campaign('seoul-yeongdeungpo','한국','서울 영등포 타임스퀘어','CORTIS JAMES'),
   campaign('tokyo-unica','일본','도쿄 유니카 비전','ENHYPEN NI-KI'),
   campaign('paris-citadium','프랑스','파리 시타디움 보부르','BTS JIMIN'),
@@ -21,10 +21,13 @@ export const awards = [
   { ...campaigns[0], title:'새로운 시작을 응원하는 한 표', text:'신인상 팬 투표' }
 ];
 export const thanks = [1,3,4,0,2,6].map(i=>({...campaigns[i]}));
+/* 콜라보 프로젝트 — projects.html 카드(page.js: title·album·period·poster·text). 상세 페이지는 없다.
+   poster에 이미지 경로만 넣으면 그라데이션 커버가 사진으로 바뀐다(16:9로 잘림, 가로 1600 권장). 비우면 그라데이션. */
 export const collaborations = [
   {
     id:'heart-of-woman',artist:'FANDOM CAMPAIGN',country:'글로벌',location:'UPICK',poster:'',video:'',
     goal:'', process:'', result:'',
-    title:'Heart of Woman', text:''
+    title:'Heart of Woman', album:'THE 1st MINI ALBUM ETERNAL FADE', period:'2026.10.23 ~ 11.20', text:'',
+    start:'2026-10-23', end:'2026-11-20'
   }
 ];

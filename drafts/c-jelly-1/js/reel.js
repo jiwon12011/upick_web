@@ -13,6 +13,7 @@ export function mountReel(root) {
   if (!root) return;
   const track = root.querySelector('[data-reel-track]');
   if (!track) return;
+  mountTilt(root, track);   // 카드 틸트 + 탄성 복귀(맨 아래). 카드는 아래에서 만들어지지만 이벤트는 트랙에 위임
   // 버튼 이름 = 내용(영문 캡션은 lang="en"으로 영어 발음 + sr-only "영상 재생"). small 앞 공백은 낭독 때 두 줄이 붙지 않게(화면에선 블록 앞이라 안 보인다)
   const card = ([artist, place, file], duplicate) => `
     <li class="c-reel__slide"${duplicate ? ' aria-hidden="true" inert' : ''}>
@@ -133,4 +134,88 @@ export function mountReel(root) {
     event.preventDefault();
     closePlayer(player, true);
   });
+}
+
+// ---------- 카드 틸트 + 탄성 복귀 (마이크로 모션) ----------
+// 마우스(hover:hover · pointer:fine)가 올라간 카드 하나만 X/Y 위치를 따라 기울고(rotateY ±6° · rotateX ±3°, 약 .5s 감속),
+// 떠나면 언더댐프 스프링으로 철렁이며 ~1.3s에 0으로 돌아온다(GSAP elastic.out(1,.75) 느낌, GSAP 의존 없이 rAF 스프링).
+// - 걸리는 곳은 카드 버튼(.c-reel__tile) 자신의 `transform`(perspective() 함수 포함 → 부모에 둘 필요 없음). 마퀴/덱 이동은 li(translate·scale)·트랙에 있어 충돌하지 않고,
+//   dock.js의 위치 측정(offsetLeft/offsetWidth)은 transform 무관이라 어긋나지 않는다. 도킹 연출 중(.is-deck/.is-fanning/.is-intro)엔 끈다.
+// - 터치(포인터 coarse)는 탭 때 scale 1→1.04→1 바운스 1회(WAAPI). 이동이 있으면(스와이프) 건너뛰고 스크롤은 건드리지 않는다(passive 리스너만).
+// - 끄는 조건: prefers-reduced-motion, html[data-micro="off"]. will-change는 움직이는 동안만.
+function mountTilt(root, track) {
+  const hoverMq = matchMedia('(hover: hover) and (pointer: fine)');
+  const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
+  const section = root.closest('.c-reel') || root;
+  const off = () => reduceMq.matches || document.documentElement.dataset.micro === 'off';
+  const busy = () => section.classList.contains('is-deck') || section.classList.contains('is-fanning') || root.classList.contains('is-intro');
+  const MAX_Y = 6, MAX_X = 3, PERSP = 900;
+  const DEP_X = 6, DEP_Y = 4, OVER = .05;   // 안쪽 미디어 역이동 최대(px) · 가장자리 여유 확대(정지 때 1.0 = 크롭 변화 0, 기울수록 최대 5%)
+  const states = new Map();   // tile -> { rx, ry, vx, vy, tx, ty, follow }
+  let active = null, ptr = null, raf = 0, prev = 0;
+
+  const rest = (s) => Math.abs(s.rx) < .01 && Math.abs(s.ry) < .01 && Math.abs(s.vx) < .02 && Math.abs(s.vy) < .02;
+  function step(ts) {
+    raf = 0;
+    const dt = Math.min(.034, prev ? (ts - prev) / 1000 : .016); prev = ts;
+    if (active && ptr) {   // 포인터 -> 목표 각도(카드 박스 기준 -1..1). 박스는 활성 카드 하나만 읽는다
+      const r = active.getBoundingClientRect(), s = states.get(active);
+      const nx = Math.max(-1, Math.min(1, (ptr.x - r.left) / r.width * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, (ptr.y - r.top) / r.height * 2 - 1));
+      s.ty = nx * MAX_Y; s.tx = -ny * MAX_X;
+    }
+    for (const [tile, s] of states) {
+      // 따라갈 땐 임계 감쇠(약 .5s), 놓으면 언더댐프(철렁). 반고정 스텝 2회로 안정
+      const follow = tile === active, k = follow ? 110 : 85, c = follow ? 2 * Math.sqrt(110) * 1.05 : 2 * Math.sqrt(85) * .27;
+      const tx = follow ? s.tx : 0, ty = follow ? s.ty : 0;
+      for (let i = 0; i < 2; i++) {
+        const h = dt / 2;
+        s.vx += (-k * (s.rx - tx) - c * s.vx) * h; s.rx += s.vx * h;
+        s.vy += (-k * (s.ry - ty) - c * s.vy) * h; s.ry += s.vy * h;
+      }
+      if (!follow && rest(s)) { tile.style.transform = ''; tile.style.willChange = ''; if (s.media) { s.media.style.translate = ''; s.media.style.scale = ''; s.media.style.willChange = ''; } states.delete(tile); continue; }
+      tile.style.transform = `perspective(${PERSP}px) rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg)`;
+      if (s.media) {   // 기울기와 반대로 안쪽 미디어를 밀어 깊이를 만든다(캡션은 그대로). 스프링 값을 그대로 쓰므로 탄성 복귀 때도 같이 철렁인다
+        const ax = s.ry / MAX_Y, ay = s.rx / MAX_X;
+        s.media.style.translate = `${(-ax * DEP_X).toFixed(2)}px ${(ay * DEP_Y).toFixed(2)}px`;
+        s.media.style.scale = (1 + OVER * Math.min(1.2, Math.max(Math.abs(ax), Math.abs(ay)))).toFixed(4);
+      }
+    }
+    if (states.size) raf = requestAnimationFrame(step); else prev = 0;
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+  function release() { active = null; ptr = null; kick(); }
+  function engage(tile) {
+    if (active === tile) return;
+    if (active) release();
+    active = tile;
+    if (!states.has(tile)) { const media = tile.querySelector('img, video');
+      states.set(tile, { rx: 0, ry: 0, vx: 0, vy: 0, tx: 0, ty: 0, media }); tile.style.willChange = 'transform'; if (media) media.style.willChange = 'translate, scale'; }
+    kick();
+  }
+  const pickTile = (e) => { const t = e.target.closest?.('button.c-reel__tile'); return t && !t.closest('[inert]') ? t : null; };
+
+  track.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !hoverMq.matches || off() || busy()) { if (active) release(); return; }
+    const tile = pickTile(e);
+    if (!tile) { if (active) release(); return; }
+    ptr = { x: e.clientX, y: e.clientY };
+    engage(tile);
+  }, { passive: true });
+  track.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && active) release(); }, { passive: true });
+  // 재생 시작 등으로 카드가 교체되면 상태 정리
+  track.addEventListener('click', () => { if (active) release(); }, { passive: true });
+
+  // 터치: 탭 바운스 1회(이동 8px 이상이면 스와이프로 보고 건너뜀 · pointercancel = 브라우저가 스크롤을 가져감)
+  let down = null;
+  track.addEventListener('pointerdown', (e) => {
+    down = e.pointerType === 'touch' || e.pointerType === 'pen' ? { x: e.clientX, y: e.clientY, tile: pickTile(e), t: performance.now() } : null;
+  }, { passive: true });
+  track.addEventListener('pointerup', (e) => {
+    const d = down; down = null;
+    if (!d || !d.tile || off() || busy()) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 600) return;
+    d.tile.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)', offset: .4 }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  }, { passive: true });
+  track.addEventListener('pointercancel', () => { down = null; }, { passive: true });
 }

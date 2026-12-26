@@ -1,10 +1,10 @@
-// 인트로 변형 진입점: ?intro=city|push(huyml) → index.html head가 html[data-intro]를 붙이고
+// 장면형 인트로 진입점(기본 = earth, js/intro-earth.js). index.html head가 html[data-intro]를 붙이고
 // 인라인 모듈(이 파일 + 장면 정적 import → start(kind, mod))을 넣는다. 파싱이 느리면 파싱 중에 바로 시작한다.
 // main.js도 무거운 마운트 전에 같은 URL을 import해 start(kind)를 기다린다(최대 400ms, 같은 인스턴스라 한 번만 시작)
 // → 이후 mountIntroVariant({jelly})가 젤리 U를 붙이고 done을 받는다.
-// 기본(sky안) 경로는 이 파일을 받지 않는다(요청 +0).
+// ?intro=sky(js/intro.js)는 이 파일을 받지 않는다.
 //
-// ===== 장면 모듈 계약 (js/intro-city.js · js/intro-push.js, motion-engineer 소유) =====
+// ===== 장면 모듈 계약 (js/intro-earth.js) =====
 //   export function run(shell) { ... return cleanup? }   // 필수. mount 때 한 번 호출. 동기적으로 장면 DOM을 만들고 연출을 예약한다
 //   export const PACE = 1;       // 선택. 전역 배율(장면 초 × PACE = 실제 초). 개발용 ?intropace= 로 덮어쓸 수 있다
 //   export const DURATION = 4.4; // 선택. 장면 길이(장면 초). cap = max(5.0, DURATION × PACE + 0.6)s
@@ -12,7 +12,7 @@
 //   shell(js/intro-shell.js):
 //     root        장면 무대 div.c-intro__v.c-intro__v--<kind>[data-intro-v] (오버레이 안, absolute inset 0, overflow hidden). 여기에 그린다
 //     overlay     .c-intro(fixed, z 60, 첫 컷 색 배경). 패널 들어올리기·와이프 같은 "전체 걷기"는 이걸 움직인다
-//     kind        'city' | 'push'
+//     kind        'earth'
 //     mobile      max-width 767px 여부(mount 시점)
 //     PACE, dpr   배율 / 캔버스 DPR 상한(데스크톱 2, 모바일 1.5)
 //     now()       장면 시계(초, PACE 나눈 값). ?introt=N이면 N에 고정(localhost 전용, 프레임 검수)
@@ -33,10 +33,7 @@
 import { createShell } from './intro-shell.js';
 
 const SCENES = {
-  gif: () => import("./intro-gif.js"),
-  flight: () => import("./intro-flight.js"),
-  city: () => import('./intro-city.js'),
-  push: () => import('./intro-push.js'),
+  earth: () => import('./intro-earth.js'),   // 기본 인트로(지구U 영상)
 };
 const IMPORT_WAIT = 2500;   // 장면 모듈 대기 상한(ms). 넘기면 폴백(오버레이 색 1s → 종료)
 

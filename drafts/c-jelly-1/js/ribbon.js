@@ -7,8 +7,8 @@ const TILE_DESKTOP = 560;   // 타일 높이(px): 모바일은 DPR3라 300으로
 const TILE_MOBILE = 300;
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 // progressAt: 스크롤 1px당 선단 진행(경로 px) 상한. 가로로 긴 구간에서 선단이 튀지 않게 누르고, 밀린 만큼 세로 구간에서 따라잡는다.
-// 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)  (1.7 -> 1.55: 가로 구간 선두 가속이 줄고, 따라잡는 구간도 덜 급하다)
-const FLOW_K = 2.5;   // 사용자 결정(2026-12-08): 가로 구간 슬로우 모션 완화(1.55 -> 2.5)
+// 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)
+const FLOW_K = 2.5;   // 높을수록 가로 구간 슬로우 모션이 약하다
 const FLOW_DY = 4;          // progress 테이블 y 간격(px)
 const FLOW_SMOOTH = 96;     // 속도(기울기) 평활 창 반폭(px, 2회 박스 필터 = 삼각 창). 상한/하한 사이 전환을 둥글게
 
@@ -18,13 +18,10 @@ const GRAD_STOPS = BRAND_STOPS.map((offset, i) => [offset, brandVar(i)]);
 // 데스크톱 중심선(상단 플로 박스 비율). 왼쪽 위에서 들어와 카드 뒤 대각선 -> 오른쪽 큰 턴
 // -> 왼쪽으로 크게 쓸어내려 리워드 프레임에 안착. 진입 이후 중심선은 항상 화면 안, y는 단조 증가.
 // 실제 시작점은 이 앞에 withEntry가 덧붙이는 화면 밖 진입점이다(시작 캡이 화면에 보이지 않게).
-// 곡률: 이 점들은 '설계 곡선'이다. 실제 중심선은 fairCenterline이 다듬어 최소 곡률반경 >= 반폭 x FAIR_RATIO(1.75)를 보장한다
-// (1290~1920 실측 약 1.67~1.75. 다듬기 전 Catmull-Rom은 1.35 + 점마다 곡률 계단 -> 안쪽 윤곽 꺾임).
+// 곡률: 이 점들은 '설계 곡선'이다. 실제 중심선은 fairCenterline이 다듬어 최소 곡률반경 >= 반폭 x FAIR_RATIO를 보장한다.
 // 점을 크게 옮기면 ribbon.fairRatio 로 다시 확인.
 const DESKTOP_POINTS = [
-  // 2026-12-08 곡률 다듬기(디자이너 감사): 직선 뒤 급꺾임 → 턴을 길게 펴서 꺾임 정점을 낮춘다
-  //  - VOTE 폰 무릎 [.26,.21] -> [.29,.205]: 직선 끝에서 -0.49로 꺾이던 턴이 -0.35(반폭 배수 곡률)로, 폭은 더 넓게
-  //  - 카드 U턴 [.80,.295][.87,.36] -> [.77,.29][.835,.35]: 진입 계단·출구 급락 완화. 정점(apex) x는 이전과 ±10px
+  // 턴은 길게 펴서 직선 뒤 급꺾임을 피한다(VOTE 폰 무릎, 카드 U턴)
   [-0.07, 0.015], [0.095, 0.07], [0.17, 0.13], [0.305, 0.198],
   [0.64, 0.26], [0.75, 0.30], [0.77, 0.37],
   // 02 → 03: 오른쪽 큰 굽이의 어깨부터 왼쪽으로 이어지는 긴 곡선으로 돌아서 WIN 폰 뒤를 따라 내려간다.
@@ -34,29 +31,14 @@ const DESKTOP_POINTS = [
 ];
 
 const FLOW_RATIO0 = 3.2222;
-// 진행 중 선두 = 본체 stroke의 round linecap(굵기와 정확히 같은 반원). 별도 헤드 도형·테이퍼 없음(mindmarket과 같은 방식) → 이음새가 구조적으로 없다.
+// 리본 시작부는 화면 왼쪽 가장자리에서 투명 → 불투명으로 녹아 들어온다(앞 섹션 → 플로 전환의 흐린 번짐과 어울리게).
+// 진입 방향(첫 구간) 축의 선형 알파 마스크(SVG mask, userSpaceOnUse). 시작 = 중심선이 x = −반폭×LEAD_X0인 지점, 길이 = 굵기 × LEAD_LEN.
+// 걸치는 타일(보통 1~2장)에만 붙는다 → 나머지 타일 비용 0. 굵기·모양은 그대로, 투명도만
+const LEAD_X0 = 0.6;
+const LEAD_LEN = 1.5;
+const LEAD_STOPS = [[0, 0], [0.22, 0.1], [0.5, 0.45], [0.78, 0.85], [1, 1]];   // smoothstep 근사(시작·끝 완만)
+// 진행 중 선두 = 본체 stroke의 round linecap(굵기와 정확히 같은 반원). 별도 헤드 도형·테이퍼 없음 → 이음새가 구조적으로 없다.
 
-// ---------- 젤리 재질(광택·가장자리) — filter 없이 얇은 오버레이 stroke ----------
-// 가장자리: 양쪽 윤곽 안쪽 EDGE_IN·반폭에 얇은 흰 선(inner edge highlight). 중심선 샘플의 평행 곡선(resize 때 한 번 계산).
-// 광택: 중심선에서 GLOSS_SIDE·반폭 옆 평행 곡선 위의 흰 줄무늬(넓은 저투명 + 가는 밝은 심, round cap = 말랑한 끝).
-//   줄무늬 위상 = drawn × GLOSS_RATE → 스크롤(진행)의 순수 함수. 스크롤이 멈추면 정지(idle 흐름 없음 — 매 프레임 비용 0).
-//   완성 타일은 CSS 변수 --rfx-gl(컨테이너 1곳 쓰기)로 dashoffset만 움직이고, 선단 타일만 dash 목록을 다시 쓴다.
-// 2026-12-08 사용자 피드백: 리본 위 흰 선(가장자리·광택)과 정거장 링 제거. 다시 켜려면 true.
-const SHOW_SHEEN = false;   // 가장자리 선 + 광택 줄무늬
-const SHOW_RINGS = false;   // 정거장 링
-const EDGE_IN = 0.07;       // 가장자리 선 안쪽 들여쓰기(반폭 배수)
-const EDGE_A = 0.5;         // 가장자리 선 불투명도
-const GLOSS_SIDE = 0.36;    // 광택 줄 위치(반폭 배수, 진행 방향 오른손 쪽)
-const GLOSS_LEN = 0.85;     // 줄무늬 길이(띠 굵기 배수)
-const GLOSS_PERIOD = 2.6;   // 줄무늬 간격(띠 굵기 배수)
-const GLOSS_RATE = 0.42;    // 선단 진행 1px당 광택 이동(px) — 선단보다 느리게 뒤따라 흐른다
-const GLOSS_WIDE = [0.2, 0.15];    // [굵기(반폭 배수), 불투명도] 넓은 번짐
-const GLOSS_CORE = [0.065, 0.42];  // 가는 심
-
-// ---------- 정거장 링 ----------
-// 정거장 설명(01 VOTE·02 CHECK·03 YOUR PICK)에 가장 가까우면서 폰·스트립·설명과 겹치지 않는 리본 중심선 위 점(길이 단조 증가).
-// 선단(drawn)이 그 길이에 닿는 순간 .is-on → CSS 팝(탄성 scale + 바깥 파동 1회). 되감으면 해제. 첫 판정은 애니메이션 없이(.is-still).
-const RING_COLORS = ['#FF7F6E', '#EE4F93', '#B07BE8'];
 const el =(tag, attrs = {}) => {
   const node = document.createElementNS(SVG_NS, tag);
   for (const key in attrs) node.setAttribute(key, attrs[key]);
@@ -69,7 +51,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 // lean: { 점 인덱스: 접선 x 배율 } — 0이면 세로 접선. 꼬리에서 x가 꺾이는 점의 접선이 옆으로 누우면 점을 지나쳐 S자로 출렁인다.
 // 리워드로 들어가는 마지막 구간(덧붙인 점 -> 리워드 중심)은 Catmull-Rom 대신 Hermite로 따로 잡는다:
 //  - 손잡이 = 현(chord) x .45 / .30: 이웃 차분/6 손잡이는 현이 긴 이 구간에서 너무 짧아 시작부에 턴이 몰렸다(곡률 급등).
-//    들어오는 쪽을 길게 둬 턴을 늦고 넓게 편다(1024 compact 최대 곡률 5.35 -> 3.86 /W, 실측)
+//    들어오는 쪽을 길게 둬 턴을 늦고 넓게 편다
 //  - 자연 끝: c2를 c1 -> 끝점 직선 위에 둔다(끝에서 2차 도함수 ∥ 접선 -> 곡률 0). 한쪽 차분 접선은 안착 직전 갈고리를 만들었다
 function smoothSegments(points, tension = 0.5, lean = {}) {
   const last = points.length - 1;
@@ -103,13 +85,13 @@ function smoothSegments(points, tension = 0.5, lean = {}) {
 // 그래서 설계 곡선을 등간격으로 샘플링한 뒤
 //  ① 전역 라플라시안 평활(≈ 가우시안 σ = FAIR_SIGMA·반폭): 곡률을 연속으로 — 계단 제거
 //  ② 국소 평활: 반경 < FAIR_RATIO·반폭 인 곳만 반복 평활해 턴을 넓힌다(점 배치·방향은 그대로, 빡빡한 곳만 푼다)
-//     가중 창은 0/1 계단이 아니라 코사인 테이퍼(가운데 1 → 가장자리 0) — 계단 창은 평활된 곳/안 된 곳 경계마다 곡률 턱을 남겼다
+//     가중 창은 0/1 계단이 아니라 코사인 테이퍼(가운데 1 → 가장자리 0) — 계단 창은 경계마다 곡률 턱을 남긴다
 //  ③ 마무리 전역 평활(σ = FAIR_POST·반폭): ②가 남긴 미세 요철을 걷어 낸다(턴 반경은 사실상 그대로)
 // 결과를 호 길이 등간격 매듭(≈ FAIR_KNOT px)의 C2 자연 3차 스플라인으로 다시 쓴다.
-//  - C2 = 매듭에서 2차 도함수까지 연속 → 곡률 계단 없음(예전 24px Catmull-Rom은 매듭마다 곡률 톱니, 디자이너 실측 RMS .08~.12)
-//  - 매듭을 전체 길이에 고르게 나눠 마지막 구간이 1~3px 조각이 되지 않는다(예전 끝 갈고리: 제어점이 끝점을 넘어 접선 역행)
+//  - C2 = 매듭에서 2차 도함수까지 연속 → 곡률 계단 없음
+//  - 매듭을 전체 길이에 고르게 나눠 마지막 구간이 1~3px 조각이 되지 않는다(끝 갈고리 방지)
 //  - 자연 끝(끝에서 2차 도함수 0) → 시작·끝 곡률 0, 블롭으로 곧게 들어간다
-//  - 좌표 소수 둘째 자리(0.1px 반올림 자체가 곡률 잡음 ±.05·반폭을 만들었다)
+//  - 좌표는 소수 둘째 자리(0.1px 반올림 자체가 곡률 잡음을 만든다)
 // resize/geometry 변경 때만 돈다(1440 기준 수 ms).
 const FAIR_STEP = 6;        // 샘플 간격(px)
 const FAIR_SIGMA = 0.64;    // ① 평활 폭(반폭 배수)
@@ -281,9 +263,9 @@ function docOffset(node) {
 }
 // 박스 기준 좌표(px)로 요소 위치를 읽는다. origin: 박스(컨테이너) 요소.
 // layout = true: **레이아웃 박스(transform 무시)**. 폰 목업은 스크롤 자세 연출로 회전·이동(transform)하는데
-//   getBoundingClientRect는 그걸 반영해 스크롤 위치마다 경로 d가 달라졌다(모바일 측정 패스마다 전체 재빌드 + 같은 화면이 다른 경로).
+//   getBoundingClientRect는 그걸 반영해 스크롤 위치마다 경로 d가 달라진다(측정 패스마다 전체 재빌드).
 //   offset 체인은 transform을 보지 않는다(대신 정수 px). offsetParent가 없는 요소(SVG·fixed·display:none)는 rect로 폴백.
-// layout = false: rect(소수 px). transform이 없는 요소(플로 박스·리워드 씬)용 — 데스크톱 경로를 기존과 비트 단위로 같게 유지.
+// layout = false: rect(소수 px). transform이 없는 요소(플로 박스·리워드 씬)용.
 function boxOf(node, origin, layout = false) {
   if (!node) return null;
   if (layout && node.offsetParent) {
@@ -311,6 +293,15 @@ function desktopGeometry(root, origin, W, H) {
   const win = boxOf(root.querySelector('.c-phone--win'), origin, true);
   if (!flow || !reward) return null;
   const winCenter = win ? (win.x + win.w * .5) / W : .43;
+  // WIN 폰이 설계 자리(박스 70%)보다 위에 있으므로(style.css --a-win-y) 02→03 구간 y를 그만큼 눌러 담는다.
+  // 설계 좌표(DESKTOP_POINTS)는 그대로 두고, CHECK 아래(Y_HOLD)부터 설계 WIN 중심까지를 실제 WIN 중심으로 압축(SQ_POW 곡선), 그 아래는 같은 만큼 평행 이동.
+  // 박스 아래 여백(margin-bottom)도 같은 양만큼 당겨졌으므로 리워드까지의 꼬리 모양은 이전과 같다. y 단조 증가 유지
+  const SQ_POW = 1.4;    // 압축 곡선 지수(>1): 왼쪽으로 쓸어 가는 가로 구간을 더 위로 당겨 03 설명(폰 중심 위쪽)과 겹치지 않게, 폰 뒤 세로 하강은 덜 눌린다
+  const Y_HOLD = 1.14;   // 압축 시작(W 배수, 압축 후 좌표) = [.77,.37] 점 — CHECK 폰 옆 큰 굽이는 그대로
+  const winPlan = (flow.y + flow.h * .70) / W;
+  const winReal = win ? (win.y + win.h * .5) / W : winPlan;
+  const squeeze = (y) => (winReal >= winPlan - .001 || y <= Y_HOLD) ? y
+    : y >= winPlan ? y - (winPlan - winReal) : Y_HOLD + (winReal - Y_HOLD) * ((y - Y_HOLD) / (winPlan - Y_HOLD)) ** SQ_POW;
   // CSS의 카드 이후 앵커 압축과 동일한 좌표 변환.
   const pts = withEntry(DESKTOP_POINTS.map(([x, y]) => {
     const originalY = y * FLOW_RATIO0;
@@ -321,36 +312,34 @@ function desktopGeometry(root, origin, W, H) {
     const laneX = originalY <= 1.24
       ? x + (Math.max(x, .70) - x) * clear03
       : originalY <= 1.66 ? x : x + (winCenter - x) * Math.min(1, (originalY - 1.66) / .4);
-    return [laneX * W, compressedY * W];
-  }), W, stroke);   // y는 이전 박스 비율(3.2222) 기준 절대 위치 — 박스를 줄여도 앞 구간 경로 유지
+    return [laneX * W, squeeze(compressedY) * W];
+  }), W, stroke);   // y는 박스 비율 3.2222 기준 절대 위치 — 박스 높이가 바뀌어도 앞 구간 경로 유지
   // 태블릿은 최소 굵기 240px 때문에 03 본문까지 띠가 걸친다. 목업/설명은 고정하고 왼쪽 레인만 좁힌다.
   const compact = innerWidth >= 768 && innerWidth < 1280;
-  // compact 꼬리: 예전 .12 -> .02 -> .05 는 가운데 점이 양옆보다 바깥이라 화면 끝에서 S자로 출렁였고(곡률 부호 2회 반전),
-  // 그다음 '같은 x(.03) + 세로 접선' 레인은 -0.43 꺾임 -> 600px 완전 직선 -> -0.44 꺾임의 'ㄷ'자였다.
-  // 지금: 레인 위·아래 점을 살짝 안쪽/바깥으로 엇갈려(.15 -> .02 -> .08) 레인 전체가 같은 방향으로 완만히 휘는 한 호(곡률 >= 0.2)로,
-  // 두 모서리는 0.35~0.42로 낮춘다. 03 본문과의 간격은 예전과 같다(측정 확인).
+  // compact 꼬리: 레인 위·아래 점을 살짝 안쪽/바깥으로 엇갈려(.15 -> .02 -> .08) 레인 전체가 같은 방향으로 완만히 휘는 한 호로 만든다.
+  // (가운데 점이 바깥이면 S자로 출렁이고, 같은 x + 세로 접선이면 'ㄷ'자가 된다)
 
   // WIN 폰 뒤에서 리워드 프레임으로 바로 이어지는 한 번의 완만한 하강 호로 끝낸다.
   pts.push([reward.x + reward.w * .46, reward.y + reward.h * .52]);
   return finish(pts, smoothSegments(pts), { stroke, tailStart: Infinity, pad: Math.ceil(stroke * 0.6) });
 }
 
-// 모바일: 같은 S를 투표폰 -> 카드 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
+// 모바일: 같은 S를 투표폰 -> 02 U play 폰 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
 function mobileGeometry(root, origin, W, H) {
-  const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일(12-10: 26vw는 짧아진 세로 스택에서 화면을 덮었다)
+  const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일
   const right = W * 0.88, left = W * 0.115;
   const phones = root.querySelectorAll('[data-phone]');
   const vote = boxOf(phones[0], origin, true);
-  const cards = boxOf(root.querySelector('[data-cards]'), origin, true);
-  const stop2 = boxOf(root.querySelector('.c-phone--win') || phones[1], origin, true);   // 두 번째 정지점 = 두 번째 폰(정거장 [data-stop] 마크업은 없어졌다)
+  const check = boxOf(root.querySelector('.c-phone--check'), origin, true);   // 02 U play 폰
+  const stop2 = boxOf(root.querySelector('.c-phone--win') || phones[1], origin, true);   // 두 번째 정지점 = 두 번째 폰
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin, true);
-  if (![vote, cards, reward].every(Boolean)) return null;
+  if (![vote, check, reward].every(Boolean)) return null;
   const cy = (b) => b.y + b.h * 0.5, cx = (b) => b.x + b.w * 0.5;
   const raw = [
     [-W * 0.1, cy(vote) * 0.12],                  // 왼쪽 위에서만 진입
     [Math.max(cx(vote), W * 0.36), cy(vote) * 1.05],
-    [right, cy(cards)],
-    stop2 ? [left, stop2.y + stop2.h * 0.38] : [left, cy(cards) + stroke * 3],
+    [right, cy(check)],
+    stop2 ? [left, stop2.y + stop2.h * 0.38] : [left, cy(check) + stroke * 3],
   ];
   // y가 거꾸로 가면 선이 접힌다. 최소 간격을 강제해 단조 증가로 보정한다.
   const points = [];
@@ -358,7 +347,7 @@ function mobileGeometry(root, origin, W, H) {
     const prev = points[points.length - 1];
     points.push(prev && p[1] < prev[1] + stroke * 1.8 ? [p[0], prev[1] + stroke * 1.8] : p);
   }
-  // 12-15 A안: 카드(둥근 사각) 상단 중앙으로 수직 진입 — 접근점이 위 중앙에 있어 리본이 윗변을 곧게 뚫고 들어간다
+  // 카드(둥근 사각) 상단 중앙으로 수직 진입 — 리본이 윗변을 곧게 뚫고 들어간다
   points.push([cx(reward), reward.y - stroke * 0.48]);
   points.push([cx(reward), reward.y + reward.h * .45]);
   const entered = withEntry(points, W, stroke);
@@ -368,8 +357,8 @@ function mobileGeometry(root, origin, W, H) {
 // 리본 중심선이 블롭(#reward-shape) 안으로 처음 들어가는 길이. 씬(변형 없음) 박스 기준으로 viewBox 좌표에 대응시킨다.
 // 둥근 선단의 반폭이 외곽에 닿을 때부터 이미지/무지개색을 펼친다.
 // 블롭 둘레 241점(viewBox 좌표)은 모양(d)에만 의존 -> d별로 한 번만 SVG에서 샘플링
-// perf(2026-12-08): getPointAtLength는 호출마다 윤곽을 처음부터 다시 잰다(1회 ~0.17ms@1x, 241회 = 40ms@1x / 160ms@4x —
-//   로드 때 mountRibbon 시간의 절반 이상). 값은 그대로 SVG에서 얻되 유휴 시간에 조금씩(blobPoints budget) 채우고,
+// perf: getPointAtLength는 호출마다 윤곽을 처음부터 다시 잰다(241회면 로드 시간의 큰 몫).
+//   값은 그대로 SVG에서 얻되 유휴 시간에 조금씩(blobPoints budget) 채우고,
 //   다 차기 전에 필요하면(budget 없이 호출) 남은 점만 그 자리에서 채운다 -> 결과는 한 번에 잰 것과 같다.
 let blobMemo = { d: '', points: null };
 let blobWork = null;   // 진행 중 샘플링 { d, path(분리된 path), L, pts }
@@ -398,7 +387,7 @@ const idle = typeof requestIdleCallback === 'function'
 const cancelIdle = typeof cancelIdleCallback === 'function' ? cancelIdleCallback : clearTimeout;
 // pointAt(len) -> {x,y}(박스 좌표), total: 중심선 JS 룩업(buildLookup). SVG getPointAtLength를 쓰지 않는다.
 // 씬 박스(박스 좌표 x·y + 레이아웃 w·h). resize의 읽기 구간(쓰기 전, 레이아웃 깨끗)에서 재서 접점 계산에 넘긴다.
-// 계산을 유휴 시간/필요 시점으로 미뤄도 '그 resize 때의 씬'을 쓴다 — 나중에 재면 GSAP 등장·도킹 transform이 rect에 섞여 접점이 어긋났다.
+// 계산을 유휴 시간/필요 시점으로 미뤄도 '그 resize 때의 씬'을 쓴다 — 나중에 재면 GSAP 등장·도킹 transform이 rect에 섞여 접점이 어긋난다.
 function sceneBox(root, origin) {
   const scene = root.querySelector('[data-reward]');
   if (!scene) return null;
@@ -424,7 +413,7 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
   let found = null;
   try {
     const inside = (l) => { const p = pointAt(l); return blob.isPointInFill(new DOMPoint((p.x - sx) / sw * VW, (p.y - sy) / sh * VH)); };
-    // 16px로 성기게 찾고, 직전 칸을 4px로 다시 훑는다(기존 4px 전수 탐색과 같은 결과 — 블롭은 16px보다 훨씬 크다)
+    // 16px로 성기게 찾고, 직전 칸을 4px로 다시 훑는다(블롭은 16px보다 훨씬 크므로 4px 전수 탐색과 같은 결과)
     let hit = -1;
     for (let l = 0; l <= total; l += 16) if (inside(l)) { hit = l; break; }
     if (hit >= 0) for (let l = Math.max(0, hit - 12); l <= hit; l += 4) if (inside(l)) { hit = l; break; }
@@ -489,16 +478,7 @@ export function mountRibbon(container) {
   let boxLeft = 0;      // 박스(컨테이너) 왼쪽의 문서 x
   let fairRatio = Infinity, buildMs = 0;
   let flowK = FLOW_K, flowY0 = 0, flowStep = 1, flow = null;   // progressAt 테이블(박스 y 등간격 -> 길이)
-  let fx = null;        // 재질 오버레이: { edges: [{d, cum}] x2, gloss: {d, cum, s, P} } (buildLookup)
-  let rings = [], glossKey = '';
-  // 앞 레이어 컨테이너: .c-flow__box 바로 다음 형제(같은 inset 0 박스 좌표). 앞 리본 타일 + 정거장 링
-  const front = { node: document.createElement('div'), svgHost: document.createElement('div'), rings: document.createElement('div'), tile: null, on: false };
-  front.node.className = 'c-ribbon-front';
-  front.node.setAttribute('aria-hidden', 'true');
-  front.svgHost.className = 'c-ribbon-front__svg';
-  front.rings.className = 'c-ribbon-front__rings';
-  front.node.append(front.svgHost, front.rings);
-  (root.querySelector('.c-flow__box') || container).after(front.node);
+  let built = false;    // 룩업 빌드 완료(flush 가드: 박스 크기 0 등으로 아직 빌드 전이면 건너뜀)
   // 접점(contact)은 리워드 근처에서만 쓰인다(scroll.js renderDock) -> resize는 '다시 계산 필요'만 표시하고 유휴 시간에 계산한다.
   // 그 전에 누가 읽으면(api.contact) 그 자리에서 동기 계산 -> 언제 읽어도 즉시 계산과 같은 값. 다 되면 onContact 알림.
   let contactGeo = null, contactBox = null, contactTask = 0, onContact = null;
@@ -532,15 +512,14 @@ export function mountRibbon(container) {
     get total() { return total; },
     get boxTop() { return boxTop; },
     get drawn() { return drawn; },
-    resize, setDrawn, setCap, lengthAtY, destroy, setFront,
-    get rings() { return rings.map(({ len, x, y, on }) => ({ len, x, y, on })); },   // 진단
+    resize, setDrawn, setCap, lengthAtY, destroy,
     set onVisible(fn) { onVisible = fn; },
   };
 
   let uid = 0;
-  // 타일 하나: 본체(그라데이션 stroke) + 가장자리 두 줄 + 광택 두 줄. 상태(empty/full/dash)는 flush가 layer 단위로 바꾼다.
-  // x0·width: 타일 SVG의 박스 기준 왼쪽·폭. clip: 앞 레이어처럼 영역을 자를 때 clipPath id
-  function makeTile(geo, { x0, top, width, span, gid, clip, bleed = 0 }) {
+  // 타일 하나: 본체(그라데이션 stroke). 상태(empty/full/dash)는 flush가 layer 단위로 바꾼다.
+  // x0·width: 타일 SVG의 박스 기준 왼쪽·폭
+  function makeTile(geo, { x0, top, width, span, gid, bleed = 0, lead = null }) {
     const w = geo.stroke;
     // bleed: 위아래로 겹쳐 그릴 정수 px. 경계가 기기 픽셀 중간에 걸려도(비정수 DPR·소수 스크롤·합성 스냅) 두 타일의
     // AA 부분 커버리지가 합쳐져 배경이 비치는 가는 밝은 가로선이 생기지 않게 한다. t0/t1(상태 판정)은 논리 경계 그대로.
@@ -556,21 +535,32 @@ export function mountRibbon(container) {
     const defs = el('defs');
     defs.append(grad);
     const body = el('path', { d: geo.d, fill: 'none', stroke: `url(#${gid})`, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-    // 재질(가장자리·광택) path는 SHOW_SHEEN일 때만 만든다. 꺼져 있으면 빈 배열(flush의 반복이 그대로 0회)
-    const edges = [], gloss = [];
-    if (SHOW_SHEEN) {
-      const ew = round(clamp(w * 0.006, 1.25, 2.5));
-      for (const o of fx.edges) edges.push(el('path', { d: o.d, fill: 'none', stroke: '#fff', 'stroke-opacity': EDGE_A, 'stroke-width': ew, 'stroke-linejoin': 'round' }));
-      const g = fx.gloss, dash = `${round(g.s)} ${round(g.P - g.s)}`;
-      for (const [k, a] of [GLOSS_WIDE, GLOSS_CORE]) gloss.push(el('path', { d: g.d, fill: 'none', stroke: '#fff', 'stroke-opacity': a, 'stroke-width': round(w * 0.5 * k), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': dash, style: 'stroke-dashoffset:var(--rfx-gl,0px)' }));
+    const inner = layer;
+    // 시작부 페이드 마스크: 이 타일이 페이드 구간(lead.y0..y1)에 걸칠 때만
+    if (lead && lead.y1 > ty && lead.y0 < ty + th) {
+      const mg = el('linearGradient', { id: `${gid}-lg`, gradientUnits: 'userSpaceOnUse', x1: round(lead.a[0]), y1: round(lead.a[1]), x2: round(lead.b[0]), y2: round(lead.b[1]) });
+      for (const [o, a] of LEAD_STOPS) mg.append(el('stop', { offset: o, 'stop-color': '#fff', 'stop-opacity': a }));
+      // 마스크 영역 = 논리 구간(top..top+span, bleed 제외): 반투명 구간에서 위아래 타일의 2px 겹침이 두 번 합성돼 가로줄로 보이지 않게(경계는 정수 px라 맞닿음)
+      const mask = el('mask', { id: `${gid}-lm`, maskUnits: 'userSpaceOnUse', x: round(x0), y: top, width: round(width), height: span });
+      mask.append(el('rect', { x: round(x0), y: top, width: round(width), height: span, fill: `url(#${gid}-lg)` }));
+      defs.append(mg, mask);
+      inner.setAttribute('mask', `url(#${gid}-lm)`);
     }
-    // 자르기는 translate 안쪽 그룹에 건다(clipPath 좌표 = 박스 좌표)
-    const inner = clip ? el('g', { 'clip-path': `url(#${clip.id})` }) : layer;
-    if (clip) { defs.append(clip); layer.append(inner); }
-    inner.append(body, ...edges, ...gloss);
+    inner.append(body);
     layer.style.visibility = 'hidden';   // 첫 setDrawn 전에 완성 상태로 번쩍이지 않게
     svg.append(defs, layer);
-    return { svg, layer, inner, body, edges, gloss, t0: top, t1: top + span, ty, th, x0, fadeKey: '', state: '' };
+    return { svg, layer, inner, body, t0: top, t1: top + span, ty, th, x0, fadeKey: '', state: '' };
+  }
+  // 시작부 페이드 축: 첫 베지어(화면 밖 진입점 → 첫 설계점)의 현 방향. a = 투명 시작, b = 완전 불투명. y0..y1 = 마스크를 붙일 타일 판정 범위
+  function leadFade(geo) {
+    const c = geo.cubics, w = geo.stroke;
+    if (!c || c.length < 8) return null;
+    const dx = c[6] - c[0], dy = c[7] - c[1], m = Math.hypot(dx, dy);
+    if (!m || dx <= 0) return null;
+    const ux = dx / m, uy = dy / m;
+    const t = Math.max(0, (-w * 0.5 * LEAD_X0 - c[0]) / ux);   // 중심선이 화면 왼쪽 가장자리 조금 밖(x = −반폭×LEAD_X0)에 오는 지점
+    const a = [c[0] + ux * t, c[1] + uy * t], b = [a[0] + ux * w * LEAD_LEN, a[1] + uy * w * LEAD_LEN];
+    return { a, b, y0: Math.min(a[1], b[1]) - w * 1.2, y1: Math.max(a[1], b[1]) + w * 1.2 };
   }
   function build(geo, W, H) {
     const w = geo.stroke;
@@ -584,134 +574,17 @@ export function mountRibbon(container) {
     const TILE = geo.mobile ? TILE_MOBILE : TILE_DESKTOP;
     const count = Math.max(1, Math.ceil((bottom - top0) / TILE));
     const group = ++uid;
-    const plan = measureFront(geo, W);   // perf: 앞 레이어 측정(레이아웃 읽기)을 타일 삽입(쓰기) 전에 -> 강제 레이아웃 1회 제거
+    const lead = leadFade(geo);
     tiles = Array.from({ length: count }, (_, i) => {
       const top = top0 + i * TILE;
       const span = Math.min(TILE, Math.round(bottom - top));   // 정수 높이(snap 덧셈의 부동소수 오차 정리)
-      return makeTile(geo, { x0: -pad, top, width: W + pad * 2, span, gid: `c-rg-${group}-${i}`, bleed: 2 });   // 위아래 2px 겹침(타일 경계 가는 선 제거)
+      return makeTile(geo, { x0: -pad, top, width: W + pad * 2, span, gid: `c-rg-${group}-${i}`, bleed: 2, lead });   // 위아래 2px 겹침(타일 경계 가는 선 제거)
     });
     container.replaceChildren(...tiles.map((t) => t.svg));
-    buildFront(geo, group, plan);
-  }
-
-  // ---------- 앞 레이어(깊이): 리본이 VOTE 폰 '뒤'(기본 레이어)로 지나가고, CHECK 스트립에서는 패널 '위'·카드 '아래'로 나온다 ----------
-  // 같은 경로를 박스 밖 형제 요소(.c-ribbon-front, .c-flow__box 다음 = 콘텐츠 위)에 한 타일로 복제하고
-  // clipPath(패널 + 그림자 영역 − 카드 li 영역, evenodd)로 자른다. 카드(이미지·글자)는 늘 리본 위 → 가독성 유지.
-  // 뒤 레이어와 같은 그라데이션·dash라 경계에서 이음새가 없다. 선두 반원 캡은 각 타일 본체 path의 round linecap.
-  // 카드가 들어오는 중(슬라이드·페이드)에는 꺼 두고, 다 들어오면 켠다(setFront — scroll.js renderCards).
-  // 읽기 전용: 잘라낼 영역(x0..x1, y0..y1)과 clip d. 쓰기(buildFront)와 나눠 build가 DOM을 바꾸기 전에 부른다
-  function measureFront(geo, W) {
-    if (geo.mobile) return null;   // 모바일 카드 줄은 가로 스와이프 → 고정 구멍이 어긋난다. 리본은 줄 뒤로만 지나간다
-    const strip = root.querySelector('[data-cards]');
-    const panel = strip && boxOf(strip, container, true);
-    if (!panel || !panel.w) return null;
-    const pad = geo.pad, shadow = Math.ceil(geo.stroke * 0.12) + 24;   // 패널 그림자(아래로 번짐)까지 앞으로
-    const x0 = Math.floor(Math.max(-pad, panel.x - 4)), x1 = Math.ceil(Math.min(W + pad, panel.x + panel.w + 4));
-    const y0 = Math.floor(panel.y - 4), y1 = Math.ceil(panel.y + panel.h + shadow);
-    if (x1 <= x0) return null;
-    let d = `M${x0} ${y0}H${x1}V${y1}H${x0}Z`;
-    // 구멍(= 리본 위로 남는 것): 카드 본문(둥근 모서리 그대로) + 라벨(알약·캡션)을 감싼 작은 둥근 판.
-    // 레이아웃 박스(등장 슬라이드 transform 무시 = 최종 자리)
-    const hole = (b, r) => {
-      r = Math.min(r, b.w / 2, b.h / 2);
-      const x = round(b.x), y = round(b.y), w = round(b.w), h = round(b.h), q = round(r);
-      return `M${x + q} ${y}H${round(x + w - q)}A${q} ${q} 0 0 1 ${x + w} ${y + q}V${round(y + h - q)}A${q} ${q} 0 0 1 ${round(x + w - q)} ${y + h}H${x + q}A${q} ${q} 0 0 1 ${x} ${round(y + h - q)}V${y + q}A${q} ${q} 0 0 1 ${x + q} ${y}Z`;
-    };
-    if (strip.matches('.c-phone')) {
-      d += hole(panel, panel.w * 0.14);
-      return { x0, x1, y0, y1, d };
-    }
-    const lpad = Math.max(5, geo.stroke * 0.02);
-    strip.querySelectorAll('[data-card]').forEach((card) => {
-      const post = card.querySelector('.c-card__post');
-      const pb = boxOf(post || card, container, true);
-      if (pb) d += hole(pb, post ? parseFloat(getComputedStyle(post).borderTopLeftRadius) || 0 : 0);
-      const parts = [...card.querySelectorAll('.c-card__meta > *')].map((n) => boxOf(n, container, true)).filter((b) => b && b.w);
-      if (!parts.length) return;
-      const lx = Math.min(...parts.map((b) => b.x)) - lpad * 2, ly = Math.min(...parts.map((b) => b.y)) - lpad;
-      const rx = Math.max(...parts.map((b) => b.x + b.w)) + lpad * 2, ry = Math.max(...parts.map((b) => b.y + b.h)) + lpad;
-      d += hole({ x: lx, y: ly, w: rx - lx, h: ry - ly }, lpad * 2.4);
-    });
-    return { x0, x1, y0, y1, d };
-  }
-  function buildFront(geo, group, plan) {
-    front.tile = null;
-    if (!plan) { front.svgHost.replaceChildren(); return; }
-    const { x0, x1, y0, y1, d } = plan;
-    const clip = el('clipPath', { id: `c-rclip-${group}`, clipPathUnits: 'userSpaceOnUse' });
-    clip.append(el('path', { d, 'clip-rule': 'evenodd' }));
-    const tile = makeTile(geo, { x0, top: y0, width: x1 - x0, span: y1 - y0, gid: `c-rg-${group}-front`, clip });
-    front.tile = tile;
-    front.svgHost.replaceChildren(tile.svg);
-  }
-  function setFront(on) {
-    on = !!on;
-    if (on === front.on) return;
-    front.on = on;
-    front.node.classList.toggle('is-front', on);
-    if (on && front.tile) {
-      front.tile.state = '';
-      if (SHOW_SHEEN) front.node.style.setProperty('--rfx-gl', glossKey || '0px');
-      written = -1; flush();
-    }
-  }
-
-  // ---------- 정거장 링 ----------
-  // 물체(폰·스트립·설명) 레이아웃 박스를 피해, 각 정거장 중심에 가장 가까운 중심선 위 점을 고른다(길이 단조 증가).
-  function placeRings(geo, W) {
-    if (!SHOW_RINGS) { rings = []; front.rings.replaceChildren(); return; }
-    const R = clamp(geo.stroke * 0.075, 11, 26);
-    const box = (n, layout) => n && boxOf(n, container, layout);
-    const phones = [...root.querySelectorAll('.c-phone')];
-    const vote = box(root.querySelector('.c-phone--vote') || phones[0], true);
-    const win = box(root.querySelector('.c-phone--win') || phones[1], true);
-    const strip = box(root.querySelector('[data-cards]'), true);
-    const obstacles = [vote, win, strip, ...[...root.querySelectorAll('.c-step')].map((n) => box(n))].filter(Boolean);
-    const margin = R + Math.max(14, geo.stroke * 0.06);
-    const blocked = (p) => p.x < R + 10 || p.x > W - R - 10 || obstacles.some((b) => p.x > b.x - margin && p.x < b.x + b.w + margin && p.y > b.y - margin && p.y < b.y + b.h + margin);
-    const end = contact ? contact.len - geo.stroke : total;
-    const step = 6;
-    let from = 0;
-    const out = [];
-    // 기준점 = 각 정거장 설명(01·02·03) 중심, 없으면 목업. 링은 설명 가까이 리본이 '비어 있는' 자리에 앉는다
-    [vote, strip, win].forEach((obj, i) => {
-      const st = box(root.querySelector(`[data-step="${i + 1}"]`)) || obj;
-      if (!st) return;
-      const cx = st.x + st.w / 2, cy = st.y + st.h / 2;
-      let best = -1, bestD = Infinity;
-      for (let l = from; l <= end; l += step) {
-        const p = pointAtLength(l);
-        if (blocked(p)) continue;
-        const dd = Math.hypot(p.x - cx, p.y - cy);
-        if (dd < bestD) { bestD = dd; best = l; }
-      }
-      if (best < 0) return;
-      const p = pointAtLength(best);
-      out.push({ len: best, x: p.x, y: p.y, color: RING_COLORS[i] });
-      from = best + geo.stroke;
-    });
-    rings = out.map((r) => {
-      const node = document.createElement('span');
-      node.className = 'c-rring';
-      node.style.cssText = `--r:${round(R)}px;--c:${r.color};transform:translate(${round(r.x - R)}px,${round(r.y - R)}px)`;
-      node.innerHTML = '<i class="c-rring__wave"></i><i class="c-rring__dot"></i>';
-      return { ...r, node, on: null };
-    });
-    front.rings.replaceChildren(...rings.map((r) => r.node));
-  }
-  function renderRings(len) {
-    for (const r of rings) {
-      const on = len >= r.len;
-      if (on === r.on) continue;
-      const first = r.on === null;
-      r.on = on;
-      r.node.classList.toggle('is-on', on);
-      r.node.classList.toggle('is-still', first);   // 첫 판정(로드·리사이즈)은 팝 없이 그 상태로
-    }
   }
 
   function buildLookup(geo, H) {
-    // 중심선(d와 같은 큐빅)을 JS로 평탄화해 길이·좌표 룩업을 만든다(SVG getPointAtLength 제거: 1440에서 ~50ms -> 수 ms).
+    // 중심선(d와 같은 큐빅)을 JS로 평탄화해 길이·좌표 룩업을 만든다(SVG getPointAtLength보다 훨씬 빠르다).
     const flat = flattenCubics(geo.cubics);
     total = flat.total;
     let seg = 0;
@@ -730,7 +603,7 @@ export function mountRibbon(container) {
       pxs.push(q.x); pys.push(q.y);
       sl.push(len);
     }
-    buildFx(geo);
+    built = true;
     // 타일 판정용 원본 y(압축 전). 수치 오차 정리: 단조 증가
     rys = []; let prevRaw = -Infinity;
     for (const y of sy) { prevRaw = Math.max(prevRaw + 0.001, y); rys.push(prevRaw); }
@@ -747,51 +620,6 @@ export function mountRibbon(container) {
     }
   }
 
-  // 재질 오버레이 평행 곡선: 중심선 샘플(~10px)을 법선 방향으로 off만큼 민 폴리라인 + 누적 길이(중심 길이 -> 곡선 길이 변환용).
-  // 최소 곡률반경 >= 반폭 x 1.75(fairCenterline)라 반폭 안쪽 평행 곡선은 접히지 않는다.
-  function offsetCurve(off) {
-    const n = pxs.length, cum = new Float64Array(n);
-    let d = '', px = 0, py = 0;
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
-      const tx = pxs[b] - pxs[a], ty = pys[b] - pys[a], m = Math.hypot(tx, ty) || 1;
-      const x = pxs[i] - ty / m * off, y = pys[i] + tx / m * off;   // 진행 방향 오른손 쪽(+off)
-      if (i) cum[i] = cum[i - 1] + Math.hypot(x - px, y - py);
-      d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-      px = x; py = y;
-    }
-    return { d, cum };
-  }
-  function buildFx(geo) {
-    glossKey = '';
-    // 재질 꺼짐: 평행 곡선 계산 없이 빈 fx만(flush의 `if (!fx)` 빌드 완료 판정은 그대로 쓰인다)
-    if (!SHOW_SHEEN) { fx = { edges: [], gloss: null }; return; }
-    const hw = geo.stroke / 2, e = hw * (1 - EDGE_IN);
-    const gloss = offsetCurve(hw * GLOSS_SIDE);
-    fx = { edges: [offsetCurve(e), offsetCurve(-e)], gloss: Object.assign(gloss, { s: geo.stroke * GLOSS_LEN, P: geo.stroke * GLOSS_PERIOD }) };
-  }
-  // 중심 길이 -> 평행 곡선 길이
-  function along(curve, len) {
-    const last = curve.cum.length - 1, t = clamp(len / total, 0, 1) * last, i = Math.min(last - 1, Math.floor(t));
-    return curve.cum[i] + (curve.cum[i + 1] - curve.cum[i]) * (t - i);
-  }
-  // 광택 위상(곡선 길이 px, 0..P): 선단 진행의 순수 함수
-  const glossPhase = () => ((drawn * GLOSS_RATE) % fx.gloss.P + fx.gloss.P) % fx.gloss.P;
-  // 선단 타일의 광택 dash: [0, end] 안의 줄무늬만 명시 목록으로(완성 타일 패턴과 같은 위상). 0 길이 dash(round cap 점) 없이 첫 간격은 offset으로
-  function glossDash(end) {
-    const { s, P } = fx.gloss, ph = glossPhase(), out = [];
-    let first = -1, pos = 0;
-    for (let a = ph - P; a < end; a += P) {
-      const s0 = Math.max(a, 0), e0 = Math.min(a + s, end);
-      if (e0 <= s0) continue;
-      if (first < 0) first = s0; else out.push((s0 - pos).toFixed(1));
-      out.push((e0 - s0).toFixed(1));
-      pos = e0;
-    }
-    if (first < 0) return null;
-    out.push((total * 3).toFixed(0));
-    return { dash: out.join(' '), offset: `${(-first).toFixed(1)}px` };
-  }
 
   // 박스 y(lookup 좌표) -> 그 높이까지의 길이. lengthAtY/progress 테이블 공용
   function lengthAtBoxY(y) {
@@ -880,21 +708,12 @@ export function mountRibbon(container) {
 
   // 선단이 걸친 타일만 dash를 쓴다. 위=완성 고정, 아래=hidden.
   function flush() {
-    if (!fx) return;   // 아직 빌드 전(박스 크기 0 등)
+    if (!built) return;   // 아직 빌드 전(박스 크기 0 등)
     const len = clamp(Math.min(drawn, cap), 0, total);   // cap: 도킹 연출이 리본 끝을 걷어 들이는 상한(기본 무제한)
     if (Math.abs(len - written) < 0.1 && len !== 0 && len !== total) return;
     written = len;
     const body = len;   // 선두 = 본체 stroke의 round linecap(굵기와 같은 반원, 별도 헤드 도형 없음 → 이음새가 구조적으로 없다)
     const tip = yAtLength(body);
-    // 광택 위상: 완성 타일은 컨테이너 CSS 변수 하나로 흐른다(앞 레이어는 켜져 있을 때만 같은 값)
-    if (SHOW_SHEEN) {
-      const gl = `${(-glossPhase()).toFixed(1)}px`;
-      if (gl !== glossKey) {
-        glossKey = gl;
-        container.style.setProperty('--rfx-gl', gl);
-        if (front.on && front.tile) front.node.style.setProperty('--rfx-gl', gl);
-      }
-    }
     let dashes = null;   // 선단 타일용 dash 문자열(타일 여러 장이 같은 값을 쓴다 — 한 번만 만든다)
     const apply = (tile) => {
       const state = tip === -Infinity || tip <= tile.t0 - reach ? 'empty' : tip >= tile.t1 + reach ? 'full' : 'dash';
@@ -903,28 +722,16 @@ export function mountRibbon(container) {
       } else if (state === 'full') {
         if (tile.state === 'full') return;
         tile.layer.style.visibility = '';
-        for (const p of [tile.body, ...tile.edges]) { p.style.strokeDasharray = ''; p.style.strokeLinecap = ''; }
-        for (const p of tile.gloss) { p.style.visibility = ''; p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }
+        tile.body.style.strokeDasharray = ''; tile.body.style.strokeLinecap = '';
       } else {
-        // 보이는 구간 [0, body]: dash 길이 body. 가장자리·광택은 평행 곡선 길이로 환산
-        if (!dashes) {
-          const big = (total * 3).toFixed(0);
-          // 광택은 round cap이 선단 면 밑으로 파고들지 않게 캡 반지름만큼 먼저 끝낸다
-          dashes = { body: `${body.toFixed(2)} ${big}`, edges: fx.edges.map((c) => `${along(c, body).toFixed(2)} ${big}`), gloss: SHOW_SHEEN ? glossDash(along(fx.gloss, body) - strokeW * GLOSS_WIDE[0] * 0.25) : null };
-        }
+        // 보이는 구간 [0, body]: dash 길이 body
+        if (!dashes) dashes = `${body.toFixed(2)} ${(total * 3).toFixed(0)}`;
         tile.layer.style.visibility = '';
-        tile.body.style.strokeDasharray = dashes.body;
-        tile.edges.forEach((p, i) => { p.style.strokeDasharray = dashes.edges[i]; });
-        for (const p of tile.gloss) {
-          if (!dashes.gloss) { p.style.visibility = 'hidden'; continue; }
-          p.style.visibility = ''; p.style.strokeDasharray = dashes.gloss.dash; p.style.strokeDashoffset = dashes.gloss.offset;
-        }
+        tile.body.style.strokeDasharray = dashes;
       }
       tile.state = state;
     };
     tiles.forEach(apply);
-    if (front.tile && front.on) apply(front.tile);
-    renderRings(len);
     applyFade(len);
   }
 
@@ -1008,13 +815,11 @@ export function mountRibbon(container) {
     if (next === key) return;
     key = next;
     const box = sceneBox(root, container);   // 접점용 씬 박스: 쓰기(build) 전에 읽는다(지연 계산도 이 값을 쓴다)
-    buildLookup(geo, H);   // 재질 평행 곡선(fx)을 타일이 쓰므로 먼저
+    buildLookup(geo, H);
     build(geo, W, H);
     buildProgress();
     contactGeo = geo; contactBox = box; contact = null;
-    if (SHOW_RINGS) resolveContact();   // 링 배치는 접점이 필요하다(꺼져 있으면 유휴 시간으로)
-    else if (!contactTask) contactTask = idle(idleContact);
-    placeRings(geo, W);
+    if (!contactTask) contactTask = idle(idleContact);   // 접점은 유휴 시간에(필요하면 api.contact가 그 자리에서 동기 계산)
     written = -1;
     flush();
   }
@@ -1022,12 +827,12 @@ export function mountRibbon(container) {
   const io = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) { written = -1; tiles.forEach((t) => { t.state = ''; }); if (front.tile) front.tile.state = ''; flush(); onVisible?.(); }
+      if (visible) { written = -1; tiles.forEach((t) => { t.state = ''; }); flush(); onVisible?.(); }
     }, { rootMargin: '300px 0px' })
     : null;
   io?.observe(container);
   // 리사이즈는 scroll.js의 측정 패스 한 곳에서만 수행(중복 ResizeObserver 제거).
-  function destroy() { io?.disconnect(); if (contactTask) cancelIdle(contactTask); contactTask = 0; front.node.remove(); }
+  function destroy() { io?.disconnect(); if (contactTask) cancelIdle(contactTask); contactTask = 0; }
   resize();
   return api;
 }

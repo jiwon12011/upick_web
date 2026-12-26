@@ -4,7 +4,7 @@ const NAV_SAFE = 72;   // 상단 고정 내비 높이(js/focus.js와 같은 값)
 
 if (frame) {
   // 높이는 ResizeObserver 콜백에서만 계산한다: 콜백은 레이아웃 직후에 불리므로 읽기가 강제 Layout을 만들지 않는다.
-  // (load 시 동기 getBoundingClientRect는 62~81ms 강제 Layout이었다. 첫 관찰 콜백이 그 역할을 대신하고,
+  // (load 시 동기 getBoundingClientRect는 강제 Layout을 만든다. 첫 관찰 콜백이 그 역할을 대신하고,
   //  웹폰트 교체로 높이가 바뀌어도 같은 콜백이 다시 불린다)
   frame.addEventListener('load', () => {
     const content = frame.contentDocument?.body?.firstElementChild;

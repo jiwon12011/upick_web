@@ -51,10 +51,21 @@ function cullOffscreen(target) {
       const r = e.boundingClientRect;
       if (e.isIntersecting && e.target.hasAttribute('data-prewarm') && e.target.classList.contains('is-culled') && (r.top > innerHeight || r.bottom < 0)) prewarm(e.target, r);
       e.target.style.visibility = e.isIntersecting ? '' : 'hidden';
-      e.target.classList.toggle('is-culled', !e.isIntersecting);   // 화면 속 무한 애니메이션(ps-orbit) 정지용(phone-screen.css)
+      e.target.classList.toggle('is-culled', !e.isIntersecting);   // 화면 밖 표시(위 prewarm 판정에 쓴다)
     }
   }, { rootMargin: '100% 0px' });
   cullObserver.observe(target);
+}
+
+// 베젤 림 반사광(css/phone.css .phone__rim): 앞판 바깥 테두리에만 얹는 밝은 띠. 화면(.phone__screen) 위는 지나지 않는다.
+// 띠 위치는 글레어와 같은 --pgx(setPose)를 따라 스크롤 자세와 함께 좌우로 흐른다. JS가 없으면 림도 없다(정적 폴백 = 기존 하이라이트)
+function addRim(phone) {
+  const front = phone.querySelector(':scope > .phone__front');
+  if (!front || front.querySelector(':scope > .phone__rim')) return;
+  const rim = document.createElement('i');
+  rim.className = 'phone__rim';
+  rim.setAttribute('aria-hidden', 'true');
+  front.append(rim);
 }
 
 // 폰 하나 준비(중복 호출 안전): 슬래브 주입 · 브레이크포인트 재주입 · 화면 밖 숨김
@@ -63,6 +74,7 @@ function prepare(phone) {
   if (prepared.has(phone)) return;
   prepared.add(phone);
   addSlabs(phone);
+  addRim(phone);
   mobileQuery.addEventListener('change', () => addSlabs(phone));
   cullOffscreen(phone.closest('.c-phone') || phone);
 }
@@ -78,17 +90,18 @@ export function mountPhones(nodes) {
   return Array.from(nodes || [], (phone) => {
     prepare(phone);
 
-    // M3에서 회전이 시작될 때 디코드 지연으로 끊기지 않게 미리 디코드 (lazy면 로드 후 resolve)
+    // 회전이 시작될 때 디코드 지연으로 끊기지 않게 미리 디코드 (lazy면 로드 후 resolve)
     const img = phone.querySelector('.phone__screen img');
     img?.decode?.().catch(() => {});
 
     // 자세 변수는 배치 상자에 둔다 → 폰 회전과 접지 그림자가 같은 값을 읽는다
     const box = phone.closest('.c-phone');
-    if (WIDE && box) box.style.setProperty('--ry', box.classList.contains('c-phone--win') ? '24deg' : '-24deg');
+    if (WIDE && box) box.style.setProperty('--ry', box.matches('.c-phone--win, .c-phone--vote') ? '24deg' : '-24deg');   // 투표폰도 1위 폰처럼 오른쪽을 본다
 
     // 자세는 소비하는 잎 요소에만 비상속 변수로 쓴다(phone.css @property --prx…): 서브트리 재계산 방지
     const shadow = box?.querySelector('.phone__shadow');
     const glare = phone.querySelector('.phone__glare');
+    const rim = phone.querySelector('.phone__rim');
     return {
       phone,
       box,
@@ -98,13 +111,14 @@ export function mountPhones(nodes) {
         if (rx != null) phone.style.setProperty('--prx', `${rx}deg`);
         if (ry != null) { phone.style.setProperty('--pry', `${ry}deg`); shadow?.style.setProperty('--pry', `${ry}deg`); }
         if (rz != null) phone.style.setProperty('--prz', `${rz}deg`);
-        if (gx != null) glare?.style.setProperty('--pgx', `${gx}%`);
+        if (gx != null) { glare?.style.setProperty('--pgx', `${gx}%`); rim?.style.setProperty('--pgx', `${gx}%`); }
       },
       /** 스크롤 자세 해제 → 상자(.c-phone)의 정지 자세로 돌아간다 */
       clearPose() {
         ['--prx', '--pry', '--prz'].forEach((n) => phone.style.removeProperty(n));
         shadow?.style.removeProperty('--pry');
         glare?.style.removeProperty('--pgx');
+        rim?.style.removeProperty('--pgx');
       },
     };
   });

@@ -1,99 +1,23 @@
 const $ = selector => document.querySelector(selector);
 
-export function monthPicker(keys, onChange) {
-  const group = $('.vote-month');
-  const trigger = $('#months');
-  const panel = $('#month-panel');
-  const options = $('#month-options');
-  const years = [...new Set(keys.map(key => key.slice(0,4)))];
-  let index = 0;
-  let yearIndex = 0;
-
-  function select(i) {
-    if (i < 0 || i >= keys.length) return;
-    index = i;
-    const [year,month] = keys[i].split('-');
-    trigger.textContent = year + '년 ' + Number(month) + '월';
-    $('#older').disabled = index === keys.length-1;
-    $('#newer').disabled = index === 0;
-    onChange(i);
-  }
-
-  function renderYear(i) {
-    yearIndex = i;
-    const year = years[i];
-    $('#result-year').textContent = year + '년';
-    $('#past-year').disabled = i === years.length-1;
-    $('#next-year').disabled = i === 0;
-    options.replaceChildren();
-    for (let month=1; month<=12; month++) {
-      const key = year+'-'+String(month).padStart(2,'0');
-      const target = keys.indexOf(key);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = month+'월';
-      button.disabled = target < 0;
-      button.setAttribute('aria-pressed',String(target === index));
-      button.onclick = () => {
-        close(true);
-        if (target !== index) select(target);
-      };
-      options.append(button);
-    }
-  }
-
-  function close(restore = false) {
-    panel.hidden = true;
-    trigger.setAttribute('aria-expanded','false');
-    if (restore) trigger.focus({preventScroll:true});
-  }
-  trigger.onclick = () => {
-    if (!panel.hidden) return close();
-    renderYear(years.indexOf(keys[index].slice(0,4)));
-    panel.hidden = false;
-    trigger.setAttribute('aria-expanded','true');
-    options.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-  };
-  $('#past-year').onclick = () => renderYear(yearIndex+1);
-  $('#next-year').onclick = () => renderYear(yearIndex-1);
-  $('#older').onclick = () => { close(); select(index+1); };
-  $('#newer').onclick = () => { close(); select(index-1); };
-  document.addEventListener('pointerdown',event=>{
-    if (!panel.hidden && !group.contains(event.target)) close();
-  });
-  group.addEventListener('focusout',event=>{
-    if (event.relatedTarget && !group.contains(event.relatedTarget)) close();
-  });
-  group.addEventListener('keydown',event=>{
-    if (panel.hidden) return;
-    if (event.key==='Escape') close(true);
-    const step={ArrowLeft:-1,ArrowRight:1,ArrowDown:4,ArrowUp:-4}[event.key];
-    if (!step || !options.contains(event.target)) return;
-    event.preventDefault();
-    const buttons = [...options.children];
-    let n = buttons.indexOf(event.target)+step;
-    while(buttons[n]?.disabled) n+=step;
-    buttons[n]?.focus();
-  });
-  group.hidden = false;
-  select(0);
-}
-
 export function mountHero() {
   const hero = $('.vote-hero');
   const title = $('#monthly-title');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   for (const line of title.children) {
+    if (line.firstElementChild?.tagName === 'B') continue;   // 마크업에 이미 <b>(vote.html) — 첫 프레임부터 상승
     const word = document.createElement('b');
     word.textContent = line.textContent;
     line.replaceChildren(word);
   }
+  // 모바일(≤767): 두 줄 벌어짐(--split)은 끈다 — 15vw 제목이 화면 밖으로 밀려 잘린다. 글자 그라데이션 흐름(--sweep)은 그대로
+  const narrow = matchMedia('(max-width: 767px)');
   let scheduled=false;
   function update() {
     scheduled=false;
     const box=hero.getBoundingClientRect();
     const p=reduced.matches ? 0 : Math.min(1,Math.max(0,-box.top/box.height));
-    const shift=Math.min(innerWidth*.081,156)*p;
+    const shift=narrow.matches ? 0 : Math.min(innerWidth*.081,156)*p;
     title.style.setProperty('--split',shift+'px');
     title.style.setProperty('--sweep',(p*100)+'%');
   }
@@ -104,6 +28,7 @@ export function mountHero() {
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule);
   reduced.addEventListener('change',schedule);
+  narrow.addEventListener('change',schedule);
   update();
 }
 

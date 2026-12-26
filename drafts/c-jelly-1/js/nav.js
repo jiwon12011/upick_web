@@ -5,7 +5,8 @@
 // 자체 scroll 리스너는 없다: onScroll(y)는 scroll.js 틱(main.js의 hero.onScroll)이 매 프레임 넘겨준다.
 // 본문 스크롤은 잠그지 않는다(iOS에서 body 고정은 위치 점프·주소창 흔들림을 만든다) → 열린 채로 스크롤하면 닫는다.
 const root = document.documentElement;
-const mobile = matchMedia('(max-width: 767px)');
+// 숨김 판정 대상 = 세로 폰(≤767) + 휴대폰 가로(터치·높이 ≤500, style.css C-2 블록과 같은 조건)
+const mobile = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 
 const HIDE_AFTER = 120;   // 이 위(히어로 상단)에서는 늘 보인다
 const TRAVEL = 24;        // 방향 전환 뒤 이만큼 움직여야 숨김/표시(손떨림·관성 끝 흔들림 무시)
@@ -22,7 +23,7 @@ export function mountNav() {
 
   const focusables = () => [...nav.querySelectorAll('a[href], button')].filter((el) => el.getClientRects().length);
 
-  function setOpen(next, { restoreFocus = false } = {}) {
+  function setOpen(next, { restoreFocus = false, viaKey = false } = {}) {
     if (next === open) return;
     open = next;
     openY = lastY < 0 ? window.scrollY : lastY;
@@ -33,7 +34,9 @@ export function mountNav() {
     if (open) {
       document.addEventListener('keydown', onKey, true);
       // 시트는 visibility 전환이 0s라 같은 프레임에 포커스 가능
-      sheet.querySelector('a')?.focus({ preventScroll: true });
+      // 키보드로 열면 첫 링크에 포커스(링 표시). 탭·클릭으로 열면 시트 자체에 포커스 — 첫 링크(Vote)에만 링이 떠 '선택된 것처럼' 보이던 문제 방지
+      if (viaKey) sheet.querySelector('a')?.focus({ preventScroll: true });
+      else { if (!sheet.hasAttribute('tabindex')) sheet.setAttribute('tabindex', '-1'); sheet.focus({ preventScroll: true }); }
     } else {
       document.removeEventListener('keydown', onKey, true);
       if (restoreFocus) btn.focus({ preventScroll: true });
@@ -52,7 +55,7 @@ export function mountNav() {
     else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
   }
 
-  btn.addEventListener('click', () => setOpen(!open, { restoreFocus: open }));
+  btn.addEventListener('click', (e) => setOpen(!open, { restoreFocus: open, viaKey: e.detail === 0 }));   // detail 0 = Enter/Space
   scrim?.addEventListener('click', () => setOpen(false));
   // 링크를 누르면 닫는다. 페이지 이동(서브페이지)·스토어(새 창)는 브라우저 기본
   sheet.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a')) setOpen(false); });

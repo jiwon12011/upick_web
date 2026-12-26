@@ -51,8 +51,19 @@ export function globe(el) {
     }
     c.restore()
   }
+  // 그라데이션은 1000×1000 논리 좌표(setTransform으로 크기 맞춤)라 크기와 무관 → 한 번만 만든다(매 프레임 새로 만들지 않음)
+  const sea = c.createRadialGradient(-140,-165,10,0,0,365)
+  sea.addColorStop(0,'#fffbff')
+  sea.addColorStop(.68,'#f7e6ff')
+  sea.addColorStop(.94,'#dfcaff')
+  sea.addColorStop(1,'#fffaff')
+  const ink = c.createLinearGradient(-260,-245,200,270)
+  ink.addColorStop(0,'#ff72ad')
+  ink.addColorStop(.54,'#be66e7')
+  ink.addColorStop(1,'#7852e3')
   const start = performance.now()
-  let frame, last = -100, visible = true
+  // 폭은 ResizeObserver 콜백(레이아웃이 끝난 시점)에서만 읽어 둔다 — 매 프레임 clientWidth를 읽으면 강제 스타일 계산이 났다
+  let frame, last = -100, visible = true, cw = el.clientWidth
   function draw(now) {
     if (!el.isConnected || !canvas.isConnected) {
       resize.disconnect()
@@ -65,23 +76,14 @@ export function globe(el) {
     if (now-last < 32) return
     last = now
     const t = reduced.matches ? 0 : (now-start)/1000
-    const size = Math.min(1800,Math.round(el.clientWidth*devicePixelRatio))
+    const size = Math.min(1800,Math.round(cw*Math.min(2,devicePixelRatio)))   // DPR 상한 2(젤리 U·푸터와 같은 규칙): 3x 폰 771²→514², 채우기 −56%
     if (!size) return
     if (canvas.width !== size) canvas.width = canvas.height = size
     c.setTransform(size/1000,0,0,size/1000,size/2,size/2)
     c.clearRect(-500,-500,1000,1000)
     orbit(-.38,t*.62+.7,false)
     orbit(.63,3.5-t*.45,false)
-    const sea = c.createRadialGradient(-140,-165,10,0,0,365)
-    sea.addColorStop(0,'#fffbff')
-    sea.addColorStop(.68,'#f7e6ff')
-    sea.addColorStop(.94,'#dfcaff')
-    sea.addColorStop(1,'#fffaff')
     circle(0,0,365,sea)
-    const ink = c.createLinearGradient(-260,-245,200,270)
-    ink.addColorStop(0,'#ff72ad')
-    ink.addColorStop(.54,'#be66e7')
-    ink.addColorStop(1,'#7852e3')
     const a = 109*rad+t*.105, s = sin(a), k = cos(a)
     c.save()
     c.rotate(-.19)
@@ -122,7 +124,7 @@ export function globe(el) {
     last = -100
     frame = requestAnimationFrame(draw)
   }
-  const resize = new ResizeObserver(restart)
+  const resize = new ResizeObserver(()=>{ cw = el.clientWidth; restart() })
   const observer = new IntersectionObserver(([entry])=>{
     visible = entry.isIntersecting
     restart()
