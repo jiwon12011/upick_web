@@ -12,11 +12,11 @@ import { mountDock } from './dock.js';
 import { mountJellyHero } from './jelly-hero.js';
 import { mountIntro } from './intro.js';
 import { mountBreath } from './breath.js';
+import { adTotal, applyAdTotal } from './ad-total.js';   // 칸3 광고 수(포트폴리오 데이터 개수) — 요청은 평가 즉시, 적용은 도착 때(원판은 기다리지 않음)
 import { markOffscreen } from './inview.js';
 import { mountDiagnostics } from './diagnostics.js';
 import { mountDecor } from './decor.js'; // 플로 꾸밈: 왕관·소품(scroll.js 틱 훅)
 import { mountGetMotion } from './get-motion.js';   // 다운로드 U 마감: OS 버튼 순서(평가 시) + 진입 모션
-import { mountMeter } from './meter.js'; // 02 CHECK 5칸 미터(scroll.js onSection)
 import { mountCursor } from './cursor.js';
 import { mountUplayDemo } from './uplay-demo.js';
 import './footer.js'; // 푸터 UPICK 더미(잼·아이템) 물리
@@ -51,6 +51,9 @@ const scroll = mountScroll({
   hero: heroWrap && heroStage ? { wrap: heroWrap, stage: heroStage, onScroll: (y) => { if (y > 0) flushOnScroll?.(); jelly?.setScroll(y); nav.onScroll(y); }, onMeasure: () => jelly?.relayout() } : null,
 });
 mountBreath({ scroll, jelly });             // 원판 회전 구간(.c-breath pin, GSAP 불필요). U 물들임은 jelly.tint — 히어로 바로 아래라 즉시
+// 칸3 광고 수: 기다리지 않는다(4G·4x에서 원판 마운트가 +0.4s 밀렸다). 도착하면 칸을 넣고, breath.js가 굴리기·접기 직전에 다시 읽어 롤에 넣는다.
+// 롤이 이미 지났으면 넣은 최종값이 그대로 보인다. 실패 = 숫자 없는 문장
+adTotal.then(applyAdTotal, () => {});
 markOffscreen(heroWrap);                    // 화면 밖이면 .is-offscreen: 히어로 무한 CSS 애니메이션 정지
 markOffscreen(document.querySelector('[data-upf]'));   // 푸터 빛줄기: 모바일은 진입 때 1회(css/footer-b.css, MOBILE-OPT-MOTION #10)
 
@@ -67,7 +70,6 @@ const deferred = [
   // X 알림 카드 등장(진행률은 scroll.js pin 모드). 메인에서 제외(2026-12-08): ?alert=1(html.alert-on)일 때만 마운트 → 꺼지면 측정·pin 등록 없음
   () => root.classList.contains('alert-on') && mountAlert(document.querySelector('[data-alert]'), scroll),
   () => markOffscreen(document.querySelector('[data-reel]')),   // 릴 마퀴 정지
-  () => mountMeter({ scroll }),             // 02 CHECK 5칸 미터
   () => mountGetMotion(),                   // 다운로드 U 마감 진입(젤리 안착 · 제목 마스크 상승 · 버튼 순차)
   () => mountDiagnostics(),
 ];
@@ -103,15 +105,14 @@ async function mountMotion() {
     ]);
     const gsap = gsapMod.gsap || gsapMod.default;
     root.classList.add('has-gsap');
-    scroll.setFx?.(motion.createFx(gsap));     // 현재 스크롤 상태를 그대로 다시 적용한다
-    motion.mountReward?.(gsap, scroll);
+    scroll.refresh?.();                        // has-gsap 뒤 상태로 다시 측정·적용
     motion.mountSteps?.(gsap, scroll);
   } catch {
     // CDN 실패/타임아웃: 정지 레이아웃 유지(히어로는 GSAP와 무관하게 동작)
     scroll.refresh?.();
   }
 }
-// 인트로 동안은 GSAP 주입(setFx·mountReward·mountSteps)을 미룬다(인트로 프레임과 경합 방지)
+// 인트로 동안은 GSAP 주입(mountSteps)을 미룬다(인트로 프레임과 경합 방지)
 intro.done.then(mountMotion);
 
 export { ribbon, phones, scroll, jelly };

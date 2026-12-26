@@ -143,7 +143,12 @@ export function mountWinnerBurst(root) {
     }, 60);
     const land = popOut();
     landTimer = setTimeout(() => {
-      if (outer) { shock(outer); confetti(outer, 34, (badge.offsetWidth || 120) / 120, { reach: [70, 170], fall: [80, 200] }); }
+      if (!outer) return;
+      // A-M1: 빠르게 스크롤해 안착 자리가 내비 바로 밑이면 위로 튀는 몫을 줄여 옆·아래로 퍼뜨린다(내비·화면 위에 잘리지 않게)
+      const navB = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
+      const r = badge.getBoundingClientRect();
+      const nearTop = r.top + r.height / 2 < Math.max(0, navB) + 150;
+      shock(outer); confetti(outer, 34, (badge.offsetWidth || 120) / 120, { reach: [70, 170], fall: [80, 200], up: nearTop ? .2 : .75 });
     }, land >= 0 ? land : 220);
     endTimer = setTimeout(() => hero.classList.remove('is-pang'), 2000);
     hero.classList.add('is-crowned'); badge?.classList.add('is-crowned');   // 첫 팡 뒤부터 '눌러 보세요' 은은한 어포던스

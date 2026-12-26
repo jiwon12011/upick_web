@@ -34,7 +34,7 @@ const campaigns = [
   {id:'voice',title:'[라운드2] 포지션어워즈 - 비주얼',bannerText:'POSITION AWARDS · VISUAL',banner:'assets/img/poll-position-visual-round2-751w.webp',start:'2026-12-01T00:00:00+09:00',end:'2026-12-20T23:59:00+09:00',color:'#42e900'},
   {id:'dance',title:'[라운드2] 포지션어워즈 - 댄서',bannerText:'POSITION AWARDS · DANCER',banner:'assets/img/poll-position-dancer-round2-751w.webp',start:'2026-12-01T00:00:00+09:00',end:'2026-12-20T23:59:00+09:00',color:'#42e900'},
   {id:'monthly',title:'[결선] 올해의 픽',bannerText:'2026 PICK OF THE YEAR · FINAL',banner:'assets/img/poll-pick-of-year-final-900w.webp',start:'2026-12-16T00:00:00+09:00',end:'2026-12-24T23:59:00+09:00',color:'#8a54ca'},
-  {id:'rookie',title:'[본선] 2027 넥스트아이콘 - 뉴웨이브',bannerText:'2027 NEXT ICON · PRELIMINARY',banner:'assets/img/poll-next-icon-preliminary.webp',start:'2026-12-19T00:00:00+09:00',end:'2026-12-31T23:59:00+09:00',color:'#bcebe0'},
+  {id:'rookie',title:'[본선] 2027 넥스트아이콘 - 뉴웨이브',bannerText:'2027 NEXT ICON · PRELIMINARY',banner:'assets/img/poll-next-icon-preliminary-751w.webp',start:'2026-12-19T00:00:00+09:00',end:'2026-12-31T23:59:00+09:00',color:'#bcebe0'},
   {id:'stage',title:'[결선] 포지션어워즈',bannerText:'POSITION AWARDS · FINAL',banner:'assets/img/poll-position-awards-final-900w.webp',start:'2026-12-21T00:00:00+09:00',end:'2026-12-28T23:59:00+09:00',color:'#42e900'},
   {id:'birthday',title:'2월 생일 투표',bannerText:'FEBRUARY BIRTHDAY',banner:'assets/img/poll-february-birthday.webp',start:'2026-12-21T00:00:00+09:00',end:'2027-01-07T23:59:00+09:00',color:'#f5b5d5'},
 ];

@@ -10,14 +10,15 @@
 //   b + 1.41  cover = Tc: 같은 자리·크기의 3D 젤리 U로 교체 → 회전·호버 → 착지(elastic, Tc+1.05 · 모바일 .93) + 안개 걷힘 0.22s(히어로 배경이 드러남)
 //   Tc + 0.82 제목 글자 팝·오브·내비·스토어(셸 heroEnter, heroDelay로 착지에 맞춤) · Tc + 1.40 종료
 // 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g/3g(head가 video를 안 만든다), play() reject, error,
-//   2.5s 안에 재생 시작 못 함, 6.2s 넘게 CUE 미도달.
-// 끊김 감시(RESP-PERF P0-1): 재생이 한 번 시작된 뒤 'waiting'(버퍼 부족 멈춤)이 0.8s 넘게 이어지면 그 자리에서 b를 잡는다
-//   = 멈춘 프레임 위로 안개가 덮여 연출로 넘어간다(6.2s 감시와 같은 방식, 영상이 갑자기 사라지지 않게 kill은 bg가 숨은 뒤).
-//   저속 회선에서 멈춘 지구를 5초 보던 것을 ≈1초로 줄인다.
+//   첫 프레임을 START_WAIT(4s) 넘게 못 받음, 장면 시계 6.2s 넘게 CUE 미도달(안전장치).
+// 버퍼링 = 기다린다(12-26 피드백 "인트로 짧아지지 않게"): 영상 currentTime이 STALL_HOLD(0.2s) 넘게 안 움직이면 shell.hold(true)로
+//   장면 시계를 멈추고, 다시 움직이면 푼다 → 영상이 중간에 잘리지 않고 4.55s 전부 + 연출이 끝까지 나온다(멈춘 시간은 셸 cap에서도 빠짐).
+//   이전(R7)은 'waiting' 0.8s면 멈춘 프레임 위로 안개를 덮어 넘어갔는데(STALL_MS), 4Mbps급 회선에선 영상 0.4s에서 잘려 인트로가 3.9s로 줄었다.
+//   상한: 누적 대기 HOLD_MAX(6s)를 넘기면 그때만 멈춘 프레임 위로 안개(느린 경로, 다운로드도 끊음). 데스크톱·빠른 회선은 대기 0 → 동작 동일.
 import { dev } from './dev.js';
 
 export const DURATION = 7.8;   // 정상 경로(영상 4.55 + 연출 ≈2.8). shell cap = DURATION + 0.6
-const CUE = 4.55, START_DEADLINE = 2.5, HARD_CUE = 6.2, FALLBACK_B = 0.35, STALL_MS = 800;
+const CUE = 4.55, START_WAIT = 4, HARD_CUE = 6.2, FALLBACK_B = 0.35, STALL_HOLD = 0.2, HOLD_MAX = 6;   // 초. HARD_CUE는 hold로 멈춘 시간을 뺀 장면 시계
 const LOGO = { x: 11, w: 626, y: 5 };
 const U_GLYPH = { cx: 76.85, bottom: 220.05, h: 165.65 };
 const U_FIT = { k: 0.93, x: -0.009 };
@@ -57,7 +58,7 @@ export function run(shell) {
   // ---------- 영상(head가 미리 만들어 받기 시작한 것을 인수. 없으면 = 데이터 절약·느린 망·실패 → 폴백) ----------
   const vid = window.__upickIntroVideo || null;
   let novid = !vid, b = null, uCx = 0.5, uCy = 0.6, killVid = null, slow = false;
-  let playedOnce = false, waitAt = 0;   // 끊김 감시: 첫 'playing' 이후의 'waiting' 시작 시각(performance.now, 0 = 멈춤 아님)
+  let lastCT = -1, lastProg = performance.now(), prevNow = 0, waited = 0;   // 진행 감시: 마지막으로 currentTime이 움직인 시각(performance.now) · 누적 대기(s)
   if (vid) {
     vid.className = 'c-ev__video';
     vid.setAttribute('aria-hidden', 'true');
@@ -68,12 +69,9 @@ export function run(shell) {
     const abandon = () => { if (novid) return; novid = true; kill(); };
     vid.addEventListener('error', () => { if (b === null) abandon(); });
     vid.addEventListener('stalled', () => { if (vid.currentTime < 0.1 && b === null) abandon(); });
-    vid.addEventListener('playing', () => { playedOnce = true; waitAt = 0; });
-    vid.addEventListener('waiting', () => { if (playedOnce && !waitAt) waitAt = performance.now(); });
-    vid.addEventListener('timeupdate', () => { if (waitAt && !vid.paused && vid.readyState >= 3) waitAt = 0; });
     const p = vid.play();
     p?.catch?.(() => { if (b === null) abandon(); });
-    const onVis = () => { waitAt = 0; if (novid || b !== null && vid.ended) return; document.hidden ? vid.pause() : vid.play()?.catch?.(() => {}); };
+    const onVis = () => { lastProg = prevNow = 0; if (novid || b !== null && vid.ended) return; document.hidden ? vid.pause() : vid.play()?.catch?.(() => {}); };
     document.addEventListener('visibilitychange', onVis, { signal: shell.signal });
     shell.signal.addEventListener('abort', () => { try { vid.pause(); } catch {} });
   }
@@ -158,12 +156,20 @@ export function run(shell) {
   const ft = dev.get('introt'), frozen = ft !== null && ft !== '' && isFinite(+ft);
   const off = shell.onFrame((t) => {
     if (b !== null) { off(); return; }
+    if (!novid) {
+      // 진행 감시(이벤트보다 확실: iOS는 waiting/stalled가 늦거나 안 온다). 숨김에서 돌아온 첫 프레임은 기준만 다시 잡는다
+      const now = performance.now(), ct = vid.currentTime;
+      if (!lastProg) lastProg = now;
+      if (ct > lastCT + 1e-3 || vid.ended) { lastCT = ct; lastProg = now; shell.hold(false); }
+      else if (now - lastProg > STALL_HOLD * 1000) shell.hold(true);
+      if (shell.held && prevNow) waited += (now - prevNow) / 1000;
+      prevNow = now;
+    }
     if (novid) { b = Math.max(t, FALLBACK_B); }
     else if (vid.currentTime >= CUE || vid.ended) b = t;
-    else if (t > START_DEADLINE && vid.currentTime < 0.1) { novid = true; killVid?.(); b = t; }   // 시작 데드라인
-    else if (t > HARD_CUE) { slow = true; b = t; }
-    else if (waitAt && !vid.ended && performance.now() - waitAt > STALL_MS) { slow = true; b = t; }   // 재생 중 0.8s 넘게 멈춤 → 멈춘 프레임 위로 안개
-    if (b !== null) schedule(b);
+    else if (lastCT < 0.1 && waited > START_WAIT) { novid = true; killVid?.(); b = t; }   // 첫 프레임을 끝내 못 받음 → 영상 없는 연출
+    else if (t > HARD_CUE || waited > HOLD_MAX) { slow = true; b = t; }   // 대기 예산 초과 → 멈춘 프레임 위로 안개
+    if (b !== null) { shell.hold(false); schedule(b); }
   });
   if (frozen) { b = CUE; schedule(b); }   // 개발용 ?introt: 영상 없이 고정 시각 검수
 }

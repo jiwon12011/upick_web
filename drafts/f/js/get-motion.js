@@ -1,5 +1,5 @@
 // 다운로드 "It starts with U" 마감 — OS별 스토어 버튼 순서 + 진입 모션 1회. 스타일은 sections.css 4(레이아웃)·4-1(모션).
-// 진입: 섹션이 보이면 .is-armed → .is-in(U 젤리 안착 → 제목 마스크 상승 → 버튼 순차). 자체 scroll 리스너 없음(IntersectionObserver 1회).
+// 진입: 섹션이 보이면 .is-armed → .is-in(제목 마스크 상승 → 버튼 순차). 자체 scroll 리스너 없음(IntersectionObserver 1회).
 // reduced-motion·IO 없음: .is-armed를 달지 않는다 → 처음부터 최종 모습(정지).
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -74,5 +74,8 @@ export function mountGetMotion() {
     sec.classList.add('is-in');
   }, { rootMargin: '0px 0px -20% 0px' });
   io.observe(sec);
-  return () => { clearTrail(); io.disconnect(); sec.classList.remove('is-armed', 'is-in'); };
+  // QA6 P2-3: 등장 전에 Tab으로 스토어 버튼에 먼저 닿으면 그 자리에서 등장 완료(보임은 css :focus-within이 즉시)
+  const onFocus = () => { io.disconnect(); sec.classList.add('is-in'); sec.removeEventListener('focusin', onFocus); };
+  sec.addEventListener('focusin', onFocus);
+  return () => { clearTrail(); io.disconnect(); sec.removeEventListener('focusin', onFocus); sec.classList.remove('is-armed', 'is-in'); };
 }

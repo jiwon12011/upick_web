@@ -4,6 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>회사 소개 | 어헤드코리아 · UPICK</title>
+  <!-- 공유 미리보기(OG·트위터 카드): 크롤러는 JS를 안 돌리므로 정적 값. 절대 주소 기준 = https://jiwon12011.github.io/upick_web/drafts/f/ (GitHub Pages) — 배포 주소가 바뀌면 9개 HTML에서 이 문자열만 일괄 치환.
+       이미지 = assets/og/og-*.jpg 1200×630(사이트 히어로 아트로 렌더) · 아이콘 = assets/og/apple-touch-icon.png 180 -->
+  <meta name="description" content="글로벌 팬덤 플랫폼 유픽을 운영하는 어헤드코리아입니다.">
+  <meta name="theme-color" content="#FF6F8E">
+  <link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UPICK">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="UPICK — 회사 소개">
+  <meta property="og:description" content="글로벌 팬덤 플랫폼 유픽을 운영하는 어헤드코리아입니다.">
+  <meta property="og:url" content="https://jiwon12011.github.io/upick_web/drafts/f/about.html">
+  <meta property="og:image" content="https://jiwon12011.github.io/upick_web/drafts/f/assets/og/og-about.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="UPICK 회사 소개 — AHEAD KOREA, 지구본">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UPICK — 회사 소개">
+  <meta name="twitter:description" content="글로벌 팬덤 플랫폼 유픽을 운영하는 어헤드코리아입니다.">
+  <meta name="twitter:image" content="https://jiwon12011.github.io/upick_web/drafts/f/assets/og/og-about.jpg">
+  <meta name="twitter:image:alt" content="UPICK 회사 소개 — AHEAD KOREA, 지구본">
   <!-- QA5 P1-1: 히어로 제목이 파싱될 때까지 첫 렌더를 막는다(Chrome 124+, 그 외 브라우저는 무시) → 전환 도착 시 거의 빈 문서가 먼저 그려지는 흰 구간 제거.
        html[data-page="about"]은 page-relay.css의 About 도착 전환 길이 표시(파싱 도중 바뀌지 않게 head 단계 속성) -->
   <link rel="expect" href="#ab-hero-title" blocking="render">
@@ -25,26 +46,7 @@
   <link rel="stylesheet" href="css/cursor.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/about-motion.css">
-  <link rel="stylesheet" href="css/about-hero-alt.css">
-  <!-- 시안 옵션 이른 적용(첫 페인트 전, 쿼리만 · 저장 안 함): ?tone=cool(기본 웜) · ?logos=mono · ?hero=stack|ribbon-depth|constellation -->
-  <script>
-    try {
-      var d = document.documentElement, q = new URLSearchParams(location.search);
-      if (q.get('logos') === 'mono') d.classList.add('is-logos-mono');
-      if (q.get('tone') === 'cool') d.setAttribute('data-tone', 'cool');
-      // 히어로 새 안(허용값만 · 저장 안 함): ?hero=stack | ribbon-depth → html[data-hero]
-      var h = q.get('hero');
-      if (h === 'stack' || h === 'ribbon-depth' || h === 'constellation') d.setAttribute('data-hero', h);
-      // constellation(팬 별자리 지도)만 전용 CSS·JS를 이때 싣는다 — 쿼리 없으면 요청 0. JS는 about-motion.js와 독립(동작 줄이기에서도 정적 한 장면)
-      if (h === 'constellation') {
-        var l = document.createElement('link');
-        l.rel = 'stylesheet'; l.href = 'css/about-hero-constellation.css'; l.setAttribute('blocking', 'render');
-        var sc = document.createElement('script');
-        sc.type = 'module'; sc.src = 'js/about-hero-constellation.js';
-        document.head.append(l, sc);
-      }
-    } catch (e) {}
-  </script>
+  <!-- 12-25: 시안 비교 쿼리(?hero=stack|ribbon-depth|constellation · ?logos=mono · ?tone=cool · ?v=E)는 지구본 확정 뒤 제거 -->
   <!-- 모션 준비 게이트(첫 페인트 전): reduced-motion이 아니면 초기 숨김 상태를 켠다. about-motion.js 실패 시 스스로 제거 -->
   <script>
     try {
@@ -241,7 +243,7 @@
               <h3 class="ab-tl__yh"><span lang="en">2022</span></h3>
               <ol class="ab-tl__list">
                 <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2022-03">3월</time><p class="ab-tl__text">(주)어헤드코리아 법인 설립&#8288;(예시)</p></li>
-                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2022-10">10월</time><p class="ab-tl__text">upick 앱 출시&#8288;(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2022-10">10월</time><p class="ab-tl__text">유픽 앱 출시&#8288;(예시)</p></li>
               </ol>
             </li>
             <li class="ab-tl__year" id="ab-y2023" data-ab-tl-year>
@@ -277,7 +279,7 @@
               <h3 class="ab-tl__yh"><span lang="en">2026</span> <span class="ab-tl__now" data-ab-now lang="en"><span class="sr-only">현재, </span>NOW</span></h3>
               <ol class="ab-tl__list">
                 <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-02">2월</time><p class="ab-tl__text">신규 투표 리워드 프로그램 도입&#8288;(예시)</p></li>
-                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-05">5월</time><p class="ab-tl__text">upick 앱 리뉴얼&#8288;(예시)</p></li>
+                <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-05">5월</time><p class="ab-tl__text">유픽 앱 리뉴얼&#8288;(예시)</p></li>
                 <li class="ab-tl__item" data-ab-tl-month><time class="ab-tl__month" datetime="2026-09">9월</time><p class="ab-tl__text">글로벌 팬 커뮤니티 기능 확장&#8288;(예시)</p></li>
               </ol>
             </li>
@@ -294,7 +296,7 @@
         <header class="ab-head ab-head--center" data-ab-stagger>
           <p class="ab-eyebrow ab-rv" lang="en">Newsroom</p>
           <h2 class="ab-h2" id="ab-press-title"><span class="ab-line"><span class="ab-line__in ab-rv">언론보도</span></span></h2>
-          <p class="ab-lead ab-rv">upick과 어헤드코리아의 소식을 전합니다.</p>
+          <p class="ab-lead ab-rv">유픽과 어헤드코리아의 소식을 전합니다.</p>
         </header>
 
         <!-- 대표 기사 카드: 한 장 = li 블록 복사. 썸네일은 실제 이미지가 오면 .ab-news__thumb 안에 img로 교체 -->
@@ -409,33 +411,33 @@
           <!-- 헤드라인 문구(PDF 원문 없음, 임시) -->
           <h2 class="ab-h2" id="ab-partners-title"><span class="ab-line"><span class="ab-line__in ab-rv">K-POP을 만드는 사람들과 함께합니다</span></span></h2>
           <!-- 설명 한 줄 임시(V6 신규) -->
-          <p class="ab-lead ab-rv">방송사, 엔터테인먼트사, 언론사 20곳과 함께하고 있습니다.</p>
+          <p class="ab-lead ab-rv">방송사, 엔터테인먼트사, 언론사와 함께하고 있습니다.</p>
         </header>
       </div>
       <div class="ab-mq" data-ab-marquee>
           <div class="ab-mq__row ab-mq__row--1" data-dir="left">
             <div class="ab-mq__track">
               <!-- 원본 한 벌 = 스크린리더가 읽는 유일한 목록. 나머지 5벌(복제·2·3줄)은 aria-hidden + inert -->
-              <ul class="ab-mq__set" aria-label="파트너사 20곳">
+              <ul class="ab-mq__set" aria-label="파트너사">
                 <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="KBS" width="317" height="100" decoding="async" style="--a:3.17"></li>
                 <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="MBC" width="348" height="100" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="JTBC" width="320" height="164" decoding="async" style="--a:1.95"></li>
                 <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="tvN" width="300" height="121" decoding="async" style="--a:2.48"></li>
                 <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="MBN" width="340" height="100" decoding="async" style="--a:3.4"></li>
-                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="채널A" width="147" height="100" decoding="async" style="--a:1.47;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="채널A" width="147" height="100" decoding="async" style="--a:1.47"></li>
                 <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="TV조선" width="540" height="208" decoding="async" style="--a:2.6"></li>
-                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="하이브" width="143" height="100" decoding="async" style="--a:1.43;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="SM엔터테인먼트" width="144" height="100" decoding="async" style="--a:1.44;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="JYP엔터테인먼트" width="92" height="100" decoding="async" style="--a:0.92;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/yg.png" alt="YG엔터테인먼트" width="320" height="160" decoding="async" style="--a:2;--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="하이브" width="143" height="100" decoding="async" style="--a:1.43"></li>
+                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="SM엔터테인먼트" width="144" height="100" decoding="async" style="--a:1.44"></li>
+                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="JYP엔터테인먼트" width="92" height="100" decoding="async" style="--a:0.92"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="YG엔터테인먼트" width="320" height="160" decoding="async" style="--a:2"></li>
                 <li class="ab-logo"><img src="assets/partners/cube.svg" alt="큐브엔터테인먼트" width="326" height="100" decoding="async" style="--a:3.26"></li>
-                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="FNC엔터테인먼트" width="320" height="109" decoding="async" style="--a:2.94;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="더블랙레이블" width="622" height="58" decoding="async" style="--a:10.72;--k:1.3"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="FNC엔터테인먼트" width="320" height="109" decoding="async" style="--a:2.94"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="더블랙레이블" width="622" height="58" decoding="async" style="--a:10.72"></li>
                 <li class="ab-logo"><img src="assets/partners/iok.png" alt="IOK컴퍼니" width="320" height="125" decoding="async" style="--a:2.56"></li>
-                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="KMF" width="152" height="68" decoding="async" style="--a:2.24;--k:1.15"></li>
-                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="골드메달리스트" width="320" height="69" decoding="async" style="--a:4.64;--k:1.25"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="KMF" width="152" height="68" decoding="async" style="--a:2.24"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="골드메달리스트" width="320" height="69" decoding="async" style="--a:4.64"></li>
                 <li class="ab-logo"><img src="assets/partners/osen.png" alt="OSEN" width="239" height="48" decoding="async" style="--a:4.98"></li>
-                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="스포츠동아" width="320" height="75" decoding="async" style="--a:4.27;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="스포츠동아" width="320" height="75" decoding="async" style="--a:4.27"></li>
                 <li class="ab-logo"><img src="assets/partners/edaily.png" alt="이데일리" width="320" height="92" decoding="async" style="--a:3.48"></li>
               </ul>
               <ul class="ab-mq__set" aria-hidden="true" inert>
@@ -444,20 +446,20 @@
                 <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async" style="--a:1.95"></li>
                 <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async" style="--a:2.48"></li>
                 <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async" style="--a:3.4"></li>
-                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47"></li>
                 <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async" style="--a:2.6"></li>
-                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2;--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43"></li>
+                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44"></li>
+                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2"></li>
                 <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async" style="--a:3.26"></li>
-                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72;--k:1.3"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72"></li>
                 <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async" style="--a:2.56"></li>
-                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24;--k:1.15"></li>
-                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64;--k:1.25"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64"></li>
                 <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async" style="--a:4.98"></li>
-                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27"></li>
                 <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async" style="--a:3.48"></li>
               </ul>
             </div>
@@ -465,47 +467,47 @@
           <div class="ab-mq__row ab-mq__row--2" data-dir="right">
             <div class="ab-mq__track">
               <ul class="ab-mq__set" aria-hidden="true" inert>
-                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2;--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43"></li>
+                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44"></li>
+                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2"></li>
                 <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async" style="--a:3.26"></li>
-                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72;--k:1.3"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72"></li>
                 <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async" style="--a:2.56"></li>
-                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24;--k:1.15"></li>
-                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64;--k:1.25"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64"></li>
                 <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async" style="--a:4.98"></li>
-                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27"></li>
                 <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async" style="--a:3.17"></li>
                 <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async" style="--a:1.95"></li>
                 <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async" style="--a:2.48"></li>
                 <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async" style="--a:3.4"></li>
-                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47"></li>
                 <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async" style="--a:2.6"></li>
               </ul>
               <ul class="ab-mq__set" aria-hidden="true" inert>
-                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2;--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43"></li>
+                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44"></li>
+                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2"></li>
                 <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async" style="--a:3.26"></li>
-                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72;--k:1.3"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72"></li>
                 <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async" style="--a:2.56"></li>
-                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24;--k:1.15"></li>
-                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64;--k:1.25"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64"></li>
                 <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async" style="--a:4.98"></li>
-                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27"></li>
                 <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async" style="--a:3.17"></li>
                 <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async" style="--a:1.95"></li>
                 <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async" style="--a:2.48"></li>
                 <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async" style="--a:3.4"></li>
-                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47"></li>
                 <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async" style="--a:2.6"></li>
               </ul>
             </div>
@@ -514,47 +516,47 @@
             <div class="ab-mq__track">
               <ul class="ab-mq__set" aria-hidden="true" inert>
                 <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async" style="--a:2.56"></li>
-                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24;--k:1.15"></li>
-                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64;--k:1.25"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64"></li>
                 <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async" style="--a:4.98"></li>
-                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27"></li>
                 <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async" style="--a:3.17"></li>
                 <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async" style="--a:1.95"></li>
                 <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async" style="--a:2.48"></li>
                 <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async" style="--a:3.4"></li>
-                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47"></li>
                 <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async" style="--a:2.6"></li>
-                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2;--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43"></li>
+                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44"></li>
+                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2"></li>
                 <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async" style="--a:3.26"></li>
-                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72;--k:1.3"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72"></li>
               </ul>
               <ul class="ab-mq__set" aria-hidden="true" inert>
                 <li class="ab-logo"><img src="assets/partners/iok.png" alt="" width="320" height="125" loading="lazy" decoding="async" style="--a:2.56"></li>
-                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24;--k:1.15"></li>
-                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64;--k:1.25"></li>
+                <li class="ab-logo"><img src="assets/partners/kmf.png" alt="" width="152" height="68" loading="lazy" decoding="async" style="--a:2.24"></li>
+                <li class="ab-logo" data-shape="boxed"><img src="assets/partners/goldmedalist.png" alt="" width="320" height="69" loading="lazy" decoding="async" style="--a:4.64"></li>
                 <li class="ab-logo"><img src="assets/partners/osen.png" alt="" width="239" height="48" loading="lazy" decoding="async" style="--a:4.98"></li>
-                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/sportsdonga.png" alt="" width="320" height="75" loading="lazy" decoding="async" style="--a:4.27"></li>
                 <li class="ab-logo"><img src="assets/partners/edaily.png" alt="" width="320" height="92" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/kbs.svg" alt="" width="317" height="100" loading="lazy" decoding="async" style="--a:3.17"></li>
                 <li class="ab-logo"><img src="assets/partners/mbc.svg" alt="" width="348" height="100" loading="lazy" decoding="async" style="--a:3.48"></li>
                 <li class="ab-logo"><img src="assets/partners/jtbc.jpg" alt="" width="320" height="164" loading="lazy" decoding="async" style="--a:1.95"></li>
                 <li class="ab-logo"><img src="assets/partners/tvn.svg" alt="" width="300" height="121" loading="lazy" decoding="async" style="--a:2.48"></li>
                 <li class="ab-logo"><img src="assets/partners/mbn.svg" alt="" width="340" height="100" loading="lazy" decoding="async" style="--a:3.4"></li>
-                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47;--k:1.15"></li>
+                <li class="ab-logo"><img src="assets/partners/channela.svg" alt="" width="147" height="100" loading="lazy" decoding="async" style="--a:1.47"></li>
                 <li class="ab-logo"><img src="assets/partners/tvchosun.svg" alt="" width="540" height="208" loading="lazy" decoding="async" style="--a:2.6"></li>
-                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92;--k:.85"></li>
-                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2;--k:.85"></li>
+                <li class="ab-logo"><img src="assets/partners/hybe.svg" alt="" width="143" height="100" loading="lazy" decoding="async" style="--a:1.43"></li>
+                <li class="ab-logo"><img src="assets/partners/sm.svg" alt="" width="144" height="100" loading="lazy" decoding="async" style="--a:1.44"></li>
+                <li class="ab-logo"><img src="assets/partners/jyp.svg" alt="" width="92" height="100" loading="lazy" decoding="async" style="--a:0.92"></li>
+                <li class="ab-logo"><img src="assets/partners/yg.png" alt="" width="320" height="160" loading="lazy" decoding="async" style="--a:2"></li>
                 <li class="ab-logo"><img src="assets/partners/cube.svg" alt="" width="326" height="100" loading="lazy" decoding="async" style="--a:3.26"></li>
-                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94;--k:1.3"></li>
-                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72;--k:1.3"></li>
+                <li class="ab-logo"><img src="assets/partners/fnc.png" alt="" width="320" height="109" loading="lazy" decoding="async" style="--a:2.94"></li>
+                <li class="ab-logo"><img src="assets/partners/theblacklabel.svg" alt="" width="622" height="58" loading="lazy" decoding="async" style="--a:10.72"></li>
               </ul>
             </div>
           </div>

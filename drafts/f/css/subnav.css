@@ -1,5 +1,5 @@
 /* 서브페이지 공통 사이드 레일(js/subnav.js가 만든다). 오른쪽 세로 가운데 알약 안의 도트 — 현재 섹션은 세로 필, 라벨은 호버·포커스 때만 왼쪽 툴팁.
-   색은 아래 토큰에서만(규칙 안 하드코딩 색 0개). 웜 기본, About ?tone=cool(html[data-tone=cool])이면 쿨 값.
+   색은 아래 토큰에서만(규칙 안 하드코딩 색 0개). 웜 톤.
    흔들림 방지: 칸 높이는 28px 고정, 활성 표시는 레이아웃이 아닌 그리기 속성(clip-path)만 바뀐다 → 레일 전체 높이 불변.
    블러 없음: 고정 네비(.c-nav)가 이미 backdrop-filter를 쓴다(화면당 블러 최대 2개 — 네비 + 갤러리 글래스 카드) → 레일은 거의 불투명한 면 */
 :root {
@@ -13,17 +13,6 @@
   --rail-bg: #FFFDFB;                /* 컨테이너 면(.92) */
   --rail-border: #EDE3DC;
   --rail-shade: #965046;
-}
-html[data-tone="cool"] {
-  --rail-g1: #7B63D9;
-  --rail-g2: #6B79D9;
-  --rail-g3: #5B8FD9;
-  --rail-dot: #CFC8EC;
-  --rail-dot-hover: #A99BE0;
-  --rail-ink: #1F1B2E;
-  --rail-bg: #FFFFFF;
-  --rail-border: #E6E2F2;
-  --rail-shade: #50408C;
 }
 
 .sub-rail {

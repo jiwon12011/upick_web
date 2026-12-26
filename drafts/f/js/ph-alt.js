@@ -1,4 +1,4 @@
-/* Projects 히어로 오른쪽 아트 비교 시안(개발용) — ?ph=0|2|4 일 때만 동작. 쿼리가 없으면 아무것도 하지 않는다(회귀 0).
+/* Projects 히어로 오른쪽 아트 비교 시안 — 비교 토글은 쿼리 없이도 항상 뜬다(12-25 사용자 요청). ?ph=0|2|4는 처음 보여 줄 시안만 고른다(시안 확정 뒤 파일째 삭제).
    0 = 기존(LP·슬리브·티켓) + 비교 토글만
    2 = 목걸이 패스 : U(팬)가 목에 건 패스 3장 — AWARDS(최신 포스터) / THANKS TO(최신 감사 영상 + To. U) / COLLABORATION(커버 + with FANDOM)
    4 = 네컷 with U : 2×2 인화지 — AWARDS / To. U / with FANDOM / 마지막 칸 젤리 U('& U') + 뒤 1×4 감사 영상 스트립
@@ -132,8 +132,9 @@ function mount(awardsRaw, thanks, collabs) {
     const align = () => {
       if (innerWidth < 768) { art.style.removeProperty('--ph-y'); return; }
       const w = wrap.getBoundingClientRect();
-      const t = Math.min(...textEls.map(e => e.getBoundingClientRect().top));
-      const b = Math.max(...textEls.map(e => e.getBoundingClientRect().bottom));
+      const shown = textEls.filter(e => e.getClientRects().length);   // 휴대폰 가로에선 칩(.sc-links)이 display:none — 0,0 상자가 끼면 아트가 맨 위로 튄다
+      const t = Math.min(...shown.map(e => e.getBoundingClientRect().top));
+      const b = Math.max(...shown.map(e => e.getBoundingClientRect().bottom));
       art.style.setProperty('--ph-y', Math.round((t + b) / 2 - (w.top + w.height / 2)) + 'px');
     };
     align();

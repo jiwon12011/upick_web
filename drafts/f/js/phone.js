@@ -51,7 +51,7 @@ function cullOffscreen(target) {
       const r = e.boundingClientRect;
       if (e.isIntersecting && e.target.hasAttribute('data-prewarm') && e.target.classList.contains('is-culled') && (r.top > innerHeight || r.bottom < 0)) prewarm(e.target, r);
       e.target.style.visibility = e.isIntersecting ? '' : 'hidden';
-      e.target.classList.toggle('is-culled', !e.isIntersecting);   // 화면 속 무한 애니메이션(ps-orbit) 정지용(phone-screen.css)
+      e.target.classList.toggle('is-culled', !e.isIntersecting);   // 화면 밖 표시(위 prewarm 판정에 쓴다)
     }
   }, { rootMargin: '100% 0px' });
   cullObserver.observe(target);

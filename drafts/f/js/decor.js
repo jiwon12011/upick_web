@@ -12,9 +12,9 @@ export function mountDecor({ scroll, ribbon } = {}) {
   if (!layer || !scroll?.setDecor) return null;
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const crown = layer.querySelector('[data-crown]');
-  // data-prop = 패럴랙스 속도, data-tilt = 스크롤 1px당 기울기(deg)
+  // data-prop = 패럴랙스 속도
   const props = [...layer.querySelectorAll('[data-prop]')].map(node => ({
-    node, speed: parseFloat(node.dataset.prop) || 0, tilt: parseFloat(node.dataset.tilt) || 0, y: 0, ty: 0, shown: false, last: '',
+    node, speed: parseFloat(node.dataset.prop) || 0, y: 0, ty: 0, shown: false, last: '',
   }));
   const win = document.querySelector('.c-phone--win');
   const winScreen = win?.querySelector('.ps--win');
@@ -69,7 +69,7 @@ export function mountDecor({ scroll, ribbon } = {}) {
       if (Math.abs(p.y - center) > vh * 1.5) continue;
       const d = center - p.y;
       const ty = d * p.speed;
-      const v = p.tilt ? `translate3d(0,${ty.toFixed(1)}px,0) rotate(${(d * p.tilt).toFixed(2)}deg)` : `translate3d(0,${ty.toFixed(1)}px,0)`;
+      const v = `translate3d(0,${ty.toFixed(1)}px,0)`;
       if (v !== p.last) { p.node.style.transform = v; p.last = v; p.ty = ty; }
     }
     booted = true;

@@ -51,9 +51,10 @@
   --seam-c: color-mix(in srgb, var(--paper-lo), rgb(27 16 48) calc(var(--c-d, 0) * 100%));
   background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--seam-c) 40%, transparent) 46%, var(--seam-c) 100%);
   opacity: var(--seam-a, 0);
-  opacity: var(--seam-a, 0);
   /* 직선 컷 방지: 원판 섹션(.c-breath, z3)이 stage 위로 올라와 덮는 윗변 = stage 하단에서 --c-y(아래로 밀린 양)만큼 안쪽. 띠가 그만큼 같이 올라가 그 윗변이 항상 완전한 --paper-lo(= ::before 색)에 닿는다 */
   transform: translate3d(0, calc(-1 * var(--c-y, 0px)), 0);
+  /* 위 변수들은 @property inherits:false → stage에 쓴 값을 ::after가 받으려면 명시 상속(예전 css/hero-theme-motion.css에서 옮김) */
+  --seam-a: inherit; --c-y: inherit; --c-d: inherit;
 }
 .c-hero__shade {
   position: absolute;
@@ -156,11 +157,6 @@
   background: radial-gradient(ellipse at center, rgba(255,255,255,.50), rgba(255,155,185,.17) 34%, transparent 72%);
   animation: c-hero-flare 1.35s var(--ease-flow) .18s both;
 }
-@keyframes c-hero-ring {
-  0% { opacity: 0; transform: translate(-50%,-50%) scale(.62); }
-  28% { opacity: .76; }
-  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.22); }
-}
 @keyframes c-hero-flare {
   0% { opacity: 0; transform: translate(-50%,-50%) scale(.56); }
   30% { opacity: .86; }
@@ -182,22 +178,9 @@
   transform: translate3d(0, var(--h-y), 0);   /* 커튼: 카피가 먼저 위로 빠진다(opacity 페이드는 JS 인라인) */
 }
 /* 제목 디스플레이 폰트(index.html head #title-font, 제목 글자 서브셋). 못 받으면 Pretendard.
-   기본 Nunito 800(12-24 사용자 선택, 둥근 끝 = UPICK 로고·젤리 U 결). 비교용 ?titlefont=… → html[data-titlefont]가 폰트·굵기·크기 배율(--tk)·자간을 함께 바꾼다.
-   --tk는 폰트별 글자 폭 차이를 맞추는 배율(같은 줄 길이 ≈ 데스크톱 한 줄 / 모바일 두 줄 유지) */
+   Nunito 800 확정(12-24 사용자 선택, 둥근 끝 = UPICK 로고·젤리 U 결). 폰트 비교 토글(?titlefont)은 제거.
+   --tk는 폰트 글자 폭 배율(같은 줄 길이 ≈ 데스크톱 한 줄 / 모바일 두 줄 유지) */
 .c-hero__title { --tf: "Nunito"; --tw: 800; --tk: 1.06; --tls: -.025em; }
-[data-titlefont="unbounded"] .c-hero__title { --tf: "Unbounded"; --tw: 700; --tk: .8; --tls: -.035em; }
-[data-titlefont="bricolage"] .c-hero__title { --tf: "Bricolage Grotesque"; --tw: 800; --tk: 1.06; --tls: -.02em; }
-[data-titlefont="outfit"] .c-hero__title { --tf: "Outfit"; --tw: 700; --tk: 1.08; --tls: -.02em; }
-[data-titlefont="jakarta"] .c-hero__title { --tf: "Plus Jakarta Sans"; --tw: 800; --tk: 1; --tls: -.025em; }
-/* 12-24 3차 후보 */
-[data-titlefont="gabarito"] .c-hero__title { --tf: "Gabarito"; --tw: 700; --tk: 1.1; --tls: -.015em; }
-[data-titlefont="sora"] .c-hero__title { --tf: "Sora"; --tw: 700; --tk: .94; --tls: -.04em; }
-[data-titlefont="lexend"] .c-hero__title { --tf: "Lexend"; --tw: 600; --tk: .98; --tls: -.035em; }
-[data-titlefont="fredoka"] .c-hero__title { --tf: "Fredoka"; --tw: 600; --tk: 1.12; --tls: -.012em; }
-[data-titlefont="mplus"] .c-hero__title { --tf: "M PLUS Rounded 1c"; --tw: 800; --tk: 1; --tls: -.03em; }
-[data-titlefont="urbanist"] .c-hero__title { --tf: "Urbanist"; --tw: 800; --tk: 1.12; --tls: -.02em; }
-[data-titlefont="syne"] .c-hero__title { --tf: "Syne"; --tw: 700; --tk: 1; --tls: -.03em; }
-[data-titlefont="fraunces"] .c-hero__title { --tf: "Fraunces"; --tw: 600; --tk: 1.08; --tls: -.025em; }
 .c-hero__title {
   margin: 0;
   /* 하한 25 → 32(P2-1): 768에서 25px(×1.12 = 28)이 폰(33)보다 작던 역전 해소. 3.2vw가 32를 넘는 1000px부터는 기존 값 그대로(1440·1920 불변) */
@@ -578,10 +561,10 @@
   .c-breath__card { top: var(--ct); }
 }
 @media (max-width: 767px) {
-  /* 낮은 화면(320×568~640)에서 제목이 테마 토글(.ht-switch: 아래 16 + 높이 54)에 붙지 않게 아래 한도: 간격 ≥ 24px.
-     제목 높이 = 2줄 × 1.05 × 글자 크기. 테마별 top(css/hero-theme.css)도 같은 --copy-max로 자른다 */
+  /* 낮은 화면(320×568~640)에서 제목이 화면 아래(안전 영역 포함)에 붙지 않게 아래 한도: 간격 ≥ 28px.
+     제목 높이 = 2줄 × 1.05 × 글자 크기. (예전 테마 토글 .ht-switch 자리 54+28px 빼던 항은 토글이 없어져 제거) */
   /* 12-10 모바일 2차: 제목이 섹션 h2보다 작았다(390 = 24.96px) → 30–36px. 첫 화면 nav↔U 빈칸을 줄이려 카피·U 홈을 6% 올린다(74 → 68%, js/jelly-hero.js 홈 .71 → .65) */
-  .c-hero__copy { --copy-max: calc(100% - calc(28 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)) - calc(54 * var(--px)) - calc(28 * var(--px)) - 2.1 * clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px)))); top: min(68%, var(--copy-max)); padding: 0 max(calc(10 * var(--px)), 3.5vw); }   /* 토글 bottom(아래 규칙)과 같은 값. 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
+  .c-hero__copy { --copy-max: calc(100% - calc(28 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)) - 2.1 * clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px)))); top: min(68%, var(--copy-max)); padding: 0 max(calc(10 * var(--px)), 3.5vw); }   /* 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
   .c-hero__title { font-size: calc(clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px))) * min(var(--tk), 1)); }   /* 배율 >1 폰트도 모바일은 원래 크기 한도(아래 --copy-max 계산과 같은 값) */
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
   /* 모바일(12-10 사용자): 원판·카드 덱·응원색 칩·pin 없이 '소개 한 장'. 일반 흐름(height auto) — 스크롤 연출 없음.

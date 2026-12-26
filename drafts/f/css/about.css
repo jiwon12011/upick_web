@@ -1,4 +1,4 @@
-/* About 전용 — 섹션 5개(히어로 · 핵심가치 · 연혁 · 언론 · 파트너, 흰/크림 교대). V7 = V6 핵심가치 카드(파스텔 면 · 큰 그라데이션 번호 · 흰 원 아이콘 · 1px 브랜드 테두리 · 틸트/빛) 확정 + 연혁·언론·파트너를 같은 재질로 다듬음, 네 섹션 머리 통일(● eyebrow → 56px 제목 → 한 줄 설명). 톤 = 웜(크림 · 피치 · 로즈 · 라벤더) 기본, ?tone=cool → html[data-tone=cool]이 토큰 값만 덮어쓴다(2차 라벤더·블루).
+/* About 전용 — 섹션 5개(히어로 · 핵심가치 · 연혁 · 언론 · 파트너, 흰/크림 교대). V7 = V6 핵심가치 카드(파스텔 면 · 큰 그라데이션 번호 · 흰 원 아이콘 · 1px 브랜드 테두리 · 틸트/빛) 확정 + 연혁·언론·파트너를 같은 재질로 다듬음, 네 섹션 머리 통일(● eyebrow → 56px 제목 → 한 줄 설명). 톤 = 웜(크림 · 피치 · 로즈 · 라벤더)(?tone=cool 비교안은 12-25 제거).
    색은 전부 아래 토큰에서만 나온다(규칙 안 하드코딩 색 0개 — 투명도 변형은 color-mix). 마스크 그라데이션의 #000은 알파 채널이라 색이 아니다.
    규칙은 전부 .ab-* 접두사(히어로는 .c-sub.ab-hero 확장)로 한정. 동작 js/about.js, 스크롤 연출 js/about-motion.js + css/about-motion.css(motion-engineer)
 
@@ -44,34 +44,6 @@
   --ab-b3: #E96AB4;
   --ab-b4: #B99BF2;
 }
-/* ?tone=cool: 2차 값 그대로 */
-html[data-tone="cool"] {
-  --ab-bg: #FFFFFF;
-  --ab-bg-alt: #F7F6FB;
-  --ab-ice: #EEF3FA;
-  --ab-lav: #ECE8F8;
-  --ab-ink: #1F1B2E;
-  --ab-ink-sub: #5B5870;
-  --ab-ink-mute: #8A87A0;
-  --ab-border: #E6E2F2;
-  --ab-rule: #DDD6F3;
-  --ab-accent: #7B63D9;
-  --ab-accent-ink: #6B52CF;
-  --ab-accent-soft: #EFEBFC;
-  --ab-g1: #7B63D9;
-  --ab-g2: #6B79D9;
-  --ab-g3: #5B8FD9;
-  --ab-icon-stroke: #7B63D9;
-  --ab-node-off: #DDD6F3;
-  --ab-year-off: #B6B1CC;
-  --ab-shade: #50408C;
-  --ab-blob-1: #B9A8F0;
-  --ab-blob-3: #C9BEF2;
-  --ab-face-1: #E4DDFA;
-  --ab-face-2: #D9ECEA;
-  --ab-face-3: #D6E6F7;
-  --ab-face-4: #E6E0F5;
-}
 
 .ab {
   --ab-grad: linear-gradient(90deg, var(--ab-g1), var(--ab-g2), var(--ab-g3));
@@ -84,6 +56,11 @@ html[data-tone="cool"] {
 
 /* 앵커 이동 시 고정 네비에 가리지 않게 */
 .ab [id] { scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + calc(16 * var(--px))); }
+/* QA6 P2-1: 모바일(js/nav.js와 같은 판정)은 아래로 점프하면 내비가 숨어 있다 → 74px 띄우면 앞 섹션 아래쪽이 비친다.
+   섹션 자체 윗 패딩(≈72)이 여백 역할 — 섹션 앵커는 0(위로 점프해 내비가 다시 나와도 패딩 위에 겹칠 뿐) */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  .ab .ab-sec[id] { scroll-margin-top: 0; }
+}
 
 /* =================== 섹션 · 본문 폭 (넓은 위아래 여백 · 섹션당 메시지 하나) =================== */
 .ab-sec {
@@ -640,19 +617,26 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
   transition: transform .8s var(--ease-flow);
 }
 .ab-news__body {
-  position: relative;
+  --nb-pt: max(calc(20 * var(--px)), calc(1.67 * var(--vw)));   /* 윗 패딩 — 아래 .ab-rule이 같은 값으로 본문 윗변에 붙는다 */
+  position: static;   /* QA6 P2-4: 본문이 기준 상자면 .ab-stretch::after(클릭 영역·포커스 링)가 본문만 덮었다 → 카드(article)가 기준 */
   flex: 1;
-  padding: max(calc(20 * var(--px)), calc(1.67 * var(--vw))) calc(max(calc(20 * var(--px)), calc(1.81 * var(--vw))) + calc(44 * var(--px))) max(calc(24 * var(--px)), calc(2.08 * var(--vw))) max(calc(20 * var(--px)), calc(1.81 * var(--vw)));
+  padding: var(--nb-pt) calc(max(calc(20 * var(--px)), calc(1.81 * var(--vw))) + calc(44 * var(--px))) max(calc(24 * var(--px)), calc(2.08 * var(--vw))) max(calc(20 * var(--px)), calc(1.81 * var(--vw)));
   background: var(--ab-surface);
 }
 .ab-news__body > .ab-rule { position: absolute; top: 0; left: 0; right: 0; }
+@media (min-width: 768px) {
+  /* 기준이 카드라 top:auto(본문 내용 윗변 = 정적 위치) − 윗 패딩 = 본문 윗변(썸네일 바로 아래) 그대로 */
+  .ab-news__body > .ab-rule { top: auto; margin-top: calc(-1 * var(--nb-pt)); }
+  /* 카드 overflow:hidden에 바깥 링이 잘려 → 카드 안쪽 가장자리에 링 */
+  .ab-news__card .ab-stretch:focus-visible::after { outline-offset: calc(-1 * var(--focus-w)); box-shadow: inset 0 0 0 calc(var(--focus-w) + calc(3 * var(--px))) #fff; }
+}
 .ab-news__meta,
 .ab-press__date,
 .ab-press__outlet { color: var(--ab-ink-sub); font: 600 calc(14 * var(--px))/1.4 var(--font-body); font-variant-numeric: tabular-nums; }
 .ab-news__meta { display: flex; gap: calc(8 * var(--px)); margin: 0 0 calc(10 * var(--px)); }
 .ab-news__meta span::after { content: "·"; margin-left: calc(8 * var(--px)); }
 .ab-news__title { margin: 0; color: var(--ab-ink); font: 700 clamp(calc(17 * var(--px)), 1.32vw, calc(20 * var(--px)))/1.45 var(--font-body); word-break: keep-all; }
-.ab-news__arrow { position: absolute; right: calc(14 * var(--px)); bottom: calc(14 * var(--px)); }
+.ab-news__arrow { position: absolute; right: calc(14 * var(--px)); bottom: calc(14 * var(--px)); pointer-events: none; }   /* 표시용 — 위에 겹쳐도 클릭은 카드 링크로(QA6 P2-4) */
 
 .ab-press__list { margin: 0; padding: 0; list-style: none; }
 .about-press-pagination:not([hidden]){display:flex;justify-content:center;align-items:center;gap:calc(8 * var(--px));margin-top:clamp(calc(28 * var(--px)),3.5vw,calc(56 * var(--px)))}
@@ -763,9 +747,6 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
 /* R5-3: 가로로 아주 긴 워드마크(더블랙레이블)·검은 상자 로고는 칸에 꽉 끼어 보여 폭 상한 76% */
 .ab-logo img[src*="theblacklabel"], .ab-logo[data-shape="boxed"] img { max-width: 76%; }   /* 검은 바탕 원본(골드메달리스트) */
 
-/* ?logos=mono: 흑백 + 옅게, 호버 시 원색 */
-html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition: filter .3s ease, opacity .3s ease; }
-@media (hover: hover) { html.is-logos-mono .ab-logo:hover img { filter: none; opacity: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* 흐름 = 교차: 2줄만 반대 방향 · 줄마다 속도 64 / 76 / 88s */
@@ -860,9 +841,22 @@ html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition:
   .ab-news__card { flex-direction: row; align-items: center; gap: calc(16 * var(--px)); padding: calc(16 * var(--px)) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
   .ab-news__card .ab-stretch::after { border-radius: calc(12 * var(--px)); }
   .ab-news__card::before, .ab-news__card::after { content: none; }
-  .ab-news__thumb { flex: 0 0 calc(88 * var(--px)); aspect-ratio: 1; border-radius: calc(14 * var(--px)); }
-  .ab-news__body { position: static; padding: 0 calc(44 * var(--px)) 0 0; background: transparent; }
-  .ab-news__arrow { top: 50%; bottom: auto; right: calc(-10 * var(--px)); translate: 0 -50%; }
+  /* 12/26 "모바일 언론보도 잘린다, 비율 맞춰":
+     ① 화살표 원이 화면 오른쪽 끝에 닿아 잘림 — 원인: right -10에 아래 .ab-press__arrow margin-right -10(같은 요소에 두 클래스)까지 겹쳐 거터 20을 다 먹었다 → 둘 다 0, 원은 본문 폭 안
+     ② 썸네일 1:1(88) → 데스크톱 카드와 같은 16:10(기사 사진은 가로 — 실제 이미지가 오면 정사각에선 양옆이 잘린다). 폭은 화면 따라 96~120
+     ③ 320에서 '매체명 ·'의 점이 혼자 다음 줄로 → 메타 조각 단위로만 줄바꿈 · 제목 3줄 말줄임(긴 실제 제목에도 행 높이 안정) */
+  .ab-news__thumb { flex: 0 0 clamp(calc(96 * var(--px)), 28vw, calc(120 * var(--px))); aspect-ratio: 16 / 10; border-radius: calc(12 * var(--px)); }
+  .ab-news__body { position: static; min-width: 0; padding: 0 calc(54 * var(--px)) 0 0; background: transparent; }
+  .ab-news__card .ab-news__arrow { top: 50%; bottom: auto; right: 0; margin-right: 0; translate: 0 -50%; }
+  .ab-news__meta { flex-wrap: wrap; row-gap: 0; }
+  .ab-news__meta > * { white-space: nowrap; }
+  .ab-news__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  @media (max-width: 374px) {   /* 320~360: 글 칸 114 → 140대 확보(썸네일 88 · 간격 12 · 화살표 원 36 — 카드 전체가 링크라 원은 표시용) */
+    .ab-news__card { gap: calc(12 * var(--px)); }
+    .ab-news__thumb { flex-basis: calc(88 * var(--px)); }
+    .ab-news__body { padding-right: calc(44 * var(--px)); }
+    .ab-news__card .ab-news__arrow { width: calc(36 * var(--px)); height: calc(36 * var(--px)); }
+  }
   .ab-press__row {
     grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas: "outlet date ." "title title arrow";
@@ -873,7 +867,7 @@ html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition:
   .ab-press__date { grid-area: date; }
   .ab-press__date::before { content: "·"; margin-right: calc(10 * var(--px)); }
   .ab-press__title { grid-area: title; font-size: calc(16 * var(--px)); }
-  .ab-press__arrow { grid-area: arrow; justify-self: end; margin-right: calc(-10 * var(--px)); }
+  .ab-press__arrow { grid-area: arrow; justify-self: end; margin-right: 0; }   /* 12/26: -10은 원이 거터로 삐져나와 위 카드 화살표와 줄도 안 맞았다 → 본문 오른쪽 끝에 맞춤 */
 
   /* 파트너: 칸 56×118, 주기 ×1.4, 페이드 6% */
   .ab-mq { --h: calc(56 * var(--px)); --w: calc(118 * var(--px)); --t: 1.4; --fade: 8%; }
@@ -948,7 +942,15 @@ html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition:
    - 좌우 = 본문·푸터와 같은 --ab-pad-x(서브 ≥1024 = max(56, …), css/subpage.css) → 래퍼 max 1200이 가운데 → 1280 56 · 1366 83 · 1440 120 */
 @media(min-width:1024px){
   /* 네비 아래 → h1 = About(about-preview.css 패딩 clamp(72px,6vw,112px) + 아래 eyebrow top 오프셋)과 같은 식. 1440 = 134 */
-  .ab{--sub-hero-gap:calc(clamp(calc(72 * var(--px)),6vw,calc(112 * var(--px))) + min(3.33vw,calc(61 * var(--px))))}
+  /* 12/25 '1440에서 히어로 살짝 위로': 예전 값(1440 = 134 · 1920 = 173)은 16:9·16:10 노트북에서 글 블록 중심이 화면 중심보다 50~60px 아래 → 처져 보였다.
+     새 값 = clamp(바닥, 광학 중심, 예전 값)
+       바닥 5.56vw(1440 = 80 · 1920 = 107 · ≥1920 --px 비례) — 보통 화면은 이 값 → 페이지 넘겨도 제목 y 같음(1440 = 152)
+       가운데 항 = 블록 중심을 화면 중심보다 5% 위(45svh)에 두는 위치. 블록 높이의 반 ≈ min(17.78vw, 318) — 세로로 긴 화면에서만 바닥보다 커진다
+       위 = 예전 값 → 어떤 화면에서도 예전보다 내려가지 않는다 */
+  .ab{--sub-hero-gap-old:calc(clamp(calc(72 * var(--px)),6vw,calc(112 * var(--px))) + min(3.33vw,calc(61 * var(--px))));
+      --sub-hero-gap:clamp(clamp(calc(56 * var(--px)),5.56vw,calc(107 * var(--px))), calc(45svh - min(17.78vw,calc(318 * var(--px))) - var(--nav-top) - var(--nav-h)), var(--sub-hero-gap-old))}
+  /* About은 padding + eyebrow·마크 top 오프셋(아래 min(3.33vw,61))으로 같은 거리를 만든다 → 패딩 = 네비 + 간격 − 오프셋 */
+  .ab .ab-hero--type[data-v]{padding-top:calc(var(--nav-top) + var(--nav-h) + var(--sub-hero-gap) - min(3.33vw,calc(61 * var(--px))))}
   .ab :is(.ab-hero--type,.vote-hero,.sc-hero){padding-inline:var(--ab-pad-x)}
   .ab :is(.vote-hero,.sc-hero){padding-top:calc(var(--nav-top) + var(--nav-h))}
   .vote-page .vote-hero,.showcase .sc-hero{grid-template-rows:minmax(0,1fr);align-content:stretch}
@@ -1082,3 +1084,68 @@ html.is-logos-mono .ab-logo img { filter: grayscale(1); opacity: .6; transition:
   .ab-value__title { margin-top: calc(14 * var(--px)); font-size: calc(22 * var(--px)); font-weight: 700; }
   .ab-value__desc { margin-top: calc(8 * var(--px)); padding-top: calc(8 * var(--px)); font-size: calc(13 * var(--px)); line-height: 1.45; }
 }
+
+/* =================== 12/25 모바일 서브 히어로(_audit/MOB-HERO-PLAN.md ①~⑤) — ≤767(+ 휴대폰 가로는 칩만), 데스크톱 변화 0 ===================
+   ① 섹션 이동 칩(핵심가치·Awards·광고 사례 보기 등) 숨김 — 마크업·PC 그대로, display:none이라 탭 순서에서도 빠진다. 404의 '다른 페이지로' 칩(.nf-hero)은 유지.
+      vote 칩(.vote-jump)은 vote.css가 뒤에 로드돼 같은 무게로 다시 켜므로 vote.css 끝에서 따로 끈다 */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  .ab-hero__toc, .sc-hero:not(.nf-hero) .sc-links { display: none; }
+}
+/* ②~⑤ 공통 토큰(서브 히어로 4종 + 404 · 시상식 상세가 같은 값을 쓴다)
+   --sub-label-fs : 한글 라벨(h1) 30 → 24(320 22 · 430 26). 영문 꼬리(.55em)는 12 이상
+   --mh-peek      : 첫 화면 바닥에서 히어로가 비워 둘 높이 = 다음 섹션 위 여백(--sec-y) + '● 라벨' 한 줄(≈18 위치 + 24 글자 + 8 여유).
+                    히어로 최소 높이 = 100svh − peek → 히어로가 짧으면 비주얼이 남는 높이를 채우고(최대 420), 길면(320) 비주얼 220에서 멈춘다.
+   --mh-art-max   : 비주얼 상자 높이 상한 = min(420, 본문 폭) — 정사각 아트가 폭보다 커지지 않게 */
+@media (max-width: 767px) {
+  .ab {
+    --sub-label-fs: clamp(calc(22 * var(--px)), 6.2vw, calc(26 * var(--px)));
+    --mh-peek: calc(var(--sec-y) + calc(50 * var(--px)));
+    --mh-art-min: calc(220 * var(--px));
+    --mh-art-max: min(calc(420 * var(--px)), 100vw - 2 * var(--content-gutter));
+  }
+  .ab h1.ab-hero__eyebrow { font-size: var(--sub-label-fs); }
+  /* ③ 간격 8 배수: 라벨 → 대제목 12 · 대제목 → 리드 16 · 리드 → 비주얼 24(비주얼 쪽 margin) */
+  .ab-heroes .ab-hero__mark { margin-top: calc(12 * var(--px)); }
+  .ab-heroes .ab-hero__sub { margin-top: calc(16 * var(--px)); }
+
+  /* ④⑤ About: 히어로 = 세로 flex(최소 100svh − peek) → 안쪽(.ab-hero__inner)이 남는 높이를 받고 → 지구가 그 높이를 채운다.
+     지구 = 정사각(캔버스가 상자 폭으로 그림) · 높이 220~min(420, 86vw) → 폭은 aspect-ratio로 높이를 따른다(390 ≈ 335 = 86%).
+     상한에 걸려 남는 높이는 지구 위아래 auto 여백이 반씩(리드와의 24는 리드 쪽 margin-bottom으로 보장) */
+  .ab-heroes > .ab-hero[data-v] {
+    flex-direction: column; align-items: stretch;
+    min-height: calc(100svh - var(--mh-peek)); box-sizing: border-box;
+    padding-bottom: calc(24 * var(--px));
+  }
+  .ab-heroes > .ab-hero[data-v] > .ab-hero__inner { flex: 1 0 auto; }
+  .ab-heroes .ab-hero__mark { margin-bottom: calc(24 * var(--px)); }
+  .ab-heroes .preview-art.world-art {
+    flex: 1 0 var(--mh-art-min);
+    width: auto; height: auto; aspect-ratio: 1;
+    max-height: min(var(--mh-art-max), 86vw);
+    align-self: center; margin: auto;
+  }
+}
+
+/* REVIEW-PLAN A-D8: 연혁 끝 빈 띠 — 마지막 해의 레일 꼬리(.ab-tl__year:last-child 아래 32)가 섹션 아래 패딩 --sec-y에 더해져
+   마지막 카드 → 언론보도 배경 경계가 다른 경계보다 ≈36px 길었다(1440 179 / 다른 섹션 143). 꼬리만큼 패딩에서 빼 경계 여백 = --sec-y로 맞춘다 */
+#ab-history.ab-sec { padding-bottom: max(calc(var(--ab-sec-y) - calc(32 * var(--px))), var(--sec-y-tight)); }
+
+/* REVIEW-PLAN A-D9: 파트너 로고 광학 크기 보정 표 — 예전엔 --k가 로고 60칸 인라인 style에 흩어져 있었다 → 여기 한 곳(파일명 기준).
+   값 = 렌더된 로고의 '보이는 무게'(잉크 경계 상자 면적과 실제 잉크 면적의 기하평균, 1440 실측)를 중앙값(≈48)에 맞추는 배율 ×0.8승(과보정 방지).
+   1 = 보정 없음(KBS·JTBC·TV조선·IOK·채널A 근처). 단색·호버 원색 같은 새 연출은 없음 */
+.ab-logo img[src$="/mbc.svg"]           { --k: .94; }
+.ab-logo img[src$="/tvn.svg"]           { --k: .95; }
+.ab-logo img[src$="/mbn.svg"]           { --k: .92; }
+.ab-logo img[src$="/channela.svg"]      { --k: 1.15; }
+.ab-logo img[src$="/hybe.svg"]          { --k: 1.26; }
+.ab-logo img[src$="/sm.svg"]            { --k: 1.21; }
+.ab-logo img[src$="/jyp.svg"]           { --k: 1.1; }   /* 세로형 — 높이 상한(62% × k)에 걸려 k로 상한도 함께 연다 */
+.ab-logo img[src$="/yg.png"]            { --k: .9; }
+.ab-logo img[src$="/cube.svg"]          { --k: 1.07; }
+.ab-logo img[src$="/fnc.png"]           { --k: 1.15; }
+.ab-logo img[src$="/theblacklabel.svg"] { --k: 1.3; }
+.ab-logo img[src$="/kmf.png"]           { --k: 1.23; }
+.ab-logo img[src$="/goldmedalist.png"]  { --k: .86; }   /* 검은 상자 = 면 전체가 잉크라 더 줄인다 */
+.ab-logo img[src$="/osen.png"]          { --k: .91; }
+.ab-logo img[src$="/sportsdonga.png"]   { --k: 1.23; }
+.ab-logo img[src$="/edaily.png"]        { --k: .9; }

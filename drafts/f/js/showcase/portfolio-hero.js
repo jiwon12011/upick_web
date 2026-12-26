@@ -1,7 +1,6 @@
 // 포트폴리오 히어로 아트 (1223 피드백: 구체 대신 다른 모션)
 //   기본       : reel   — 광고 영상 썸네일 4줄이 서로 반대 방향으로 흐르는 필름 릴. 호버하면 부드럽게 감속 정지.
-//   ?hero=b    : wall   — 전광판 스크린 월. 타일이 하나씩 다음 광고로 "채널 전환".
-//   ?hero=sphere: 기존 썸네일 구체(project-art.js) 그대로.
+//   (12-25: 비교안 ?hero=b 스크린 월 · ?hero=sphere 옛 구체는 필름 릴 확정으로 제거)
 // 썸네일은 youtube-ads.js 최신순 → 주간 영상 동기화가 들어오면 히어로도 자동으로 최신 광고를 보여준다.
 import {youtubeAds} from './youtube-ads.js';
 
@@ -108,74 +107,8 @@ function mountReel(art){
   });
 }
 
-/* ── B. 전광판 스크린 월 ───────────────────────────────────── */
-function mountWall(art){
-  const COLS=3,ROWS=4,SLOTS=COLS*ROWS;
-  const items=pick(SLOTS*3);
-  const wall=document.createElement('div');
-  wall.className='sc-wall';
-  wall.setAttribute('aria-hidden','true');
-  const slots=[];
-  for(let c=0;c<COLS;c++){
-    const col=document.createElement('div');
-    col.className='sc-wall__col';
-    for(let r=0;r<ROWS;r++){
-      const screen=tile(items[c*ROWS+r],'sc-wall__screen');
-      col.append(screen);
-      slots.push(screen);
-      if(!reduced)screen.animate([{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'none'}],
-        {duration:700,delay:120+(c*ROWS+r)*45,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
-    }
-    wall.append(col);
-  }
-  art.append(wall);
-  if(reduced)return;
-
-  let next=SLOTS,last=-1,timer=0;
-  async function swap(){
-    let i;
-    do i=Math.floor(Math.random()*SLOTS);while(i===last);
-    last=i;
-    const item=items[next++%items.length];
-    const img=new Image();
-    img.alt='';
-    img.src=thumb(item.id);
-    try{await img.decode()}catch{return}
-    const screen=slots[i];
-    img.className='is-next';
-    screen.append(img);
-    // 다음 광고로 "채널 전환": 위에서 아래로 닦아내듯 덮고, 빛 한 줄이 지나간다.
-    const wipe=img.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}],
-      {duration:720,easing:'cubic-bezier(.65,0,.35,1)'});
-    screen.animate([{filter:'brightness(1.35)'},{filter:'brightness(1)'}],{duration:720,easing:'ease-out'});
-    wipe.onfinish=()=>{
-      img.classList.remove('is-next');
-      [...screen.querySelectorAll('img')].slice(0,-1).forEach(old=>old.remove());
-    };
-  }
-  whileVisible(wall,visible=>{
-    clearInterval(timer);
-    if(visible)timer=setInterval(swap,1700);
-  });
-}
-
-/* ── 기존 구체 ─────────────────────────────────────────────── */
-function mountSphere(art){
-  const stage=document.createElement('div');
-  stage.id='constellation';
-  stage.dataset.cursor='grab';
-  stage.setAttribute('role','group');
-  stage.tabIndex=0;
-  stage.setAttribute('aria-label','광고 사진 구체, 좌우로 드래그하거나 방향키로 회전');
-  art.append(stage);
-  import('./project-art.js').then(m=>m.mountArt());
-}
-
 export function mountPortfolioHero(){
   const art=document.querySelector('[data-hero-art]');
   if(!art)return;
-  const q=new URLSearchParams(location.search).get('hero');
-  const variant=q==='sphere'?'sphere':(q==='b'||q==='wall')?'wall':'reel';
-  art.closest('.sc-hero')?.setAttribute('data-hero',variant);
-  ({reel:mountReel,wall:mountWall,sphere:mountSphere})[variant](art);
+  mountReel(art);
 }

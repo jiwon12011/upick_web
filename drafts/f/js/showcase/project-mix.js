@@ -11,11 +11,14 @@ export function mountMix(){
   const cover=root.querySelector('.sleeve');
   const ticket=root.querySelector('.mix-ticket');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  // 데이터 0건으로 숨은 섹션(js/showcase/page.js hideEmptySection)은 앨범 순서에서 뺀다 — data-track(색)은 원래 번호 그대로
+  const live=tracks.map((track,i)=>({...track,i})).filter(track=>!document.querySelector(track.section)?.hidden);
+  if(!live.length){ticket.hidden=true;return}
   let current=0;
   function select(index){
-    current=(index+tracks.length)%tracks.length;
-    const track=tracks[current];
-    mix.dataset.track=String(current);
+    current=(index+live.length)%live.length;
+    const track=live[current];
+    mix.dataset.track=String(track.i);
     cover.querySelector('.mix-volume').textContent='VOL. 0'+(current+1);
     cover.setAttribute('aria-label','현재 '+track.label+'. 다음 앨범 보기');
     ticket.href=track.section;

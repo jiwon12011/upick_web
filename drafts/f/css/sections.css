@@ -127,15 +127,6 @@
   background: linear-gradient(180deg, var(--s-soft) 0, #FFF7F2 45%, var(--s-sky) 100%);
 }
 .c-get__inner { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: calc(1100 * var(--px)); }
-.c-get__mark { position: relative; width: calc(280 * var(--px)); height: calc(280 * var(--px)); margin-bottom: calc(28 * var(--px)); }
-.c-get__glow {   /* 라벤더 빛: 정적 radial(filter·blur 없음) */
-  position: absolute;
-  inset: -38%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #B99BF2 0, rgba(185, 155, 242, .45) 45%, rgba(185, 155, 242, 0) 100%);
-  opacity: .4;
-}
-.c-get__u { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
 .c-get__title { margin: 0; font-size: calc(96 * var(--px)); font-weight: 800; line-height: 1.02; letter-spacing: -.04em; color: var(--s-ink); }
 /* 마스크 상승: 바깥이 자르고 안쪽이 올라온다. 아래 여백은 디센더가 잘리지 않게 */
 .c-get__mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
@@ -163,7 +154,6 @@
 .c-get__btn svg { width: calc(22 * var(--px)); height: calc(22 * var(--px)); flex: none; fill: currentColor; }
 @media (max-width: 767px) {
   .c-get { min-height: 72svh; }
-  .c-get__mark { width: calc(180 * var(--px)); height: calc(180 * var(--px)); margin-bottom: calc(20 * var(--px)); }
   .c-get__title { font-size: calc(44 * var(--px)); }
   .c-get__stores { flex-direction: column; gap: calc(12 * var(--px)); width: 100%; max-width: calc(360 * var(--px)); margin-top: calc(36 * var(--px)); }
   .c-get__btn { width: 100%; height: calc(52 * var(--px)); }
@@ -181,24 +171,14 @@
 }
 
 /* =================== 4-1. 다운로드 진입 모션 (js/get-motion.js가 .is-armed → 보이면 .is-in, 1회) ===================
-   U 젤리 안착(떨어져 들어와 납작 → 살짝 늘어남 → 제자리) → 제목 마스크 상승 → 버튼 순차. transform/opacity만.
+   제목 마스크 상승 → 버튼 순차. transform/opacity만. (옛 U 마크 .c-get__mark·젤리 안착은 12-25 제거 — 지금 다운로드 아트는 css/get-art.css)
    reduced-motion·JS 없음 = .is-armed가 안 붙어 이 블록 전체가 무관 */
-.c-get.is-armed .c-get__u { opacity: 0; transform: translateY(-14%) scale(.82); transform-origin: 50% 100%; }
-.c-get.is-armed .c-get__glow { opacity: 0; transform: scale(.7); }
 .c-get.is-armed .c-get__rise { transform: translateY(110%); }
 .c-get.is-armed .c-get__stores li { opacity: 0; transform: translateY(calc(16 * var(--px))); }
-.c-get.is-in .c-get__u { opacity: 1; transform: none; animation: get-jelly 1.25s 1 both; }
-.c-get.is-in .c-get__glow { opacity: .4; transform: none; transition: opacity 1.2s ease .2s, transform 1.4s var(--ease-flow) .2s; }
+.c-get.is-armed .c-get__stores li:focus-within { opacity: 1; transform: none; transition: none; }   /* QA6 P2-3: 등장 전 Tab 도착 = 즉시 보임(js/get-motion.js가 .is-in 고정) */
 .c-get.is-in .c-get__rise { transform: none; transition: transform .9s var(--ease-flow) .3s; }
 .c-get.is-in .c-get__stores li { opacity: 1; transform: none; transition: opacity .6s ease .45s, transform .8s var(--ease-flow) .45s; }
 .c-get.is-in .c-get__stores li + li { transition-delay: .55s; }
-@keyframes get-jelly {
-  0%   { opacity: 0; transform: translateY(-14%) scale(.82); animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
-  42%  { opacity: 1; transform: translateY(0) scale(1.08, .9); animation-timing-function: ease-in-out; }
-  62%  { transform: translateY(-2%) scale(.96, 1.05); animation-timing-function: ease-in-out; }
-  80%  { transform: translateY(0) scale(1.015, .985); animation-timing-function: ease-out; }
-  100% { opacity: 1; transform: none; }
-}
 
 /* =================== 5. CTA 말랑 반응 통일 (스토어 버튼 2종: 고정 .c-store__btn · 다운로드 .c-get__btn) ===================
    hover = 작은 진폭(translateY -2px, 마우스 환경에서만) · 누름 = scale .94(.12s 빠르게) · 놓으면 --ease-jelly(.6s)로 복귀.
@@ -299,3 +279,9 @@
 }
 /* 12/24 R-17: 벤토 iframe이 Tab 포커스를 받을 때 링이 없던 것 — 사이트 포커스 링 한 벌, 프레임 안쪽에 그린다 */
 .c-bento-frame iframe:focus-visible { outline: var(--focus-ring); outline-offset: calc(-1 * var(--focus-w) - var(--focus-offset)); }
+
+/* REVIEW-PLAN A-D8: '진행했던 광고 보러가기' 링크 뒤 빈 띠(1440 링크 → Let's UPICK 아이브로 ≈204px) → 섹션 사이 = 공통 토큰 --sec-y 하나.
+   벤토 iframe 안 첫 블록 윗 패딩(assets/bento-reference.html: clamp(40, 4vw, 72))만큼 이 섹션 아래 패딩에서 뺀다. 모바일(48 + 16 = 64)은 그대로 */
+@media (min-width: 768px) {
+  .c-reel { padding-bottom: max(calc(48 * var(--px)), calc(var(--s-sec-y) - clamp(calc(40 * var(--px)), 4vw, calc(72 * var(--px))))); }
+}

@@ -317,6 +317,9 @@ export function mount(sec) {
 
   function frame(t) {
     raf = 0;
+    // 모바일(≤767)은 30fps 상한(PLAN A-P5): 직전 그리기에서 29ms가 안 지났으면 이번 프레임은 건너뛴다.
+    // 회전·진입·모프·물리는 모두 dt 기준이라 속도는 그대로, 그리는 횟수만 절반
+    if (last && narrow.matches && t - last < 29) { loop(); return; }
     const dt = Math.min(.05, last ? (t - last) / 1000 : .016);
     last = t; now = t;
     if (enterT >= 0 && enterT < 99) { enterT += dt; if (enterT > 2.4) enterT = 99; }

@@ -1,3 +1,0 @@
-/* 히어로 이음매 띠(::after)가 --seam-a(inherits:false)를 상속받게 */
-[data-hero-theme-switch]:focus-within { opacity: 1 !important; }
-.c-hero__stage::after { --seam-a: inherit; --c-y: inherit; --c-d: inherit; }

@@ -26,6 +26,18 @@
 .dock-pending [data-reward-frame] { opacity: 0; animation: dock-safety 0s linear 2.5s forwards; }
 @keyframes dock-safety { to { opacity: 1; } }
 
+/* ---------- B2(12-25): WINNER → 전광판 사이 빈 화면 줄이기(데스크톱) ----------
+   1위 폰 아래 ~ 'Made possible' 사이가 리본 꼬리만 보이는 0.83화면(1440 743px)이었다 → 리워드를 박스 폭의 37%만큼 끌어올려 ≈0.23화면(1440 ≈210px · 1920 ≈280px).
+   margin %는 폭 기준이라 W에 비례. 리본 마지막 점·접점·도킹 좌표는 씬 박스를 실측하므로 그대로 따라온다(리본에 새 동작 없음).
+   .c-reward margin-top으로 주면 박스의 음수 margin-bottom(style.css ≥768)과 상쇄(collapse)되므로 같은 식에 -37%를 더한다 */
+@media (min-width: 1024px) {
+  .c-flow .c-flow__box { margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio) - 37%); }
+}
+/* v2 태블릿(768~1023): 같은 빈칸이 0.35~0.38화면(768 356px · 900 457px) → 박스 폭 14%만 당겨 ≈0.24~0.28화면. 세로 화면이라 1024+보다 적게 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .c-flow .c-flow__box { margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio) - 14%); }
+}
+
 /* ---------- ② 영상 스테이지 ---------- */
 /* 부채로 펼칠 때 기울어진 카드 모서리가 overflow에 잘리지 않게 위아래 여유 */
 .c-reel__stage { padding-block: clamp(calc(12 * var(--px)), calc(1.2 * var(--vw)), calc(24 * var(--px))); }

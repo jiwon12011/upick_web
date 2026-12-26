@@ -234,9 +234,8 @@
 /* .is-celebrating = 2·3위가 바뀔 때의 가벼운 반응(링 플래시 + 타이틀 글로우)만. 1위 등극 축하는 .is-pang(css/winner-burst.css) 하나로 */
 .ps--win .ps-best__title { transition: text-shadow .3s var(--ease-out); }
 .ps--win.is-celebrating .ps-best__title { text-shadow: 0 0 calc(18 * var(--s)) rgba(0,240,255,.5); }
-.ps-best__orbit-glow { opacity: .38; transform-box: view-box; transform-origin: 50% 49%; animation: ps-orbit-breathe 4s ease-in-out infinite; }
-.ps-best__sweep { transform-box: view-box; transform-origin: 50% 49%; animation: ps-orbit-spin 16s linear infinite; }
-.is-culled :is(.ps-best__orbit-glow, .ps-best__sweep) { animation-play-state: paused; }   /* 화면 밖 폰(js/phone.js 컬링) */
+/* 궤도 원판·링 글로우는 정지(12-25 '무한 루프 금지': 예전 16s 회전 + 4s 숨쉬기 제거). 축하 플래시(.ps-best__fx)만 1회 */
+.ps-best__orbit-glow { opacity: .38; }
 .ps--win.is-celebrating .ps-best__fx { animation: ps-orbit-flash 1.1s var(--ease-flow) both; }
 /* 행 아바타 → 1위 사진 비행(js/phone-screen.js): .ps 안 absolute(레이아웃 좌표) → 폰과 함께 기울고 화면 밖은 잘린다. 크기 단위도 화면 --s */
 .ps-avatar-morph {
@@ -248,8 +247,6 @@
   pointer-events: none;
   transform-origin: 0 0;
 }
-@keyframes ps-orbit-spin { to { transform: rotate(360deg); } }
-@keyframes ps-orbit-breathe { 50% { opacity: .52; } }   /* 링 글로우 절반(.72↔1 → .38↔.52) */
 @keyframes ps-orbit-flash {
   0% { filter: brightness(.9); }
   38% { filter: brightness(1.7); }
@@ -269,8 +266,6 @@
   .ps--vote .ps-row, .ps-heart, .ps--win .ps-best__title { transition: none; }
   .ps-spark, .ps-row.is-rank-up .ps-row__crown,
   .ps-row.is-rank-changing, .ps-row.is-rank-changing [data-count],
-  .ps-best__orbit-glow,
-  .ps-best__sweep,
   .ps--win.is-celebrating .ps-best__fx { animation: none; }
 }
 

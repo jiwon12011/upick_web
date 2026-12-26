@@ -1,4 +1,4 @@
-/* 시안 C — 페이지·히어로·flow 배치(정지 레이아웃). 폰은 css/phone.css, 모션은 css/motion.css */
+/* 시안 C — 페이지·히어로·flow 배치(정지 레이아웃). 폰은 css/phone.css */
 
 :root {
   /* 큰 화면 완화 단위(독립 블록 전용): 1440 이하는 1vw 그대로, 넘는 폭은 증가분의 3/4만(1920 ≈ 1.25배), 상한 20px.
@@ -433,11 +433,10 @@ html.no-upattern .c-flow {
   --a-s1-x: calc(var(--a-vote-x) + var(--phone-w) * .69 + var(--step-gap));
   --a-s1-y: var(--a-vote-y);
   --a-s2-x: calc(var(--a-cards-x) - var(--step-gap) - var(--step-w));
-  --a-s2-y: calc(var(--a-cards-y) + var(--step-cards-half, 18cqw));
+  --a-s2-y: calc(var(--a-cards-y) + var(--phone-w) * 1.0496);   /* 02 설명 = U play 폰 세로 중심(폰 높이 = 폭 × 2.0992의 절반). 예전엔 motion.js가 카드 줄 높이를 재서 넣었다 */
   --a-s3-x: calc(var(--a-win-x) - var(--phone-w) * .615 - var(--step-gap) - var(--step-w));
   --a-s3-y: var(--a-win-y);
   --phone-w: max(calc(190 * var(--px)), calc(var(--ribbon-w) * .85));   /* 리본 굵기에 비례(1440=257, 1920=343, 모바일은 190 하한) */
-  --card-w: 14.5cqw;
 
   position: relative;
   width: 100%;
@@ -513,18 +512,6 @@ html.no-upattern .c-flow {
 /* 타이핑 등장(motion.js mountSteps): 글자는 span, 어절 wrapper가 줄바꿈 단위. JS가 시작 상태를 잡는다(JS 없으면 그냥 보임) */
 .c-step__w { display: inline-block; white-space: nowrap; }
 
-/* ---------- 02 CHECK 5칸 미터(js/meter.js): 라벨 + 세그먼트 5칸. 치수는 이 장면 규칙대로 cqw ----------
-   칸 채움 = ::after scaleX(0→1) 한 장(transform만). is-armed 뒤에만 --ease-jelly 전환(첫 적용 때 튀지 않게), reduced는 전환 없음 */
-.c-meter { display: flex; align-items: center; gap: .9cqw; margin-top: .3cqw; }
-.c-meter__label { color: var(--ink-sub); font: 800 clamp(calc(11 * var(--px)), .8cqw, calc(16 * var(--px)))/1 var(--font-body); letter-spacing: .14em; white-space: nowrap; }
-.c-meter__segs { display: flex; gap: .4cqw; }
-.c-meter__segs i { position: relative; width: 2.6cqw; height: max(calc(8 * var(--px)), .9cqw); border-radius: calc(999 * var(--px)); background: rgba(27, 16, 48, .1); }
-.c-meter__segs i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #FF9B63, #E96AB4); transform: scaleX(0); transform-origin: 0 50%; }
-.c-meter__segs i.is-on::after { transform: none; }
-.c-meter.is-armed .c-meter__segs i::after { transition: transform .7s var(--ease-jelly) calc(var(--i) * .08s); }
-/* 모바일 미터는 아래 '모바일' 블록 */
-@media (prefers-reduced-motion: reduce) { .c-meter.is-armed .c-meter__segs i::after { transition: none; } }
-
 @media (min-width: 768px) and (max-width: 1279px) {
   .c-flow__box { --step-w: clamp(calc(240 * var(--px)), 26vw, calc(332 * var(--px))); }
   .c-step { row-gap: calc(16 * var(--px)); }
@@ -542,97 +529,9 @@ html.no-upattern .c-flow {
 .c-phone--vote { left: var(--a-vote-x); top: var(--a-vote-y); }
 .c-phone--win  { left: var(--a-win-x);  top: var(--a-win-y); }
 
-/* ---------- X 카드 스트립: 오른쪽 화면 밖으로 잘린다(body overflow-x: clip) ---------- */
-.c-cards {
-  position: absolute;
-  left: var(--a-cards-x);
-  top: var(--a-cards-y);
-  z-index: 2;
-  display: flex;
-  gap: 1.1cqw;
-  width: max-content;
-  margin: 0;
-  padding: 1.1cqw;
-  list-style: none;
-  border: calc(1 * var(--px)) solid rgba(27, 16, 48, .06);
-  border-radius: 1.4cqw;
-  background: rgba(255, 255, 255, .88);
-  box-shadow: 0 calc(24 * var(--px)) calc(48 * var(--px)) calc(-28 * var(--px)) rgba(59, 47, 143, .35);
-  overflow: clip;   /* 카드 등장(오른쪽에서 밀려 들어옴, scroll.js) 중 FINAL 카드가 흰 패널 밖으로 넘치던 것 → 패널 안에서만 보인다(QA 데스크톱) */
-}
-.c-card {
-  display: flex;
-  flex-direction: column;
-  gap: .8cqw;
-  width: var(--card-w);
-}
-.c-card__post {
-  overflow: hidden;
-  border: calc(1 * var(--px)) solid rgba(27, 16, 48, .08);
-  border-radius: 1cqw;
-  background: #fff;
-}
-.c-card__head {
-  display: flex;
-  align-items: center;
-  gap: .5cqw;
-  padding: .7cqw .8cqw;
-  font-size: clamp(calc(10 * var(--px)), .9cqw, calc(19 * var(--px)));
-  line-height: 1.2;
-}
-.c-card__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.9cqw;
-  aspect-ratio: 1;
-  border-radius: 28%;
-  background: linear-gradient(135deg, #FF8A4C, var(--pink));
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.1cqw;
-}
-.c-card__who {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.c-card__x { flex: none; width: 1.3cqw; height: auto; fill: var(--ink); }
-.c-card__img {
-  width: 100%;
-  height: auto; /* width/height 속성(CLS 방지)이 비율을 덮지 않게 */
-  aspect-ratio: 1 / 1.05;
-  object-fit: cover;
-  object-position: 50% 12%;
-  background: #1b1030;
-}
-.c-card__img--mid { object-position: 50% 24%; }
-.c-card__img--final { object-position: 50% 50%; }
-.c-card__meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .4cqw;
-  margin: 0;
-}
-.c-card__pill {
-  padding: .35cqw 1.2cqw;
-  border-radius: calc(999 * var(--px));
-  background: #E4E1FF;
-  color: #3B2F8F;
-  font: 700 clamp(calc(11 * var(--px)), .85cqw, calc(17 * var(--px)))/1.2 var(--font-body);
-  letter-spacing: .04em;
-}
-.c-card__cap {
-  color: var(--ink-sub);
-  font: 500 clamp(calc(11 * var(--px)), .85cqw, calc(17 * var(--px)))/1.3 var(--font-body);
-}
-
 /* =================== 리워드: 빌보드 블롭 벡터(사진 리빌·도킹, js/dock.js · js/scroll.js) =================== */
 /* 리본 꼬리가 프레임 왼쪽 가장자리 +20px 안쪽(세로 중앙)으로 들어가 숨는다 → 프레임 z(3) > 리본(0).
-   진입 모션은 motion.css가 --rs/--ry를 scale/translate 개별 속성으로 읽는다 → 여기선 그 속성을 쓰지 않는다 */
+   (예전 진입 모션 motion.css --rs/--ry는 마크업 없이 헛돌아 제거) */
 .c-reward {
   position: relative;
   /* #reward는 섹션 앵커: 상단 패딩을 빼고 프레임을 고정 내비 하단 + 비율 여백(1440=32px)에 놓는다. 내비가 큰 화면에서 커져도 같이 따라간다 */
@@ -696,6 +595,7 @@ html.no-upattern .c-flow {
 }
 .c-reward__frame.is-armed.is-docked .c-reward__vector { transform-origin: 50% 55%; animation: c-dock-settle .32s var(--ease-flow, ease-out) both; }
 .c-reward__frame.is-armed.is-docked::after { animation: c-dock-glow .9s ease-out both; }
+@keyframes c-bb-pan { from { transform: none; } to { transform: translateX(-1233.33px); } }   /* 모바일 전광판 패닝(아래 ≤767 규칙에서만 건다) */
 @keyframes c-dock-settle {
   0% { transform: scale(1); }
   38% { transform: scale(.992); }
@@ -713,19 +613,17 @@ html.no-upattern .c-flow {
   .c-reward__frame::after, .c-reward__frame .c-reward__vector { animation: none !important; }
 }
 .c-reward__vector image { width: 100%; height: 100%; }
-.c-reward__frame.is-armed { scale: 1; translate: 0 0; }
 
 /* 데스크톱 좌우 균형(12-10 사용자: VOTE 오른쪽이 비고 CHECK는 너무 왼쪽, YOUR PICK은 오른쪽 치우침 — 1920에서 두드러짐).
    01 폰+설명 → 오른쪽, 02 설명+스트립 → 오른쪽, 03 설명+1위 폰 → 왼쪽. 설명 위치는 목업 앵커에서 계산되므로 앵커만 옮긴다.
    1440 넘는 폭에서는 폰·카드를 1440 비율보다 한 단계 더 키운다(12-10 사용자: 1920에서 목업·CHECK 카드가 작아 보임).
    --xw = 1440 넘는 폭(이하 0) → 모든 값이 폭에 대해 연속(구간 경계에서 튀지 않음). 1920: 폰 ≈ 381px(1440 비율이면 343), 카드 ≈ 292px,
    세 폰의 가로 자리는 맨 아래 '바깥 여백' 블록의 --pin-x가 정한다.
-   cqw는 이 변수를 쓰는 자손(.c-phone·.c-card·.c-cards) 기준으로 풀리므로 = .c-flow__box 폭 */
+   cqw는 이 변수를 쓰는 자손(.c-phone) 기준으로 풀리므로 = .c-flow__box 폭 */
 @media (min-width: 1280px) {
   .c-flow__box {
     --xw: max(0px, 100cqw - calc(1440 * var(--px)));
     --phone-w: calc(var(--ribbon-w) * .85 + var(--xw) * .08);
-    --card-w: calc(14.5cqw + var(--xw) * .03);
   }
 }
 
@@ -743,7 +641,6 @@ html.no-upattern .c-flow {
     --box-pb: 0px;   /* 12-10 모바일 2차: 1위 폰 잘림선 = 박스 바닥(리워드가 바로 이어 올라온다) */
     --a-win-x: 56%;
     --a-win-y: calc(100% - var(--box-pb) - var(--phone-h) * (.5 - var(--phone-crop)));
-    --card-w: min(calc(340 * var(--px)), calc(100cqw / 1.18 - calc(12 * var(--px))));   /* 약 1.18장 보임(카드+간격 12 = 화면/1.18): 다음 카드가 살짝 */
     aspect-ratio: auto;
     display: flex;
     flex-direction: column;
@@ -782,10 +679,6 @@ html.no-upattern .c-flow {
   .c-step__title { margin: 0; font-size: calc(24 * var(--px)); scroll-margin-top: calc(96 * var(--px)); }
   .c-step--win .c-step__title { scroll-margin-top: calc(96 * var(--px)); }
   .c-step__desc { max-width: none; min-height: 0; font-size: calc(15 * var(--px)); }
-  .c-meter { gap: 3cqw; margin-top: calc(2 * var(--px)); }
-  .c-meter__label { font-size: calc(13 * var(--px)); }
-  .c-meter__segs { gap: 1.2cqw; }
-  .c-meter__segs i { width: 7cqw; height: calc(8 * var(--px)); }
 
   /* 폰: 흐름 속 가운데(1위 폰은 리본 왼쪽 레인이 보이게 살짝 오른쪽). 아래 20%는 마스크로 크림에 녹이고 그만큼 레이아웃에서 뺀다
      (마스크는 3D 문맥 밖 상자에만 → 슬래브 preserve-3d는 그대로) */
@@ -807,47 +700,6 @@ html.no-upattern .c-flow {
   .c-flow .c-phone .phone { top: 5.6604%; left: 11.5385%; right: 11.5385%; bottom: 0; }
   .c-flow .c-phone--win { left: 6%; }
   .c-flow .c-phone .phone__shadow { display: none; }   /* 잘린 아래쪽이라 보이지 않는다 */
-
-  /* 02 CHECK X 카드: 가로 스와이프(scroll-snap). 화면 끝까지 흐르고 1.2장 + 다음 카드 살짝.
-     리본은 이 줄 뒤로 지나간다(모바일은 앞 레이어 구멍 없음 — 스와이프하면 구멍이 어긋나므로, js/ribbon.js measureFront) */
-  .c-cards {
-    position: relative;
-    left: auto; top: auto;
-    gap: calc(12 * var(--px));
-    width: auto;
-    margin: calc(12 * var(--px)) 0 0;
-    padding: calc(4 * var(--px)) calc(16 * var(--px)) calc(18 * var(--px));
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    overflow: auto hidden;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: calc(16 * var(--px));
-    scrollbar-width: none;
-    touch-action: pan-x pan-y;
-  }
-  .c-cards::-webkit-scrollbar { display: none; }
-  .c-card {
-    flex: none;
-    gap: calc(10 * var(--px));
-    padding: calc(10 * var(--px));
-    border: calc(1 * var(--px)) solid rgba(27, 16, 48, .06);
-    border-radius: calc(20 * var(--px));
-    background: rgba(255, 255, 255, .94);
-    box-shadow: 0 calc(14 * var(--px)) calc(28 * var(--px)) calc(-20 * var(--px)) rgba(59, 47, 143, .45);
-    scroll-snap-align: start;
-  }
-  .c-card__post { border-radius: calc(14 * var(--px)); }
-  .c-card__head { gap: calc(8 * var(--px)); padding: calc(10 * var(--px)) calc(12 * var(--px)); font-size: calc(14 * var(--px)); }
-  .c-card__icon { width: calc(24 * var(--px)); font-size: calc(13 * var(--px)); border-radius: calc(7 * var(--px)); }
-  .c-card__who { font-weight: 600; }
-  .c-card__x { width: calc(16 * var(--px)); }
-  .c-card__img { aspect-ratio: 16 / 10; }
-  .c-card__meta { flex-direction: row; justify-content: center; gap: calc(8 * var(--px)); }
-  .c-card__pill { padding: calc(4 * var(--px)) calc(12 * var(--px)); font-size: calc(13 * var(--px)); }
-  .c-card__cap { font-size: calc(14 * var(--px)); }
 }
 
 /* 리워드·리본 토큰 모바일 */
@@ -865,7 +717,14 @@ html.no-upattern .c-flow {
      135만 밀면 'usic'은 빠지지만 그 아래 왼쪽 'pelé' 간판이 반쯤 잘렸다 → 둘 다 빠지는 225. 세로 여분 400은 위 1/3 · 아래 2/3(군중)에서 던다.
      대가: 표시 밀도 1.61x → 1.21x(파일 교체 없이 가능한 범위). U 전광판이 화면 중심이 된다 */
   .c-reward__vector { overflow: hidden; }   /* 커진 상자가 viewBox 밖으로 넘친 부분을 자른다(리빌 clip-path가 없는 정적·reduced-motion 상태에서도) */
-  .c-reward__vector image { x: -300px; y: -133px; width: 1200px; height: 1600px; }   /* SVG 사용자 단위(viewBox 900×1200 기준) — --px 변환 대상 아님 */
+  /* 12-26 피드백("잘리는데, 왼쪽부터 오른쪽까지 한 번 샤악 다 보이게"): 세로 크롭 파일 대신 가로 사진(16:9)을 높이에 맞춰 cover(폭 2133.33 단위)로 넣는다.
+     확대 없음(cover 그대로) — 이동만. 정적(JS 없음·reduced-motion) = 가운데(-616.67). 리빌 무장 중엔 왼쪽 끝에서 기다렸다가
+     사진이 다 열리면(.is-panned, js/scroll.js renderDock) 오른쪽 끝(-1233.33)까지 한 번 훑는다. 되감아 사진이 다시 닫히면(rv 0) 왼쪽 끝으로 재무장.
+     SVG 자식 transform이라 합성이 아닌 재래스터지만 상자가 화면 폭 하나(≈374×499)이고 1.6s 한 번뿐 */
+  .c-reward__vector image { x: 0; y: 0; width: 2133.33px; height: 1200px; transform: translateX(-616.67px); }   /* SVG 사용자 단위(viewBox 900×1200 기준) — --px 변환 대상 아님 */
+  .c-reward__frame.is-armed .c-reward__vector image { transform: none; }
+  .c-reward__frame.is-armed.is-panned:not(.is-pan-scrub) .c-reward__vector image { animation: c-bb-pan 1.6s cubic-bezier(.45, 0, .2, 1) .08s both; }   /* B3(12-25): 도킹 연출이 살아 있으면(.is-pan-scrub) js/dock.js가 스크롤만큼 옮긴다 — 이 시간 팬은 연출이 꺼진 경우의 대비책 */
+  @media (prefers-reduced-motion: reduce) { .c-reward__frame .c-reward__vector image { transform: translateX(-616.67px) !important; animation: none !important; } }
   /* 아래 여백: 리워드 아래 패딩 + 캐러셀 상단 패딩이 겹쳐 블롭 밑이 크게 비었다 → 리워드 쪽 하단 패딩 0
      (모바일은 영상 섹션 헤더도 숨기지 않는다 — js/dock.js) */
   .c-reward { padding-bottom: 0; }

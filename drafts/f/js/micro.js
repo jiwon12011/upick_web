@@ -378,6 +378,7 @@ function listenPulse() {
 
 function init() {
   if (!microOn()) return;
+  import('./pill-flip.js').then((m) => m.mountPillFlip()).catch(() => {});   // A-M5 활성 알약 이동(탭·필터·페이지 번호가 있는 페이지에서만 할 일이 있다)
   autoBind();
   listen();
   listenPulse();

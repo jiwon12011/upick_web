@@ -1,20 +1,8 @@
-.preview-switch{position:fixed;z-index:99999;bottom:max(calc(14 * var(--px)),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;padding:calc(5 * var(--px));background:#201932f5;box-shadow:0 calc(6 * var(--px)) calc(30 * var(--px)) #28153533;border-radius:calc(40 * var(--px));white-space:nowrap}
-.preview-switch :is(a,button){background:none;border:none;color:white;text-decoration:none;padding:calc(10 * var(--px)) clamp(calc(8 * var(--px)),1.25vw,calc(22 * var(--px)));font:650 clamp(calc(12 * var(--px)),1vw,calc(16 * var(--px)))/1.25 var(--font-body);border-radius:calc(28 * var(--px));cursor:pointer}
-.preview-switch button[aria-pressed=true]{background:#fff;color:#271d3d}
-.preview-switch button:last-child{font-size:calc(20 * var(--px));padding-block:calc(4 * var(--px))}
-/* 히트 영역만 위아래로(바 패딩 5px 안까지) 넓힘 — 보이는 크기는 그대로 */
-.preview-switch :is(a,button){position:relative}
-.preview-switch :is(a,button)::after{content:'';position:absolute;left:0;right:0;top:50%;height:max(100%,calc(44 * var(--px)));translate:0 -50%}
-@media (hover: hover) { .preview-switch button:hover {color:#ff69aa} }
-:is([data-v=E],[data-v=F]) .ab-hero__sub {font-size:clamp(calc(20 * var(--px)),1.95vw,calc(37 * var(--px)));color:var(--ab-ink);letter-spacing:-.04em;text-wrap:balance}
-:is([data-v=E],[data-v=F]) .ab-hero__sub b{color:#c52e68}
-[data-v=E] .ab-hero__inner{isolation:isolate}
-.signature{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
+[data-v=F] .ab-hero__sub {font-size:clamp(calc(20 * var(--px)),1.95vw,calc(37 * var(--px)));color:var(--ab-ink);letter-spacing:-.04em;text-wrap:balance}
+[data-v=F] .ab-hero__sub b{color:#c52e68}
 [data-v=F]{--hero-fade-to:var(--ab-bg-alt);background:var(--hero-fade-layer,linear-gradient(transparent,transparent)),radial-gradient(ellipse at 78% 47%,#e9dfff,transparent 56%),linear-gradient(130deg,#fffbf7,#faf8ff)}
 [data-v=F] .ab-hero__line--korea{margin-left:.38em}
 @media(min-width:768px){
- [data-v=E] .ab-hero__mark{font-size:min(13vw,calc(238 * var(--px)),23vh)}
- [data-v=E] .ab-hero__line--korea{margin-right:3vw}
  [data-v=F] .ab-hero__mark{font-size:min(10vw,calc(183 * var(--px)),20vh)}
  [data-v=F] .preview-art{width:48%}
 }
@@ -22,20 +10,14 @@
  [data-v=F] .ab-hero__mark{font-size:15vw}
  [data-v=F] .ab-hero__line--korea{margin-left:auto}
  [data-v=F] .preview-art{width:min(66vw,calc(300 * var(--px)))}
- [data-v=E] .signature{height:82%;stroke-width:5px;opacity:.6}
- [data-v=E] .ab-hero__mark{font-size:14vw}
 }
 @media(prefers-reduced-motion:no-preference){
- .signature path{stroke-dasharray:1;animation:draw-line 2.1s cubic-bezier(.45,0,.25,1) both}
- [data-v=E] [data-ab-hero-word]{animation-delay:calc(.12s + var(--k)*.075s)}
  [data-v=F] .preview-art{animation:orbit-in 1.3s ease-out both}
 }
 @keyframes orbit-in{from{opacity:0;scale:.85;translate:6% 0}}
 
 .ab-hero[data-v] .ab-hero__inner{position:relative}
-[data-v=E] .world-art,[data-v=F] .signature{display:none}
 .preview-art{position:absolute;width:48%;aspect-ratio:1;right:-2%;top:50%;transform:translateY(-50%);container-type:inline-size}
-@keyframes draw-line{from{stroke-dashoffset:1}}
 @media(min-width:768px){
  .ab-hero[data-v]{align-items:flex-start;padding-top:calc(var(--nav-top) + var(--nav-h) + clamp(calc(72 * var(--px)),6vw,calc(112 * var(--px))));min-height:94svh}
  [data-v=F] .world-art{top:53%}
@@ -46,11 +28,10 @@
  .preview-art{position:relative;top:auto;right:auto;transform:none;margin:calc(24 * var(--px)) auto 0;order:2}
  .ab-hero__toc{order:1;margin-top:calc(14 * var(--px))}   /* R5(F-R4 R4-7): 칩을 카피 바로 아래(vote와 같은 순서·간격 14) → 아트는 그 아래 24 */
 }
-@media(prefers-reduced-motion:reduce){[data-v=E] .signature path{stroke-dasharray:none}}
 
 /* 반응형 정리(RESPONSIVE-AUDIT 12/23) — vote·portfolio·projects 히어로와 같은 규칙 */
-:is([data-v=E],[data-v=F]) .ab-hero__sub{letter-spacing:var(--ls-copy,-.02em)}
-@media(max-width:767px){:is([data-v=E],[data-v=F]) .ab-hero__sub{letter-spacing:var(--ls-body,-.01em)}}
+[data-v=F] .ab-hero__sub{letter-spacing:var(--ls-copy,-.02em)}
+@media(max-width:767px){[data-v=F] .ab-hero__sub{letter-spacing:var(--ls-body,-.01em)}}
 @media(min-width:768px) and (max-width:1023px){
  .ab-hero[data-v]{min-height:auto;padding-top:var(--sub-hero-top-tab);padding-bottom:var(--sub-hero-bottom-tab)}
  /* 높이가 줄면서 지구본이 서브카피 끝과 겹치던 것 → 카피는 왼쪽 60%에서 줄바꿈 */

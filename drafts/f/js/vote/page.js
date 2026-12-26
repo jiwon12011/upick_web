@@ -1,13 +1,12 @@
 import { EASE } from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease-out)
 import { mountHero, glassTilt } from './hero.js';
 import { getMonthlyResults, getGrandPick, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
-import { node, mark, stateMark, statusLabel } from './marks.js';
+import { node, mark, stateMark } from './marks.js';
 import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
 import { mountGrandPick } from './grand-pick.js';
 import { revealCards } from '../reveal.js';   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
 
-// 상세는 v2가 기본. ?detail=v1 이면 이전 팝업.
-const detailV2 = new URLSearchParams(location.search).get('detail')!=='v1'; // 기본 = 새 상세(v2). 이전 팝업 비교: ?detail=v1
+// 상세 = v2(js/vote/detail-v2.js). 이전 팝업 비교(?detail=v1)는 12-25 제거
 let pollOrder = [];   // 지금 목록에 보이는 순서(상세의 이전·다음용)
 let listReady;        // 목록 로드 완료 신호(딥링크로 바로 열 때 순서를 기다림)
 
@@ -152,13 +151,13 @@ async function monthly() {
 async function grandPick() {
   const box = $('#grand-list');
   try {
-    const { goal, updatedAt, artists } = await getGrandPick();
+    const { updatedAt, artists } = await getGrandPick();
     $('#grand-asof').textContent = asOf(updatedAt);
     if (!artists.length) {
-      box.replaceChildren(node('p','vote-empty','아직 표시할 달성 현황이 없습니다.'));
+      box.replaceChildren(node('p','vote-empty','아직 표시할 뱃지 현황이 없습니다.'));
       return;
     }
-    mountGrandPick(box, { goal, artists }, media);
+    mountGrandPick(box, artists);
   } catch { retry(box,grandPick); }
 }
 
@@ -215,7 +214,6 @@ async function catalogue() {
 }
 
 const dialog = $('#poll-detail');
-const body = $('#detail-body');
 let request = 0;
 function closeDetail() {
   if (history.state?.voteOverlay) history.back();
@@ -231,21 +229,6 @@ dialog.onclick = event => {
   const b = dialog.getBoundingClientRect();
   if (event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom) closeDetail();
 };
-
-function rankingList(ranking) {
-  const list = node('ol','vote-standings');
-  const total = ranking.reduce((sum,row)=>sum+row.votes,0);
-  for (const {rank,artist,votes} of ranking) {
-    const row = node('li');
-    const share = total ? votes/total*100 : 0;
-    const line = node('div','vote-bar');
-    line.style.setProperty('--share',share+'%');
-    row.append(node('strong',null,rank+'위'),node('b',null,artist.name),
-      node('span',null,number.format(votes)+'표'),line);
-    list.append(row);
-  }
-  return list;
-}
 
 // 상세 팝업 → 앱 투표 화면 바로가기. 주소는 data.js의 APP_VOTE_URL 한 곳에서 관리.
 function appLink(poll) {
@@ -268,32 +251,15 @@ function appLink(poll) {
 async function route() {
   const token = ++request;
   if (!location.hash.startsWith('#vote/')) {
-    if (dialog.open) detailV2 ? closeAnimated(dialog) : dialog.close();
+    if (dialog.open) closeAnimated(dialog);
     return;
   }
-  if (detailV2) return routeV2(token);
-  const title = node('h2',null,'투표 정보');
-  title.id = 'detail-title';
-  body.replaceChildren(title,node('p',null,'불러오는 중…'));
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop=0;
-  try {
-    const poll = await getPoll(decodeURIComponent(location.hash.slice(6)));
-    if (request!==token) return;
-    title.textContent=poll.title;
-    const heading = poll.status==='open'?'투표 현황':'최종 결과';
-    body.replaceChildren(node('small',null,statusLabel(poll)+' · '+period(poll)),title,
-      ...(poll.description ? [node('p',null,poll.description)] : []),appLink(poll),node('h3',null,heading),
-      poll.ranking.length ? rankingList(poll.ranking) : node('p',null,'아직 투표 결과가 없습니다.'),
-      node('small',null,[asOf(poll.updatedAt),appNote].filter(Boolean).join(' · ')));
-  } catch {
-    if (request===token) { retry(body,route); body.prepend(title); }
-  }
+  return routeV2(token);
 }
 
 // v2: 껍데기·이전/다음·끌어내려 닫기는 detail-v2.js, 데이터와 주소는 여기서.
-let v2, v2dir = null;
-if (detailV2) v2 = setupDetailV2(dialog, {
+let v2dir = null;
+const v2 = setupDetailV2(dialog, {
   close: closeDetail,
   // 이전·다음은 기록을 쌓지 않는다 → 브라우저 '뒤로'는 언제나 '닫기'
   go(id, dir) {
@@ -323,15 +289,14 @@ $('#poll-list').addEventListener('click',event=>{
   if (!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
   event.preventDefault();
   history.pushState({voteOverlay:true},'',link.href);
-  // Poster Relay(M2): 누른 카드의 배너가 상세 배너로 커지며 열린다(./detail-v2.js). v1 팝업은 기존대로
-  if (detailV2) relayOpen(dialog,link,route);
-  else route();
+  // Poster Relay(M2): 누른 카드의 배너가 상세 배너로 커지며 열린다(./detail-v2.js)
+  relayOpen(dialog,link,route);
 });
 window.addEventListener('hashchange',route);
 document.querySelectorAll('.vote-demo').forEach(el => { el.hidden=!isDemo; });
 mountHero();
 monthly();
-// 단상의 무한 반짝임(podium-shine·crown)은 화면 밖에서 멈춘다 — CSS .vote-stage.is-offscreen
+// 단상 반짝임(podium-shine·crown, 2회)은 화면 밖에서 대기한다 — CSS .vote-stage.is-offscreen
 {
   const stage = $('.vote-stage');
   if (stage) new IntersectionObserver(([entry]) => stage.classList.toggle('is-offscreen', !entry.isIntersecting)).observe(stage);

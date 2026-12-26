@@ -71,7 +71,7 @@
 .updemo__poster-mark, .updemo__poster-name { position: relative; }
 .updemo__poster-mark { font-size: calc(11 * var(--du)); letter-spacing: .14em; }
 .updemo__poster-name { font-size: calc(23 * var(--du)); font-weight: 800; }
-.updemo__meta, .updemo__title, .updemo__period, .updemo__progress {
+.updemo__meta, .updemo__title, .updemo__progress {
   margin-left: calc(16 * var(--du));
   margin-right: calc(16 * var(--du));
 }
@@ -89,7 +89,6 @@
   color: #fff;
 }
 .updemo__title { margin-top: calc(8 * var(--du)) !important; font-size: calc(16 * var(--du)); font-weight: 700; }
-.updemo__period { margin-top: calc(4 * var(--du)) !important; color: #aaa; font-size: calc(11 * var(--du)); }
 .updemo__progress {
   display: flex;
   align-items: center;
@@ -159,7 +158,6 @@
   color: #fff;
 }
 .updemo__actions [data-updemo-confirm] { background: var(--mint); color: #09271d; border-color: transparent; }
-.updemo__note { margin-top: calc(12 * var(--du)) !important; color: #aaa; font-size: calc(10 * var(--du)); line-height: 1.5; }
 .updemo [data-updemo-status] { color: var(--mint); font-size: calc(11 * var(--du)); }
 @media (prefers-reduced-motion: no-preference) {
   .updemo__sheet:not([hidden]) { animation: updemo-sheet-in .35s var(--ease-out) both; }

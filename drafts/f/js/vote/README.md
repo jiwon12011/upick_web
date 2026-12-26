@@ -18,7 +18,7 @@ js/vote/data.js의 네 비동기 함수를 실제 서비스 호출로 교체하�
 - category는 { id, name }입니다. name이 그대로 탭 글자가 되고, 탭 순서는 배열에서 처음 나온 순서입니다. 부문이 1개이거나 category가 없으면 탭을 숨깁니다. 현재 "부문 A/B"는 자리표시이며 실제 부문명은 확인이 필요합니다.
 - 월 목록은 모든 부문의 합집합입니다. 고른 월·부문의 항목이 없으면 "이 달에는 해당 부문의 결과가 없습니다.", 항목은 있는데 ranking이 비면 "결과 집계 중입니다."로 표시합니다.
 - updatedAt(ISO 8601)은 한국 날짜로 바꿔 "YYYY.MM.DD 기준"으로 표시합니다(히어로, 그랜드픽, 상세 팝업 공통). 값이 없으면 문구를 숨깁니다.
-- getGrandPick의 goal은 목표 뱃지 개수(숫자)이며 화면의 뱃지 칸 수가 됩니다. artists는 { artist, badges } 배열이고 받은 순서대로 표시합니다. badges가 0이면 빈 칸, goal 이상이면 "달성"입니다. 예시의 5개는 임의 값이며 제도 설명은 확인 전이라 화면에 넣지 않았습니다.
+- getGrandPick의 artists는 { artist, badges } 배열입니다. 화면은 badges 많은 순(같으면 받은 순서)으로 "지금 가진 뱃지 개수"만 보여 줍니다 — goal은 화면에 쓰지 않습니다(순위·목표·분모 표시 없음). artist.image(원형 사진 URL)가 없거나 로드에 실패하면 artist.color 원 + 이니셜로 대신합니다.
 - Artist는 id, name, group, badge, image, color를 받습니다. group은 그룹명 또는 null(개인), badge는 앱 투표 화면에서 이름 앞에 육각 왕관 뱃지가 붙는지 여부(참/거짓)입니다. image는 공개 이미지 URL 또는 null, color는 대체 배경색입니다.
 - ranking은 { rank, artist, votes } 배열입니다. rank와 votes는 숫자입니다. 서버에서 순위·동률을 확정해 순서대로 전달합니다. 월별 시상대는 1·2·3위 각 한 명, 상세 화면은 전 후보를 사용합니다. 득표율(%)은 앱에 없어 표시하지 않습니다. 상세의 원형 링은 1위 득표수 대비 비율이며, 앱 화면(screen-vote.webp)의 링과 득표수를 비교해 추정한 규칙이라 확인이 필요합니다.
 - PollSummary는 id, title, status, start, end, updatedAt, leader, banner, bannerText, color를 받습니다. id는 바뀌지 않는 문자열입니다. status는 open 또는 closed입니다. 시각은 시간대를 포함한 ISO 8601입니다.

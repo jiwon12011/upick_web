@@ -3,6 +3,8 @@
 // - 스킵 없음이 기본: 인트로 동안 휠·터치 이동·스크롤 키만 preventDefault(overflow 잠금 없음 = CLS 0), 끝나면 즉시 리스너 해제
 // - 탭 숨김 = 전체 일시정지(시계 t0를 숨긴 시간만큼 민다, WAAPI·오버레이 CSS 애니메이션도 멈춤) → 돌아오면 이어 재생
 // - 재생 중 reduced-motion을 켜면 / cap(벽시계 5.0s)을 넘기면 forceEnd(150ms 페이드 → end)
+// - hold(true|false): 장면이 "기다려"를 걸면 장면 시계만 멈춘다(영상 버퍼링 등). rAF·onFrame은 계속 돌고(재개 감지), 멈춘 시간은 t0를 밀어 cap에서도 빠진다.
+//   상한 HOLD_CAP(누적 벽시계)을 넘기면 셸이 스스로 풀어 준다(장면 버그로 영원히 멈춰 있지 않게)
 // - end() 2단(종료 프레임 롱태스크 분할): ① 같은 프레임 = 장면 정리·애니메이션 cancel·오버레이 제거·젤리 U 일반 모드
 //   ② 다음 태스크 = html.intro-on·intro-run·data-intro 해제(문서 전체 스타일 재계산: color-scheme 전환) → relayout → upick:intro-end → done
 // - 셸은 main.js보다 먼저 뜬다(head가 module script로 시작, js/intro-variant.js) → 젤리 U는 attach(jelly)로 나중에 받는다
@@ -14,6 +16,7 @@ import { BRAND_COLORS as B } from './brand.js';
 const SCROLL_KEYS = new Set([' ', 'Spacebar', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 const CAP = 5.0;          // 벽시계 상한(s). 장면이 DURATION(장면 초) × PACE를 더 길게 선언하면 그만큼 + 0.6s로 늘린다
 const FADE_MS = 150;      // forceEnd·건너뛰기 페이드
+const HOLD_CAP = 12;      // hold 누적 상한(s, 벽시계). 장면이 자기 예산(intro-earth HOLD_MAX)을 먼저 쓰고, 이건 최후 안전장치
 const SEEN_KEY = 'upick:intro-seen';
 const mark = (name) => { try { performance.mark(name); } catch {} };
 
@@ -65,11 +68,12 @@ export function createShell({ kind }) {
   const events = [];       // { t, fn } 장면 초 오름차순
   const frames = new Set();
   let PACE = 1, cap = CAP, t0 = 0, started = false, ended = false, settled = false, forced = false, raf = 0, hiddenAt = 0, held = [], cleanup = null, skipBtn = null;
+  let holdAt = 0, holdSum = 0, holdAnims = [];   // hold: 시작 시각(performance.now, 0 = 아님) · 누적(ms) · 멈춘 WAAPI
   let jelly = null;   // attach 전이면 null(main.js 부트 전). 붙을 때 이미 끝났으면 그때 일반 모드로
   let th = 0, tu = 0, tuScene = null, hand = {}, uDone = false, heroAnims = [];   // tu = 3D U 등장 시작(performance.now), hand = handoff 옵션   // 핸드오프 실제 시각(performance.now, 0 = 아직), U 등장 종료, 히어로 등장 애니메이션(오버레이 밖: end 뒤에도 끝까지 돈다)
 
   // 장면 시계(초, PACE 나눈 값). 시작 전 0, ?introt면 고정
-  const clock = (now = performance.now()) => (freezeAt !== null ? freezeAt : started ? Math.max(0, (now - t0) / 1000 / PACE) : 0);
+  const clock = (now = performance.now()) => (freezeAt !== null ? freezeAt : started ? Math.max(0, ((holdAt || now) - t0) / 1000 / PACE) : 0);
   const wall = (now) => (now - t0) / 1000;
 
   const shell = {
@@ -93,6 +97,19 @@ export function createShell({ kind }) {
       return a;
     },
     end: () => end(),
+    // 장면 시계 멈춤/재개(영상 버퍼링 동안 연출이 앞서 가지 않게). 중복 호출 무해. 반환 = 현재 hold 여부
+    hold(on) {
+      if (!started || ended || forced || freezeAt !== null) return false;
+      const now = performance.now();
+      if (on && !holdAt) {
+        if (holdSum >= HOLD_CAP * 1000) return false;
+        holdAt = now;
+        holdAnims = [...new Set(overlay.getAnimations({ subtree: true }).concat(anims))].filter((a) => a.playState === 'running');
+        holdAnims.forEach((a) => a.pause());
+      } else if (!on && holdAt) release(now);
+      return !!holdAt;
+    },
+    get held() { return !!holdAt; },
     // 장면이 패널을 걷기 ~0.4s 전에 부른다: at(t, () => …)와 같은 시각 의미. 안 부르면 end()가 그 자리에서 대신 한다
     // 옵션(선택, push가 씀): { uAt, poseAt(now, J), uDur } — 3D U 등장만 장면 uAt초로 따로 미루고 장면이 준 포즈 함수로 등장시킨다
     //   heroDelay(s): 제목·오브·내비·스토어 등장 지연 추가(기본 0). quiet: 제목을 젤리 팝 대신 조용한 페이드업으로
@@ -114,10 +131,11 @@ export function createShell({ kind }) {
     if (freezeAt !== null) { a.pause(); a.currentTime = freezeAt * PACE * 1000; return; }
     if (!started || hiddenAt) {
       a.pause();
-      a.currentTime = started ? hiddenAt - t0 : 0;
+      a.currentTime = started ? (holdAt ? Math.min(holdAt, hiddenAt) : hiddenAt) - t0 : 0;
       if (hiddenAt) held.push(a);
       return;
     }
+    if (holdAt) { a.pause(); a.currentTime = holdAt - t0; holdAnims.push(a); return; }
     a.startTime = t0;   // document.timeline 시각 = performance.now 기준
   }
 
@@ -142,11 +160,20 @@ export function createShell({ kind }) {
     kick();
   };
 
+  function release(now) {
+    holdSum += now - holdAt;
+    t0 += now - holdAt;
+    holdAt = 0;
+    holdAnims.forEach((a) => a.play());
+    holdAnims = [];
+  }
+
   function kick() { if (!raf && !ended && !hiddenAt) raf = requestAnimationFrame(loop); }
   function loop(now) {
     raf = 0;
     if (ended || hiddenAt) return;
-    if (freezeAt === null && !forced && wall(now) > cap) { forceEnd(); return; }
+    if (holdAt && holdSum + now - holdAt >= HOLD_CAP * 1000) release(now);   // 최후 안전장치
+    if (freezeAt === null && !forced && !holdAt && wall(now) > cap) { forceEnd(); return; }
     const t = clock(now);
     try {
       while (!forced && !ended && events.length && t >= events[0].t) events.shift().fn(t);
@@ -297,7 +324,7 @@ export function createShell({ kind }) {
       held = [...new Set(overlay.getAnimations({ subtree: true }).concat(anims))].filter((a) => a.playState === 'running');
       held.forEach((a) => a.pause());
     } else if (hiddenAt) {
-      if (started) t0 += performance.now() - hiddenAt;
+      if (started) { const dt = performance.now() - hiddenAt; t0 += dt; if (holdAt) holdAt += dt; }
       hiddenAt = 0;
       held.forEach((a) => a.play());   // 멈췄던 것만 → startTime이 밀린 t0와 맞게 다시 잡힌다
       held = [];

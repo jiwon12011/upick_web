@@ -39,20 +39,23 @@
 /* ---------- 왕관 뱃지: 제자리 ---------- */
 /* 제자리가 1위 폰 상태바 시계(4:21)를 덮었다(F-R1 PHONE P2-14) → 폰 왼쪽 위 베젤 모서리에만 걸치게 바깥으로 뺀다.
    decor.css(.c-crown)보다 뒤에 로드되지 않으므로 명시도로 이긴다. 팝아웃 착지 좌표는 매번 재므로 JS 영향 없음 */
+/* 12-25 REVIEW-PLAN A-M1: 왼쪽 위 바깥 → 폰 안쪽 오른쪽 위(앱 상단 STORE·공유 자리, 시계 4:21과 CONGRATULATIONS는 비움).
+   바깥 자리는 계속 스크롤하면 안착 순간 내비에 닿아 두 번째 컨페티가 잘렸고, 390에선 왼쪽 화면 밖으로 2px 나갔다.
+   모든 폭 공통(아래 768~1023 예외는 바깥 자리용이라 걷어냄) */
 .c-decor .c-crown {
-  left: calc(var(--a-win-x) - var(--phone-w) * .69);   /* R5(F-R4 R4-10): .64 → .69 — 보이는 왕관 ↔ 시계 글자 1440 2.4 → 14px(1024~1920 ≥12) */
-  top: calc(var(--a-win-y) - var(--phone-w) * 1.0);
+  left: calc(var(--a-win-x) + var(--phone-w) * .17);
+  top: calc(var(--a-win-y) - var(--phone-w) * .86);
 }
 
 /* ---------- 왕관 뱃지: 누르는 대상 ---------- */
 .c-crown.is-tappable { pointer-events: auto; cursor: pointer; }
 /* 팡: 폰 안 1위 사진에서 튀어나와 제자리로 날아와 안착 — GSAP 타임라인(js/winner-burst.js popOut)이 .c-crown transform을 쓴다.
    .c-crown 자체엔 다른 transform이 없다(착지·둥실은 안쪽 층, 마우스 끌림은 .c-crown__img 개별 translate/rotate) */
-/* 어포던스: 첫 팡 뒤부터 뱃지 뒤에 은은한 후광이 5초마다 한 번 번진다(누를 수 있다는 신호, 과하지 않게) */
+/* 어포던스: 첫 팡 뒤 뱃지 뒤에 은은한 후광이 5초 간격으로 2번만 번지고 멈춘다(누를 수 있다는 신호, 무한 반복 없음) */
 .c-crown.is-crowned::after {
   content: ""; position: absolute; z-index: -1; left: 50%; top: 46%; width: 90%; aspect-ratio: 1; translate: -50% -50%;
   border-radius: 50%; background: radial-gradient(closest-side, #ffc35c66, #ffc35c00);
-  opacity: 0; animation: wb-halo 5s ease-in-out 1.5s infinite;
+  opacity: 0; animation: wb-halo 5s ease-in-out 1.5s 2;
 }
 @keyframes wb-halo { 0%, 70%, 100% { opacity: 0; transform: scale(.8); } 82% { opacity: 1; transform: scale(1.15); } }
 .c-crown.is-offscreen::after { animation-play-state: paused; }
@@ -85,15 +88,7 @@
    시계(4:21) 글자는 폰 왼쪽 +8 → 왕관 폭(≈78)이 들어갈 자리는 폰 왼쪽이 ≥100인 900+ 에서만 생긴다.
      900~1023: 1440처럼 폰 모서리 왼쪽에 걸침(폰과 겹침 18 → 46, 시계와 ≥12).
      768~899: 왼쪽 자리가 없어(보이는 왼쪽 22 = 여백 32에서 10 바깥까지) 시계 위로 — 겹침 14 → 24~28, 시계와 7.7(768)~25 */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .c-decor .c-crown {
-    left: max(calc(var(--a-win-x) - var(--phone-w) * .72), calc(var(--content-gutter) + var(--phone-w) * .13));
-    top: calc(var(--a-win-y) - var(--phone-w) * 1.06);
-  }
-}
-@media (min-width: 768px) and (max-width: 899px) {
-  .c-decor .c-crown { top: calc(var(--a-win-y) - var(--phone-w) * 1.14); }
-}
+/* (768~1023 바깥 자리 예외 2개는 12-25 A-M1에서 제거 — 왕관이 폰 안쪽으로 들어와 시계·화면 끝과 만나지 않음) */
 @media (max-width: 767px) {
   .c-flow .c-phone--win { margin-top: calc(44 * var(--px)); }
 }

@@ -4,6 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>투표 | UPICK</title>
+  <!-- 공유 미리보기(OG·트위터 카드): 크롤러는 JS를 안 돌리므로 정적 값. 절대 주소 기준 = https://jiwon12011.github.io/upick_web/drafts/f/ (GitHub Pages) — 배포 주소가 바뀌면 9개 HTML에서 이 문자열만 일괄 치환.
+       이미지 = assets/og/og-*.jpg 1200×630(사이트 히어로 아트로 렌더) · 아이콘 = assets/og/apple-touch-icon.png 180 -->
+  <meta name="description" content="팬들이 직접 뽑은 이달의 픽. 다양한 투표를 통해 나의 아티스트를 응원하세요!">
+  <meta name="theme-color" content="#FF6F8E">
+  <link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UPICK">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="UPICK — 투표">
+  <meta property="og:description" content="팬들이 직접 뽑은 이달의 픽. 다양한 투표를 통해 나의 아티스트를 응원하세요!">
+  <meta property="og:url" content="https://jiwon12011.github.io/upick_web/drafts/f/vote.html">
+  <meta property="og:image" content="https://jiwon12011.github.io/upick_web/drafts/f/assets/og/og-vote.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="UPICK 투표 — MONTHLY PICK, 팬들이 직접 뽑은 이달의 픽">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UPICK — 투표">
+  <meta name="twitter:description" content="팬들이 직접 뽑은 이달의 픽. 다양한 투표를 통해 나의 아티스트를 응원하세요!">
+  <meta name="twitter:image" content="https://jiwon12011.github.io/upick_web/drafts/f/assets/og/og-vote.jpg">
+  <meta name="twitter:image:alt" content="UPICK 투표 — MONTHLY PICK, 팬들이 직접 뽑은 이달의 픽">
 
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
@@ -23,7 +44,7 @@
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/about.css">
   <link rel="stylesheet" href="css/vote.css">
-  <link rel="stylesheet" href="css/grand-pick.css">   <!-- 그랜드픽: C 좌우 분할 고정 — js/vote/grand-pick.js -->
+  <link rel="stylesheet" href="css/grand-pick.css">   <!-- 그랜드픽: 메달형 확정 — js/vote/grand-pick.js -->
   <!-- 상세 v2(기본): 규칙은 .detail-v2 / .vd2-on 아래에만 있음. 이전 팝업은 ?detail=v1 -->
   <link rel="stylesheet" href="css/vote-detail-v2.css">
   <link rel="stylesheet" href="css/poster-relay.css">   <!-- Poster Relay(M2): 카드 배너 → 상세 배너 이어짐(같은 문서 View Transition, js/vote/detail-v2.js) -->
@@ -138,13 +159,13 @@
         </div>
       </div>
     </section>
-    <!-- 그랜드픽: 아티스트별 뱃지 달성도. 목록·목표 개수는 data.js getGrandPick() -->
+    <!-- 그랜드픽: 아티스트별 지금 가진 뱃지 개수. 목록은 data.js getGrandPick() -->
     <section class="ab-sec" id="grand-pick" data-subnav data-subnav-label="그랜드픽" aria-labelledby="grand-title">
       <div class="ab-wrap">
         <header class="ab-head">
           <p class="ab-eyebrow" lang="en">Grand Pick</p>
           <h2 class="ab-h2" id="grand-title">그랜드픽</h2>
-          <p class="ab-lead">아티스트별 뱃지 달성 현황</p>
+          <p class="ab-lead">아티스트별 지금 가진 뱃지 개수</p>
         </header>
         <div id="grand-list"></div>
         <p class="vote-asof"><span id="grand-asof"></span><span class="vote-demo" hidden>시안용 예시 데이터</span></p>

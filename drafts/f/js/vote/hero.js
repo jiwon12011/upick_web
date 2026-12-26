@@ -10,12 +10,14 @@ export function mountHero() {
     word.textContent = line.textContent;
     line.replaceChildren(word);
   }
+  // 모바일(≤767, MOB-HERO-PLAN ⑦): 두 줄 벌어짐(--split)은 끈다 — 15vw 제목이 화면 밖으로 밀려 잘렸다. 글자 그라데이션 흐름(--sweep)은 그대로
+  const narrow = matchMedia('(max-width: 767px)');
   let scheduled=false;
   function update() {
     scheduled=false;
     const box=hero.getBoundingClientRect();
     const p=reduced.matches ? 0 : Math.min(1,Math.max(0,-box.top/box.height));
-    const shift=Math.min(innerWidth*.081,156)*p;
+    const shift=narrow.matches ? 0 : Math.min(innerWidth*.081,156)*p;
     title.style.setProperty('--split',shift+'px');
     title.style.setProperty('--sweep',(p*100)+'%');
   }
@@ -26,6 +28,7 @@ export function mountHero() {
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule);
   reduced.addEventListener('change',schedule);
+  narrow.addEventListener('change',schedule);
   update();
 }
 

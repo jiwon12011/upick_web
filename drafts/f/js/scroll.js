@@ -1,6 +1,6 @@
 import { dev } from './dev.js';
 // 네이티브 스크롤 위치를 유일한 진행원으로 사용한다. 정지·수렴 후에는 rAF도 멈춘다.
-// 한 엔진(이 파일)이 리본·X 카드·리워드 리빌·폰 자세를 모두 소유한다.
+// 한 엔진(이 파일)이 리본·리워드 리빌·폰 자세를 모두 소유한다.
 const clamp = (value, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, value));
 const smoothstep = value => { const p = clamp(value); return p * p * (3 - 2 * p); };
 
@@ -15,10 +15,7 @@ const TAU = { fine: 0.14, coarse: 0.09 };   // drawn 추종 시간상수(s). 데
 const dbg = Number.isFinite(parseFloat(dev.get('vscroll'))) || Number.isFinite(parseFloat(dev.get('hp')))
   ? { frac: clamp(parseFloat(dev.get('vscroll')) || 0), hp: parseFloat(dev.get('hp')), h: +dev.get('vh') || 0 } : null;
 
-// fx(선택): GSAP 효과 훅 { layout(), cards(p) }(js/motion.js createFx).
-// fx가 없으면(CDN 실패) 카드는 인라인 transform으로 동작한다.
-export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initialFx = null } = {}) {
-  let fx = initialFx;
+export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   if (!flow) return { refresh() {}, destroy() {}, onSection() { return () => {}; }, onReach() { return () => {}; }, onMeasure() { return () => {}; } };
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
@@ -26,8 +23,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const forceFull = dev.get('ribbon') === 'full';
   const snap = dev.get('snap') === '1';   // 디버그: lerp 없이 즉시 수렴(캡처용)
   const phoneItems = phones.filter(phone => phone.box).map(phone => ({ ...phone, node: phone.box }));
-  const strip = document.querySelector('[data-cards]');
-  const cards = strip ? Array.from(strip.querySelectorAll('[data-card]'), node => ({ node, last: '' })) : [];
   const original = new Map();
   phoneItems.forEach(item => original.set(item.box, item.box.getAttribute('style')));
   const readNumber = (style, name, fallback) => {
@@ -55,48 +50,11 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   let flowTop = 0;
   let flowHeight = 1;
   let documentHeight = viewportHeight;
-  let stripTop = 0;
-  let cardsKey = '';
   let drawn = 0;
   let decorHook = null;          // 꾸밈(decor.js) 훅: render마다 (drawn, currentY, vh). 자체 리스너·rAF 없음
   const measureListeners = [];   // onMeasure 구독: measure()가 끝날 때마다 호출(문서 좌표 캐시 갱신용)
-  // ---- X 카드 스크롤 게이트: 스트립 등장 지점(gateY)에서 페이지를 붙잡고, 막힌 아래 방향 입력이 등장 진행률(pushTarget)을 민다.
-  // 카드 3장이 다 들어오면(pushCur 1) 풀린다. 위로는 즉시 이동하며 진행 중인 카드를 함께 되감음. reduced·디버그·카드 없음이면 게이트 없음.
-  // 사용자 결정(2026-12-08): 02 카드 게이트(페이지 붙잡기) 끔 — 버벅임. 카드는 아래 renderCards의 '게이트 없음' 경로(스크롤 위치 진행률)로 들어온다. 되살리려면 true로
-  const CARD_GATE = false;
-  const gateEnabled = CARD_GATE && !!strip && !dbg && dev.get('gate') !== '0';
-  const GATE_AT = 0.30;                 // 멈춤 지점: 스트립 상단이 화면 30% 높이에 올 때
-  let gateY = 0, pushTarget = 0, pushCur = 0, bypass = false, bypassTimer = 0;
-  let deepHold = false;   // 초기 해시 딥링크 정착 중(아래 deepTarget): 카드·알림 게이트 모두 통과(사용자 입력 또는 load+3s에 해제)
-  const pushRange = () => Math.max(300, viewportHeight * 0.5);   // 이만큼의 입력(px) = 등장 100%
+  let deepHold = false;   // 초기 해시 딥링크 정착 중(아래 deepTarget): 알림 게이트 통과(사용자 입력 또는 load+3s에 해제)
   let multiTouch = false; // 핀치 중에는 입력·스크롤 위치 보정 모두 우회한다.
-  const gateOn = () => gateEnabled && !reduced && !multiTouch;
-  const gateLocked = () => gateOn() && !bypass && !deepHold && (pushTarget < 1 || pushCur < 0.995);
-  const jumpTo = top => window.scrollTo({ top, behavior: 'instant' });   // CSS smooth 무시
-  function openBypass() {
-    bypass = true; clearTimeout(bypassTimer);
-    bypassTimer = setTimeout(() => { bypass = false; }, 600);
-  }
-  function markDone() { pushTarget = pushCur = 1; cardsKey = ''; }
-  // 아래로 dy / 위로 -dy 입력. 소비했으면 true(기본 동작 취소)
-  function gateInput(dy) {
-    if (!gateLocked() || dy === 0) return false;
-    const y = window.scrollY;
-    if (dy > 0) {
-      if (y < gateY && y + dy <= gateY) return false;        // 게이트에 닿기 전 입력은 네이티브 스크롤
-      const rest = y < gateY ? y + dy - gateY : dy;
-      if (Math.abs(y - gateY) > 1) jumpTo(gateY);            // 관성·스크롤바로 넘어왔어도 잠금점에 고정
-      pushTarget = Math.min(1, pushTarget + rest / pushRange());
-    } else {
-      if (y > gateY + 1 || pushTarget <= 0) return false;       // 되밀 진행이 없으면 페이지가 올라간다
-      pushTarget = Math.max(0, pushTarget + dy / pushRange());
-      requestTick();
-      return false; // 카드는 되감되 위 방향 네이티브 스크롤은 소비하지 않는다.
-    }
-    requestTick();
-    return true;
-  }
-  const GATE_KEYS = { ArrowDown: 40, ArrowUp: -40, PageDown: 0.875, PageUp: -0.875, ' ': 0.875, End: Infinity };
   const gateListeners = [];
   const scrollChecks = [];
   const gateCleanups = [];
@@ -121,43 +79,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       if (e.cancelable && consume(dy)) e.preventDefault();
     }, { passive: false });
   }
-  if (gateEnabled) {
-    onGate(window, 'wheel', e => {
-      if (e.ctrlKey) return;
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-      if (gateInput(e.deltaY * unit)) e.preventDefault();
-    }, { passive: false });
-    onGate(window, 'keydown', e => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      const t = e.target;
-      if (t instanceof Element && t.closest('input, textarea, select, [contenteditable], [role="slider"], [role="tablist"]')) return;
-      let k = GATE_KEYS[e.key];
-      if (k === undefined) return;
-      if (e.key === ' ' && e.shiftKey) k = -k;
-      if (gateInput(Math.abs(k) <= 1 ? k * innerHeight : k)) e.preventDefault();
-    });
-    onSingleTouchGate(gateInput);
-    // 스크롤바·관성이 잠금 중에 경계를 넘겨도 같은 잠금점으로 되돌린다.
-    scrollChecks.push(() => {
-      let y = window.scrollY;
-      if (multiTouch) return;
-      if (bypass) openBypass();
-      if (y > gateY + 1 && (pushTarget < 1 || pushCur < 1)) {
-        if (gateLocked()) { jumpTo(gateY); y = gateY; }
-        else markDone();
-      }
-    });
-    onGate(document, 'click', e => {
-      const a = e.target instanceof Element && e.target.closest('a[href*="#"]');
-      if (a && a.origin === location.origin && a.pathname === location.pathname) openBypass();
-    }, true);
-    onGate(window, 'hashchange', openBypass);
-    onGate(window, 'popstate', openBypass);
-    onGate(document, 'focusin', e => {
-      if (strip.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_FOLLOWING && !strip.contains(e.target)) openBypass();
-    });
-  }
-  // X 알림 게이트도 기존 scroll 이벤트를 공유한다. 로컬 gate=0은 모든 게이트를 해제한다.
+  // X 알림 게이트(?alert=1, 서브페이지 재사용 예정이라 보존). 기존 scroll 이벤트를 공유한다. 로컬 gate=0은 게이트를 해제한다.
   const KEY_STEP = { ArrowDown: 40, PageDown: 0.875, ' ': 0.875, End: Infinity };
 
   function registerAlertGate(root, cards, getActive) {
@@ -229,7 +151,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
 
   // 히어로 핀: wrap 높이 = 100svh + pin. stage는 sticky라 pin 동안 고정된다.
   const heroWrap = hero?.wrap || null, heroStage = hero?.stage || null;
-  let wrapTop = 0, pinLen = 0, layoutKey = '';
+  let wrapTop = 0, pinLen = 0;
   const heroOnScroll = hero?.onScroll || null, heroOnMeasure = hero?.onMeasure || null;
 
   ribbon && (ribbon.onVisible = () => requestTick());
@@ -244,11 +166,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
 
   function measure() {
     viewportHeight = dbg && dbg.h ? dbg.h : innerHeight;
-    // 폭 또는 stage 높이(100svh = 주소창 접힘에 안정)가 바뀔 때만 히어로 scrub을 다시 짠다.
-    // innerHeight를 키로 쓰면 모바일 주소창이 접힐 때마다 revert·재빌드·리플로우가 일어난다.
-    // (.is-pin으로 문서 높이가 바뀌므로 아래 측정보다 먼저)
-    const key = `${innerWidth}x${heroStage ? heroStage.offsetHeight : 0}`;
-    if (fx?.layout && key !== layoutKey) { layoutKey = key; fx.layout(); cardsKey = ''; }
     const actualY = window.scrollY;
     const flowRect = flow.getBoundingClientRect();
     flowTop = flowRect.top + actualY;
@@ -260,14 +177,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       item.top = rect.top + actualY;
       item.height = rect.height;
     });
-    // 카드 스트립 자체는 transform하지 않으므로 그대로 읽는다.
-    if (strip) {
-      stripTop = strip.getBoundingClientRect().top + actualY;
-      gateY = Math.max(0, Math.round(stripTop - viewportHeight * GATE_AT));
-    }
     sections.forEach(measureSection);
     reaches.forEach(measureReach);
-    if (rewardFrame) rewardTop = rewardFrame.getBoundingClientRect().top + actualY;
+    if (rewardFrame) { rewardTop = rewardFrame.getBoundingClientRect().top + actualY; rewardH = rewardFrame.offsetHeight; }
     if (heroWrap && heroStage) {
       wrapTop = heroWrap.getBoundingClientRect().top + actualY;
       pinLen = Math.max(0, heroWrap.offsetHeight - heroStage.offsetHeight);
@@ -306,14 +218,14 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   const rewardVec = rewardFrame?.querySelector('.c-reward__vector') || rewardFrame;   // 변수는 vector에만 써서 스타일 재계산 범위를 줄인다
   // 벡터에는 사용자 정의 속성을 쓰지 않는다: 상속되는 변수가 바뀌면 SVG 자식(image) 스타일이 바뀐 것으로 잡혀 매 프레임 다시 그렸다(레이어 paintCount +1/프레임).
   // scale·transform-origin을 인라인으로 직접 → 합성 단계의 배율만 바뀐다
-  const VEC_PROPS = ['scale', 'transform-origin'];
+  const VEC_PROPS = ['scale', 'transform-origin', 'opacity'];
   const FRAME_VARS = ['--clip-t', '--clip-b'];   // 프레임: 열림 창(@property inherits:false — 자식 SVG로 내려가지 않는다)
   // 분할선은 씬(프레임의 부모, 같은 상자) 안 전용 요소 하나(.c-reward__seam): 프레임의 열림 창(clip) 밖이라 잘리지 않고, 값은 그 요소에만 직접 쓴다
   // (프레임에 상속 변수를 쓰면 SVG가 매 프레임 다시 그려졌다). 무장 동안 프레임은 진입 모션 배율·이동이 꺼져(style.css .is-armed) 씬과 같은 자리다
   let seamEl = null, seamKey = '';
   const PRE = .12;                                   // 리빌 시작: 접점 0.12화면 앞(쌓여 있던 제목 두 덩어리 사이에서 열린다)
   const PULL = { amp: .35, ampM: .15, o: [.36, .34], oM: [.5, .36] };   // 물러남 폭(데스크톱·모바일) · 기준점(프레임 비율) = 사진 속 U 전광판 패널
-  let revealKey = '', armedFor = null, rewardTop = 0;
+  let revealKey = '', armedFor = null, rewardTop = 0, rewardH = 0;
   function renderDock() {
     if (!rewardFrame) return;
     // perf: 접점은 리본이 유휴 시간에 계산한다(로드 때 블롭 둘레 샘플링 40ms@1x / 160ms@4x를 첫 프레임에서 뺐다).
@@ -324,7 +236,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (!c) {
       revealState.on = false;
       if (revealKey !== 'off') {
-        rewardFrame.classList.remove('is-armed', 'is-docked', 'is-pulling');
+        rewardFrame.classList.remove('is-armed', 'is-docked', 'is-pulling', 'is-panned');
         VEC_PROPS.forEach((name) => rewardVec.style.removeProperty(name));
         FRAME_VARS.forEach((name) => rewardFrame.style.removeProperty(name));
         seamEl?.remove(); seamEl = null; seamKey = '';
@@ -342,12 +254,15 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const start = Math.max(0, c.len - viewportHeight * PRE), end = ribbon.total;
     const g = clamp((drawn - start) / Math.max(1, end - start));
     const rv = g < .14 ? 0 : g < .74 ? clamp((smoothstep((g - .14) / .6) - .02) / .98) : 1;
-    const seam = g <= 0 ? 0 : g < .14 ? smoothstep(g / .14) : rv > 0 ? 0 : 1;
+    // A-M3(12-25): 열리기 시작한 얇은 사진 띠(사진 윗부분 = 밤하늘)가 오른쪽 검은 띠로 보였다 → 창이 30% 열릴 때까지 사진은 0 → 1로 녹아 들고,
+    //   그동안 잉크 분할선이 사진 아래로 같이 녹아 빠진다(선 → 사진으로 바뀌는 한 박자 · 크기 점프 없음)
+    const fadeIn = smoothstep(rv / .3);
+    const seam = g <= 0 ? 0 : g < .14 ? smoothstep(g / .14) : 1 - fadeIn;
     const mob = mobileQuery.matches;
     const back = 1 - Math.pow(1 - g, 2.2);   // 열리는 동안 크게 물러나고 끝에서 천천히 멈춘다
     const s = 1 + (mob ? PULL.ampM : PULL.amp) * (1 - back);
     revealState.on = true; revealState.rv = rv; revealState.oy = c.oy;
-    const key = `${rv.toFixed(4)}|${seam.toFixed(4)}|${s.toFixed(4)}|${+mob}`;
+    const key = `${rv.toFixed(4)}|${seam.toFixed(4)}|${s.toFixed(4)}|${+mob}|${fadeIn.toFixed(3)}`;
     if (key !== revealKey) {
       revealKey = key;
       // 창(프레임 inset %): 위 = 접점 선에서 위로 열린 만큼, 아래 = 아래로 열린 만큼
@@ -357,11 +272,17 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
       rewardFrame.style.setProperty('--clip-b', pct((1 - c.oy) * (1 - rv)));
       rewardVec.style.scale = s.toFixed(4);
       rewardVec.style.transformOrigin = `${pct(ox)} ${pct(oy)}`;
+      rewardVec.style.opacity = fadeIn < 1 ? fadeIn.toFixed(3) : '';
     }
     const sk = seam.toFixed(4);
     if (sk !== seamKey) { seamKey = sk; seamEl.style.opacity = sk; seamEl.style.transform = `translateY(-50%) scaleX(${sk})`; }
     rewardFrame.classList.toggle('is-pulling', g > 0 && g < 1);   // 물러나는 동안만 벡터를 GPU 레이어로(will-change) — 끝나면 1배로 다시 선명하게 래스터
     rewardFrame.classList.toggle('is-docked', g >= 1);
+    // 모바일 패닝(style.css ≤767 .is-panned): 사진이 다 열리고(rv 1) 프레임이 거의 다(92%) 화면에 들어오면 왼쪽 끝 → 오른쪽 끝 1회(시간 기반 CSS 애니메이션).
+    //   (rv 1만 보면 프레임 아래쪽이 아직 화면 밖일 때 훑기 시작했다 — 390 실측 프레임 아랫변 ≈ 화면 +115px)
+    // 끄는 건 사진이 완전히 다시 닫혔을 때(rv 0)만 → 열린 채 살짝 되감았다 내려와도 다시 처음부터 훑지 않는다. 닫힌 자리에선 왼쪽 끝으로 조용히 재무장
+    if (rv >= 1 && rewardTop + rewardH * .92 - targetY <= viewportHeight) rewardFrame.classList.add('is-panned');
+    else if (rv <= 0) rewardFrame.classList.remove('is-panned');
   }
 
   function renderRibbon(dt) {
@@ -378,44 +299,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     ribbon.setDrawn(drawn);
     renderDock();
     return target === drawn;
-  }
-
-  function renderCards(dt = 1 / 60) {
-    if (!cards.length) return true;
-    let p, settled = true;
-    if (reduced) p = 1;
-    else if (!gateEnabled) {
-      // 게이트 없음: 스트립 top이 화면 90% -> 35%로 올라오는 동안의 진행률
-      p = clamp((viewportHeight * 0.9 - (stripTop - currentY)) / (viewportHeight * 0.7));
-    } else {
-      // 게이트: 입력이 민 진행률(pushCur)이 곧 등장 진행률. 지점 위로 올라가면 부드럽게 걷힌다(연속)
-      if (currentY < gateY - viewportHeight * 0.35 && (pushTarget || pushCur)) { pushTarget = pushCur = 0; cardsKey = ''; }   // 충분히 위: 초기화(p는 이미 0)
-      pushCur += (pushTarget - pushCur) * (1 - Math.exp(-dt / 0.14));
-      if (Math.abs(pushTarget - pushCur) < 0.002) pushCur = pushTarget; else settled = false;
-      const above = currentY >= gateY ? 1 : clamp(1 - (gateY - currentY) / (viewportHeight * 0.35));
-      p = pushCur * above;
-    }
-    // 리본 앞 레이어(패널 위·카드 아래): 카드가 다 들어온 뒤에만 켠다(들어오는 중엔 고정 구멍이 움직이는 카드와 어긋난다)
-    ribbon?.setFront?.(p >= 0.999);
-    if (fx?.cards) {
-      const key = p.toFixed(4);
-      if (key !== cardsKey) { cardsKey = key; fx.cards(p); }
-      return settled;
-    }
-    // 패널(.c-cards 프레임)도 카드와 함께 나타난다
-    if (strip) strip.style.opacity = reduced || p >= 0.3 ? "" : smoothstep(p / 0.3).toFixed(3);
-    cards.forEach((card, i) => {
-      const t = reduced ? 1 : smoothstep((p - i * 0.2) / 0.4);
-      const value = t >= 1 ? '' : `${((1 - t) * 110).toFixed(2)}|${t.toFixed(3)}`;
-      if (value === card.last) return;
-      card.last = value;
-      if (t >= 1) { card.node.style.transform = ''; card.node.style.opacity = ''; }
-      else {
-        card.node.style.transform = `translate3d(${((1 - t) * 110).toFixed(2)}%,0,0)`;
-        card.node.style.opacity = t.toFixed(3);
-      }
-    });
-    return settled;
   }
 
   // ---- onSection(el, fn, opts): 섹션별 진행률 구독. 진행원은 이 엔진 하나뿐(자체 scroll 리스너 금지).
@@ -485,7 +368,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   // 히어로: 젤리 U·커튼(js/jelly-hero.js)은 실제 scrollY의 함수다(페이지가 네이티브 스크롤로 움직이므로 lerp 값을 쓰지 않는다).
   // 원판 끝 와이프도 여기서 같은 scrollY로 그린다(jelly-hero 풀 모드).
   // sy = tick 시작에 읽은 실제 scrollY(perf: 리본 쓰기 뒤에 window.scrollY를 다시 읽으면 강제 스타일·레이아웃이 돈다 — 4x CPU 와이프 ~0.5ms/프레임).
-  // tick 밖 호출(초기·setFx)이나 디버그 가상 스크롤에서는 sy가 없어 이전처럼 window.scrollY를 읽는다.
+  // tick 밖 호출(초기)이나 디버그 가상 스크롤에서는 sy가 없어 이전처럼 window.scrollY를 읽는다.
   function renderHero(sy) {
     if (heroWrap) heroOnScroll?.(sy ?? window.scrollY);
   }
@@ -495,7 +378,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (reaches.length) { const ty = tipScreenY(); reaches.forEach(item => fireReach(item, ty)); }
     renderHero(sy);
     sections.forEach(fireSection);
-    const cardsDone = renderCards(dt);
     decorHook?.(drawn, currentY, viewportHeight, sy);
 
     phoneItems.forEach(item => {
@@ -515,7 +397,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
         gx: +(item.base.gx + phase * 16).toFixed(2),
       });
     });
-    return ribbonDone && cardsDone;
+    return ribbonDone;
   }
 
   function tick(time) {
@@ -543,8 +425,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
   function onMotionChange() {
     reduced = preference.matches;
     currentY = targetY = scrollNow();
-    cardsKey = ''; fx?.layout?.();
-    if (reduced) cards.forEach(card => { card.last = ''; });
     refresh();
   }
   function onVisibility() {
@@ -613,28 +493,24 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     window.removeEventListener('pageshow', onPageShow);
     window.removeEventListener('pagehide', onPageHide);
     clearTimeout(resizeTimer);
-    clearTimeout(bypassTimer);
     gateCleanups.forEach(clean => clean());
     scrollChecks.length = 0;
     document.removeEventListener('visibilitychange', onVisibility);
     preference.removeEventListener('change', onMotionChange);
     original.forEach((style, node) => style === null ? node.removeAttribute('style') : node.setAttribute('style', style));
     phoneItems.forEach(item => item.clearPose?.());
-    cards.forEach(card => { card.node.style.transform = ''; card.node.style.opacity = ''; });
     gateListeners.forEach(([t, ty, fn, o]) => t.removeEventListener(ty, fn, o));
-    nudge?.cancel();
     ribbon?.setDrawn(ribbon.total);
     ribbon?.destroy();
   }
   // 초기 딥링크와 복원된 스크롤 위치를 첫 화면부터 그대로 사용한다.
   measure();
   currentY = targetY = prevScroll = scrollNow();
-  if (gateEnabled && window.scrollY > gateY + 1) markDone();   // 복원된 스크롤이 이미 지점 아래
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
   render(1 / 60, dbg ? undefined : targetY);   // perf: 방금 읽은 scrollY를 넘긴다(리본 쓰기 뒤 window.scrollY 재읽기 = 강제 스타일 재계산)
 
   // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나,
-  // 카드 게이트가 잠금점으로 되돌렸다(y≈3930, CHECK에서 멈춤). → 정착 중(deepHold)엔 카드·알림 게이트를 모두 통과시키고,
+  // 게이트가 잠금점으로 되돌렸다(예전 카드 게이트: y≈3930, CHECK에서 멈춤). → 정착 중(deepHold)엔 알림 게이트를 통과시키고,
   // 첫 measure 직후(load를 기다리지 않음) + 이후 measure마다(load 뒤 3초까지) 대상으로 다시 스크롤한다.
   // 새 scroll 리스너 없이 onMeasure 훅만 쓴다. 사용자가 직접 움직이면 즉시 손을 뗀다.
   const hashId = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return null; } })();   // 깨진 %시퀀스(URIError)면 딥링크 무시
@@ -646,15 +522,12 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     const release = () => { deepHold = false; inputs.forEach(t => removeEventListener(t, touch, { capture: true })); };
     function touch() { touched = true; release(); }
     inputs.forEach(t => addEventListener(t, touch, { passive: true, capture: true }));
-    const pass = () => { if (gateEnabled && deepTarget.getBoundingClientRect().top + window.scrollY > gateY + 1) markDone(); };
-    pass();
     const settle = () => {
       pending = 0;
       if (dead || touched || performance.now() > until) return;
       settling = true;   // 아래 measure()가 부르는 onMeasure 구독이 settle을 매 프레임 다시 거는 루프 방지
       measure();
       settling = false;
-      pass();   // 첫 render가 '충분히 위(y 0)'로 보고 게이트를 초기화했을 수 있다 → 다시 통과 처리
       deepTarget.scrollIntoView({ behavior: 'instant', block: 'start' });   // scroll-margin 존중, CSS smooth 무시
       currentY = targetY = prevScroll = scrollNow();
       requestTick();
@@ -669,43 +542,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null, fx: initia
     if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
   }
 
-  // GSAP가 늦게 도착하면 주입한다: 현재 상태를 애니메이션 없이 다시 적용한다.
-  function setFx(next) {
-    fx = next;
-    cardsKey = ''; layoutKey = '';
-    measure(); render(1 / 60);
-  }
-
-  // 모바일 02 CHECK 스와이프 힌트(12-10 모바일 2차): 카드 줄이 처음 화면에 들어와 카드가 다 들어온 뒤 한 번만 왼쪽 24px → 제자리.
-  //   transform만(WAAPI — 카드 인라인 transform·opacity와 안 섞인다). 사용자가 먼저 만졌거나 이미 옆으로 밀었으면 취소. reduced는 생략
-  const nudge = (() => {
-    if (!strip || !mobileQuery.matches || preference.matches || !('IntersectionObserver' in window) || !strip.animate) return null;
-    let done = false, timer = 0, anim = null;
-    // 사용자 입력(터치·포인터·휠)만 취소 사유. scroll 이벤트·scrollLeft는 진입 중 카드 transform(스크롤 넘침)·스냅이 바꿔서 믿지 않는다
-    const inputs = ['pointerdown', 'touchstart', 'wheel'];
-    const cancel = () => { done = true; clearTimeout(timer); anim?.cancel(); io.disconnect(); inputs.forEach(t => strip.removeEventListener(t, cancel)); };
-    inputs.forEach(t => strip.addEventListener(t, cancel, { passive: true }));
-    // 진입 완료 = 줄·카드가 불투명하고 가로 이동 없음(GSAP fx든 인라인 폴백이든 계산값으로 본다)
-    const settledEl = (node) => { const c = getComputedStyle(node); return +c.opacity > 0.99 && Math.abs(new DOMMatrixReadOnly(c.transform === 'none' ? undefined : c.transform).m41) < 0.5; };
-    const entered = () => settledEl(strip) && cards.every(card => settledEl(card.node));
-    const tryRun = (tries = 0) => {
-      if (done) return;
-      if (!mobileQuery.matches || preference.matches) return cancel();
-      if (!entered()) { if (tries < 40) timer = setTimeout(() => tryRun(tries + 1), 150); return; }   // 진입 중(스크롤 연동)이면 잠깐 기다린다(최대 6초)
-      if (strip.scrollLeft > 2) return cancel();   // 진입이 끝났는데 이미 옆으로 밀려 있다(복원·키보드 등)
-      done = true; io.disconnect();
-      anim = strip.animate([
-        { transform: 'translate3d(0,0,0)' },
-        { transform: 'translate3d(-24px,0,0)', offset: 0.45, easing: 'cubic-bezier(.3,0,.2,1)' },
-        { transform: 'translate3d(0,0,0)' },
-      ], { duration: 900, delay: 250, easing: 'cubic-bezier(.4,0,.2,1)' });
-      anim.onfinish = () => { anim = null; };
-    };
-    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) tryRun(); }, { threshold: 0.6 });
-    io.observe(strip);
-    return { cancel };
-  })();
-
   function setDecor(fn) { decorHook = typeof fn === 'function' ? fn : null; requestTick(); }
-  return { refresh, destroy, setFx, setDecor, onSection, onReach, onMeasure, registerAlertGate, get viewportHeight() { return viewportHeight; } };
+  return { refresh, destroy, setDecor, onSection, onReach, onMeasure, registerAlertGate, get viewportHeight() { return viewportHeight; } };
 }

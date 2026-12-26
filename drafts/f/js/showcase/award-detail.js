@@ -1,4 +1,5 @@
 import {externalAwards} from './award-data.js';
+import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게(QA7 P2-3)
 
 /* award-detail.html
    ?id={시상식 id}               → 시상식 상세: 히어로(포스터·정보) → 수상 부문 → 관련 소식 → 다른 시상식
@@ -47,7 +48,7 @@ function renderAward(award){
  document.title=award.name+' | UPICK';
  // DETAIL-SWEEP AD-1: 수상자·소식이 둘 다 비면 정보 없는 상자 두 개 대신 한 블록(상자 하나)으로
  const body=!award.winners.length&&!(award.news||[]).length&&!demo?[pending()]:[winners(award),news(award)];
- root.append(hero(award),...body,others(award));
+ root.append(hero(award),...body.filter(Boolean),others(award));   // news()는 소식이 없으면 null
 }
 
 /* 데이터 0일 때 쓰는 문장 = 기존 문구 그대로(새 콘텐츠 없음) */
@@ -146,11 +147,7 @@ function news(award){
  let items=award.news||[];
  const isDemo=!items.length&&demo;
  if(isDemo)items=[1,2,3].map(n=>({title:'예시 기사 제목 '+n+' — 실제 기사로 교체될 자리입니다',source:'언론사명',date:award.voteEnd||'',url:'',thumb:''}));
- if(!items.length){
-   sec.classList.add('ad-sec--empty');
-   sec.append(note(EMPTY_NEWS));
-   return sec;
- }
+ if(!items.length)return null;   // REVIEW-PLAN A-D1: 소식이 없으면 섹션 자체를 그리지 않는다(빈 머리 + 안내문만 남던 것). 수상자·소식 둘 다 없으면 위 pending() 상자
  const list=h('ul',{class:'ad-news'});
  items.forEach((item,i)=>{
    const inner=[

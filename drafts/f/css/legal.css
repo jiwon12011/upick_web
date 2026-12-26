@@ -152,3 +152,13 @@
   .lg-toc__sum { display: flex; align-items: center; min-height: var(--tap); padding-block: 0; }
 }
 @media (pointer: coarse) { .lg-top { min-height: var(--tap); } .lg-tabs a { display: inline-flex; align-items: center; min-height: var(--tap); padding-block: 0; } }   /* 문서 탭 40 → 44(≥1024 터치) */
+
+/* REVIEW-PLAN A-D3(12/25) ─ 1440에서 목차+본문 묶음이 왼쪽에 붙어 오른쪽 ≈240px가 비던 것 → 묶음을 가운데로(머리도 같은 폭·같은 왼쪽 선).
+   '맨 위로'(본문 끝)는 핑크 #E2408A가 크림 끝색 위 3.9:1 → 목차 쪽 '맨 위로'와 같은 보조 잉크(≈10:1). 1023 이하 = 한 단이라 그대로 */
+@media (min-width: 1024px) {
+  .lg-body { justify-content: center; }
+  .lg-head__inner { margin-inline: auto; }
+}
+.lg-doc .lg-top { color: var(--lg-sub); }
+@media (hover: hover) { .lg-doc .lg-top:hover { color: var(--ink); } }
+html.is-keynav:has(.lg) { scroll-behavior: auto; }   /* 위 html:has(.lg) smooth(같은 명시도·뒤 순서)를 Tab 중에만 이긴다 — focus.js */

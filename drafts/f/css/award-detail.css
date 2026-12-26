@@ -245,7 +245,7 @@ main:has(> .award-detail){min-height:100svh}
  .ad .ad-winners{grid-template-columns:minmax(0,1fr);gap:0;border-top:calc(1 * var(--px)) solid var(--ab-rule)}
  .ad .ad-winner{grid-row:auto;grid-template-columns:calc(48 * var(--px)) minmax(0,1fr);grid-template-rows:auto auto;column-gap:calc(14 * var(--px));row-gap:calc(2 * var(--px));align-items:center;align-content:center;min-height:calc(64 * var(--px));padding:calc(8 * var(--px)) 0;border-bottom:calc(1 * var(--px)) solid var(--ab-rule)}
  .ad .ad-winner__photo{grid-column:1;grid-row:1 / span 2;width:calc(48 * var(--px));aspect-ratio:1;border-radius:50%}
- .ad .ad-winner__ph b{width:100%;background:none;box-shadow:none;font-size:calc(18 * var(--px))}
+ .ad .ad-winner__ph b{width:100%;font-size:calc(18 * var(--px))}
  .ad .ad-winner__text{display:contents}
  .ad .ad-winner__cat{grid-column:2;grid-row:1;align-self:end;margin:0;font-size:calc(12 * var(--px));line-height:1.35}
  .ad .ad-winner__name{grid-column:2;grid-row:2;align-self:start;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(6 * var(--px));margin:0}
@@ -266,7 +266,7 @@ main:has(> .award-detail){min-height:100svh}
  .ad .ad-winners:not(:has(img)){grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(calc(24 * var(--px)),3.4vw,calc(64 * var(--px)));border-top:calc(1 * var(--px)) solid var(--ab-rule)}
  .ad .ad-winners:not(:has(img)) .ad-winner{grid-row:auto;grid-template-columns:calc(52 * var(--px)) minmax(0,1fr);grid-template-rows:auto auto;column-gap:calc(16 * var(--px));row-gap:calc(2 * var(--px));align-items:center;align-content:center;min-height:calc(80 * var(--px));padding:calc(12 * var(--px)) 0;border-bottom:calc(1 * var(--px)) solid var(--ab-rule)}
  .ad .ad-winners:not(:has(img)) .ad-winner__photo{grid-column:1;grid-row:1 / span 2;width:calc(52 * var(--px));aspect-ratio:1;border-radius:50%}
- .ad .ad-winners:not(:has(img)) .ad-winner__ph b{width:100%;background:none;box-shadow:none;font-size:calc(20 * var(--px))}
+ .ad .ad-winners:not(:has(img)) .ad-winner__ph b{width:100%;font-size:calc(20 * var(--px))}
  .ad .ad-winners:not(:has(img)) .ad-winner__text{display:contents}
  .ad .ad-winners:not(:has(img)) .ad-winner__cat{grid-column:2;grid-row:1;align-self:end;margin:0;font-size:calc(13 * var(--px));line-height:1.35}
  .ad .ad-winners:not(:has(img)) .ad-winner__name{grid-column:2;grid-row:2;align-self:start;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(8 * var(--px));margin:0}
@@ -281,4 +281,33 @@ main:has(> .award-detail){min-height:100svh}
 /* AD-3 사진 카드(사진이 있을 때만 남는 4:5 카드): 그룹 줄 유무로 같은 행 카드 높이가 20px 달라지던 것 → 그룹 없는 카드도 그룹 한 줄 자리 예약 */
 @media (min-width:768px){
  .ad .ad-winners:has(img) .ad-winner__name:not(:has(.ad-winner__group))::after{content:"";display:block;order:1;height:1lh;font:500 clamp(calc(13 * var(--px)),.95vw,calc(15 * var(--px)))/1.35 var(--font-body)}
+}
+
+/* 12/26 "모바일에서 시상식 이미지가 너무 크다"(Projects 캐러셀과 같은 처방): 휴대폰 가로(844×390)는 768~980 규칙(2.3장)에 걸려 카드 327 → 포스터 490(화면 390보다 큼).
+   Projects와 같은 높이 상한 — 포스터(2:3) 높이 = 화면 높이 − 190(제목 줄 + 고정 내비 + 여유) → 카드 전체가 한 화면에, 4장이 한 줄에 */
+@media (pointer:coarse) and (max-height:500px){.ad .ad-others li{flex-basis:min(calc((100% - 2 * calc(14 * var(--px))) / 2.3),calc((100svh - 190 * var(--px)) * 2 / 3))}}
+
+/* =================== 12/25 모바일 서브 히어로(_audit/MOB-HERO-PLAN.md ⑥) — ≤767 전용, 데스크톱 변화 0 ===================
+   읽는 순서: 뒤로 → 키커 → 제목 → (한글 이름) → 상태 → 포스터 → 정보표 → 시상식 정보 링크.
+   예전(≤900 규칙)은 정보 묶음 전체가 위, 포스터가 정보표 아래 → 320에선 첫 화면에 포스터 0px.
+   마크업·스크린리더 순서는 그대로 두고, 정보 묶음을 display:contents로 풀어 order만 바꾼다(포스터 1 · 정보표 2 · 링크 3).
+   포스터 높이 ≤ 52svh(3:4) → 제목·상태와 함께 첫 화면 안. 간격은 8 배수(제목 묶음 → 포스터 24 · 포스터 → 정보표 24) */
+@media (max-width: 767px) {
+  .ad .ad-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+  .ad .ad-hero__info { display: contents; }
+  .ad .ad-hero .ad-poster {
+    order: 1; align-self: center;
+    width: min(100%, 52svh * 3 / 4); max-width: none;
+    margin-top: calc(24 * var(--px));
+  }
+  .ad .ad-hero .ad-facts { order: 2; margin-top: calc(24 * var(--px)); }
+  .ad .ad-hero .ad-source { order: 3; }
+}
+
+/* REVIEW-PLAN A-D2: 수상자 이니셜 대비 1.1:1(파스텔 위 흰 글자) → 흰 원 + 1px 핑크 보더 + 진한 핑크 글자(--ab-accent-ink #A9355A, 흰 바탕 6.4:1).
+   카드(4:5)·행 목록(원형) 모두 같은 표지. 글자 그림자는 대비를 흐려 뺀다 */
+.ad .ad-winner__ph b{
+ background:#fff;
+ box-shadow:inset 0 0 0 calc(1 * var(--px)) color-mix(in srgb,var(--ab-accent) 38%,#fff);
+ color:var(--ab-accent-ink);text-shadow:none;
 }

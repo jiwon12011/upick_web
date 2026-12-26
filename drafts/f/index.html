@@ -61,6 +61,27 @@
   <!-- X 알림 섹션(#alerts) 노출 판정: 메인에서는 기본 끔, ?alert=1이면 html.alert-on(첫 페인트 전). 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
   <script>try { if (new URLSearchParams(location.search).get('alert') === '1') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
   <title>UPICK</title>
+  <!-- 공유 미리보기(OG·트위터 카드): 크롤러는 JS를 안 돌리므로 정적 값. 절대 주소 기준 = https://jiwon12011.github.io/upick_web/drafts/f/ (GitHub Pages) — 배포 주소가 바뀌면 9개 HTML에서 이 문자열만 일괄 치환.
+       이미지 = assets/og/og-*.jpg 1200×630(사이트 히어로 아트로 렌더) · 아이콘 = assets/og/apple-touch-icon.png 180 -->
+  <meta name="description" content="나의 한 표로 최애를 1위로. 다양한 투표를 통해 나의 아티스트를 응원하세요!">
+  <meta name="theme-color" content="#FF6F8E">
+  <link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UPICK">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="UPICK — 글로벌 팬덤 플랫폼">
+  <meta property="og:description" content="나의 한 표로 최애를 1위로. 다양한 투표를 통해 나의 아티스트를 응원하세요!">
+  <meta property="og:url" content="https://jiwon12011.github.io/upick_web/drafts/f/">
+  <meta property="og:image" content="https://jiwon12011.github.io/upick_web/drafts/f/assets/og/og-main.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="UPICK 젤리 U와 로고, New world created by the choice U make">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UPICK — 글로벌 팬덤 플랫폼">
+  <meta name="twitter:description" content="나의 한 표로 최애를 1위로. 다양한 투표를 통해 나의 아티스트를 응원하세요!">
+  <meta name="twitter:image" content="https://jiwon12011.github.io/upick_web/drafts/f/assets/og/og-main.jpg">
+  <meta name="twitter:image:alt" content="UPICK 젤리 U와 로고, New world created by the choice U make">
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">   <!-- 둥근 모서리(지원 브라우저). Safari는 위 webp -->
   <!-- jsdelivr 연결 2벌: crossorigin(폰트 파일·GSAP·three 모듈) / 익명 아님(Pretendard CSS = no-cors 요청은 다른 연결 풀을 쓴다) -->
@@ -69,34 +90,20 @@
   <!-- 렌더 차단 폰트 CSS를 GSAP 미리받기보다 먼저 요청 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <!-- 히어로 제목 "New world created by the choice U make" 전용 디스플레이 폰트(css/hero.css .c-hero__title). text= 로 제목 글자+공백만 서브셋(수 KB).
-       12-23 2차: 기본 Nunito 800(12-24 사용자 선택). 비교용 ?titlefont=fredoka(직전) | unbounded | bricolage | outfit | jakarta(직전안) — 아래 스크립트가 href만 바꾸고 html[data-titlefont]로 크기·자간 보정(css/hero.css) -->
+       Nunito 800 확정(12-24 사용자 선택) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" id="title-font" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&amp;display=swap&amp;text=%20NewworldcreatedbythechoiceUmake">
-  <script>
-  (function () {
-    try {
-      var F = { unbounded: 'Unbounded:wght@700', bricolage: 'Bricolage+Grotesque:opsz,wght@96,800', outfit: 'Outfit:wght@700', jakarta: 'Plus+Jakarta+Sans:wght@800',
-        gabarito: 'Gabarito:wght@700', sora: 'Sora:wght@700', lexend: 'Lexend:wght@600', fredoka: 'Fredoka:wght@600', mplus: 'M+PLUS+Rounded+1c:wght@800', urbanist: 'Urbanist:wght@800', syne: 'Syne:wght@700', fraunces: 'Fraunces:opsz,wght@144,600' };
-      var k = new URLSearchParams(location.search).get('titlefont');
-      if (!F[k]) return;
-      document.documentElement.dataset.titlefont = k;
-      document.getElementById('title-font').href = 'https://fonts.googleapis.com/css2?family=' + F[k] + '&display=swap&text=%20NewworldcreatedbythechoiceUmake';
-    } catch (e) {}
-  })();
-  </script>
   <!-- GSAP(main.js가 동적 import)를 HTML 파싱과 동시에 받기 시작 — URL은 js/gsap-load.js GSAP_URL과 같아야 함(HTML이라 import 불가) -->
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">   <!-- 사이트 공통 토큰(서브페이지와 같은 파일) — 메인 섹션 여백·머리 간격·자간 -->
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/hero.css">
-  <link rel="stylesheet" href="css/hero-theme-motion.css">
   <link rel="stylesheet" href="css/phone.css">
   <link rel="stylesheet" href="css/phone-screen.css">
   <link rel="stylesheet" href="css/winner-burst.css">
   <link rel="stylesheet" href="css/uplay-demo.css">
-  <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/get-art.css">
   <link rel="stylesheet" href="css/dock.css">
@@ -104,7 +111,6 @@
   <link rel="stylesheet" href="css/intro.css">
   <link rel="stylesheet" href="css/footer-b.css">
   <link rel="stylesheet" href="css/decor.css">
-  <link rel="stylesheet" href="css/ribbon-fx.css">
   <link rel="stylesheet" href="css/cursor.css">
   <link rel="stylesheet" href="css/mcta.css">
   <link rel="stylesheet" href="css/lang.css">
@@ -325,10 +331,12 @@
             <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="12" data-final="12"><span data-count-val>12</span></span><span class="c-stat__unit">M+</span><img class="c-stat__obj" src="img/stats/lightstick.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
             <p class="c-stat__sub" aria-hidden="true"><span class="c-stat__val" data-count-to="12093953" data-final="12,093,953"><span data-count-val>12,093,953</span></span>명</p>
           </div>
-          <div class="c-breath__card c-breath__card--3 c-stat" data-breath-card data-stat>
-            <p class="c-stat__sr">누적 광고 수 662건</p>
-            <p class="c-stat__label" aria-hidden="true">누적 광고 수</p>
-            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="662" data-final="662"><span data-count-val>662</span></span><span class="c-stat__unit">건</span><img class="c-stat__obj" src="img/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+          <!-- 칸3 광고 수: 숫자를 박지 않는다(REVIEW-PLAN A-D5). js/ad-total.js가 포트폴리오 아카이브와 같은 데이터(js/showcase/youtube-ads.js) 개수로
+               원판 마운트 전에 숫자 칸으로 바꾼다. 아래 마크업 = 데이터를 못 읽었을 때의 숫자 없는 문장 -->
+          <div class="c-breath__card c-breath__card--3 c-stat" data-breath-card data-stat data-ad-total>
+            <p class="c-stat__sr">팬 투표로 만든 전광판 광고</p>
+            <p class="c-stat__label" aria-hidden="true">팬 투표로 만든</p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__unit">전광판 광고</span><img class="c-stat__obj" src="img/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
           </div>
           <div class="c-breath__card c-breath__card--4 c-stat" data-breath-card data-stat>
             <p class="c-stat__sr">유저 국가 147개국</p>
@@ -486,12 +494,11 @@
           <div class="c-step c-step--check" data-step="2">
             <span class="c-step__badge" aria-hidden="true">02</span>
             <h2 class="c-step__title" id="check" lang="en">U play</h2>
-            <p class="c-step__desc">같은 아티스트를 향한<br>마음을 모아 서포트 해보세요!</p>
-            <!-- 5칸 미터(장식): 02 구간에 들어오면 칸이 1칸씩 차오른다(js/meter.js). JS 없음·reduced = 4칸 채운 최종 상태 -->
+            <p class="c-step__desc">같은 아티스트를 향한<br>마음을 모아 서포트해 보세요!</p>
           </div>
 
           <!-- U play 앱 미리보기 -->
-          <figure class="c-phone c-phone--check" data-cards aria-label="U play 참여 화면 미리보기">
+          <figure class="c-phone c-phone--check" aria-label="U play 참여 화면 미리보기">
             <span class="phone__shadow" aria-hidden="true"></span>
             <div class="phone-wrap">
               <div class="phone" data-phone>
@@ -548,7 +555,7 @@
           <div class="c-step c-step--win" data-step="3">
             <span class="c-step__badge" aria-hidden="true">03</span>
             <h2 class="c-step__title" id="win" lang="en">WINNER</h2>
-            <p class="c-step__desc">우승한 나의 아티스트에게는<br>글로벌한 광고의 기회가 주어져요!</p>
+            <p class="c-step__desc">우승한 나의 아티스트에게는<br>글로벌 전광판 광고의 기회가 주어져요!</p>
           </div>
           <figure class="c-phone c-phone--win">
             <span class="phone__shadow" aria-hidden="true"></span>
@@ -663,22 +670,23 @@
             </svg>
             <!-- 모바일(≤767px)은 둥근 사각 세로 카드(12-15 사용자 A안): 블롭 대신 viewBox 900×1200 라운드 사각(data-viewbox-m · data-d-m, 반지름 64 ≈ 6vw)으로 바꾼다. 리본 접점·원형 리빌은 같은 경로 코드가 이 윤곽을 읽는다.
                  SVG viewBox/d는 CSS로 못 바꿔 여기서 1회 + 브레이크포인트 넘을 때 교체(데스크톱 마크업 값 그대로 = 데스크톱 무변화). 리본 접점(js/ribbon.js)은 활성 viewBox·d를 읽는다.
-                 SVG <image>엔 srcset이 없어 href도 여기서 고른다(마크업엔 href 없음 → 이중 다운로드 없음): 모바일 = 전광판 중심 3:4 세로 크롭(578×770, 36KB, 원본 해상도 그대로) / 그 외 원본(1600w, 127KB).
+                 SVG <image>엔 srcset이 없어 href도 여기서 고른다(마크업엔 href 없음 → 이중 다운로드 없음): 모바일 = 가로 원본 축소본(1600×900 webp, 101KB) / 그 외 원본 해상도 webp(2560×1440, q80 288KB · 원본 jpg 640KB는 보존, PLAN A-P3).
+                 12-26 피드백: 모바일은 세로 카드에 가로 사진을 cover(높이 1200 = 폭 2133 단위)로 넣고, 사진이 다 열리면 왼쪽 끝 → 오른쪽 끝으로 한 번 훑는다(style.css .is-panned · js/scroll.js renderDock).
                  리워드 근처(화면 2장 앞)에 오면 받는다 — 인트로 중 선다운로드 방지 -->
             <script>(() => {
               const img = document.querySelector('[data-billboard-img]'), svg = img && img.ownerSVGElement, path = svg && svg.querySelector('#reward-shape path');
               if (!path) return;
               const mq = matchMedia('(max-width: 767px)');
-              const desk = { vb: svg.getAttribute('viewBox'), d: path.getAttribute('d'), src: 'assets/img/main-reward-new-york-times-square.jpg' };
-              const mob = { vb: svg.dataset.viewboxM, d: path.dataset.dM, src: 'assets/img/main-reward-new-york-times-square-portrait.jpg' };
+              const desk = { vb: svg.getAttribute('viewBox'), d: path.getAttribute('d'), src: 'assets/img/main-reward-new-york-times-square.webp' };
+              const mob = { vb: svg.dataset.viewboxM, d: path.dataset.dM, src: 'assets/img/main-reward-new-york-times-square-pan.webp', iw: '2133.33', ih: '1200' };
               let loaded = false;
               const apply = () => {
                 const v = mq.matches ? mob : desk;
                 if (svg.getAttribute('viewBox') !== v.vb) {
                   svg.setAttribute('viewBox', v.vb); path.setAttribute('d', v.d);
-                  // 이미지 상자도 viewBox와 같은 크기로(가로 상자에 세로 사진을 넣으면 눌려 보인다)
+                  // 이미지 상자: 데스크톱 = viewBox와 같은 크기 / 모바일 = 사진 비율 그대로 높이에 맞춘 가로 띠(16:9, 좌우는 viewBox 밖 → 패닝)
                   const [, , w, h] = v.vb.split(/[\s,]+/);
-                  img.setAttribute('width', w); img.setAttribute('height', h);
+                  img.setAttribute('width', v.iw || w); img.setAttribute('height', v.ih || h);
                 }
                 if (loaded && img.getAttribute('href') !== v.src) img.setAttribute('href', v.src);
               };
@@ -746,7 +754,7 @@
         <div class="get-copy">
           <span class="get-label" lang="en">UPICK DOWNLOAD</span>
           <h2 class="c-get__title" id="get-title"><span class="c-get__mask"><span class="c-get__rise">나의 한 표로<br><b>최애를 1위로</b></span></span></h2>
-          <p>지금 다운로드하고 나의 아티스트 순위 확인하기!</p>
+          <p>지금 다운로드하고 나의 아티스트 순위를 확인하세요!</p>
         <ul class="c-get__stores" aria-label="앱 다운로드">
           <li>
             <a class="c-get__btn" aria-label="Google Play에서 UPICK 받기 (새 창)" href="https://play.google.com/store/apps/details?id=com.aheadkorea.upick" target="_blank" rel="noopener">

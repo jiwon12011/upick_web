@@ -27,10 +27,12 @@ const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 // θ(p) 매듭(도). 데스크톱 칸 4개(칸1 문구 · 칸2 누적 가입자 · 칸3 평균 MAU · 칸4 유저 국가+색점): 각 칸 정면 θ = 0 · 56 · 112 · 168. pin 310svh(css 410svh).
-// 수평 정지(|φ| ≤ 2°): 칸1 p .06–.14 · 칸2 .24–.32 · 칸3 .42–.50 · 칸4 .58–.84(1440×900 pin 2790px 기준 각 ≈ 223px, 칸4 ≈ 725px). 칸4 이후(색점 흡수 .60–.71 · 녹음 .76 · 톤암 .84 · 크림 .9)는 pin이 길어져 px만 늘고 p 비율은 그대로.
+// 수평 정지(|φ| ≤ 2°): 칸1 p .05–.09 · 칸2 .17–.29 · 칸3 .37–.50 · 칸4 .58–.84(1440×900 pin 2790px 기준 ≈ 112 · 335 · 363 · 725px, 12-25 A-M4). 칸4 이후(색점 흡수 .60–.71 · 녹음 .76 · 톤암 .84 · 크림 .9)는 pin이 길어져 px만 늘고 p 비율은 그대로.
 // 색점 88…112°: 마지막 흡수(θ 112)와 칸3 수평이 같은 순간. 매듭 .70을 111로(110이면 마지막 점이 정점 아래 ~270px 머묾). 끝 θ 150 + 칸3 퇴장 페이드(exit p .9–1) → p 1에 칸3 0(왼쪽에 잘린 글자 잔상 없음)
 const DESK = {
-  knots: [[0, -22], [0.06, -2], [0.14, 2], [0.24, 54], [0.32, 58], [0.42, 110], [0.50, 114], [0.58, 168], [0.84, 168.6], [1, 206]],
+  // A-M4(12-25): 지표 칸(2·3)의 최종값이 롤이 끝나자마자 빠졌다(1440 일반 휠 ≈4프레임) → pin 길이는 그대로 두고 칸1 문구 정지(.08 → .04)·회전 구간(.10 → .08)에서 덜어
+  //   칸2 정지 .08 → .12(≈335px) · 칸3 .08 → .13(≈363px). 칸4 이후 매듭(색점·녹음·톤암·젤리)은 그대로
+  knots: [[0, -22], [0.05, -2], [0.09, 2], [0.17, 54], [0.29, 58], [0.37, 110], [0.50, 114], [0.58, 168], [0.84, 168.6], [1, 206]],
   // vis: 카드는 [28,38](끝에 칸3이 왼쪽 가장자리에 잘린 채 남지 않게 44 → 38), 색점은 [28,44] 그대로(오른쪽 아래에서 일찍 보여야 발견된다)
   // 색점 87 + 3.9·i(마지막 110.4 ≈ p .69): 7겹이 p≈.70에 다 차고 칸3과 함께 선다(머묾 .70–.76) → 녹음·축하 한 바퀴 .76–.84
   cards: [0, 56, 112, 168], vis: [28, 38], dotP: [0.60, 0.018], release: [0.88, 0.96], sway: 400,
@@ -87,9 +89,12 @@ export function mountBreath({ scroll, jelly }) {
   // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 50°) 0으로 접어 되돌아올 때 다시 센다.
   // reduced·모바일 static은 처음부터 최종값(statFinalAll). 스크린리더는 .c-stat__sr의 최종값만 읽고 보이는 숫자는 aria-hidden. [미리보기] ?statsfinal=1 → 즉시 완료(검수용)
   const STAT_MS = dev.get('statsfinal') ? 1 : 1100;
+  const scanVals = (el) => [...el.querySelectorAll('[data-count-to]')].map((n) => { const out = n.querySelector('[data-count-val]'); const sub = n.closest('.c-stat__sub'); return { to: Number(n.dataset.countTo) || 0, out, txt: '', sub, tl: sub ? null : mountTally(out, n.dataset.final) }; });
+  // 칸3 광고 수(js/ad-total.js)는 원판 마운트 뒤에 도착할 수 있다 → 굴리기·접기 직전에 숫자 칸이 늘었으면 다시 읽는다(main.js가 기다리지 않게, PLAN A-P 추가)
+  const rescan = (s) => { if (s.vals.length < s.el.querySelectorAll('[data-count-to]').length) s.vals = scanVals(s.el); };
   const statEls = [...scene.querySelectorAll('[data-stat]')].map((el) => ({
     el,
-    vals: [...el.querySelectorAll('[data-count-to]')].map((n) => { const out = n.querySelector('[data-count-val]'); const sub = n.closest('.c-stat__sub'); return { to: Number(n.dataset.countTo) || 0, out, txt: '', sub, tl: sub ? null : mountTally(out, n.dataset.final) }; }),
+    vals: scanVals(el),
     run: false, done: false, t0: 0,
   }));
   let statRaf = 0;
@@ -111,7 +116,7 @@ export function mountBreath({ scroll, jelly }) {
     statRaf = busy ? requestAnimationFrame(statTick) : 0;
   }
   const statStart = (s, lag = 0) => {
-    if (s.run) return; s.run = true; s.done = false;
+    if (s.run) return; rescan(s); s.run = true; s.done = false;
     if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; }
     const delay = 120 + lag;
     s.t0 = performance.now() + delay;
@@ -122,7 +127,7 @@ export function mountBreath({ scroll, jelly }) {
     });
     if (!statRaf) statRaf = requestAnimationFrame(statTick);
   };
-  const statZero = (s) => { s.run = false; s.done = false; statWrite(s, 0); };
+  const statZero = (s) => { rescan(s); s.run = false; s.done = false; statWrite(s, 0); };
   cards.forEach((c) => { c.stat = statEls.find((s) => s.el === c.el) || null; });   // 칸 ↔ 지표(칸1 문구 칸은 지표 없음)
   const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
   // 모바일 static(12-15 사용자: "숫자 모션 없는 거 아쉬움"): 원판이 없으니 각 칸이 화면에 절반쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
@@ -272,7 +277,7 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
-      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 30) statStart(st); else if (ap > 50 && st.run) statZero(st); }
+      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 40) statStart(st); else if (ap > 50 && st.run) statZero(st); }   // A-M4: 30 → 40° — 회전 중에 일찍 굴려 정면에 설 때 이미 최종값
       // 칸3: pin 끝(p .9–1)에 따로 빠진다(끝 θ 150에서도 각도 페이드만으로는 ~.4가 남아 잘린 글자가 보였다). 원근 scale은 각도 기준 그대로
       const o = i === 3 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);
@@ -355,8 +360,8 @@ export function mountBreath({ scroll, jelly }) {
   // 마우스휠·트랙패드·터치·스크롤바 드래그만 스냅 대상: 키보드·포커스 스크롤·앵커 이동은 건드리지 않는다(사용자 입력 표식 sUser, 판정 때 소비).
   // 칸4는 점 흡수(p ≥ .60)를 끌어당겨 망치지 않게 진입 정면점(.58)만: 그 앞쪽 SNAP.radius ~ 뒤쪽 SNAP.lastAfter까지만 붙는다. 모바일 static·reduced·원판 밖(범위 밖)은 꺼짐.
   const SNAP = {
-    stops: [0.10, 0.28, 0.46, 0.58],   // 칸1~4 정면 p(DESK.knots의 정지 구간 가운데, 칸4 = 진입 정면)
-    radius: 0.05,                      // 허용 반경(p). 칸 사이 회전 구간(≈.10)의 절반 미만
+    stops: [0.07, 0.23, 0.435, 0.58],   // 칸1~4 정면 p(DESK.knots의 정지 구간 가운데, 칸4 = 진입 정면) — A-M4 매듭과 함께 이동
+    radius: 0.05,                      // 허용 반경(p). 이웃 칸 허용 범위와 겹치지 않음(정면 사이 ≥ .16)
     lastAfter: 0.012,                  // 칸4만: 정면점 뒤쪽 허용(점 흡수 시작 .60 전)
     delay: 150,                        // 마지막 스크롤 이벤트 뒤 이만큼(ms) 조용하면 '멈춤'
     ms: 520,                           // 붙는 시간(ms), easeOutCubic

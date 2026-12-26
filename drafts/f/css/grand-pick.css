@@ -1,99 +1,107 @@
-/* 그랜드픽(#grand-pick) — C 좌우 분할(확정): 왼쪽 머리 · 오른쪽 한 줄 행 목록. ≤767만 머리 위 · 목록 아래로 쌓는다.
-   마크업·모션 js/vote/grand-pick.js · 근거 _audit/GRANDPICK-COMPACT.md, 디테일 값 _audit/DETAIL-GP-C.md(§번호는 그 문서).
-   문구·순위 번호·'달성' 칩 없음 — 상태(data-state done/going/none)는 색으로만.
-   크기 단위 --u: ≥1024 = --fu(1440 = 1px → 1920 = 1.25px, css/tokens.css) · ≤1023 = --px(= 고정 px). 섹션 안에 누를 것 없음 — hover 없음. */
+/* 그랜드픽(#grand-pick) — 메달형(확정 12/25). "아티스트별 지금 가진 뱃지 개수".
+   행 = 원형 사진(52, 없으면 색 원 + 이니셜) · 이름 24 + 그룹 · 가진 뱃지만 36 나란히(빈 슬롯 없음) · 숫자 44 + '개'.
+   목표·분모·진행률·순위·1위 강조 없음. 마크업·모션 js/vote/grand-pick.js · 근거·실측 _audit/GP-REDESIGN.md '확정' 절.
+   크기 단위 --u: ≥1024 = --fu(1440 = 1px → 1920 = 1.25px, css/tokens.css) · ≤1023 = --px. 섹션 안에 누를 것 없음 — hover 없음. */
 #grand-pick {--u:var(--fu,var(--px))}
 @media(max-width:1023px){ #grand-pick {--u:var(--px)} }
-
-/* ───────── 섹션 배치(§1·§2·§9·§11) ─────────
-   ≥768: 열 = 히어로 .vote-layout과 같은 식(1fr | 46%, 간격 3%) → 목록이 히어로 시상대와 같은 x·폭에 선다.
-   행 1 = 머리 · 행 2 = 갱신일(왼쪽 맨 아래) · 목록은 두 행에 걸침. */
-#grand-pick .ab-eyebrow {display:flex;width:fit-content}   /* inline-flex는 줄 상자(strut) 위에 앉아 6.5px 처짐 → 윗선 = 목록 잉크 선(§2-1) */
-/* 같은 배경인 다음 섹션까지 틈 = 위쪽 틈(§11). DETAIL-SWEEP V-3: 예전엔 ≥768만 → ≤767도(390 틈 147 → ≈115) */
+/* 같은 배경인 다음 섹션까지 틈 = 위쪽 틈의 .56(DETAIL-SWEEP V-3) */
 #grand-pick {padding-bottom:calc(var(--ab-sec-y) * .56)}
-@media(min-width:768px){
-  #grand-pick .ab-wrap {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr;column-gap:3%;align-items:start}
-  #grand-pick .ab-head {grid-column:1;grid-row:1;margin:0}
-  #grand-list {grid-column:2;grid-row:1 / span 2}
-  /* 갱신일 글줄 가운데 = 마지막 행 가운데(행 52의 절반 − 글줄 절반, §2-2) */
-  #grand-list+.vote-asof {grid-column:1;grid-row:2;align-self:end;text-align:left;padding-bottom:calc(52 * var(--u) / 2 - .5lh)}
+#grand-pick .ab-eyebrow {display:flex;width:fit-content}   /* inline-flex는 줄 상자(strut) 위에 앉아 처짐 → 윗선 = 목록 잉크 선 */
+
+/* ───────── 자리: ≥1280 왼쪽 머리 · 오른쪽 목록 / 768–1279 머리 한 줄 + 전폭 / ≤767 머리 위 가운데 · 목록 아래 ─────────
+   (1024–1279에서 왼쪽 머리를 두면 뱃지 칸이 62px로 줄어 5개가 겹침 → 머리 한 줄로) */
+@media(min-width:1280px){
+  #grand-pick .ab-wrap {display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:calc(64 * var(--u));align-items:start}
+  #grand-pick .ab-head {grid-column:1;grid-row:1;margin:0;max-width:calc(240 * var(--u))}
+  #grand-list {grid-column:2;grid-row:1 / span 2;min-width:0}
+  #grand-list+.vote-asof {grid-column:1;grid-row:2;align-self:end;text-align:left;padding:0}
+}
+/* 머리 한 줄(윗줄 eyebrow ··· 갱신일 / 아랫줄 제목 ··· 설명) + 전폭 */
+@media(min-width:768px) and (max-width:1279px){
+  #grand-pick .ab-wrap {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:5%}
+  #grand-pick .ab-head {grid-column:1 / -1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:5%;align-items:end;margin:0 0 calc(40 * var(--u))}
+  #grand-pick .ab-eyebrow,#grand-pick .ab-h2 {grid-column:1}
+  #grand-pick .ab-lead {grid-column:2;grid-row:2;margin:0;text-align:right;padding-bottom:.35em}
+  #grand-list {grid-column:1 / -1;grid-row:2;min-width:0}
+  #grand-list+.vote-asof {grid-column:2;grid-row:1;align-self:start;text-align:right;padding:0}
 }
 @media(max-width:767px){
-  #grand-pick .ab-head {margin-bottom:calc(32 * var(--px))}
-  /* DETAIL-SWEEP V-4: 쌓이는 폭에선 바로 아래 '투표 목록' 머리(가운데)와 같은 축 — 왼쪽 정렬은 좌우 분할(≥768)일 때만 */
-  #grand-pick .ab-head {text-align:center}
-  #grand-pick .ab-eyebrow {margin-inline:auto}
-  #grand-pick .ab-lead {margin-inline:auto}
+  #grand-pick .ab-head {margin-bottom:calc(36 * var(--px));text-align:center}   /* 바로 아래 '투표 목록' 머리(가운데)와 같은 축 */
+  #grand-pick .ab-eyebrow,#grand-pick .ab-lead {margin-inline:auto}
   #grand-list+.vote-asof {margin-top:calc(14 * var(--px));text-align:left}
 }
 
-/* CLS 0: 데이터 전 빈 자리 = 실측 #grand-list 높이(6명 기준) = 위 잉크 선 1.5 + 행 52 × 6 — 모든 폭 같은 식 */
-#grand-list:empty {min-height:calc(313.5 * var(--u))}
-.vote-empty {margin:0;text-align:center;color:var(--ab-ink-sub)}
-/* DETAIL-SWEEP CM-1 · V-5 빈 상태 한 벌(portfolio .sc-empty · 시상식 상세 .ad-note와 같은 모양): 한 줄 문장 · 가운데 · 보조 잉크 · 위아래 48 */
-.vote-empty {grid-column:1 / -1;padding-block:calc(48 * var(--px));font:500 calc(16 * var(--px))/1.6 var(--font-body);letter-spacing:var(--ls-body,-.01em);word-break:keep-all}
+/* CLS 0: 데이터 전 빈 자리 = 예시 6명(3행) 목록 높이 — 위 잉크 선 1.5 + 행 80 × 3 (768–1023 행 88 · ≤767: 1열 6행 × 64) */
+#grand-list:empty {min-height:calc(241.5 * var(--u))}
+@media(min-width:768px) and (max-width:1023px){ #grand-list:empty {min-height:calc(265.5 * var(--u))} }
+@media(max-width:767px){ #grand-list:empty {min-height:calc(385.5 * var(--px))} }
+/* 빈 상태 한 벌(portfolio .sc-empty · 시상식 상세 .ad-note와 같은 모양) — 투표 목록(page.js)도 같이 쓴다 */
+.vote-empty {grid-column:1 / -1;margin:0;padding-block:calc(48 * var(--px));text-align:center;color:var(--ab-ink-sub);font:500 calc(16 * var(--px))/1.6 var(--font-body);letter-spacing:var(--ls-body,-.01em);word-break:keep-all}
 @media(max-width:767px){ .vote-empty {font-size:calc(15 * var(--px))} }
 
-/* ───────── 목록: 위 1.5 잉크 선(::before) · 행 아래 1px 룰(행 ::after) — 둘 다 모션에서 왼→오로 그어짐 ───────── */
-.grand-list {--pip:calc(20 * var(--u));position:relative;list-style:none;margin:0;padding:calc(1.5 * var(--u)) 0 0}
-.grand-list::before {content:'';position:absolute;inset:0 0 auto;height:calc(1.5 * var(--u));background:var(--ab-ink);transform-origin:left}
-
-/* 행(§3): 사진 32 | 이름 1fr | 뱃지 auto | 숫자 48 · 행 52 · 완성 행도 같은 들여쓰기(사진·이름 x 전 행 동일) */
-.grand-row {position:relative;display:grid;grid-template-columns:calc(32 * var(--u)) minmax(0,1fr) auto calc(48 * var(--u));column-gap:calc(16 * var(--u));align-items:center;height:calc(52 * var(--u));padding:0 calc(4 * var(--u)) 0 calc(12 * var(--u))}
-.grand-row::after {content:'';position:absolute;inset:auto 0 0;height:calc(1 * var(--px));background:var(--ab-rule);transform-origin:left}
-.grand-list .vote-face {flex:none;width:calc(32 * var(--u))}
-.grand-list .vote-face .vote-art-label {font-size:calc(13 * var(--u))}
-
-/* 이름/그룹(§4): ≥1280 한 줄(baseline) · ≤1279 2줄 */
-.grand-name {display:flex;flex-direction:row;align-items:baseline;gap:calc(10 * var(--u));min-width:0}
-.grand-name strong {display:block;min-width:0;font-size:calc(18 * var(--u));font-weight:780;letter-spacing:-.03em;line-height:1.2;color:var(--ab-ink)}
-/* 말줄임은 안쪽 줄에서 — 바깥 strong은 마스크 상승 동안만 자른다(.is-revealing) */
-.grand-name__t {display:inline-block;max-width:100%;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grand-list.is-revealing .grand-name strong {overflow:clip}
-.grand-group {flex:none;max-width:50%;font-size:calc(13 * var(--u));color:var(--ab-ink-sub);font-weight:500;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 빈 그룹 = 0 높이 → 이름이 행 가운데 */
-
-/* 뱃지(§5): 20 · 간격 5. 빈 뱃지 #ad9e98(2.55:1 — 낭독 문장이 따로 있는 보조 표시) */
-.grand-pips {display:flex;gap:calc(5 * var(--u))}
-.grand-pips .vote-mark {width:var(--pip);height:calc(var(--pip) * 26 / 24)}   /* 스프라이트 viewBox 24×26 */
-.grand-pips .vote-mark--badge-off {color:#ad9e98;opacity:1}
-
-/* n/goal(§6): 오른쪽 정렬 · tabular-nums. /goal = --ab-ink-sub(6.07:1) · none 숫자 #857771(4.25:1, 20px 800 큰 글자) · done #8a4b00(6.70:1) */
-.grand-count {text-align:right}
-.grand-figure {font-size:calc(13 * var(--u));font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.grand-figure b {font-size:calc(20 * var(--u));font-weight:800;letter-spacing:-.03em;color:var(--ab-ink)}
-.grand-goal {color:var(--ab-ink-sub)}
-.grand-row[data-state=done] .grand-figure b {color:#8a4b00}
-.grand-row[data-state=none] .grand-figure b {color:#857771}
-
-/* 완성(§7) = 3신호: 왼 2 금 기준선(::before, 모션에서 fade) · 옅은 금빛 면(숫자 열 전에 끝남) · 숫자색. 사진 링 없음 */
-.grand-row[data-state=done] {background:linear-gradient(90deg,color-mix(in srgb,#ffcc5e 12%,transparent),transparent 56%)}
-.grand-row[data-state=done]::before {content:'';position:absolute;inset:0 auto 0 0;width:calc(2 * var(--u));background:#f5a524}
-
-/* 머리 등장 전 대기(js가 모션 켜진 경우에만 붙임) — 목록·갱신일이 보였다가 사라지는 깜빡임 방지. 자리는 그대로(opacity) */
+/* 머리 등장 전 대기(js가 모션 켜진 경우에만 붙임) — 보였다 사라지는 깜빡임 방지. 자리는 그대로(opacity) */
 @media(prefers-reduced-motion:no-preference){
-  .grand-list.is-await,#grand-pick:has(.grand-list.is-await) .vote-asof {opacity:0}
+  .gp-list.is-await,#grand-pick:has(.gp-list.is-await) .vote-asof {opacity:0}
 }
+
+/* ───────── 목록: 2열 × ⌈n/2⌉행(위→아래로 채움) · 위 1.5 잉크 선 · 행 사이 1px 룰 ───────── */
+.gp-list {--f:calc(52 * var(--u));--b:calc(36 * var(--u));--g:calc(3 * var(--u));list-style:none;margin:0;padding:0;
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,3),auto);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(32 * var(--u));border-top:calc(1.5 * var(--u)) solid var(--ab-ink)}
+.gp-list[data-solo] {grid-template-columns:minmax(0,1fr);max-width:calc(50% - 16 * var(--u))}
+/* 행: 사진 | 이름(118 = '아티스트 A' 24px 한 줄) | 뱃지 줄(남는 폭 전부) | 숫자 — 1440 칸 443에서 뱃지 줄 ≈192 = 36×5 + 3×4 (5개까지 안 겹침) */
+.gp-row {display:grid;grid-template-columns:var(--f) minmax(0,calc(118 * var(--u))) minmax(0,1fr) auto;align-items:center;column-gap:calc(10 * var(--u));min-height:calc(80 * var(--u));border-bottom:1px solid var(--ab-rule)}
+
+/* 원형 사진 — 이니셜 원이 늘 깔려 있고, 사진은 로드 성공 시에만 위에(깨진 이미지 아이콘 없음). 1px 링 = 사진·색 원 모두 경계 */
+.gp-face {position:relative;display:grid;place-items:center;width:var(--f);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--face-bg,#e7dff6)}
+.gp-face::after {content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ab-ink) 14%,transparent);pointer-events:none}
+.gp-face img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}   /* 로드 전·실패엔 안 보임(지연 로딩이 돌도록 display는 유지) */
+.gp-face img.is-loaded {opacity:1}
+.gp-face__ini {font-size:calc(var(--f) * .4);font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--face-ink,#1b1030)}
+
+/* 이름 24 + 그룹 */
+.gp-who {display:flex;flex-direction:column;min-width:0}
+.gp-name {display:block;min-width:0;font-size:calc(24 * var(--u));font-weight:780;letter-spacing:-.03em;line-height:1.2;color:var(--ab-ink)}
+.gp-name__t {display:inline-block;max-width:100%;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-list.is-revealing .gp-name {overflow:clip}   /* 마스크 상승 동안만 자름 */
+.gp-group {display:block;min-height:1.4em;font-size:max(12px,calc(13 * var(--u)));line-height:1.4;color:var(--ab-ink-sub);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 뱃지 줄: 가진 것만 실물(#vm-badge, viewBox 24×26). 칸보다 길면 칸 폭 안에 겹쳐 압축(cqw) — 길이 상한, 숫자가 진실 */
+.gp-rack {container-type:inline-size;display:flex;align-items:center;min-width:0}
+.gp-b,.gp-off {display:block;flex:none;width:var(--b);height:calc(var(--b) * 26 / 24)}
+.gp-rack .gp-b + .gp-b {margin-left:calc(min(var(--b) + var(--g),(100cqw - var(--b)) / max(var(--n) - 1,1)) - var(--b))}
+.gp-rack .gp-b {filter:drop-shadow(calc(-1.5 * var(--u)) 0 0 #fffdfb)}   /* 겹칠 때 경계(배경색 테) */
+.gp-off {--b:calc(30 * var(--u));color:#c9bcb6}
+
+/* 숫자 44 + '개'. 0은 회색(#857771 4.25:1 — 44px 큰 글자 기준 3:1 충족, 낭독 문장 별도) */
+.gp-num {display:inline-flex;align-items:baseline;justify-content:flex-end;gap:.1em;min-width:calc(48 * var(--u));font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;color:var(--ab-ink)}
+.gp-num b {font-size:calc(44 * var(--u));font-weight:820;letter-spacing:-.04em}
+.gp-row[data-zero=true] .gp-num b {color:#857771}
+.gp-unit {font-size:max(12px,calc(14 * var(--u)));font-weight:650;color:var(--ab-ink-sub)}
 
 /* ───────── 폭별 ───────── */
-@media(max-width:1279px){
-  .grand-name {flex-direction:column;align-items:stretch;gap:0}
-  .grand-name strong {font-size:calc(16.5 * var(--u))}
-  .grand-group {font-size:calc(12 * var(--u));max-width:none}
-}
-@media(max-width:1023px){
-  /* 태블릿·모바일 행 문법(§9·§10): 사진 30 · 간격 10 · 뱃지 16/3 · 숫자 열 40(≤767 38) */
-  .grand-list {--pip:calc(16 * var(--u))}
-  .grand-row {grid-template-columns:calc(30 * var(--u)) minmax(0,1fr) auto calc(40 * var(--u));column-gap:calc(10 * var(--u));padding-left:calc(10 * var(--u))}
-  .grand-list .vote-face {width:calc(30 * var(--u))}
-  .grand-pips {gap:calc(3 * var(--u))}
-  .grand-name strong {font-size:calc(15.5 * var(--u))}
-  .grand-group {font-size:calc(12 * var(--u))}   /* DETAIL-SWEEP V-2: 11.5 → 12px 하한(768~1023) */
+/* 768–1023: 2열 칸이 좁아(≈350) 이름 아래에 뱃지 줄 — 뱃지 줄이 가운데 칸 전폭을 쓴다(5개 안 겹침) */
+@media(min-width:768px) and (max-width:1023px){
+  .gp-list {--f:calc(48 * var(--u));--b:calc(28 * var(--u))}
+  .gp-row {grid-template-columns:var(--f) minmax(0,1fr) auto;grid-template-areas:'f w n' 'f r n';row-gap:calc(6 * var(--u));column-gap:calc(14 * var(--u));min-height:calc(88 * var(--u));padding-block:calc(12 * var(--u))}
+  .gp-face {grid-area:f}
+  .gp-who {grid-area:w;flex-direction:row;align-items:baseline;gap:calc(8 * var(--u))}
+  .gp-group {flex:none;max-width:45%;min-height:0}
+  .gp-rack {grid-area:r}
+  .gp-num {grid-area:n}
+  .gp-name {font-size:calc(20 * var(--u))}
+  .gp-num b {font-size:calc(38 * var(--u))}
 }
 @media(max-width:767px){
-  .grand-row {grid-template-columns:calc(30 * var(--u)) minmax(0,1fr) auto calc(38 * var(--u))}
-  .grand-list .vote-face .vote-art-label {font-size:calc(12 * var(--u))}
-  .grand-figure b {font-size:calc(18 * var(--u))}
+  .gp-list,.gp-list[data-solo] {max-width:none;--f:calc(42 * var(--px));--b:calc(24 * var(--px));--g:calc(3 * var(--px));grid-auto-flow:row;grid-template-rows:none;grid-template-columns:minmax(0,1fr)}
+  .gp-row {grid-template-columns:var(--f) minmax(0,calc(92 * var(--px))) minmax(0,1fr) auto;column-gap:calc(10 * var(--px));min-height:calc(64 * var(--px))}
+  .gp-name {font-size:calc(17 * var(--px))}
+  .gp-group {font-size:12px}
+  .gp-off {--b:calc(20 * var(--px))}
+  .gp-num {min-width:calc(44 * var(--px))}
+  .gp-num b {font-size:calc(30 * var(--px))}
+  .gp-unit {font-size:12px}
 }
-
-/* 12/25 모바일 최적화 C-3: 글자 12px 하한(≤767) — 768~1023도 위 ≤1023 규칙에서 12(DETAIL-SWEEP V-2) */
-@media(max-width:767px){ .grand-group {font-size:calc(12 * var(--u))} }
+@media(max-width:374px){
+  .gp-list {--f:calc(40 * var(--px))}
+  .gp-row {grid-template-columns:var(--f) minmax(0,calc(84 * var(--px))) minmax(0,1fr) auto;column-gap:calc(8 * var(--px))}
+}

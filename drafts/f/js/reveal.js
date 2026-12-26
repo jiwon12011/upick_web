@@ -29,6 +29,21 @@ const io = hasIO ? new IntersectionObserver((entries) => {
   groups.forEach((g) => { show(g.__rvItems()); g.classList.add('is-in'); });
 }, { rootMargin: MARGIN }) : null;
 
+// 모바일 첫 화면(≤767, MOB-HERO-PLAN ⑤·⑦): 서브 히어로 아래에 걸친 다음 섹션 머리('● 라벨')는 −8% 선 아래라 스크롤 전까지 빈칸이었다.
+// 게다가 이 모듈은 보통 첫 페인트 뒤에 돌아, JS 전 상태로 이미 보이던 라벨이 ab-js와 함께 .6s 사라졌다(깜빡임).
+// → 머리를 등록하는 순간 화면 안에 조금이라도 들어와 있으면 io를 기다리지 않고 같은 작업에서 최종 상태로(전환 없이) 고정한다.
+//   = 라벨은 페이지와 함께 처음부터 그 자리에 있다. 숨김 → 재등장 없음. 화면 밖 머리는 평소처럼 io.
+//   나중에 등록되는 머리(js/vote/grand-pick.js의 revealStagger)도 같은 길. 데스크톱·reduced-motion은 해당 없음(MOBILE은 로드 때 판정)
+function early(g) {
+  if (!io || !MOBILE || reduced.matches) return;
+  const r = g.getBoundingClientRect();   // 이 측정이 스타일을 한 번 계산해(ab-js 숨김) 그냥 켜면 .6s 전환이 돈다 → 전환을 잠시 끄고 켠 뒤 다음 프레임에 원복
+  if (!r.height || r.top >= innerHeight || r.bottom <= 0) return;
+  const kids = [...g.querySelectorAll('.ab-rv')];
+  kids.forEach((k) => { k.style.transition = 'none'; });
+  io.unobserve(g); show([g]); void g.offsetWidth;
+  requestAnimationFrame(() => kids.forEach((k) => { k.style.transition = ''; }));
+}
+
 function watch(el) {
   if (!io || reduced.matches) { el.__rvItems ? (show(el.__rvItems()), el.classList.add('is-in')) : el.classList.add('is-in'); return; }
   io.observe(el);
@@ -40,6 +55,7 @@ export function revealStagger(groups) {
     if (g.__rvBound) return; g.__rvBound = true;
     g.querySelectorAll('.ab-rv').forEach((el, i) => el.style.setProperty('--i', i));
     watch(g);
+    early(g);
   });
 }
 
@@ -80,5 +96,20 @@ function upgradeHead(head) {
   head.classList.add('rv-head');
 }
 
+// QA6 P2-3: 아직 안 들어온 컨테이너·카드에 키보드 포커스가 먼저 닿으면 그 자리에서 등장을 끝낸다
+// (보이는 건 css/reveal.css :focus-within이 즉시, 여기선 .is-in 고정 → 포커스가 다음으로 가도 다시 숨지 않음)
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (!(t instanceof Element)) return;
+  const done = [t.closest('[data-ab-stagger]:not(.is-in)'), t.closest('.rv-card:not(.is-in)')].filter(Boolean);
+  if (!done.length) return;
+  // 연출 없이 바로 최종 상태(.rv-now: 머리 전환은 한 프레임만 끄고, 카드 등장 animation은 끈 채로 — 다른 animation 없음)
+  done.forEach((el) => { io?.unobserve(el); el.classList.add('rv-now'); });
+  show(done);
+  void t.offsetWidth;
+  requestAnimationFrame(() => done.forEach((el) => { if (!el.classList.contains('rv-card')) el.classList.remove('rv-now'); }));
+});
+
 document.querySelectorAll('.ab-sec > .ab-wrap > :is(.ab-head, .vote-head)').forEach(upgradeHead);
 revealStagger(document.querySelectorAll('[data-ab-stagger]'));
+

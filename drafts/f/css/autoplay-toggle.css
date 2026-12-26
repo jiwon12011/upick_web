@@ -1,58 +1,6 @@
-/* 자동 재생 멈춤/재생 원판 (js/autoplay-toggle.js) — projects Fan Mix 디스크 위 · portfolio 필름릴 모서리 공용 컴포넌트.
-   상태 = html[data-motion="paused"|"playing"]. 아래 "전체 흐름 정지" 블록이 페이지의 CSS 무한 루프를 멈춘다. */
-/* button.ap-disc.ap-disc: showcase.css의 리셋 `.showcase button:not(.ab-chip)`(0,2,1)보다 한 단계 위 */
-button.ap-disc.ap-disc {
-  --ap-size: clamp(calc(64 * var(--px)), 17cqw, calc(92 * var(--px)));   /* .sc-mix 컨테이너 기준(포트폴리오는 아래에서 고정) */
-  --ap-ink: #241831;                      /* 디스크 몸통색과 같은 계열(.disc conic 시작색) */
-  --ap-text: #fff6da;                     /* 티켓(.pass) 크림 */
-  --ap-hub: linear-gradient(135deg, #ffb568, #ff488e 60%, #a959fe);   /* 디스크 라벨과 같은 그라데이션 */
-  --ap-ring: #fff6da59;
-  position: absolute; z-index: 3;
-  width: var(--ap-size); aspect-ratio: 1; padding: 0;
-  display: grid; place-items: center;
-  border: 0; border-radius: 50%;
-  background: radial-gradient(circle, var(--ap-ink) 58%, #34213d 59% 61%, var(--ap-ink) 62%);
-  color: var(--ap-text);
-  box-shadow: 0 0 0 calc(1.5 * var(--px)) var(--ap-ring), 0 calc(10 * var(--px)) calc(22 * var(--px)) calc(-10 * var(--px)) #2a123f99;
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: scale .3s var(--ease-out, cubic-bezier(.2, .8, .2, 1)), box-shadow .3s;
-}
-.ap-disc > * { grid-area: 1 / 1; }
-.ap-disc__svg { width: 100%; height: 100%; overflow: visible; }
-/* 원형 문구 회전: <svg> 루트(HTML 박스)를 돌려 합성 레이어에서 처리. 멈춤·화면 밖은 play-state만 바꿔 각도 유지 */
-@keyframes ap-spin { to { rotate: 360deg; } }
-.ap-disc__svg { animation: ap-spin 14s linear infinite; }
-html[data-motion="paused"] .ap-disc__svg, .ap-disc.is-offscreen .ap-disc__svg { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .ap-disc__svg { animation: none; } }
-.ap-disc__svg text {
-  fill: currentColor; font-size: calc(10.5 * var(--px)); font-weight: 800; letter-spacing: .06em;
-  font-family: inherit; text-transform: uppercase;
-}
-.ap-disc__hub {
-  width: 38%; aspect-ratio: 1; border-radius: 50%;
-  background: var(--ap-hub); display: grid; place-items: center;
-  box-shadow: inset 0 0 0 calc(1.5 * var(--px)) #ffffff73;
-}
-/* 아이콘 = 누르면 일어날 일: 재생 중이면 ‖, 멈춤이면 ▶ */
-.ap-disc__icon { width: 34%; aspect-ratio: 1; display: block; background: #fff;
-  clip-path: polygon(0 0, 36% 0, 36% 100%, 0 100%, 0 0, 64% 0, 100% 0, 100% 100%, 64% 100%, 64% 0); }
-.ap-disc[aria-pressed="true"] .ap-disc__icon { clip-path: polygon(14% 0, 14% 0, 100% 50%, 100% 50%, 14% 100%, 14% 100%, 14% 0, 14% 0, 14% 0, 14% 0); }
-button.ap-disc.ap-disc[aria-pressed="true"] { --ap-text: #ffd0e4; }
-/* .ap-disc 포커스 = 전역 링(핑크 + 흰 6px 테 — 남색 면·크림 바탕 둘 다 보임) */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  @media (hover: hover) { button.ap-disc.ap-disc:hover { scale: 1.06; box-shadow: 0 0 0 calc(1.5 * var(--px)) var(--ap-text), 0 calc(14 * var(--px)) calc(26 * var(--px)) calc(-10 * var(--px)) #2a123fb3; } }
-}
-
-/* projects: Fan Mix 레코드 오른쪽 위 테두리(슬리브·티켓에 가리지 않는 자리). 디스크 중심(63.5%, 44.5%) · 반지름 36.5% · 45° 지점 */
-button.ap-disc.ap-disc--mix { left: 89%; top: 18.5%; translate: -50% -50%; }
-/* portfolio: 필름릴 오른쪽 아래 모서리 */
-button.ap-disc.ap-disc--reel { --ap-size: clamp(calc(64 * var(--px)), 6vw, calc(84 * var(--px))); right: 0; bottom: 2%; }
-@media (max-width: 767px) {
-  button.ap-disc.ap-disc--reel { --ap-size: calc(64 * var(--px)); right: 2%; bottom: -2%; }
-}
-
+/* 자동 재생 상태(js/autoplay-toggle.js · html[data-motion]) — projects · portfolio 공용.
+   예전 원판 토글 버튼(.ap-disc, ap-spin 14s 무한 회전)은 12-23·24에 빠졌고 12-25 스타일도 제거. 남은 것은 아래 정지 규칙뿐 */
 /* ── 전체 흐름 정지: 페이지의 CSS 무한 루프 ── (JS 루프는 각 모듈이 'upick:autoplay' 이벤트로 구독) */
 html[data-motion="paused"] :is(.disc, .pass, .upf2-shine, .c-reel__track, .ab-mq__track) {
   animation-play-state: paused !important;
 }
-html[data-motion="paused"] .c-sub__status::before { animation-play-state: paused !important; }

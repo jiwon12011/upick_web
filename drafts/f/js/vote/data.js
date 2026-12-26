@@ -9,7 +9,7 @@ export async function getMonthlyResults() {
   return months;
 }
 
-/** 그랜드픽 뱃지 달성도: { goal, updatedAt, artists:[{ artist, badges }] }. 순서는 서버가 정한다. */
+/** 그랜드픽 뱃지 현황: { goal, updatedAt, artists:[{ artist, badges }] }. artist.image(원형 사진 URL, 없으면 null → 색 원 + 이니셜). 화면은 개수 많은 순으로 다시 정렬(goal은 안 씀). */
 export async function getGrandPick() {
   return grandPick;
 }
