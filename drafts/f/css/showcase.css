@@ -631,6 +631,16 @@ html.has-cursor #sc-player button{cursor:pointer!important}
   }
   .showcase .sc-hero .sc-art.sc-art--ph { aspect-ratio: 1 / .8; max-height: min(calc(420 * var(--px)), (100vw - 2 * var(--content-gutter)) * .8); }
   .showcase .sc-hero .sc-art > :is(.project-mix, .pha, .sc-reel) { width: 100%; margin: 0; }
+  /* 포트폴리오 릴: 아트 상자 높이는 그대로, 가로만 화면 끝까지(full-bleed). 회전한 모서리가 화면 안에 안 보이게 양옆 10vw씩 더 넓히고(히어로 overflow:clip),
+     페이드는 화면 가장자리 5vw만. 타일 = 화면에 ≈2.4장(41vw), 낮은 화면에선 상자 높이에 맞춰 줄인다(3줄 — js/showcase/portfolio-hero.js) */
+  .showcase .sc-hero .sc-art > .sc-reel {
+    position: absolute; inset: 0 auto; left: calc(50% - 60vw); width: 120vw; height: auto; aspect-ratio: auto;
+    container-type: size; gap: calc(14 * var(--px));
+    --fx: linear-gradient(90deg, transparent 8.3%, #000 12.5%, #000 87.5%, transparent 91.7%);
+    --fy: linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  }
+  .showcase .sc-hero .sc-reel__row:nth-child(even) { translate: -22vw 0; }
+  .showcase .sc-hero .sc-reel__tile { width: min(41vw, 55cqh); margin-right: calc(12 * var(--px)); border-radius: calc(10 * var(--px)); }
 }
 
 /* 아카이브 카드 = 아티스트(굵게) + 캠페인 한 줄(말줄임) + 장소 메타. 원문 제목은 카드 title 툴팁(js/showcase/page.js caseTitle) */

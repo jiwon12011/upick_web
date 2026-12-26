@@ -1,5 +1,5 @@
 // 포트폴리오 히어로 아트
-//   기본       : reel   — 광고 영상 썸네일 4줄이 서로 반대 방향으로 흐르는 필름 릴. 호버하면 부드럽게 감속 정지.
+//   기본       : reel   — 광고 영상 썸네일 4줄(모바일 3줄)이 서로 반대 방향으로 흐르는 필름 릴. 호버하면 부드럽게 감속 정지.
 // 썸네일은 youtube-ads.js 최신순 → 주간 영상 동기화가 들어오면 히어로도 자동으로 최신 광고를 보여준다.
 import {youtubeAds} from './youtube-ads.js';
 
@@ -54,10 +54,10 @@ function whileVisible(el,onChange){
 
 /* ── A. 필름 릴 마퀴 ───────────────────────────────────────── */
 function mountReel(art){
-  // 모바일(≤767): 타일 36cqw × 4장 한 벌(≈154cqw)이면 상자 폭(100cqw) + 짝수 줄 어긋남(19cqw)을 덮어 화면은 그대로 → 28장 대신 16장만 받는다.
-  // 데스크톱은 그대로 7장 × 4줄 · 즉시 로드.
+  // 모바일(≤767): 화면 폭 릴(showcase.css) · 큰 타일(41vw) 3줄 × 4장 = 12장. 한 벌(≈176vw)이 릴 폭(120vw) + 짝수 줄 어긋남(22vw)을 덮는다.
+  // 타일이 커진 만큼 길이를 늘여 화면 위 흐름 속도(px/s)는 데스크톱 쪽과 비슷하게. 데스크톱은 그대로 7장 × 4줄 · 즉시 로드.
   const mobile=matchMedia('(max-width: 767px)').matches;
-  const ROWS=4,PER_ROW=mobile?4:7;
+  const ROWS=mobile?3:4,PER_ROW=mobile?4:7,SLOW=mobile?1.3:1;
   const items=pick(ROWS*PER_ROW);
   const reel=document.createElement('div');
   reel.className='sc-reel';
@@ -76,7 +76,7 @@ function mountReel(art){
     reel.append(row);
     if(!reduced){
       anims.push(track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d(-50%,0,0)'}],
-        {duration:[52000,44000,58000,48000][r],iterations:Infinity,direction:r%2?'reverse':'normal'}));
+        {duration:[52000,44000,58000,48000][r]*SLOW,iterations:Infinity,direction:r%2?'reverse':'normal'}));
       // 등장: 줄 단위 마스크 리빌(아래→위, stagger)
       row.animate([{clipPath:'inset(100% 0 0 0)',transform:'translateY(30%)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],
         {duration:900,delay:150+r*100,easing:'cubic-bezier(.215,.61,.355,1)',fill:'backwards'});
