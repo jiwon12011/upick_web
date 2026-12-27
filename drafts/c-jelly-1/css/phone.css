@@ -107,6 +107,8 @@
   outline: calc(1 * var(--px)) solid transparent;
 }
 
+/* 인트로 첫 1초 동안 폰 화면 속 배치 생략(index.html head html.intro-lite). 화면 상자 크기는 inset으로 고정 → 바깥 배치 변화 없음 */
+html.intro-lite .phone__screen { content-visibility: hidden; }
 .phone__screen {
   position: absolute;
   inset: calc(10 * var(--u));           /* 베젤 */

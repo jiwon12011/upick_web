@@ -1,6 +1,36 @@
 // 정책 문서(terms · privacy) 목차: 데스크톱(≥1024)은 늘 펼침 + 현재 조항 표시, 그 아래는 접힌 상자로 시작(항목을 누르면 닫힌다).
 // scroll 리스너 없음(scrollend·wheel만, 목차 클릭 잠금 해제용) — 현재 조항 = IntersectionObserver 띠(화면 위 20%~30%)에 걸린 마지막 h2.
 import './focus.js';   // Tab 이동 중엔 smooth 끔(html.is-keynav) + 포커스가 고정 내비 밑에 깔리지 않게 — 메인과 같은 모듈
+// 조항 주소로 들어온 첫 로드의 즉시 점프(html.is-hash-load, head 인라인 스크립트) → 로드가 끝나면 떼서 목차 클릭은 다시 부드럽게
+const endHashLoad = () => requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('is-hash-load')));
+if (document.readyState === 'complete') endHashLoad(); else addEventListener('load', endHashLoad, { once: true });
+
+// “따옴표 단어” 바로 뒤 조사가 다음 줄 첫머리로 떨어지지 않게 묶는다(글자는 그대로, 감싸기만).
+// 묶음 = 닫는 따옴표 앞 마지막 어절 + ” + 조사 → 긴 인용(“개인정보 보유 및 이용기간”에)도 끝 어절만 붙어 좁은 폭에서 넘치지 않는다
+const QUOTED = /“?[^\s“”]{1,12}”[가-힣]{1,3}/g;
+const doc = document.querySelector('.lg-doc');
+if (doc) {
+  const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.data.includes('”')) hits.push(n);
+  for (const node of hits) {
+    const text = node.data;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    for (const m of text.matchAll(QUOTED)) {
+      frag.append(text.slice(last, m.index));
+      const span = document.createElement('span');
+      span.className = 'lg-nb';
+      span.textContent = m[0];
+      frag.append(span);
+      last = m.index + m[0].length;
+    }
+    if (!last) continue;
+    frag.append(text.slice(last));
+    node.replaceWith(frag);
+  }
+}
+
 const box = document.querySelector('.lg-toc__box');
 const links = [...document.querySelectorAll('.lg-toc__list a')];
 const wide = matchMedia('(min-width: 1024px)');

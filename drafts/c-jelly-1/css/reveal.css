@@ -40,7 +40,7 @@ html.pr-arrive .ab-hero { --rv-base: -.1s; }
   .vote-intro > p, .sc-hero .sc-copy, [data-ab-hero-sub], .ad .ad-sub, .ad .ad-status, .ad .ad-facts, .lg-head .lg-meta {
     animation: rv-lead .6s var(--ease-out) calc(var(--rv-base) + .15s) both;
   }
-  .vote-intro > .vote-jump, .sc-hero .sc-links, [data-ab-hero-chips], .ad .ad-source {
+  .vote-intro > .vote-jump, .sc-hero .sc-links, [data-ab-hero-chips] {
     animation: rv-chip .4s var(--ease-out) calc(var(--rv-base) + .25s) both;
   }
   .ad .ad-back, .ad .ad-eyebrow { animation: rv-chip .4s var(--ease-out) var(--rv-base) both; }

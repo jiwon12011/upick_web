@@ -16,7 +16,6 @@ function h(tag,attrs,...children){
  return el;
 }
 const dot=iso=>iso?iso.replaceAll('-','.'):'';
-const dayCount=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
 
 function status(item){
  if(!item.start||!item.end)return null;
@@ -50,8 +49,7 @@ function hero(item){
  const period=item.start&&item.end
    ?h('span',{},
        h('time',{datetime:item.start},dot(item.start)),' – ',
-       h('time',{datetime:item.end},dot(item.end)),
-       h('small',{},' · '+dayCount(item.start,item.end)+'일간'))
+       h('time',{datetime:item.end},dot(item.end)))
    :item.period||'준비 중';
  // 확인된 정보만 표에 넣는다(추측해서 채우지 않음). 아티스트는 데이터가 있을 때만.
  const facts=[

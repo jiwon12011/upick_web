@@ -24,6 +24,14 @@
   .poll-card:hover { transform: none; }
 }
 
+/* 터치: 카드 링크 누름 .97(.12s) — 릴 타일·스토어 버튼과 같은 손맛. 개별 scale이라 호버 상승·틸트(transform)와 따로 논다 */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .poll-card { transition: transform .35s ease, scale .12s ease; }
+  .sc-case, .award-card { transition: scale .12s ease; }
+  .ab-news__card { transition: transform .6s var(--ease-flow), box-shadow .35s ease, scale .12s ease; }
+  .poll-card:active, a.sc-case:active, a.award-card:active, .ab-news__card:has(.ab-stretch:active) { scale: .97; }
+}
+
 /* 탭·필터·페이지 번호 누름: 칩과 같은 .97 · .12s(개별 scale → 기존 transform·배경 전환과 겹치지 않음) */
 .vote-page .vote-tabs button { transition: background .25s, color .25s, scale .12s ease; }
 #countries button, .showcase .case-pagination button, .about-press-pagination button { transition: scale .12s ease; }

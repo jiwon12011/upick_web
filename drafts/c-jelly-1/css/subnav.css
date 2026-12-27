@@ -98,3 +98,13 @@ html.is-download-visible .sub-rail { opacity: 0; visibility: hidden; pointer-eve
   .sub-rail__link { height: var(--tap); }   /* 세로: 칸 자체 44(위아래 이웃과 안 겹침) */
   .sub-rail__link::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(-7 * var(--px)); right: calc(-1 * (7 * var(--px) + max(16 * var(--px), 1.39vw))); }   /* 가로: 레일 폭(36)은 그대로 — 콘텐츠 쪽은 레일 테두리까지, 바깥은 화면 끝까지 넓혀 54 */
 }
+
+/* 1024~1365: 히어로 오른쪽 아트(vote 시상대 3위 카드 · projects 티켓)가 레일에 닿지 않게 — 레일 자리(오른쪽 띄움 + 폭 38) + 숨 16을 비운다.
+   --rail-room = 래퍼 오른쪽 끝에서 안으로 비워야 할 폭(실제 여백 = 패딩 · max-width 가운데 정렬 중 큰 쪽을 뺀 값, 음수면 이미 충분).
+   각 아트의 원래 자리보다 안쪽일 때만 적용 → 1366 이상과 이어지는 폭에서는 변화 없음 */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .ab { --rail-room: calc(max(calc(16 * var(--px)), 1.39vw) + calc(54 * var(--px)) - max(var(--ab-pad-x), (100vw - var(--ab-max)) / 2)); }
+  .vote-hero > .vote-layout { padding-right: max(0px, var(--rail-room)); }
+  [data-page=projects] .sc-hero .sc-art { right: max(-2%, var(--rail-room) - 2.3%); }   /* 기본 right:-2%(showcase.css). 기준 = 티켓 오른쪽 끝(아트 끝에서 래퍼 폭 2.3% 안쪽) */
+  [data-page=projects] .sc-hero .sc-art--ph { right: max(0px, var(--rail-room)); }     /* 비교 안: right:0(ph-alt.css) */
+}

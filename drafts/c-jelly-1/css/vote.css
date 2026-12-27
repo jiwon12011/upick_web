@@ -369,9 +369,9 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
 }
 .vote-tabs:empty {visibility:hidden}
 /* CLS 0: 데이터 전 자리 = 실제로 접힐 가능성이 큰 폭이면 두 줄. 판단은 여전히 JS(fitTabs)가 실제 이름으로 하고, 여기는 '미리 잡아 둘 높이'만.
-   23em ≈ 지금 부문 4개(이름 3~4자)가 한 줄에 들어가는 최소 폭 — 실제 부문명이 정해져 길이가 달라지면 이 숫자 하나만 맞춘다 */
+   17.5em ≈ 지금 부문 4개(이름 3~4자)를 압축(data-tight)해 한 줄에 들어가는 최소 폭 — 실제 부문명이 정해져 길이가 달라지면 이 숫자 하나만 맞춘다 */
 .vote-stage {container:vote-stage / inline-size}
-@container vote-stage (max-width:23em) { .vote-tabs:empty {width:100%;min-height:calc(2 * var(--tap) + calc(14 * var(--px)))} }
+@container vote-stage (max-width:17.5em) { .vote-tabs:empty {width:100%;min-height:calc(2 * var(--tap) + calc(14 * var(--px)))} }
 .vote-tabs[data-wrap] {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;border-radius:calc(27 * var(--px))}   /* 바깥 반경 = 버튼 반경(22) + 패딩(5) */
 .vote-page .vote-tabs button {
   min-height:var(--tap);padding:0 1.35em;   /* 한 줄일 땐 min-width:auto 유지 → 넘치면 scrollWidth로 잡혀 2열 전환 */
@@ -379,6 +379,7 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
   font-weight:700;letter-spacing:-.02em;white-space:nowrap;color:var(--ab-ink-sub);
   transition:background .25s,color .25s;
 }
+.vote-page .vote-tabs[data-tight] button {padding-inline:calc(10 * var(--px));font-size:calc(13 * var(--px))}   /* 접기 전 압축(≤360 규칙과 같은 값) — fitTabs() */
 .vote-page .vote-tabs[data-wrap] button {min-width:0;padding:calc(6 * var(--px)) .7em;white-space:normal;word-break:keep-all;line-height:1.25}   /* 반 칸에도 긴 이름이면 자르지 않고 두 줄 */
 .vote-page .vote-tabs button[aria-selected=true] {background:#281c36;color:#fff}
 .vote-page .vote-tabs button:focus-visible {outline-offset:calc(-3 * var(--px))}   /* 상자가 overflow:hidden이라 링을 안쪽에 */
@@ -423,8 +424,6 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
  .vote-page .vote-tabs button {padding-inline:calc(10 * var(--px));font-size:calc(13 * var(--px))}
  #poll-list .poll-card {grid-template-columns:calc(112 * var(--px)) minmax(0,1fr);column-gap:calc(12 * var(--px))}   /* 썸네일 112×63 — 글자 칸 확보 */
  .vote-page .vote-tabs[data-wrap] button {padding-inline:.7em}
- /* 데이터 전 자리 예약(CLS 0): 줄인 탭 4개 ≈ 17.5em이면 한 줄 → 23em 기준(위)을 이 폭에선 한 줄 높이로 되돌림 */
- @container vote-stage (min-width:17.5em) { .vote-tabs:empty {width:fit-content;min-height:calc(var(--tap) + calc(12 * var(--px)))} }
 }
 
 /* =================== 모바일 서브 히어로 — ≤767(+ 휴대폰 가로는 칩만) ===================

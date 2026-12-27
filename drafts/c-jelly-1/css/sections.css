@@ -5,7 +5,7 @@
   /* 색 */
   --s-ink: #1B1030;
   --s-ink-sub: #4A3A5C;
-  --s-eyebrow-c: #C92E6B;
+  --s-eyebrow-c: var(--pink-ink, #C22A68);
   --s-soft: #FAF7F4;                 /* 영상 마퀴·벤토 바탕(웜 뉴트럴 — 크림·피치 섹션과 한 온도) */
   --s-cream: #FFFBE3;                /* 리본 섹션 크림 배경(경계 잇기용) */
   --s-sky: #FFEEE3;                  /* 피날레 끝색 = 푸터 하늘 첫 색(이음매 없음) */
@@ -69,6 +69,9 @@
 .c-reel__tile-play { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(30 * var(--px)); text-shadow: 0 calc(2 * var(--px)) calc(14 * var(--px)) #000; opacity: .78; transition: opacity .2s; }
 @media (hover: hover) { .c-reel__tile:hover .c-reel__tile-play { opacity: 1; } }
 .c-reel__tile.is-playing .c-reel__tile-play, .c-reel__tile.is-playing .c-reel__tile-caption { display: none; }
+/* 썸네일 아래쪽에 박힌 흰 글자(장소·날짜) 가독용 하단 그림자. 재생 중엔 영상 컨트롤을 가리지 않게 끈다 */
+.c-reel__tile::after { content: ""; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(to top, rgb(10 6 20 / .6), transparent); pointer-events: none; }
+.c-reel__tile.is-playing::after { content: none; }
 /* 캡션 = 왼쪽 위 아티스트 칩. 썸네일 아래쪽에 장소·날짜가 이미 박혀 있어 아래 캡션은 두 겹 글자가 된다.
    장소(small)는 마크업·낭독 이름에 그대로 두고 화면에서만 숨긴다. 칩은 blur 없이 반투명 잉크(재생 닫기 버튼과 같은 면) */
 .c-reel__tile-caption { position: absolute; inset: max(calc(12 * var(--px)), calc(.83 * var(--vw))) auto auto max(calc(12 * var(--px)), calc(.83 * var(--vw))); max-width: calc(100% - 2 * max(calc(12 * var(--px)), calc(.83 * var(--vw)))); padding: .46em .77em; border-radius: calc(999 * var(--px)); background: rgb(20 14 28 / .62); font-size: clamp(calc(12 * var(--px)), calc(.9 * var(--vw)), calc(15 * var(--px))); font-weight: 800; line-height: 1.2; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -213,7 +216,7 @@
 @media (min-width: 768px) {
   .c-get {padding-top:calc(var(--s-sec-y) * .4);padding-bottom:calc(var(--s-sec-y) * .25);min-height:0}
 }
-.get-label {font-size:clamp(calc(13 * var(--px)),1.12vw,calc(21 * var(--px)));letter-spacing:var(--ls-caps,.12em);font-weight:800;color:#c22a68}
+.get-label {font-size:clamp(calc(13 * var(--px)),1.12vw,calc(21 * var(--px)));letter-spacing:var(--ls-caps,.12em);font-weight:800;color:var(--pink-ink, #C22A68)}
 .c-get__title {font-size:min(6.25vw,calc(116 * var(--px)));line-height:1.11;letter-spacing:-.045em;margin:.35em 0;font-weight:850}   /* 한글 굵은 디스플레이 자간 한계선 */
 .c-get__title b {color:#e33781}
 .get-copy p {font-size:clamp(calc(16 * var(--px)),1.46vw,calc(28 * var(--px)));font-weight:550;margin:0;word-break:keep-all}   /* 자간은 아래 '영문 표제와 설명' 블록 */
@@ -254,7 +257,7 @@
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: var(--ls-caps, .12em);   /* 대문자 eyebrow 자간 단일 값(서브와 같음) */
-  color: #c22a68;
+  color: var(--pink-ink, #C22A68);
   text-transform: uppercase;
 }
 .c-reel .c-sec__eyebrow { margin-bottom: var(--home-copy-gap); }

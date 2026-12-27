@@ -1,5 +1,6 @@
 // 히어로 제목 "New world created by the choice U make" 등장 — 랜덤 순서 글자 페이드인.
-// 이미 마크업에서 글자 단위(.c-hero__ch)로 나뉘어 있다(라이브러리 없음). 글자마다 0.05s 페이드, 시작 시각은 0~0.35s 무작위(= 전체 0.4s 안에 퍼짐).
+// 이미 마크업에서 글자 단위(.c-hero__ch)로 나뉘어 있다(라이브러리 없음). 글자마다 0.22s 공용 ease-out 페이드, 시작 시각은 0~0.45s 무작위(전체 ≈0.67s).
+// 첫 페인트 전 숨김은 CSS(index.html head가 html.hero-tr → css/hero.css). 여기서 인라인 숨김으로 넘겨받고 클래스를 뗀다.
 // - 제목 위쪽이 화면 90% 선에 들어오면 재생, 위로 스크롤해 제목이 화면 아래로 빠지면 리셋(다음 진입 때 다시).
 //   히어로는 맨 위라 실제로는 "로드 때 한 번"이다.
 // - 인트로가 재생되는 로드(html.intro-on)에서는 인트로 핸드오프가 제목 글자 팝을 맡으므로 건드리지 않는다(이중 등장 방지).
@@ -7,7 +8,9 @@
 const html = document.documentElement;
 const title = document.querySelector('.c-hero__title > [aria-hidden="true"]');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const EACH = 50, SPREAD = 350;   // ms: 글자당 페이드 / 시작 시각 분산(끝 = 350 + 50 = 0.4s)
+const EACH = 220, SPREAD = 450;   // ms: 글자당 페이드 / 시작 시각 분산
+const EASE_OUT = 'cubic-bezier(.2, .8, .2, 1)';   // = js/ease.js EASE.out
+const handoff = () => html.classList.remove('hero-tr');
 
 if (title && !html.classList.contains('intro-on') && !reduce.matches && 'IntersectionObserver' in window && title.animate) {
   const chars = [...title.querySelectorAll('.c-hero__ch')];
@@ -17,10 +20,11 @@ if (title && !html.classList.contains('intro-on') && !reduce.matches && 'Interse
     anims.forEach((a) => a.cancel());
     anims = chars.map((c) => {
       c.style.opacity = '';
-      return c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EACH, delay: Math.random() * SPREAD, easing: 'linear', fill: 'backwards' });
+      return c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EACH, delay: Math.random() * SPREAD, easing: EASE_OUT, fill: 'backwards' });
     });
   };
-  hide();   // 첫 판정 전 숨김(모듈은 파싱 직후 실행 → 첫 프레임과 거의 같은 시점)
+  hide();   // CSS 숨김(html.hero-tr)을 인라인 숨김으로 넘겨받는다
+  handoff();
   // 첫 재생은 제목 폰트(css/hero.css --tf/--tw, ?titlefont 비교안 포함)가 도착한 뒤에(최대 400ms 대기) — 나타나는 도중 폰트가 바뀌어 글자가 튀지 않게.
   // 폰트 이름은 계산된 스타일에서 읽는다 → 폰트를 바꿔도 이 파일은 그대로
   const cs = getComputedStyle(title.parentElement);
@@ -34,3 +38,5 @@ if (title && !html.classList.contains('intro-on') && !reduce.matches && 'Interse
   io.observe(title.parentElement);
   reduce.addEventListener?.('change', () => { if (reduce.matches) { io.disconnect(); anims.forEach((a) => a.cancel()); chars.forEach((c) => { c.style.opacity = ''; }); } });
 }
+// 조건이 안 맞아 등장을 안 트는 경우에도 CSS 숨김은 바로 푼다(이미 뗐으면 무해)
+handoff();

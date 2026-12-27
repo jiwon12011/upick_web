@@ -179,6 +179,8 @@
 }
 /* 제목 디스플레이 폰트 Nunito 800(index.html head #title-font, 제목 글자 서브셋). 못 받으면 Pretendard.
    --tk는 폰트 글자 폭 배율(같은 줄 길이 ≈ 데스크톱 한 줄 / 모바일 두 줄 유지) */
+/* 인트로 없는 로드의 제목 글자 숨김(첫 페인트 전, index.html head). 등장은 js/hero-title-reveal.js */
+@media (prefers-reduced-motion: no-preference) { html.hero-tr:not(.intro-on) .c-hero__title .c-hero__ch { opacity: 0; } }
 .c-hero__title { --tf: "Nunito"; --tw: 800; --tk: 1.06; --tls: -.025em; }
 .c-hero__title {
   margin: 0;

@@ -19,8 +19,8 @@
 .tl.is-rolling .tl-col { --tl-f: 24%; clip-path: inset(0 -.08em); }
 .tl-strip { display: block; white-space: pre; text-align: center; }
 .tl-sep { display: inline; }
-/* 0 상태: 앞자리 0·콤마는 옅게 — 마지막 자리 "0"만 또렷(집계판 빈 칸). 굴러가기 시작하면 바로 짙어진다 */
-.tl.is-zero > :not(:last-child) { opacity: .22; }
+/* 0 상태: 마지막 자리 "0"만 — 앞자리 0·콤마는 숨김("000" 대신 "0"). 굴러가기 시작하면 바로 나타난다 */
+.tl.is-zero > :not(:last-child) { opacity: 0; }
 .tl > * { transition: opacity .35s var(--ease-out, ease); }
 .tl > .tl-col { transition: opacity .35s var(--ease-out, ease), --tl-f .3s var(--ease-out, ease); }
 @media (prefers-reduced-motion: reduce) { .tl > *, .tl > .tl-col { transition: none; } }

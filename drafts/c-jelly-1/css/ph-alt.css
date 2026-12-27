@@ -182,3 +182,4 @@
 @media (prefers-reduced-motion:reduce){.phc__btn{transition:none}}
 .phc__label{padding:0 calc(10 * var(--px)) 0 calc(12 * var(--px));font-size:calc(12 * var(--px));font-weight:750;letter-spacing:.02em;color:var(--s-ink-sub,#4A3A5C)}
 @media (max-width:767px){.phc{bottom:calc(12 * var(--px))}.phc__label{display:none}}
+html.is-nav-open .phc{visibility:hidden}   /* 모바일 메뉴 시트·스크림(z 49~50)이 열린 동안 토글이 그 위에서 눌리지 않게 */

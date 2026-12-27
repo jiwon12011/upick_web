@@ -82,10 +82,10 @@ export function mountBreath({ scroll, jelly }) {
   const hint = scene.querySelector('.c-breath__hint');
   const arm = scene.querySelector('.c-breath__arm');
   const bigU = scene.querySelector('.c-breath__card--4 .c-stat__row');   // 마지막 흡수 순간 U와 같이 출렁이는 칸4 숫자
-  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라오는 중(|φ| ≤ 40°)에 0 → 목표값 롤(1100ms) → 판이 정면에 올 때 최종값이 서서 머문다.
+  // ---------- 지표 카운트업: 각 칸이 원을 따라 올라오는 중(|φ| ≤ 44°, 보이기 시작 38°보다 앞)에 0 → 목표값 롤(1100ms) → 판이 정면에 올 때 최종값이 서서 머문다.
   //   보조 숫자(.c-stat__sub)는 굴리지 않는다(작은 글자는 굴리면 판독 불가) — 큰 숫자가 선 뒤 +80ms에 opacity .6s.
   //   모바일 static은 칸마다 90ms 시차.
-  // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 50°) 0으로 접어 되돌아올 때 다시 센다.
+  // 폭은 CSS(.c-stat__val::after 최종값 유령)가 고정. 칸이 멀리 지나가면(|φ| > 54°, 안 보이는 각도) 0으로 접어 되돌아올 때 다시 센다.
   // reduced·모바일 static은 처음부터 최종값(statFinalAll). 스크린리더는 .c-stat__sr의 최종값만 읽고 보이는 숫자는 aria-hidden. [미리보기] ?statsfinal=1 → 즉시 완료(검수용)
   const STAT_MS = dev.get('statsfinal') ? 1 : 1100;
   const scanVals = (el) => [...el.querySelectorAll('[data-count-to]')].map((n) => { const out = n.querySelector('[data-count-val]'); const sub = n.closest('.c-stat__sub'); return { to: Number(n.dataset.countTo) || 0, out, txt: '', sub, tl: sub ? null : mountTally(out, n.dataset.final) }; });
@@ -117,7 +117,7 @@ export function mountBreath({ scroll, jelly }) {
   const statStart = (s, lag = 0) => {
     if (s.run) return; rescan(s); s.run = true; s.done = false;
     if (STAT_MS < 2) { statWrite(s, 1); s.done = true; return; }
-    const delay = 120 + lag;
+    const delay = lag;   // 원판: 보이기 전 각도에서 바로 시작 / 모바일: 칸 시차만
     s.t0 = performance.now() + delay;
     s.vals.forEach((v) => {
       if (!v.sub) { runTally(v.tl, { duration: STAT_MS, delay }); return; }
@@ -129,11 +129,11 @@ export function mountBreath({ scroll, jelly }) {
   const statZero = (s) => { rescan(s); s.run = false; s.done = false; statWrite(s, 0); };
   cards.forEach((c) => { c.stat = statEls.find((s) => s.el === c.el) || null; });   // 칸 ↔ 지표(칸1 문구 칸은 지표 없음)
   const statFinalAll = () => { cancelAnimationFrame(statRaf); statRaf = 0; statEls.forEach((s) => { s.run = s.done = true; statWrite(s, 1); }); };
-  // 모바일 static: 원판이 없으니 각 칸이 화면에 절반쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
+  // 모바일 static: 원판이 없으니 각 칸이 화면에 1/4쯤 들어오면 한 번 센다(되감기 없음, 이미 센 칸은 그대로).
   // 렌더 전 첫 칠에서 숫자가 최종값으로 번쩍이지 않게 관찰 시작 때 0으로 접는다. reduced는 여전히 최종값.
   const statIO = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => {
     ents.forEach((en) => { if (!en.isIntersecting) return; const s = statEls.find((x) => x.el === en.target); if (s) statStart(s, statEls.indexOf(s) * 90); statIO.unobserve(en.target); });   // 3열 90ms 시차
-  }, { threshold: 0.5 }) : null;
+  }, { threshold: 0.25 }) : null;   // 칸이 1/4 들어오면 시작 → "0" 상태가 오래 머물지 않게
   const statMobile = () => {
     if (!statIO) { statFinalAll(); return; }
     cancelAnimationFrame(statRaf); statRaf = 0;
@@ -276,7 +276,7 @@ export function mountBreath({ scroll, jelly }) {
     const R = 90;
     cards.forEach((c, i) => {
       const phi = C.cards[i] - th, v = visible(phi, C.vis), k = 0.92 + 0.08 * v;
-      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 40) statStart(st); else if (ap > 50 && st.run) statZero(st); }   // 회전 중에 일찍 굴려 정면에 설 때 이미 최종값
+      const st = c.stat; if (st) { const ap = Math.abs(phi); if (ap <= 44) statStart(st); else if (ap > 54 && st.run) statZero(st); }   // 보이기 시작(|φ| 38°) 전에 굴리기 시작 → 0 상태가 화면에 머물지 않고, 정면에 설 때 이미 최종값
       // 칸3: pin 끝(p .9–1)에 따로 빠진다(각도 페이드만으로는 잘린 글자가 남는다). 원근 scale은 각도 기준 그대로
       const o = i === 3 ? v * (1 - smooth((p - C.exit[0]) / (C.exit[1] - C.exit[0]))) : v;
       write(c, c.el, 'r', 'rotate', `${phi.toFixed(2)}deg`);

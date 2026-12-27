@@ -25,14 +25,6 @@ function h(tag,attrs,...children){
 
 /* ───────── 시상식 상세 ───────── */
 const dot=iso=>iso?iso.replaceAll('-','.'):'';
-const dayCount=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
-function voteStatus(award){
- if(!award.voteStart||!award.voteEnd)return null;
- const today=new Date().toISOString().slice(0,10);
- if(today<award.voteStart)return ['soon','투표 예정'];
- if(today<=award.voteEnd)return ['live','투표 진행 중'];
- return ['done','투표 종료'];
-}
 const winnerLabel=w=>w.group?w.group+' '+w.name:w.name;
 /* 플레이스홀더 이니셜: 이름 첫 글자(라틴 문자는 대문자) */
 const initial=name=>(Array.from(name.trim())[0]||'').toUpperCase();
@@ -75,7 +67,6 @@ function posterSrcset(award){
 }
 
 function hero(award){
- const status=voteStatus(award);
  const poster=h('figure',{class:'ad-poster'},
    award.poster
      ?h('img',{src:award.poster,alt:award.posterAlt||award.name+' 포스터',width:600,height:800,decoding:'async',fetchpriority:'high',...posterSrcset(award)})
@@ -83,8 +74,7 @@ function hero(award){
  const period=award.voteStart
    ?h('span',{},
        h('time',{datetime:award.voteStart},dot(award.voteStart)),' – ',
-       h('time',{datetime:award.voteEnd},dot(award.voteEnd)),
-       h('small',{},' · '+dayCount(award.voteStart,award.voteEnd)+'일간'))
+       h('time',{datetime:award.voteEnd},dot(award.voteEnd)))
    :award.year+'년 '+award.period;
  const facts=[
    ['시상식',[award.nameKo||award.name,award.edition&&award.nameKo?' '+award.edition:''].join('')],
@@ -97,9 +87,7 @@ function hero(award){
    h('p',{class:'ad-eyebrow',lang:'en'},'UPICK × AWARDS · '+award.year),
    h('h1',{class:'ad-title'},award.name),
    award.nameKo?h('p',{class:'ad-sub'},[award.year+' '+award.nameKo,award.edition].filter(Boolean).join(' · ')):null,
-   status?h('p',{class:'ad-status ad-status--'+status[0]},status[1]):null,
-   h('dl',{class:'ad-facts'},facts.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))),
-   award.source?h('a',{class:'ab-chip ad-source',href:award.source,target:'_blank',rel:'noopener noreferrer'},'시상식 정보 ↗'):null);
+   h('dl',{class:'ad-facts'},facts.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))));
  return h('header',{class:'ad-hero'},poster,info);
 }
 

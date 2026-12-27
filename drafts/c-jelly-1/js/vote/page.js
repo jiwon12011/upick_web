@@ -92,12 +92,18 @@ function categoryTabs(categories, onChange) {
   fitTabs(bar);
 }
 
-// 한 줄 세그먼트가 폭에 안 들어가면 2열(data-wrap)로 접는다. 기준 = 실제 부문 이름이 그려진 폭(고정 브레이크포인트 아님).
-// 측정은 한 줄 상태로 되돌린 뒤 같은 프레임 안에서 → 깜빡임 없음. 폭은 창 크기·웹폰트 로드로만 바뀐다.
+// 한 줄 세그먼트가 폭에 안 들어가면 먼저 압축(data-tight: 13px·좌우 여백 축소)해 한 줄을 지키고, 그래도 넘칠 때만 2열(data-wrap)로 접는다.
+// 기준 = 실제 부문 이름이 그려진 폭(고정 브레이크포인트 아님). 측정은 한 줄 상태로 되돌린 뒤 같은 프레임 안에서 → 깜빡임 없음.
 function fitTabs(bar) {
+  const over = () => bar.scrollWidth > bar.clientWidth + 1;
   const fit = () => {
     delete bar.dataset.wrap;
-    if (bar.scrollWidth > bar.clientWidth + 1) bar.dataset.wrap = '';
+    delete bar.dataset.tight;
+    if (!over()) return;
+    bar.dataset.tight = '';
+    if (!over()) return;
+    delete bar.dataset.tight;
+    bar.dataset.wrap = '';
   };
   let frame = 0;
   addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); });

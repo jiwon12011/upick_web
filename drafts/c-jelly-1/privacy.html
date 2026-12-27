@@ -42,6 +42,7 @@
   <script type="module" src="js/lang.js"></script>
   <script type="module" src="js/subpage.js"></script>
   <script type="module" src="js/legal.js"></script>
+  <script>if (location.hash) document.documentElement.classList.add('is-hash-load');</script>   <!-- 조항 주소로 처음 들어오면 부드러운 스크롤 없이 바로(css/legal.css · js/legal.js가 load 뒤 뗀다) -->
   <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
   <link rel="stylesheet" href="css/micro.css">
   <link rel="stylesheet" href="css/press.css">   <!-- 1차 CTA 누름 .97 + 링 · 호버 상승 버튼 -2 / 카드 -3 통일(각 페이지 css 뒤) -->

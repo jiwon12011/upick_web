@@ -37,7 +37,6 @@ const TARGETS = [
   ['.c-store__label', 'a'],                 // 고정 상단 스토어 버튼
   ['.c-nav__store > span', 'a'],            // 모바일 시트 스토어 버튼
   ['.c-get__btn > span', 'a'],              // 다운로드 섹션 스토어 CTA
-  ['.m-cta__label', 'a'],                   // 모바일 하단 다운로드 CTA
   ['a.ab-chip', 'a'],                       // 서브페이지 칩 CTA(진행 중인 투표 → · 바로가기 · 스토어 칩). 화살표 span은 그대로
   ['.upf2-menu a, .upf2-policy a', 'a'],    // 푸터 메뉴
   ['[data-roll]', null],
@@ -279,7 +278,7 @@ const PULSE_TARGETS = [
   ['[data-ps] [data-vote]', { particles: 0, press: false, ringScale: 2.2 }],   // 메인 폰 데모 하트: 자체 스파크·눌림이 있어 링만 더한다
   ['[data-pulse]', {}],
   // "한 표" 누름 반응(css/press.css): 1차 CTA = 누른 지점 링 1겹만(눌림 .97은 CSS :active, 하트 입자는 투표 버튼 전용)
-  ['.c-store__btn, .c-nav__store, .c-get__btn, .m-cta__btn, .c-step__link, a.ab-chip', { particles: 0, press: false, ringScale: 2.2 }],
+  ['.c-store__btn, .c-nav__store, .c-get__btn, .c-step__link, a.ab-chip', { particles: 0, press: false, ringScale: 2.2 }],
 ];
 const MAX_PARTICLES = 5, MAX_RINGS = 3;
 const liveParticles = [], liveRings = [];   // 오래된 것부터 정리 → 연타해도 상한 유지, 끝나면 DOM에서 제거

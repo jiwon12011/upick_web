@@ -22,7 +22,6 @@ import { mountUplayDemo } from './uplay-demo.js';
 import './footer.js'; // 푸터 UPICK 더미(잼·아이템) 물리
 import './focus.js'; // 키보드 포커스가 화면 밖으로 나가지 않게(Tab 중 즉시 스크롤 + 보정)
 import { mountNav } from './nav.js';   // 모바일 내비 메뉴 시트·스크롤 숨김(틱 훅은 아래 hero.onScroll)
-import { mountMobileCta } from './mcta.js';   // 모바일 하단 다운로드 CTA(IntersectionObserver)
 
 import { GSAP_URL } from './gsap-load.js';   // URL 단일 출처(같은 모듈 캐시 인스턴스)
 const GSAP_WAIT = 8000;       // GSAP 대기 상한(이후 포기). 그 전에는 늦게 도착해도 현재 스크롤 상태에 맞춰 주입한다.
@@ -37,7 +36,6 @@ const phones = mountPhones(document.querySelectorAll('[data-phone]'));
 const heroWrap = document.querySelector('[data-hero]');
 const heroStage = document.querySelector('[data-hero-stage]');
 const nav = mountNav();
-mountMobileCta();
 mountUplayDemo();
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).

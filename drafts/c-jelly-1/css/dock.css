@@ -8,17 +8,6 @@
    style.css와 같은 특이도, 뒤에 로드 */
 .c-reward__frame.is-dock-live .c-reward__vector { transition: none; }
 
-/* 모바일 하단 고정 CTA(css/mcta.css)는 전광판 → 캐러셀 전환(.is-zooming) 동안 내린다(제목·카드가 CTA에 가려지므로). 연출이 끝나면 복귀 */
-@media (max-width: 767px) {
-  html.is-mcta-on:has(.c-reward__frame.is-zooming) .m-cta {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(calc(100% + calc(24 * var(--px))));
-    transition: opacity .2s ease, transform .35s var(--ease-flow), visibility 0s linear .35s;
-    pointer-events: none;
-  }
-}
-
 /* 첫 페인트 가림: index.html head 인라인 스크립트가 html.dock-pending을 붙이고 dock.js가 첫 적용 뒤 뗀다(줌 구간 새로고침 시 깜빡임 방지).
    JS가 실패해도 2.5s 뒤에는 보이도록 안전장치 */
 .dock-pending [data-reward-frame] { opacity: 0; animation: dock-safety 0s linear 2.5s forwards; }
@@ -72,8 +61,12 @@
 /* 대기(.is-dock-wait) 중에도 제목은 보인다(JS가 이동). 아이브로우·리드만 숨었다가 착지 즈음 올라온다.
    translate = 제목 덩어리의 세로 이동(--rl-dy, 스크롤 직결), 페이드업 16px은 transform으로 따로(400ms) → 착지 전 제목과 겹치지 않음 */
 .c-reel.is-relay.is-dock-wait .c-sec__head { opacity: 1; translate: none; pointer-events: auto; }
-.c-reel.is-relay .c-sec__head > :not(.c-sec__title) { translate: 0 var(--rl-dy, 0px); transition: opacity .4s var(--ease-flow), transform .4s var(--ease-flow); }
-.c-reel.is-relay.is-dock-wait .c-sec__head > :not(.c-sec__title) { opacity: 0; transform: translateY(calc(16 * var(--px))); }
+.c-reel.is-relay .c-sec__head > :not(.c-sec__title) { translate: 0 var(--rl-dy, 0px); transition: opacity .6s var(--ease-out) var(--mk-d, .15s), transform .6s var(--ease-out) var(--mk-d, .15s); }
+.c-reel.is-relay.is-dock-wait .c-sec__head > :not(.c-sec__title) { opacity: 0; transform: translateY(calc(16 * var(--px))); transition-duration: .3s; transition-delay: 0s; }
+/* 착지 뒤 등장 값 = 모바일 .is-mask·공용 등장 문법과 같다: .6s ease-out, 아이브로우 +.15s · 리드 +.23s · 컨트롤 +.3s */
+.c-reel.is-relay .c-sec__lead { --mk-d: .23s; }
+.c-reel.is-relay .c-reel__controls { transition: opacity .6s var(--ease-out) .3s, translate .6s var(--ease-out) .3s; }
+.c-reel.is-relay.is-dock-wait .c-reel__controls { transition-duration: .3s; transition-delay: 0s; }
 .c-relay__p { display: inline-block; transform-origin: 0 0; }
 /* 좁은 데스크톱에서 아래 덩어리가 사진 가장자리에 걸치는 동안만 크림 후광(.is-halo, js/dock.js) */
 .c-reel.is-relay .c-relay__p { transition: text-shadow .2s var(--ease-flow); }

@@ -100,6 +100,29 @@ function applyBadges(root) {
   });
 }
 
+// 모바일 흐름 폰은 아래 20%가 마스크로 녹아 잘린다(style.css --phone-crop·--fade).
+// 페이드 가운데(불투명도 50%)보다 아래에 놓인 행의 ♥는 Tab 순서에서 뺀다 — 행 자체는 스크린리더에 그대로 읽힌다.
+// 위치는 레이아웃 좌표(boxIn)로 재서 폰 기울기와 무관. 순위가 바뀌면 행 순서가 바뀌므로 목록 변화마다 다시 계산
+const CROP_MQ = matchMedia('(max-width: 767px)');
+const FADE_MID = (106 - 20 - 6) / 106;   // .phone-wrap(위 6% 확장) 높이 대비 페이드 가운데 = (페이드 시작 74% + 끝 86%) / 2 ÷ 1.06
+function cropFocus(root) {
+  const wrap = root.closest('.c-flow .phone-wrap');
+  const list = root.querySelector('.ps__list');
+  if (!wrap || !list) return;
+  const update = () => {
+    const h = wrap.offsetHeight;
+    list.querySelectorAll('[data-row] [data-vote]').forEach((btn) => {
+      const b = CROP_MQ.matches && h ? boxIn(btn, wrap) : null;
+      if (b && (b.y + b.h / 2) / h > FADE_MID) btn.tabIndex = -1;
+      else btn.removeAttribute('tabindex');
+    });
+  };
+  update();
+  new MutationObserver(update).observe(list, { childList: true });
+  new ResizeObserver(update).observe(wrap);
+  CROP_MQ.addEventListener('change', update);
+}
+
 function mountScreen(root) {
   const rows = Array.from(root.querySelectorAll('[data-row]'));
   const countOf = (el) => Number(el?.dataset.count) || 0;
@@ -122,6 +145,7 @@ function mountScreen(root) {
 
   sync();
   applyBadges(root);
+  cropFocus(root);
   if (root.matches('.ps--vote')) mountVoteDemo(root, { rows, sync, setCount, rowCount });
   if (root.matches('.ps--win')) mountWinnerDemo(root, { sync, rowCount });
   return { root, rows, sync, setCount };

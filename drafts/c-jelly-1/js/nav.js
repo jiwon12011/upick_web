@@ -1,6 +1,6 @@
 // 모바일(≤767) 내비: 메뉴 버튼 ↔ 드롭다운 시트 + 스크롤 방향에 따른 바 숨김.
-// 상태는 html 클래스 2개로만 노출한다 → CSS(style.css 내비 규칙 · css/mcta.css)가 읽는다.
-//   html.is-nav-open   시트 열림(하단 CTA도 이걸 보고 숨는다)
+// 상태는 html 클래스 2개로만 노출한다 → CSS(style.css 내비 규칙)가 읽는다.
+//   html.is-nav-open   시트 열림
 //   html.is-nav-hidden 아래로 스크롤 중이라 바를 위로 뺀 상태
 // 자체 scroll 리스너는 없다: onScroll(y)는 scroll.js 틱(main.js의 hero.onScroll)이 매 프레임 넘겨준다.
 // 본문 스크롤은 잠그지 않는다(iOS에서 body 고정은 위치 점프·주소창 흔들림을 만든다) → 열린 채로 스크롤하면 닫는다.

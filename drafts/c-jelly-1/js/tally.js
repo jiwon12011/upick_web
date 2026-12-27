@@ -1,6 +1,8 @@
 // 집계 롤(Tally Roll, css/tally.css) — 숫자를 통째로 다시 쓰는 카운트업 대신, 자릿수마다 세로 숫자 띠가 굴러 최종값에 안착한다(투표 집계판).
-//   낮은 자리는 여러 바퀴 빠르게, 높은 자리는 늦게 한두 칸 → 오른쪽부터 먼저 서고 맨 앞자리가 마지막에 선다.
-//   - 값은 마크업의 최종값 그대로(콤마 포함 문자열). 새 숫자를 만들지 않는다. 0 상태 = 모든 자리 0(앞자리 0은 옅게).
+//   자리마다 0 → 그 자리 숫자로 한 방향만(바퀴 없음) → 도중 값이 최종값을 넘지 않는다. 낮은 자리가 먼저 서고 맨 앞자리가 마지막에 선다.
+//   - 값은 마크업의 최종값 그대로(콤마 포함 문자열). 새 숫자를 만들지 않는다. 0 상태 = 마지막 자리 "0"만(앞자리·콤마는 숨김, css/tally.css).
+//   - 일의 자리 말고는 띠의 출발 칸(0)이 빈칸(숫자 폭 공백) → 굴러가는 도중에도 "036"·"00" 같은 앞자리 0이 보이지 않는다.
+//     높은 자리일수록 늦게 서므로(같은 곡선·긴 시간) 낮은 자리가 먼저 빈칸을 벗어나 가운데 빈칸이 생기지 않는다. 최종값이 0인 가운데 자리는 띠 없이 "0" 고정.
 //   - 폭: 자리마다 tabular 숫자 한 칸 고정 → 굴러도 폭 0px 변화. 콤마·단위는 고정 글자.
 //   - 접근성: 호출 측 요소가 aria-hidden(최종값은 별도 낭독 텍스트) 전제. 여기서도 띠는 aria-hidden.
 //   - 움직임: transform(translateY %)만, WAAPI 1회. reduced-motion이면 호출 측이 setTally(…, 1)만 부른다(여기서도 막는다).
@@ -23,10 +25,9 @@ export function mountTally(out, finalText) {
     if (ch < '0' || ch > '9') { frag.append(el_('tl-sep', ch)); continue; }
     r -= 1;
     const d = +ch;
-    const laps = r === 0 ? 2 : r <= 2 ? 1 : 0;           // 일의 자리 2바퀴 · 십·백 1바퀴 · 그 위는 바로
-    const steps = laps * 10 + d;
+    const steps = d;
     const lines = [];
-    for (let k = 0; k <= steps; k++) lines.push(k % 10);
+    for (let k = 0; k <= steps; k++) lines.push(k === 0 && r > 0 ? '\u2007' : k);   // 일의 자리 말고는 출발 칸(0)이 숫자 폭 공백
     const strip = el_('tl-strip', lines.join('\n'));
     const col = el_('tl-col');
     col.append(strip);
