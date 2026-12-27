@@ -809,3 +809,32 @@ html.no-upattern .c-flow {
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .c-nav, .c-store { transition: none; }
 }
+
+/* 데스크톱·태블릿(≥768) 내비 크기(1440 기준 높이 58 · 링크 16px). 모바일(≤767)·폰 가로(높이≤500)는 위 규칙 그대로 */
+@media (min-width: 768px) and (not ((pointer: coarse) and (max-height: 500px))) {
+  :root {
+    --nav-h: max(calc(48 * var(--px)), calc(4.03 * var(--vw)));      /* 1440 = 58 */
+    --store-h: max(calc(46 * var(--px)), calc(3.47 * var(--vw)));    /* 1440 = 50 */
+  }
+  .c-nav { min-width: min(calc(43.06 * var(--vw)), calc(100% - calc(760 * var(--px)))); }   /* 1440 = 620 */
+  .c-nav__list { gap: calc(2.22 * var(--vw)); padding: 0 calc(1.94 * var(--vw)); }
+  .c-nav__list a { padding-block: max(calc(10 * var(--px)), calc(0.76 * var(--vw))); font-size: max(calc(15 * var(--px)), calc(1.11 * var(--vw))); }   /* 1440 = 16px */
+  .c-nav .c-lang { padding-left: calc(1.25 * var(--vw)); }
+  .c-nav .c-lang::before { height: max(calc(16 * var(--px)), calc(1.39 * var(--vw))); }
+  .c-nav .c-lang__btn { height: max(calc(44 * var(--px)), calc(3.47 * var(--vw))); font-size: max(calc(13 * var(--px)), calc(1.04 * var(--vw))); }
+  .c-nav .c-lang__chev { width: max(calc(10 * var(--px)), calc(0.83 * var(--vw))); height: max(calc(10 * var(--px)), calc(0.83 * var(--vw))); }
+  .c-store, .c-store__btn { gap: max(calc(8 * var(--px)), calc(0.63 * var(--vw))); }
+  .c-store__btn { padding: 0 max(calc(16 * var(--px)), calc(1.25 * var(--vw))); }
+  .c-store__btn svg { width: max(calc(16 * var(--px)), calc(1.39 * var(--vw))); height: max(calc(16 * var(--px)), calc(1.39 * var(--vw))); }
+  .c-store__label { font-size: max(calc(12 * var(--px)), calc(0.97 * var(--vw))); }
+}
+@media (max-width: 1179px) and (min-width: 768px) and (not ((pointer: coarse) and (max-height: 500px))) {
+  .c-nav__list { gap: 0; padding: 0 calc(16 * var(--px)); }   /* 768~1179 원래 규칙 유지 */
+  .c-nav .c-lang { padding-left: 0; }
+}
+@media (max-width: 1023px) and (min-width: 768px) and (not ((pointer: coarse) and (max-height: 500px))) {
+  .c-store__btn { width: var(--store-h); padding: 0; }
+}
+@media (min-width: 1441px) {
+  :root { --nav-h: clamp(calc(58 * var(--px)), calc((4.16667vw - calc(8 * var(--px))) * 1.115), calc(85 * var(--px))); }
+}
