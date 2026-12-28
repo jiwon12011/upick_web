@@ -693,7 +693,7 @@ html.no-upattern .c-flow {
 
 /* 리워드·리본 토큰 모바일 */
 @media (max-width: 767px) {
-  :root { --ribbon-w: 18vw; }   /* js/ribbon.js mobileGeometry stroke(W × .18)와 동일 */
+  :root { --ribbon-w: min(30vw, calc(210 * var(--px))); }   /* js/ribbon.js mobileGeometry stroke와 동일 */
   .c-reward { scroll-margin-top: calc(48 * var(--px)); padding-top: calc(24 * var(--px)); }   /* 내비 하단 56 + 여유 16 - 섹션 패딩 24 */
   .c-reward__frame { padding: 0; border-radius: 0; }
   /* 모바일 전광판은 세로 비율 — viewBox 900×1200(3:4). 윤곽·사진 크롭은 index.html 스크립트가 바꾼다(데스크톱 그대로).

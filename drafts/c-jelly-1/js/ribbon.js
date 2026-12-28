@@ -326,7 +326,7 @@ function desktopGeometry(root, origin, W, H) {
 
 // 모바일: 같은 S를 투표폰 -> 02 U play 폰 -> 두 번째 정지점 -> 리워드 앵커 위에 얹는다. 턴은 x 0.12W / 0.88W.
 function mobileGeometry(root, origin, W, H) {
-  const stroke = W * 0.18;   // style.css 모바일 --ribbon-w(18vw)와 동일
+  const stroke = Math.min(W * 0.30, 210);   // style.css 모바일 --ribbon-w 와 동일. 상한 210 = 데스크톱 최소 굵기 → 767/768 경계에서 이어진다
   const right = W * 0.88, left = W * 0.115;
   const phones = root.querySelectorAll('[data-phone]');
   const vote = boxOf(phones[0], origin, true);
@@ -750,6 +750,8 @@ export function mountRibbon(container) {
       t.fadeKey = key;
       t.svg.style.webkitMaskImage = key;
       t.svg.style.maskImage = key;
+      // 녹는 동안은 위아래 겹침(bleed)을 잘라 낸다: 반투명 구간에서 두 타일이 두 번 합성돼 진한 가로줄로 보이지 않게(시작부 페이드 마스크와 같은 이유)
+      t.svg.style.clipPath = key ? `inset(${round(t.t0 - t.ty)}px 0)` : '';
     }
   }
 
