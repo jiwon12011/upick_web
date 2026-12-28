@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>UPICK 관리자</title>
+  <link rel="icon" href="../../../images/upick-app-icon.webp" type="image/webp">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="admin.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">본문으로 건너뛰기</a>
+  <aside class="side" id="side">
+    <a class="brand" href="#/"><img src="../../../images/upick-app-icon.webp" width="32" height="32" alt=""><b>UPICK</b> 관리자</a>
+    <nav id="nav" aria-label="관리 메뉴"></nav>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="body">
+    <header class="top">
+      <button class="btn icon menu" id="menu" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="side"></button>
+      <div class="find" id="find" role="search"><input type="search" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" aria-label="전체에서 찾기" placeholder="아티스트, 시상식, 문구 찾기" autocomplete="off"><ul id="find-list" role="listbox" aria-label="찾은 내용" hidden></ul></div>
+      <span class="save" id="save" role="status"></span>
+      <a class="btn" href="../index.html?intro=0" target="_blank" rel="noopener">사이트 보기</a>
+      <a class="btn primary" id="review" href="#/review">변경 내용</a>
+    </header>
+    <main id="view" tabindex="-1"><p class="loading">사이트 내용을 불러오고 있어요</p></main>
+  </div>
+  <div class="toasts" id="toasts" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><title>미리보기 · UPICK</title>
+<script>
+// 관리자가 만든 HTML을 실제 페이지 주소로 그린다(사이트 스크립트가 진짜 주소에서 도는 것처럼). setTimeout = 문서 주소가 관리자 주소로 바뀌지 않게
+function render(url, html) { setTimeout(function () { history.replaceState(null, '', url); document.open(); document.write(html); document.close(); }, 0); }
+</script></head>
+<body></body>
+</html>
