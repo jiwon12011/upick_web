@@ -124,9 +124,11 @@ function winners(award){
    sec.append(note(EMPTY_WINNERS));
    return sec;
  }
- const desktop=placeRows(award.winners,4),phone=placeRows(award.winners,2);   // 한 줄 칸 수 = css --per
+ // 개인 → 그룹 순으로 모은다(각 묶음 안은 데이터 순서 그대로): 좁은 카드와 넓은 카드가 섞이지 않게. 사진이 없는 시상식은 행 목록이라 그대로
+ const people=award.winners.some(w=>w.photo)?[...award.winners.filter(w=>!w.wide),...award.winners.filter(w=>w.wide)]:award.winners;
+ const desktop=placeRows(people,4),phone=placeRows(people,2);   // 한 줄 칸 수 = css --per
  const list=h('ol',{class:'ad-winners',role:'list'});   // role: list-style을 지우면 Safari가 목록으로 읽지 않음
- award.winners.forEach((w,i)=>{
+ people.forEach((w,i)=>{
    const photo=h('div',{class:'ad-winner__photo','data-tone':String(i%4+1)});
    const ph=h('span',{class:'ad-winner__ph','aria-hidden':'true'},h('b',{},initial(w.name)));
    photo.append(ph);

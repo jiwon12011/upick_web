@@ -62,7 +62,7 @@ export const RESOURCES = {
           { key: 'name', label: '수상자 이름', type: 'text', required: true, half: true, placeholder: '예) 연준' },
           { key: 'group', label: '소속 그룹', type: 'text', half: true, hint: '개인 수상일 때만', placeholder: '예) 투모로우바이투게더' },
           { key: 'photo', label: '사진', type: 'image', max: [1200, 1200], hint: '개인은 600×600, 단체는 978×600 이상. 사용 허락을 받은 사진만 올려 주세요.' },
-          { key: 'wide', label: '단체 사진이에요', type: 'bool', hint: '켜면 가로로 넓게 보여요', api: 'true면 두 칸 폭으로 표시' },
+          { key: 'wide', label: '단체 사진이에요', type: 'bool', hint: '켜면 가로로 넓게, 개인 수상자 뒤에 모여서 보여요', api: 'true면 두 칸 폭으로 표시' },
           { key: 'pos', label: '얼굴 위치', type: 'focus', hint: '얼굴이 잘리면 좌우로 움직여 맞춰 주세요', api: 'CSS object-position. 예) "60% 50%"' },
         ] },
       { key: 'news', label: '관련 소식', type: 'list', one: '소식', title: (n) => n.title || '새 소식', sub: (n) => [n.source, dots(n.date)].filter(Boolean).join(' · '), thumb: (n) => n.thumb,
