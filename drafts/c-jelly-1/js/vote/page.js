@@ -157,7 +157,8 @@ async function monthly() {
 async function grandPick() {
   const box = $('#grand-list');
   try {
-    const { updatedAt, artists } = await getGrandPick();
+    const { year, updatedAt, artists } = await getGrandPick();
+    if (year) $('#grand-year').textContent = year;
     $('#grand-asof').textContent = asOf(updatedAt);
     if (!artists.length) {
       box.replaceChildren(node('p','vote-empty','아직 표시할 뱃지 현황이 없습니다.'));

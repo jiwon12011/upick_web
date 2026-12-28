@@ -1,9 +1,11 @@
-// 그랜드픽 — 메달형. "아티스트별 지금 가진 뱃지 개수".
-//   행 = 원형 사진(없으면 색 원 + 이니셜) · 이름+그룹 · 가진 뱃지만 실물 크기로 나란히 · 큰 숫자+'개'.
-//   개수 많은 순(같으면 서버 순서). 목표·분모·진행률·순위 번호·1위 강조 없음(데이터의 goal은 쓰지 않는다).
-//   자리: ≥1280 왼쪽 머리 · 오른쪽 2열×3행 / 768–1279 머리 한 줄 + 전폭 2열 / ≤767 머리 위 · 1열.
-// 모션: 머리가 공용 등장(js/reveal.js)으로 .is-in 되는 순간 + 120ms에 목록 1회 등장(행 fade·사진·이름 상승 → 뱃지 꽂힘 → 숫자 0→n 롤).
-//   WAAPI fill:'backwards' = from만 — 안 돌면(동작 줄이기·IO 없음) 처음부터 끝 상태.
+// 그랜드픽 — 뱃지 탑. "아티스트별 지금 가진 뱃지 개수".
+//   한 칸 = 눕힌 왕관 뱃지를 가진 개수만큼 쌓은 탑 + 꼭대기에 아티스트 사진 / 바닥선 아래 큰 숫자·이름·그룹.
+//   개수 제한 없음: 한 장 높이를 가장 높은 탑에 맞춰 정하므로(css --step) 몇 개든 칸 높이는 같고, 탑끼리 높이 비교가 그대로 된다.
+//   MAX_DRAWN을 넘으면 같은 비율로 줄여 그린다. 정확한 수는 언제나 아래 숫자.
+//   개수 많은 순(같으면 서버 순서). 목표·분모·순위 번호 없음. 자리: ≥768 한 줄 6칸 / ≤767 3칸씩.
+// 모션: 머리 등장(js/reveal.js) + 120ms에 1회 — 뱃지가 한 장씩 떨어져 쌓임 → 사진이 꼭대기에 올라앉음 → 숫자 롤.
+//   마우스를 올리거나 누르면 탑이 아래에서 위로 출렁인다(장식). 동작 줄이기면 전부 정지.
+//   WAAPI fill:'backwards' = from만 — 안 돌아도 처음부터 끝 상태.
 // 스타일 css/grand-pick.css
 import { EASE } from '../ease.js';
 import { node, mark } from './marks.js';
@@ -12,7 +14,8 @@ import { revealStagger } from '../reveal.js';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const LIST_LAG = 120;   // 머리 등장 → 목록 시작(ms)
-const MAX_DRAWN = 24;   // 그리는 뱃지 상한 — 그 이상은 칸 안 압축 + 숫자가 진실
+const MAX_DRAWN = 40;   // 탑 하나에 그리는 최대 장수
+const COLS = 6;         // 데스크톱 한 줄 칸 수(적으면 그 수만큼)
 
 // ── 머리 등장 = 다른 섹션 머리와 같은 공용 마크업·모션(reveal.js upgradeHead와 같은 모양: h2 줄 마스크 + 나머지 .ab-rv) ──
 // reveal.js는 #grand-pick 머리를 건너뛰므로 여기서 같은 마크업으로 바꿔 끼우고 revealStagger로 넘긴다(.is-in 순간을 목록이 받는다)
@@ -53,16 +56,24 @@ export function mountGrandPick(box, artists) {
 
 // ── 마크업 ──
 function build(sorted) {
+  const top = sorted[0]?.badges || 0;
+  const scale = top > MAX_DRAWN ? MAX_DRAWN / top : 1;
   const ul = node('ul', 'gp-list');
-  ul.style.setProperty('--rows', String(Math.ceil(sorted.length / 2)));
-  if (sorted.length < 2) ul.dataset.solo = '';
+  ul.style.setProperty('--cols', String(Math.min(sorted.length, COLS)));
+  ul.style.setProperty('--max', String(Math.max(1, Math.round(top * scale) - 1)));   // 가장 높은 탑의 '한 장 높이' 개수
   for (const { artist, badges } of sorted) {
-    const li = node('li', 'gp-row');
+    const li = node('li', 'gp-col');
     li.dataset.zero = String(!badges);
+    const stage = node('span', 'gp-stage');
+    stage.setAttribute('aria-hidden', 'true');
+    stage.append(face(artist), tower(badges && Math.max(1, Math.round(badges * scale))));
     li.append(
       node('span', 'sr-only', `${artist.name}${artist.group ? ', ' + artist.group : ''}, 뱃지 ${badges}개`),
-      face(artist), who(artist), rack(badges), count(badges),
+      stage, who(artist, badges),
     );
+    const go = () => wave(li);
+    li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') go(); });
+    li.addEventListener('click', go);
     ul.append(li);
   }
   return ul;
@@ -124,33 +135,30 @@ function lum(rgb) {
 }
 function contrast(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); }
 
-function who(artist) {
-  const el = node('span', 'gp-who');
-  el.setAttribute('aria-hidden', 'true');
-  const name = node('strong', 'gp-name');
-  name.append(node('span', 'gp-name__t', artist.name));   // 마스크 상승용 안쪽 줄(말줄임도 여기서)
-  el.append(name, node('span', 'gp-group', artist.group || ''));
-  return el;
-}
-/** 가진 개수만큼 실물 뱃지(#vm-badge). 0이면 점선 육각 하나(없음 표시). 칸보다 길면 CSS가 칸 안에 겹쳐 압축 */
-function rack(n) {
-  const box = node('span', 'gp-rack');
-  box.setAttribute('aria-hidden', 'true');
-  box.style.setProperty('--n', String(Math.max(1, Math.min(n, MAX_DRAWN))));
-  if (!n) { box.append(mark('badge-off', 'gp-off')); return box; }
-  for (let i = 0; i < Math.min(n, MAX_DRAWN); i++) box.append(mark('badge', 'gp-b'));
+/** 눕힌 뱃지(#vm-plate) n장. 0이면 바닥에 점선 자리 하나 */
+function tower(n) {
+  const box = node('span', 'gp-tower');
+  box.style.setProperty('--n', String(Math.max(1, n)));
+  if (!n) { box.append(mark('plate-off', 'gp-p gp-off')); return box; }
+  for (let i = 0; i < n; i++) {
+    const p = mark('plate', 'gp-p');
+    p.style.setProperty('--i', String(i));
+    box.append(p);
+  }
   return box;
 }
-function count(n) {
-  const el = node('span', 'gp-num');
+function who(artist, n) {
+  const el = node('span', 'gp-who');
   el.setAttribute('aria-hidden', 'true');
-  el.append(node('b', null, String(n)), node('span', 'gp-unit', '개'));
+  const num = node('span', 'gp-num');
+  num.append(node('b', null, String(n)), node('span', 'gp-unit', '개'));
+  el.append(num, node('strong', 'gp-name', artist.name), node('span', 'gp-group', artist.group || ''));
   return el;
 }
 
-// ── 등장(1회) — from만(fill:backwards), 끝 상태는 CSS 그대로 ──
+// ── 모션 ──
 const play = (el, frames, opts) => el?.animate(frames, { fill: 'backwards', easing: EASE.out, ...opts });
-const SNAP = 'cubic-bezier(.3, 1.4, .5, 1)';
+const FALL = 'cubic-bezier(.5, 0, .85, .6)';
 const FADE = [{ opacity: 0 }, { opacity: 1 }];
 /** 숫자 0 → n 롤(js/micro.js rollText). 화면 밖·?micro=0이면 rollText가 n으로 바로 바꾼다 */
 function roll(b, at) {
@@ -159,22 +167,42 @@ function roll(b, at) {
   b.textContent = '0';
   setTimeout(() => rollText(b, n, { from: '0' }), at);
 }
+/** 등장 1회: 떨어져 쌓이는 시간은 장수와 상관없이 최대 0.9초 안 */
 function reveal(list) {
   list.classList.remove('is-await');
-  list.classList.add('is-revealing');   // 이름 마스크(overflow clip)는 연출 동안만
-  let last = 0;
   [...list.children].forEach((li, i) => {
-    const d = 60 + i * 70;
-    play(li, FADE, { duration: 360, delay: d });
-    play(li.querySelector('.gp-face'), [{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'none' }], { duration: 440, delay: d, easing: SNAP });
-    play(li.querySelector('.gp-name__t'), [{ transform: 'translateY(115%)' }, { transform: 'none' }], { duration: 620, delay: d + 40, easing: EASE.flow });
-    play(li.querySelector('.gp-group'), FADE, { duration: 400, delay: d + 200 });
-    const bs = [...li.querySelectorAll('.gp-b')];
-    bs.forEach((b, k) => play(b, [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: d + 160 + k * 60, easing: SNAP }));
-    play(li.querySelector('.gp-off'), FADE, { duration: 360, delay: d + 160 });
-    roll(li.querySelector('.gp-num b'), d + 160);
-    last = Math.max(last, d + 160 + Math.max(0, bs.length - 1) * 60 + 240, d + 660);
+    const d = 60 + (i % COLS) * 80;
+    const plates = [...li.querySelectorAll('.gp-p')];
+    const gap = Math.min(75, 900 / plates.length);
+    plates.forEach((p, k) => play(p, [
+      { opacity: 0, transform: 'translateY(-260%)', easing: FALL },
+      { opacity: 1, transform: 'none', offset: .62, easing: 'ease-out' },
+      { transform: 'translateY(-9%)', offset: .8, easing: 'ease-in' },
+      { transform: 'none' },
+    ], { duration: 440, delay: d + k * gap }));
+    const land = d + (plates.length - 1) * gap + 260;   // 마지막 장이 닿는 순간
+    play(li.querySelector('.gp-face'), [
+      { opacity: 0, transform: 'translateY(-90%) scale(.8)', easing: FALL },
+      { opacity: 1, transform: 'scale(1.1, .88)', offset: .5, easing: 'ease-out' },
+      { transform: 'translateY(-10%) scale(.97, 1.04)', offset: .74, easing: 'ease-in-out' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 620, delay: land });
+    play(li.querySelector('.gp-who'), FADE, { duration: 400, delay: d });
+    roll(li.querySelector('.gp-num b'), d + 120);
   });
-  play(list.closest('.ab-wrap')?.querySelector(':scope > .vote-asof'), FADE, { duration: 320, delay: 60 + (list.children.length - 1) * 70 + 160 });
-  setTimeout(() => list.classList.remove('is-revealing'), last + 60);
+  play(list.closest('.ab-wrap')?.querySelector(':scope > .vote-asof'), FADE, { duration: 320, delay: 500 });
+}
+/** 탑 출렁임: 아래 장부터 살짝 떠올랐다 내려앉고 사진이 끝에 톡 튄다. 도는 중이면 다시 시작하지 않는다 */
+function wave(li) {
+  const face = li.querySelector('.gp-face');
+  if (motion.matches || li.dataset.zero === 'true' || face.getAnimations().length) return;
+  const plates = [...li.querySelectorAll('.gp-p')];
+  const gap = Math.min(45, 360 / plates.length);
+  plates.forEach((p, k) => play(p, [{ transform: 'none' }, { transform: 'translateY(-16%)' }, { transform: 'none' }], { duration: 380, delay: k * gap, easing: 'ease-in-out' }));
+  play(face, [
+    { transform: 'none' },
+    { transform: 'translateY(-20%) rotate(-5deg)', offset: .4 },
+    { transform: 'scale(1.05, .94)', offset: .75 },
+    { transform: 'none' },
+  ], { duration: 560, delay: Math.max(0, plates.length - 2) * gap, easing: 'ease-in-out' });
 }

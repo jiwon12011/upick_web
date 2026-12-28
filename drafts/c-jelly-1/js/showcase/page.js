@@ -8,6 +8,11 @@ import {revealCards, revealGroup} from '../reveal.js';   // 섹션 머리·카�
 import {markOffscreen} from '../inview.js';   // 화면 밖 무한 장식 정지(.is-offscreen)
 import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게
 
+// 카드 투표 기간 = 상세와 같은 표기 "2025.12.26 – 2026.01.29"(해를 넘겨도 시작 연도가 분명하다). 줄바꿈은 – 뒤에서만
+const votePeriod=award=>award.voteStart
+  ?[award.voteStart,award.voteEnd].map(day=>day.replaceAll('-','.')).join('\u00a0– ')
+  :award.year+'년 · '+award.period;
+
 const $ = selector => document.querySelector(selector);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const narrowPager = matchMedia('(max-width: 480px)');
@@ -329,7 +334,7 @@ function projects(){
     poster.append(element('span','award-card__arrow','→'));   // 화살표 규칙: → 사이트 안 / ↗ 새 탭 외부 / ↓ 같은 페이지 아래
     const info=element('span','award-card__info');
     info.append(element('strong',null,award.name),
-      element('span','award-card__label','투표 기간'),element('span','award-card__period',award.year+'년 · '+award.period.replace(/(\d+월) (\d+일)/g,'$1\u00a0$2'))   /* 날짜 덩어리(11월 19일) 안에서는 줄바꿈 금지 */);
+      element('span','award-card__label','투표 기간'),element('span','award-card__period',votePeriod(award)));
     card.append(poster,info);
     return card;
   }
@@ -345,9 +350,13 @@ function projects(){
     const overflow=last.right>view.right-padR+1;
     awardGrid.setAttribute('aria-label',`시상식 투표 사례 ${entries.length}개`);
     if(overflow&&!awardMotion.matches){
-      awardGrid.append(...entries.map((award,index)=>createAwardCard(award,index,true)));
-      // 루프 거리 = 복제 첫 카드까지(= 한 벌 폭 + gap, CSS의 -50% - gap/2와 같은 값)
+      const addSet=()=>awardGrid.append(...entries.map((award,index)=>createAwardCard(award,index,true)));
+      addSet();
+      // 루프 거리 = 복제 첫 카드까지(= 한 벌 폭 + gap). CSS award-loop가 이 값만큼 민다
       awardLoop=awardGrid.children[entries.length].offsetLeft-awardGrid.firstElementChild.offsetLeft;
+      // 흐르는 줄은 본문보다 넓게 펼쳐진다 → 한 벌이 화면보다 짧은 넓은 모니터에서도 빈칸이 없게 벌을 더 붙인다
+      for(let sets=2;(sets-1)*awardLoop<document.documentElement.clientWidth;sets++)addSet();
+      awardGrid.style.setProperty('--award-loop',awardLoop+'px');
       awardGrid.style.setProperty('--award-dur',(awardLoop/awardSpeed()).toFixed(2)+'s');
       awardRoot.classList.add('is-rolling');
     }

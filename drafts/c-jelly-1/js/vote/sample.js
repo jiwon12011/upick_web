@@ -11,23 +11,26 @@ const korea = new Date(+now + 9*3600000);
 const monthStart = offset => new Date(Date.UTC(korea.getUTCFullYear(),korea.getUTCMonth()+offset,1));
 const monthKey = offset => monthStart(offset).toISOString().slice(0,7);
 
-function standings(start, count) {
+function standings(start, count, pool = artists) {
   return [1,.85,.68,.43,.25,.12].map((share,i) => ({
-    rank: i+1, artist: artists[(start+i)%artists.length], votes: Math.round(count*share)
+    rank: i+1, artist: pool[(start+i)%pool.length], votes: Math.round(count*share)
   }));
 }
 
-// 부문 이름은 자리표시. 실제 부문명은 서버 값(category.name)이 그대로 탭 글자가 된다.
-const categories = [{id:'a',name:'부문 A'},{id:'b',name:'부문 B'},{id:'c',name:'부문 C'},{id:'d',name:'부문 D'}];   // 실서비스 부문 수 = 4
+// 부문 4개: 개인 · 그룹 · 신인(남) · 신인(여). 실제 부문명은 서버 값(category.name)이 그대로 탭 글자가 된다.
+const categories = [{id:'artist',name:'ARTIST'},{id:'group',name:'GROUP'},{id:'rookie-m',name:'ROOKIE(M)'},{id:'rookie-f',name:'ROOKIE(F)'}];
+// GROUP 부문의 수상 대상은 그룹 자체라 소속 줄(group)이 없다
+const teams = colors.map((color,i) => ({ id:'g'+(i+1), name:'그룹 '+(i+1), group:null, badge:false, color, image:null }));
 export const months = Array.from({length:12},(_,i) => categories.map((category,c) => ({
   month: monthKey(-i-1), category,
   updatedAt: monthStart(-i).toISOString(),
-  ranking: standings((i*5+c*2)%6,2184057-i*73516-c*402318).slice(0,3)
-}))).flat().filter(row => !(row.category.id==='b' && row.month===monthKey(-3)));   // 부문 B의 석 달 전은 일부러 비움(빈 상태 확인용)
+  ranking: standings((i*5+c*2)%6,2184057-i*73516-c*402318, category.id==='group' ? teams : artists).slice(0,3)
+}))).flat().filter(row => !(row.category.id==='group' && row.month===monthKey(-3)));   // GROUP의 석 달 전은 일부러 비움(빈 상태 확인용)
 
 export const grandPick = {
-  goal: 5, updatedAt: now.toISOString(),
-  artists: [5,5,3,2,1,0].map((badges,i) => ({ artist: artists[i], badges }))
+  year: 2027,   // 그랜드픽 시즌 연도 — 매년 여기만 바꾼다(제목 "2027 그랜드픽")
+  updatedAt: now.toISOString(),
+  artists: [12,9,6,4,2,0].map((badges,i) => ({ artist: artists[i], badges }))
 };
 
 const campaigns = [

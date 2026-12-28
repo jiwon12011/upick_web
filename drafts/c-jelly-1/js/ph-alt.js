@@ -1,21 +1,20 @@
-/* Projects 히어로 오른쪽 아트 비교 — 비교 토글은 쿼리 없이도 항상 뜬다. ?ph=0|2|4는 처음 보여 줄 안만 고른다(확정 뒤 파일째 삭제).
+/* Projects 히어로 오른쪽 아트 비교 — 비교 토글은 쿼리 없이도 항상 뜬다. ?ph=0|2는 처음 보여 줄 안만 고른다(확정 뒤 파일째 삭제).
    0 = 기본(LP·슬리브·티켓) + 비교 토글만
-   2 = 목걸이 패스 : U(팬)가 목에 건 패스 3장 — AWARDS(최신 포스터) / THANKS TO(최신 감사 영상 + To. U) / COLLABORATION(커버 + with FANDOM)
-   4 = 네컷 with U : 2×2 인화지 — AWARDS / To. U / with FANDOM / 마지막 칸 젤리 U('& U') + 뒤 1×4 감사 영상 스트립
+   2 = 목걸이 패스 : U(팬)가 목에 건 패스 3장 — AWARDS(최신 포스터) / THANKS TO(최신 감사 영상 + To. U) / COLLABORATION(커버)
    의미(공통): 팬의 선택(한 표·U)이 아티스트의 순간(트로피·감사 인사·앨범)이 된다.
-   (번호 1·3은 비어 있다 — 비교 URL 유지를 위해 번호를 그대로 둔다)
+   (번호 1·3·4는 비어 있다 — 비교 URL 유지를 위해 번호를 그대로 둔다)
 
    ── 업데이트 내구성 ──
    글자로는 낡는 값을 쓰지 않는다(시상식명·회차·연도·기간·이름·개수 없음). 문장형 카피도 히어로 아트에는 넣지 않는다.
-   남기는 글자 = 축 라벨(AWARDS·THANKS TO·COLLABORATION) · 섹션 eyebrow · To. U · with FANDOM · TOGETHER WITH U · UPICK.
-   이미지(포스터·썸네일·콜라보 커버)만 데이터에서 최신 항목을 자동으로 가져온다. 슬롯 수 고정(포스터 1 · 썸네일 1~4),
+   남기는 글자 = 축 라벨(AWARDS·THANKS TO·COLLABORATION) · 섹션 eyebrow · To. U · UPICK.
+   이미지(포스터·썸네일·콜라보 커버)만 데이터에서 최신 항목을 자동으로 가져온다. 슬롯 수 고정(포스터 1 · 썸네일 1),
    데이터가 적으면 돌려 쓰고(i % n) 0개면 그라데이션 면 → 데이터 0·1·많음 어느 쪽에도 레이아웃이 같다.
    개발 확인용: &phn=0|1|many 로 데이터 개수를 흉내 낼 수 있다(이 비교 스크립트 안에서만).
    기본 .project-mix는 지우지 않고 숨긴다(page.js의 mountMix가 늦게 붙어도 안전). */
 
 const params = new URLSearchParams(location.search);
 const raw = params.get('ph');
-const V = /^[024]$/.test(raw || '') ? +raw : 0; // 확정 전까지 쿼리 없이도 비교 토글 표시(기본 = 0)
+const V = /^[02]$/.test(raw || '') ? +raw : 0; // 확정 전까지 쿼리 없이도 비교 토글 표시(기본 = 0)
 
 if (V !== null) {
   Promise.all([
@@ -75,7 +74,7 @@ function mount(awardsRaw, thanks, collabs) {
   const L = {
     awards: '시상식 투표 — Awards',
     thanks: '아티스트 감사 인사 — To. U',
-    collab: '아티스트 콜라보 — with FANDOM'
+    collab: '아티스트 콜라보 — Collaboration'
   };
 
   const builders = {
@@ -94,24 +93,8 @@ function mount(awardsRaw, thanks, collabs) {
       </a>`;
       return pass('a', 'awards', '#awards', L.awards, 'AWARDS', '시상식 투표', ph(pick(posters), 'p2-ph p2-ph--poster'), '', BARS)
         + pass('t', 'thanks', '#thanks', L.thanks, 'THANKS TO', '아티스트 감사 인사', ph(still, 'p2-ph p2-ph--video' + (/\/(sd|hq)default/.test(still) ? ' is-43' : '')), 'To. U', sig(0, 'p2-sig'))
-        + pass('c', 'collab', '#collab', L.collab, '<span class="p2-full">COLLABORATION</span><span class="p2-short">COLLAB</span>', '아티스트 콜라보', `<span class="p2-ph">${cover('p2-cover')}</span>`, 'with FANDOM', BARS);
-    },
-
-    /* ── 4. 네컷 with U: 함께 찍는 사진 — 마지막 칸은 U ── */
-    4: () => `
-      <div class="p4-strip" aria-hidden="true">
-        <span class="p4-strip__frames">${[1, 2, 3, 4].map(i => ph(pick(thumbs, i), 'p4-sf')).join('')}</span>
-        <span class="p4-strip__logo" lang="en"><b>UPICK</b><small>THANKS TO</small></span>
-      </div>
-      <div class="p4-print">
-        <span class="p4-print__grid">
-          <a class="pha-obj p4-f" data-axis="awards" href="#awards" aria-label="${esc(L.awards)}">${ph(pick(posters), 'p4-ph')}<i lang="en">AWARDS</i></a>
-          <a class="pha-obj p4-f" data-axis="thanks" href="#thanks" aria-label="${esc(L.thanks)}">${ph(pick(thumbs), 'p4-ph')}<i lang="en">To. U</i></a>
-          <a class="pha-obj p4-f" data-axis="collab" href="#collab" aria-label="${esc(L.collab)}"><span class="p4-ph">${cover('p4-cover')}</span><i lang="en">with FANDOM</i></a>
-          <span class="p4-f p4-f--u" aria-hidden="true"><span class="p4-ph">${img('assets/img/jelly-u-still.webp')}</span><i lang="en">&amp; U</i></span>
-        </span>
-        <span class="p4-print__logo" aria-hidden="true"><b lang="en">TOGETHER WITH U</b><small lang="en">UPICK</small></span>
-      </div>`
+        + pass('c', 'collab', '#collab', L.collab, '<span class="p2-full">COLLABORATION</span><span class="p2-short">COLLAB</span>', '아티스트 콜라보', `<span class="p2-ph">${cover('p2-cover')}</span>`, '', BARS);
+    }
   };
 
   if (V > 0) {
@@ -156,8 +139,8 @@ function mount(awardsRaw, thanks, collabs) {
     }
   }
 
-  // 비교 토글(기존 · 패스 · 네컷) — 값은 ?ph=0|2|4
-  const opts = [[0, '기존'], [2, '패스'], [4, '네컷']];
+  // 비교 토글(기존 · 패스) — 값은 ?ph=0|2
+  const opts = [[0, '기존'], [2, '패스']];
   const bar = h('div', 'phc');
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', 'Projects 히어로 시안 비교');

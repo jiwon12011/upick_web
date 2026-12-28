@@ -10,7 +10,7 @@ js/vote/data.js의 네 비동기 함수를 실제 서비스 호출로 교체하�
 | 함수 | 반환값 | 호출 시점 |
 | --- | --- | --- |
 | getMonthlyResults() | { month, category, updatedAt, ranking } 배열 | 페이지 진입. 월 × 부문마다 한 항목. 화면은 가장 최근 월만 쓰고, 첫 부문이 기본값 |
-| getGrandPick() | { goal, updatedAt, artists } | 페이지 진입 |
+| getGrandPick() | { year, updatedAt, artists } | 페이지 진입 |
 | getPolls({ from, to }) | PollSummary 배열 | 페이지 진입. 최근 한 달 범위와 겹치는 투표 전체. 상태 필터는 브라우저에서 처리 |
 | getPoll(id) | PollSummary와 ranking (description은 선택) | 상세 주소 진입 및 재시도 |
 

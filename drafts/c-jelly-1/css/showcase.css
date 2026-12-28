@@ -349,9 +349,15 @@ html.has-cursor #sc-player button{cursor:pointer!important}
    멈춤: 마우스 호버·키보드 포커스(.is-paused) · 화면 밖(.is-offscreen) · html[data-motion=paused](css/autoplay-toggle.css) */
 .award-carousel.is-rolling .award-catalogue{width:max-content;animation:award-loop var(--award-dur,30s) linear infinite;will-change:transform}
 .award-carousel:is(.is-paused,.is-offscreen) .award-catalogue{animation-play-state:paused}
-@keyframes award-loop{to{transform:translateX(calc(-50% - var(--award-gap) / 2))}}
-/* 줄 양끝(본문 폭 경계)에서 카드가 칼로 자른 듯 끊기지 않게 짧은 페이드 — About 로고 마퀴(.ab-mq)의 가장자리 마스크와 같은 처리 */
-.award-carousel.is-rolling .award-carousel__viewport{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+@keyframes award-loop{to{transform:translateX(calc(-1 * var(--award-loop,0px)))}}
+/* PC: 흐르는 줄은 본문 폭보다 넓게, 화면 끝보다는 안쪽까지(본문 바깥 여백의 절반) — 본문 폭에서 자르면 좁고, 화면 끝까지 펴면 답답하다. 양끝은 28px만 짧게 흐린다.
+   카드 폭은 그대로 본문 폭 기준 4장 → 크기 기준(cqw)을 뷰포트가 아닌 바깥 .award-carousel로. 100vw의 스크롤바 폭만큼은 섹션이 자른다 */
+@media (min-width:768px) and (not ((pointer:coarse) and (max-height:500px))){
+  #awards{overflow-x:clip}
+  .award-carousel:has(>.award-carousel__viewport){container-type:inline-size}
+  .award-carousel .award-carousel__viewport{container-type:normal}
+  .award-carousel.is-rolling .award-carousel__viewport{margin-inline:calc((50% - 50vw) / 2);padding-inline:0;--fade:calc(28 * var(--px));-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent)}
+}
 .award-card{display:grid;gap:calc(16 * var(--px));color:inherit;text-decoration:none;min-width:0}
 .award-card__poster{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:2/3;border-radius:var(--ab-r-card);background:linear-gradient(145deg,#f6e5ee,#e7def4);box-shadow:0 calc(18 * var(--px)) calc(36 * var(--px)) calc(-30 * var(--px)) #30142f80}
 .award-card__poster img{width:100%;height:100%;object-fit:cover}
@@ -363,7 +369,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .award-card__info{display:grid;gap:calc(5 * var(--px))}
 .award-card__label{margin-top:calc(6 * var(--px));color:var(--ab-ink-sub);font-size:.72em;font-weight:750;letter-spacing:.08em}
 .award-card__info strong{font-size:clamp(calc(15 * var(--px)),1.05vw,calc(20 * var(--px)));line-height:1.25;letter-spacing:-.035em}
-.award-card__period{color:var(--ab-ink-sub);font-size:.84em;word-break:keep-all}   /* + JS가 "11월 19일"을 NBSP로 묶음 → 날짜 덩어리 단위로만 줄바꿈 */
+.award-card__period{color:var(--ab-ink-sub);font-size:.84em;word-break:keep-all}   /* "2025.12.26 – 2026.01.29"(page.js votePeriod) — 좁으면 – 뒤에서만 줄바꿈 */
 .award-card:focus-visible .award-card__arrow{transform:translateX(calc(3 * var(--px)))} @media (hover: hover) { .award-card:hover .award-card__arrow {transform:translateX(calc(3 * var(--px)))} }   /* → 방향으로 밀림 */
 /* Collaboration 섹션: 상하 여백을 기본보다 좁게 */
 #collab.ab-sec{--ab-sec-y:clamp(calc(64 * var(--px)),7.5vw,calc(120 * var(--px)))}
@@ -578,7 +584,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
  .award-carousel__viewport::-webkit-scrollbar{display:none}
  .showcase .award-catalogue{transform:none!important;will-change:auto}
  .award-carousel.is-rolling .award-catalogue{animation:none;will-change:auto}
- .award-carousel.is-rolling .award-carousel__viewport{scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}
+ .award-carousel.is-rolling .award-carousel__viewport{scroll-snap-type:none}
  .showcase .award-catalogue>.award-card{flex:0 0 calc((100cqw - var(--award-gap)) / 2.2);scroll-snap-align:start}
  /* 반 폭 카드에 맞춘 글·화살표: 제목 2줄 말줄임(전체 이름은 카드 aria-label) · 14px(하한 12 위) · 포스터 위 화살표 42 → 34(카드 전체가 링크라 터치 영역과 무관) */
  .award-card__info strong{font-size:calc(14 * var(--px));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
@@ -611,7 +617,7 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 /* =================== 모바일 서브 히어로 — ≤767 전용(404 제외) ===================
    토큰(--sub-label-fs · --mh-peek · --mh-art-*)과 칩 숨김은 about.css 끝. 여기선 portfolio·projects 배치만.
    히어로 = 세로 flex(최소 100svh − peek) → .ab-wrap이 남는 높이를 받고 → 아트 상자(.sc-art)가 220~min(420, 본문 폭) 사이에서 그 높이를 채운다.
-   아트 상자 폭은 aspect-ratio로 높이를 따른다(정사각 · ?ph=2·4 시안은 1:0.8) */
+   아트 상자 폭은 aspect-ratio로 높이를 따른다(정사각) */
 @media (max-width: 767px) {
   .showcase .sc-hero:not(.nf-hero) {
     display: flex; flex-direction: column;
@@ -629,7 +635,6 @@ html.has-cursor #sc-player button{cursor:pointer!important}
     max-height: var(--mh-art-max);
     align-self: center; margin: auto;
   }
-  .showcase .sc-hero .sc-art.sc-art--ph { aspect-ratio: 1 / .8; max-height: min(calc(420 * var(--px)), (100vw - 2 * var(--content-gutter)) * .8); }
   .showcase .sc-hero .sc-art > :is(.project-mix, .pha, .sc-reel) { width: 100%; margin: 0; }
   /* 포트폴리오 릴: 아트 상자 높이는 그대로, 가로만 화면 끝까지(full-bleed). 회전한 모서리가 화면 안에 안 보이게 양옆 10vw씩 더 넓히고(히어로 overflow:clip),
      페이드는 화면 가장자리 5vw만. 타일 = 화면에 ≈2.4장(41vw), 낮은 화면에선 상자 높이에 맞춰 줄인다(3줄 — js/showcase/portfolio-hero.js) */
