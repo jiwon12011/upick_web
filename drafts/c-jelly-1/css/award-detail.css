@@ -61,23 +61,21 @@
 .ad .ad-head__meta{margin:0;color:var(--ab-ink-sub);font:500 calc(14 * var(--px))/1.4 var(--font-body)}
 
 /* ───────── 수상자 ─────────
-   행 분할은 js winners()가 데이터로 한 번 계산해 카드마다 변수로 준다(--d-* ≥768 · --m-* ≤767):
-   row 행 번호(0부터) · n 행 장수 · i 행 안 순서 · ratio 사진 가로/세로 · before 앞 카드들의 비율 합 · sum 행의 비율 합.
-   행마다 열 구성이 달라서 카드를 1열 그리드의 같은 줄에 놓고 폭·왼쪽 여백으로 나눈다 → 폭이 비율대로라 행은 항상 100%, 사진 높이는 같다.
+   모든 시상식에서 사진 크기·비율이 같다: 개인 = 1칸 4:5, 그룹 = 2칸(+간격) × 같은 높이(≈ 978:600). 한 줄 --per칸: ≥768 4칸 · ≤767 2칸.
+   덜 찬 줄은 가운데로 모으려고 열을 반 칸으로 나눈다. 카드 위치는 js winners()가 변수로 준다(--d-* ≥768 · --m-* ≤767: row 행 번호 · start 시작 열).
    행 하나 = 사진·부문·이름 세 줄(subgrid로 공유 → 부문이 2줄이어도 이름 줄이 맞음) + 행 간격 한 줄 */
 .ad .ad-winners{
- --col-gap:clamp(calc(14 * var(--px)),1.7vw,calc(28 * var(--px)));--row-gap:calc(40 * var(--px));
- display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto auto auto var(--row-gap);margin:0;padding:0;list-style:none;
+ --per:4;--col-gap:clamp(calc(14 * var(--px)),1.7vw,calc(28 * var(--px)));--row-gap:calc(40 * var(--px));
+ container-type:inline-size;
+ display:grid;grid-template-columns:repeat(calc(var(--per) * 2),minmax(0,1fr));column-gap:var(--col-gap);grid-auto-rows:auto auto auto var(--row-gap);margin:0;padding:0;list-style:none;
 }
 .ad .ad-winner{
- --row:var(--d-row);--n:var(--d-n);--i:var(--d-i);--ratio:var(--d-ratio);--before:var(--d-before);--sum:var(--d-sum);
- --free:(100% - (var(--n) - 1) * var(--col-gap));   /* 열 간격을 뺀 폭 */
- display:grid;grid-column:1;grid-row:calc(var(--row) * 4 + 1) / span 3;grid-template-rows:auto auto 1fr;grid-template-rows:subgrid;
- width:calc(var(--free) * var(--ratio) / var(--sum));
- margin-left:calc(var(--free) * var(--before) / var(--sum) + var(--i) * var(--col-gap));
+ --row:var(--d-row);--start:var(--d-start);
+ display:grid;grid-column:var(--start) / span 2;grid-row:calc(var(--row) * 4 + 1) / span 3;grid-template-rows:auto auto 1fr;grid-template-rows:subgrid;min-width:0;
 }
+.ad .ad-winner--wide{grid-column-end:span 4}
 .ad .ad-winner__photo{
- position:relative;aspect-ratio:var(--ratio);overflow:hidden;border-radius:var(--ad-r);
+ position:relative;height:calc((100cqw - (var(--per) - 1) * var(--col-gap)) / var(--per) * 1.25);overflow:hidden;border-radius:var(--ad-r);   /* 개인 한 칸 폭 × 5/4 — 그룹도 같은 높이 */
  background:radial-gradient(ellipse 70% 55% at 30% 22%,#ffffffb3,transparent 60%),linear-gradient(155deg,var(--ad-t1),var(--ad-t3));
  box-shadow:inset 0 0 0 calc(1 * var(--px)) #ffffff80;
 }
@@ -99,26 +97,15 @@
 .ad .ad-winner__group{order:1;color:var(--ab-ink-sub);font:500 clamp(calc(13 * var(--px)),.95vw,calc(15 * var(--px)))/1.35 var(--font-body);overflow-wrap:anywhere}   /* 마크업은 그룹 → 이름 순(스크린리더: '에스파 윈터'), 화면은 이름 아래 */
 .ad .ad-winner__name strong{color:var(--ab-ink);font:750 clamp(calc(18 * var(--px)),1.45vw,calc(24 * var(--px)))/1.3 var(--font-body);letter-spacing:-.03em;overflow-wrap:anywhere}
 @media (min-width:768px) and (max-width:1100px){.ad .ad-winners{--row-gap:calc(32 * var(--px))}}
-/* 수상자가 1~2단위뿐: 원본보다 크게 늘리지 않고 왼쪽 정렬. 그룹 1팀·개인 2명 588, 개인 1명 282 */
-@media (min-width:768px){
- .ad .ad-winners--few:has(img){max-width:calc(588 * var(--px))}
- .ad .ad-winners--few:has(img):not(:has(.ad-winner--wide,.ad-winner + .ad-winner)){max-width:calc(282 * var(--px))}
-}
-/* 모바일 카드: 그룹 = 한 줄 전체, 개인 = 2장씩(--trio 홀수면 마지막 3장, --solo 1명이면 가로형) */
+/* 모바일: 한 줄 2칸 → 그룹 = 한 줄 전체, 개인 = 2장씩 */
 @media (max-width:767px){
- .ad .ad-winners{--col-gap:calc(12 * var(--px));--row-gap:calc(24 * var(--px))}
- .ad .ad-winner{--row:var(--m-row);--n:var(--m-n);--i:var(--m-i);--ratio:var(--m-ratio);--before:var(--m-before);--sum:var(--m-sum)}
+ .ad .ad-winners{--per:2;--col-gap:calc(12 * var(--px));--row-gap:calc(24 * var(--px))}
+ .ad .ad-winner{--row:var(--m-row);--start:var(--m-start)}
  .ad .ad-winner__photo{border-radius:calc(16 * var(--px))}
  .ad .ad-winner__cat{margin-top:calc(8 * var(--px));font-size:calc(12 * var(--px));line-height:1.35}
  .ad .ad-winner__name{margin-top:calc(2 * var(--px))}
  .ad .ad-winner__name strong{font-size:calc(16 * var(--px));font-weight:700}
  .ad .ad-winner__group{font-size:calc(12 * var(--px))}
- .ad .ad-winner--trio{--col-gap:calc(8 * var(--px))}
- .ad .ad-winner--trio .ad-winner__photo{border-radius:calc(12 * var(--px))}
- .ad .ad-winner--trio .ad-winner__name strong{font-size:calc(15 * var(--px))}
- .ad .ad-winners:has(img) .ad-winner--solo{grid-template:auto / repeat(2,minmax(0,1fr));column-gap:var(--col-gap);align-items:center}
- .ad .ad-winners:has(img) .ad-winner--solo .ad-winner__text{display:block}
- .ad .ad-winners:has(img) .ad-winner--solo .ad-winner__cat{margin-top:0}
 }
 /* 사진이 하나도 없는 시상식(사진이 모두 깨진 경우 포함): 카드 대신 행 목록 — 원형 이니셜 | 부문 · 이름 · 소속. ≥768 2열, ≤767 1열 */
 .ad .ad-winners:not(:has(img)){
@@ -126,7 +113,7 @@
  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:0 clamp(calc(24 * var(--px)),3.4vw,calc(64 * var(--px)));border-top:calc(1 * var(--px)) solid var(--ab-rule);
 }
 .ad .ad-winners:not(:has(img)) .ad-winner{grid-column:auto;grid-row:auto;grid-template:auto auto / var(--face) minmax(0,1fr);gap:calc(2 * var(--px)) var(--face-gap);align-items:center;align-content:center;width:auto;min-height:var(--row-min);margin:0;padding:var(--row-pad) 0;border-bottom:calc(1 * var(--px)) solid var(--ab-rule)}
-.ad .ad-winners:not(:has(img)) .ad-winner__photo{grid-column:1;grid-row:1 / span 2;aspect-ratio:1;border-radius:50%}
+.ad .ad-winners:not(:has(img)) .ad-winner__photo{grid-column:1;grid-row:1 / span 2;height:auto;aspect-ratio:1;border-radius:50%}
 .ad .ad-winners:not(:has(img)) .ad-winner__ph b{width:100%;font-size:calc(20 * var(--px))}
 .ad .ad-winners:not(:has(img)) .ad-winner__cat{grid-column:2;grid-row:1;align-self:end;margin:0;font-size:calc(13 * var(--px));line-height:1.35}
 .ad .ad-winners:not(:has(img)) .ad-winner__name{grid-column:2;grid-row:2;align-self:start;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(8 * var(--px));margin:0}
@@ -299,5 +286,3 @@ main:has(> .award-detail){min-height:100svh}
   }
   .ad .ad-hero .ad-facts { order: 2; margin-top: calc(24 * var(--px)); }
 }
-/* 아주 좁은 폰(≤359) 3장 줄: 긴 소속명이 한 글자만 다음 줄로 떨어지지 않게 */
-@media (max-width:359px){.ad .ad-winners .ad-winner--trio .ad-winner__group{font-size:calc(10.5 * var(--px));letter-spacing:-.05em}}

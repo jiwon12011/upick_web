@@ -98,59 +98,19 @@ function sectionHead(eyebrow,title,meta){
 }
 
 /* ───────── 수상자 행 나누기 ─────────
-   데이터 순서 그대로, 행마다 사진 높이가 비슷하도록 끊는다. 화면을 재지 않고 데이터로 한 번만 계산(폭 배분은 award-detail.css .ad-winner) */
-const GROUP=978/600;
-const GAP=.02;   // 열 간격 ÷ 본문 폭(행 높이 비교용 어림값)
-const add=(a,b)=>a+b;
-const units=row=>row.map(w=>w.wide?2:1).reduce(add,0);   // 개인 1 · 그룹 2
-
-/* 데스크톱 사진 비율: 개인만 1·2·4명이거나 그룹 1팀 + 개인 2명이면 개인 4:5, 나머지 1:1 */
-function desktopRatios(row){
- const people=row.filter(w=>!w.wide).length,groups=row.length-people;
- const portrait=groups?groups===1&&people===2:[1,2,4].includes(people);
- return row.map(w=>w.wide?GROUP:portrait?.8:1);
-}
-const mobileRatios=row=>row.map(w=>w.wide?GROUP:1);
-
-/* 3~max 단위 행으로 나누는 모든 경우(남는 1~2단위는 경우에서 빠짐) */
-function splits(list,max){
- if(!list.length)return [[]];
- const found=[];
- for(let end=1;end<=list.length;end++){
-   const row=list.slice(0,end),size=units(row);
-   if(size>max)break;
-   if(size>=3)for(const rest of splits(list.slice(end),max))found.push([row,...rest]);
- }
- return found;
-}
-/* 가장 높은 행 ÷ 가장 낮은 행 */
-function spread(rows){
- const heights=rows.map(row=>(1-GAP*(row.length-1))/desktopRatios(row).reduce(add,0));
- return Math.max(...heights)/Math.min(...heights);
-}
-function desktopRows(list){
- if(units(list)<3)return [list];
- const best=max=>splits(list,max).map(rows=>({rows,spread:spread(rows)})).reduce((a,b)=>a&&a.spread<b.spread?a:b,null);
- const tight=best(4);
- return (tight&&tight.spread<=1.2?tight:best(6)).rows;
-}
-/* 모바일: 그룹 = 한 줄 전체, 이어지는 개인 = 2장씩(홀수면 마지막 3장, 1명이면 한 줄) */
-function mobileRows(list){
+   사진 크기·비율은 모든 시상식이 같다(개인 1칸 · 그룹 2칸). 데이터 순서대로 한 줄 칸 수만큼 채우고, 덜 찬 줄은 가운데로 모은다.
+   열은 반 칸 단위(가운데 정렬용) → start = 시작 열. 화면을 재지 않고 데이터로 한 번만 계산 */
+const units=w=>w.wide?2:1;
+function placeRows(list,perRow){
  const rows=[];
- for(let i=0;i<list.length;){
-   let run=0;
-   while(list[i+run]&&!list[i+run].wide)run++;
-   const size=run===3?3:Math.min(run,2)||1;
-   rows.push(list.slice(i,i+=size));
+ let used=perRow;
+ for(const w of list){
+   if(used+units(w)>perRow){rows.push([]);used=0}
+   rows.at(-1).push(w);used+=units(w);
  }
- return rows;
-}
-/* 카드마다 행 위치·폭 변수(--d-row …) — 뜻은 award-detail.css '수상자' 주석 */
-function placeRows(rows,ratiosOf,prefix){
  return rows.flatMap((row,r)=>{
-   const ratios=ratiosOf(row);
-   return row.map((w,i)=>Object.entries({row:r,n:row.length,i,ratio:ratios[i],before:ratios.slice(0,i).reduce(add,0),sum:ratios.reduce(add,0)})
-     .map(([key,value])=>`--${prefix}-${key}:${value}`).join(';'));
+   let start=perRow-row.reduce((sum,w)=>sum+units(w),0)+1;
+   return row.map(w=>{const at=start;start+=units(w)*2;return {row:r,start:at}});
  });
 }
 
@@ -164,11 +124,8 @@ function winners(award){
    sec.append(note(EMPTY_WINNERS));
    return sec;
  }
- const phoneRows=mobileRows(award.winners);
- const phoneSizes=phoneRows.flatMap(row=>row.map(()=>row.length));
- const desktopVars=placeRows(desktopRows(award.winners),desktopRatios,'d'),phoneVars=placeRows(phoneRows,mobileRatios,'m');
- const cardClass=(w,i)=>'ad-winner'+(w.wide?' ad-winner--wide':phoneSizes[i]===3?' ad-winner--trio':phoneSizes[i]===1?' ad-winner--solo':'');
- const list=h('ol',{class:'ad-winners'+(units(award.winners)<3?' ad-winners--few':''),role:'list'});   // role: list-style을 지우면 Safari가 목록으로 읽지 않음
+ const desktop=placeRows(award.winners,4),phone=placeRows(award.winners,2);   // 한 줄 칸 수 = css --per
+ const list=h('ol',{class:'ad-winners',role:'list'});   // role: list-style을 지우면 Safari가 목록으로 읽지 않음
  award.winners.forEach((w,i)=>{
    const photo=h('div',{class:'ad-winner__photo','data-tone':String(i%4+1)});
    const ph=h('span',{class:'ad-winner__ph','aria-hidden':'true'},h('b',{},initial(w.name)));
@@ -178,7 +135,7 @@ function winners(award){
      img.addEventListener('error',()=>img.remove(),{once:true}); // 경로가 틀리면 플레이스홀더로
      photo.append(img);
    }
-   list.append(h('li',{class:cardClass(w,i),style:desktopVars[i]+';'+phoneVars[i]},
+   list.append(h('li',{class:'ad-winner'+(w.wide?' ad-winner--wide':''),style:`--d-row:${desktop[i].row};--d-start:${desktop[i].start};--m-row:${phone[i].row};--m-start:${phone[i].start}`},
      photo,
      h('div',{class:'ad-winner__text'},
        h('p',{class:'ad-winner__cat'},w.category),
