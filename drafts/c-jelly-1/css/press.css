@@ -20,7 +20,6 @@
 @media (hover: none) {
   .vote-app-link:hover,
   .award-carousel__controls button:hover:not(:disabled),
-  #alerts .follow:hover,
   .poll-card:hover { transform: none; }
 }
 

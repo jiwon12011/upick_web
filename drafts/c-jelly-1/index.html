@@ -65,8 +65,6 @@
     } catch (e) {}
   })();
   </script>
-  <!-- X 알림 섹션(#alerts) 노출 판정: 메인에서는 기본 끔, ?alert=1이면 html.alert-on(첫 페인트 전). 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
-  <script>try { if (new URLSearchParams(location.search).get('alert') === '1') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
   <title>UPICK</title>
   <!-- 공유 미리보기(OG·트위터 카드): 크롤러는 JS를 안 돌리므로 정적 값. 절대 주소 기준 = https://jiwon12011.github.io/upick_web/drafts/c-jelly-1/ (GitHub Pages) — 배포 주소가 바뀌면 9개 HTML에서 이 문자열만 일괄 치환.
        이미지 = assets/og/og-*.jpg 1200×630(사이트 히어로 아트로 렌더) · 아이콘 = assets/og/apple-touch-icon.png 180 -->
@@ -113,7 +111,6 @@
   <link rel="stylesheet" href="css/sections.css">
   <link rel="stylesheet" href="css/get-art.css">
   <link rel="stylesheet" href="css/dock.css">
-  <link rel="stylesheet" href="css/alert.css">
   <link rel="stylesheet" href="css/intro.css">
   <link rel="stylesheet" href="css/footer-b.css">
   <link rel="stylesheet" href="css/decor.css">
@@ -725,24 +722,6 @@
       <iframe data-src="assets/bento-reference.html?v=1228-r14" title="UPICK 벤토 그리드" data-bento-frame></iframe>
       <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
     </section>
-    <!-- 메인 기본 숨김(서브페이지 재사용 예정) — ?alert=1로 확인 -->
-    <!-- 6 X 알림: 런웨이 > sticky 패널, 카드 등장은 js/alert.js, 스타일은 css/alert.css(#alerts 범위) -->
-    <section class="x-alert" id="alerts" aria-labelledby="alert-title" data-alert><div class="promo-panel">
-      <svg class="promo-wave" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="alert-wave" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e4d4f4" stop-opacity=".72"/><stop offset="1" stop-color="#f5ebf8" stop-opacity=".05"/></linearGradient></defs><path d="M430 800C570 585 730 553 939 543S1275 515 1440 366V800Z" fill="url(#alert-wave)"/><path d="M755 800C1007 741 1192 562 1440 548V800Z" fill="#d8c9ef" opacity=".19"/></svg>
-      <div class="promo-inner">
-        <div class="promo-copy"><p class="eyebrow" lang="en">ALWAYS CONNECTED</p><h2 id="alert-title" lang="en">Be the first<br>to know.</h2><p class="subtitle">누구보다 빠르게 만나는 투표 소식과 결과.</p><a class="follow" href="https://x.com/UPICK_twt" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg><span class="separator"></span><span lang="en">Follow us on X</span><span class="arrow" aria-hidden="true">↗</span><span class="sr-only">(새 창)</span></a></div>
-        <div class="stage" role="group" aria-label="휴대폰 알림 미리보기">
-          <div class="phone" aria-hidden="true"><div class="phone__front"><div class="phone__screen"><div class="status"><span>12:00</span><span class="phone__island"></span><span class="status-icons"><svg viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx=".7"/><rect x="4" y="5" width="2.5" height="6" rx=".7"/><rect x="8" y="2.5" width="2.5" height="8.5" rx=".7"/><rect x="12" y="0" width="2.5" height="11" rx=".7"/></svg><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1 3Q8 -2 15 3M4 6Q8 2 12 6M7 9Q8 8 9 9"/></svg><span class="battery"></span></span></div><div class="clock">12:00</div><span class="phone__home"></span><span class="phone__glare"></span></div></div></div>
-          <a class="x-badge" href="https://x.com/UPICK_twt" target="_blank" rel="noopener noreferrer" aria-label="UPICK 공식 X (새 창)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></a>
-          <div class="notification-stack">
-          <article class="notif-card" style="--offset:0px"><div class="notif-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></div><div class="notif-copy"><div class="notif-meta"><span>UPICK</span><time>now</time></div><h3 lang="en">New vote is open!</h3><p>투표 오픈 안내</p></div></article>
-          <article class="notif-card" style="--offset:-12px"><div class="notif-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></div><div class="notif-copy"><div class="notif-meta"><span>UPICK</span><time>10m ago</time></div><h3 lang="en">Current ranking</h3><p>실시간 투표 중간현황</p></div></article>
-          <article class="notif-card" style="--offset:-24px"><div class="notif-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933ZM17.61 20.644h2.039L6.488 3.24H4.3l13.31 17.405Z"/></svg></div><div class="notif-copy"><div class="notif-meta"><span>UPICK</span><time>1h ago</time></div><h3 lang="en">We have a winner!</h3><p>최종 우승자 발표</p></div></article>
-          </div>
-        </div>
-      </div>
-    </div></section>
-
     <!-- 7 다운로드 리본과 앱 아이콘 + 제목 + 스토어 알약. 스타일 css/sections.css 4 · 진입 모션·OS 버튼 순서 js/get-motion.js
          보이는 동안 html.is-download-visible(고정 .c-store 숨김은 style.css) -->
     <section class="c-sec c-get" id="download" aria-labelledby="get-title" data-get>

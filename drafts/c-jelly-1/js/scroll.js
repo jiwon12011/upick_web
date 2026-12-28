@@ -53,101 +53,6 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   let drawn = 0;
   let decorHook = null;          // 꾸밈(decor.js) 훅: render마다 (drawn, currentY, vh). 자체 리스너·rAF 없음
   const measureListeners = [];   // onMeasure 구독: measure()가 끝날 때마다 호출(문서 좌표 캐시 갱신용)
-  let deepHold = false;   // 초기 해시 딥링크 정착 중(아래 deepTarget): 알림 게이트 통과(사용자 입력 또는 load+3s에 해제)
-  let multiTouch = false; // 핀치 중에는 입력·스크롤 위치 보정 모두 우회한다.
-  const gateListeners = [];
-  const scrollChecks = [];
-  const gateCleanups = [];
-  function onGate(target, type, fn, opts) { target.addEventListener(type, fn, opts); gateListeners.push([target, type, fn, opts]); }
-  function onSingleTouchGate(consume) {
-    let touchY = null;
-    const reset = (e) => {
-      multiTouch = e.touches.length > 1;
-      touchY = e.type === 'touchstart' && e.touches.length === 1 ? e.touches[0].clientY : null;
-    };
-    onGate(window, 'touchstart', reset, { passive: true });
-    onGate(window, 'touchend', reset, { passive: true });
-    onGate(window, 'touchcancel', reset, { passive: true });
-    onGate(window, 'touchmove', e => {
-      multiTouch = e.touches.length > 1;
-      if (e.touches.length !== 1) { touchY = null; return; }
-      const y = e.touches[0].clientY;
-      // 다중 → 단일 복귀 첫 이동은 기준점만 잡는다. 다른 손가락 좌표를 델타로 쓰지 않는다.
-      if (touchY === null) { touchY = y; return; }
-      const dy = touchY - y;
-      touchY = y;
-      if (e.cancelable && consume(dy)) e.preventDefault();
-    }, { passive: false });
-  }
-  // X 알림 게이트(?alert=1, 서브페이지 재사용 예정이라 보존). 기존 scroll 이벤트를 공유한다. gate=0이면 해제.
-  const KEY_STEP = { ArrowDown: 40, PageDown: 0.875, ' ': 0.875, End: Infinity };
-
-  function registerAlertGate(root, cards, getActive) {
-    const panel = root.querySelector('.promo-panel');
-    if (!panel || !cards.length || dbg || dev.get('gate') === '0') return;
-    const jump = (top) => window.scrollTo({ top, behavior: 'instant' }); // CSS smooth 무시
-    // 런웨이 끝(문서 좌표). 레이아웃 읽기만 하므로 매번 계산해도 강제 재배치가 없다
-    const gateY = () => Math.round(root.getBoundingClientRect().top + window.scrollY + root.offsetHeight - panel.offsetHeight);
-
-    let bypass = false, bypassTimer = 0;
-    // 프로그램 스크롤(앵커·뒤로가기·포커스 이동)은 스크롤이 멎을 때까지 통과시킨다
-    const openBypass = () => {
-      bypass = true;
-      clearTimeout(bypassTimer);
-      bypassTimer = setTimeout(() => { bypass = false; }, 600);
-    };
-    gateCleanups.push(() => clearTimeout(bypassTimer));
-    const locked = () => !bypass && !deepHold && !multiTouch && !preference.matches && getActive() < cards.length;
-
-    // 끝 이전(또는 끝)에서 아래로 dy만큼 가려는 입력: 넘치면 끝까지만 보내고 true(취소 대상)
-    function clampDown(dy) {
-      if (!locked() || dy <= 0) return false;
-      const end = gateY(), y = window.scrollY;
-      if (y > end + 1 || y + dy <= end) return false; // 이미 아래에 있거나 끝에 못 미치면 그대로
-      if (y < end) jump(end);
-      return true;
-    }
-
-    onGate(window, 'wheel', (e) => {
-      if (e.ctrlKey) return; // 핀치 줌
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-      if (clampDown(e.deltaY * unit)) e.preventDefault();
-    }, { passive: false });
-
-    onGate(window, 'keydown', (e) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.key === ' ' && e.shiftKey)) return;
-      const t = e.target;
-      if (t instanceof Element && t.closest('input, textarea, select, [contenteditable], [role="slider"], [role="tablist"]')) return;
-      const step = KEY_STEP[e.key];
-      if (step === undefined) return;
-      if (clampDown(step <= 1 ? step * innerHeight : step)) e.preventDefault();
-    });
-
-    onSingleTouchGate(clampDown);
-
-    // 위에서 끝을 넘어 내려온 경우(스크롤바·터치 관성)만 되돌린다. 처음부터 아래에 있던 경우(새로고침 복원 등)는 건드리지 않는다
-    let lastY = window.scrollY;
-    scrollChecks.push(() => {
-      let y = window.scrollY;
-      if (bypass) openBypass(); // 프로그램 스크롤이 계속되는 동안 통과 연장
-      else if (locked()) {
-        const end = gateY();
-        if (lastY <= end + 1 && y > end + 1) { jump(end); y = end; }
-      }
-      lastY = y;
-    });
-
-    onGate(document, 'click', (e) => {
-      const a = e.target instanceof Element && e.target.closest('a[href*="#"]');
-      if (a && a.origin === location.origin && a.pathname === location.pathname) openBypass();
-    }, true);
-    onGate(window, 'hashchange', openBypass);
-    onGate(window, 'popstate', openBypass);
-    // 키보드 Tab으로 섹션 아래 요소에 포커스가 가면 브라우저가 스크롤한다 → 통과
-    onGate(document, 'focusin', (e) => {
-      if (!root.contains(e.target) && root.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_FOLLOWING) openBypass();
-    });
-  }
 
   // 히어로 핀: wrap 높이 = 100svh + pin. stage는 sticky라 pin 동안 고정된다.
   const heroWrap = hero?.wrap || null, heroStage = hero?.stage || null;
@@ -414,7 +319,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   function requestTick() {
     if (!dead && !document.hidden && !frame) frame = requestAnimationFrame(tick);
   }
-  function onScroll() { scrollChecks.forEach(check => check()); requestTick(); }
+  function onScroll() { requestTick(); }
   function refresh() { needsMeasure = true; requestTick(); }
   function onMotionChange() {
     reduced = preference.matches;
@@ -442,7 +347,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     flowW = w; refresh();
   }) : null;
   observer?.observe(flow);
-  // 벤토 iframe은 로드 후 높이가 바뀐다(bento-frame.js). 그 아래 #alerts·#download의 문서 top 캐시가 낡지 않게 높이 변화마다 재측정.
+  // 벤토 iframe은 로드 후 높이가 바뀐다(bento-frame.js). 그 아래 #download의 문서 top 캐시가 낡지 않게 높이 변화마다 재측정.
   // (RO 콜백은 레이아웃 뒤에 불리고 refresh는 다음 tick에 한 번만 측정한다)
   const bentoFrame = document.querySelector('[data-bento-frame]');
   let bentoH = -1;   // 높이가 실제로 바뀐 경우만(첫 관찰 콜백·폭만 변한 경우는 위 flow RO·onResize가 맡는다)
@@ -487,13 +392,10 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     window.removeEventListener('pageshow', onPageShow);
     window.removeEventListener('pagehide', onPageHide);
     clearTimeout(resizeTimer);
-    gateCleanups.forEach(clean => clean());
-    scrollChecks.length = 0;
     document.removeEventListener('visibilitychange', onVisibility);
     preference.removeEventListener('change', onMotionChange);
     original.forEach((style, node) => style === null ? node.removeAttribute('style') : node.setAttribute('style', style));
     phoneItems.forEach(item => item.clearPose?.());
-    gateListeners.forEach(([t, ty, fn, o]) => t.removeEventListener(ty, fn, o));
     ribbon?.setDrawn(ribbon.total);
     ribbon?.destroy();
   }
@@ -503,17 +405,15 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
   render(1 / 60, dbg ? undefined : targetY);   // perf: 방금 읽은 scrollY를 넘긴다(리본 쓰기 뒤 window.scrollY 재읽기 = 강제 스타일 재계산)
 
-  // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이·게이트)보다 먼저 일어나 어긋나거나
-  // 게이트가 잠금점으로 되돌린다 → 정착 중(deepHold)엔 알림 게이트를 통과시키고,
+  // 초기 딥링크(#download 등, 새 로드): 브라우저 앵커 점프는 측정(pin 높이)보다 먼저 일어나 어긋난다 →
   // 첫 measure 직후(load를 기다리지 않음) + 이후 measure마다(load 뒤 3초까지) 대상으로 다시 스크롤한다.
   // 새 scroll 리스너 없이 onMeasure 훅만 쓴다. 사용자가 직접 움직이면 즉시 손을 뗀다.
   const hashId = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return null; } })();   // 깨진 %시퀀스(URIError)면 딥링크 무시
   const deepTarget = hashId ? document.getElementById(hashId) : null;
   if (deepTarget) {
-    deepHold = true;
     let touched = false, until = Infinity, pending = 0, settling = false;
     const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
-    const release = () => { deepHold = false; inputs.forEach(t => removeEventListener(t, touch, { capture: true })); };
+    const release = () => { inputs.forEach(t => removeEventListener(t, touch, { capture: true })); };
     function touch() { touched = true; release(); }
     inputs.forEach(t => addEventListener(t, touch, { passive: true, capture: true }));
     const settle = () => {
@@ -537,5 +437,5 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   }
 
   function setDecor(fn) { decorHook = typeof fn === 'function' ? fn : null; requestTick(); }
-  return { refresh, destroy, setDecor, onSection, onReach, onMeasure, registerAlertGate, get viewportHeight() { return viewportHeight; } };
+  return { refresh, destroy, setDecor, onSection, onReach, onMeasure, get viewportHeight() { return viewportHeight; } };
 }

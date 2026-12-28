@@ -112,7 +112,7 @@ html { overflow-x: clip; }
   .c-nav { background: rgba(255, 255, 255, .92); }
 }
 /* 모바일 성능: 고정 네비 blur는 스크롤 매 프레임 뒤 화면(리본·WebGL·핀 연출)을 다시 흐린다 → 반투명 단색으로 대체.
-   .9 = 글자 대비 확보 + 뒤 색이 살짝 비치는 정도(alert·칩 판과 같은 결) */
+   .9 = 글자 대비 확보 + 뒤 색이 살짝 비치는 정도(칩 판과 같은 결) */
 @media (max-width: 767px) {
   .c-nav { background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

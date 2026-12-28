@@ -33,8 +33,8 @@
     d.dataset.heroTheme = ok.test(q) ? q : ok.test(s) ? s : 'ice';
   })(document.documentElement);
   </script>
-  <!-- X 알림 섹션(#alerts) 노출 판정: 메인에서는 기본 끔, ?alert=1이면 html.alert-on(첫 페인트 전). 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
-  <script>try { if (new URLSearchParams(location.search).get('alert') === '1') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
+  <!-- X 알림 섹션(#alerts) 노출 판정: 이 시안은 기본 켬(2026-12-28, 현재 시안에서 뺀 섹션을 여기 보관). html.alert-on(첫 페인트 전), ?alert=0이면 끔. 꺼지면 css/alert.css가 display:none, main.js가 mountAlert를 건너뛴다 -->
+  <script>try { if (new URLSearchParams(location.search).get('alert') !== '0') document.documentElement.classList.add('alert-on'); } catch (e) {}</script>
   <title>upick 시안 C</title>
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">   <!-- 둥근 모서리(지원 브라우저). Safari는 위 webp -->

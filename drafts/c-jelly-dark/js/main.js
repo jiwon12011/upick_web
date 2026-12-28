@@ -57,7 +57,7 @@ const deferred = [
   () => (dev.get('decor') === '0' ? document.querySelector('[data-decor]')?.remove() : mountDecor({ scroll, ribbon })),   // 왕관·소품(?decor=0: 개발용 끄기)
   () => mountSections(),                    // 하단 섹션(영상 마퀴·스토어 숨김 신호). 도킹보다 먼저: mountDock이 마퀴 카드(reel.js가 채움)를 센다
   () => mountDock({ scroll, ribbon }),    // 후반부 전환: 리워드 블롭 줌아웃 도킹 -> 영상 카드 부채 (GSAP 불필요). 카드가 없으면 연출 없이 끝나므로 순서 중요
-  // X 알림 카드 등장(진행률은 scroll.js pin 모드). 메인에서 제외(2026-12-08): ?alert=1(html.alert-on)일 때만 마운트 → 꺼지면 측정·pin 등록 없음
+  // X 알림 카드 등장(진행률은 scroll.js pin 모드). html.alert-on일 때만 마운트(기본 켬, ?alert=0이면 끔) → 꺼지면 측정·pin 등록 없음
   () => root.classList.contains('alert-on') && mountAlert(document.querySelector('[data-alert]'), scroll),
   () => markOffscreen(document.querySelector('[data-reel]'), ...document.querySelectorAll('.c-get__float')),   // 릴·다운로드 둥실 정지
   () => mountMeter({ scroll }),             // 02 CHECK 5칸 미터
