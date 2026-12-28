@@ -10,18 +10,19 @@
                       (예: 제2회 디 어워즈 = 2025-12-26 ~ 2026-01-29, 시상식은 2026년)
    posterAlt    포스터 대체 텍스트
    source       시상식 정보 출처 링크(참고용 기록 — 화면에는 쓰지 않음)
-   winners      [{ category, name, group?, photo, wide? }]
+   winners      [{ category, name, group?, photo, wide?, pos? }]
                   name  = 수상자 이름(개인 수상이면 멤버명, 그룹 수상이면 그룹명)
                   group = 개인 수상자의 소속 그룹(화면엔 '투모로우바이투게더 연준'처럼 함께 표기)
                   photo = 아티스트 이미지 경로. 비워 두면 이니셜 플레이스홀더가 나온다.
-                  wide  = 그룹 단체 사진(가로 978×600). 데스크톱·태블릿에서 두 칸 폭으로 보여 멤버가 잘리지 않는다.
+                  wide  = 그룹 단체 사진(가로 978×600). 행 나누기에서 개인의 두 배 폭으로 센다(배치는 award-detail.js가 계산).
+                  pos   = 사진 초점(object-position). 얼굴이 한쪽으로 치우친 개인 사진만, 없으면 가운데. 예) "60% 50%"
    news         [{ title, source, date:'YYYY-MM-DD', url, thumb }]  관련 뉴스·소식. 비어 있으면 '관련 소식 준비 중' 카드.
                   ※ 실제 기사만 넣는다(제목·언론사명은 기사 원문 그대로). thumb는 선택(없으면 그라데이션 면).
 
    ── 아티스트 이미지 넣는 법 ──
    1) 파일: assets/img/awards/winners/{영문-소문자-하이픈}.webp — 여러 시상식에 나오는 아티스트는 한 파일을 같이 쓴다
             예) .../winners/yeonjun.webp, .../winners/txt.webp
-   2) 규격: 개인 = 정사각 600×600 이상(4:5 틀, 좌우가 조금 잘림) · 그룹 = 가로 978×600 이상 + wide: true · webp
+   2) 규격: 개인 = 정사각 600×600 이상(행 구성에 따라 1:1 또는 4:5 틀 — 4:5는 좌우가 조금 잘림) · 그룹 = 가로 978×600 이상 + wide: true · webp
    3) 해당 winner의 photo 에 경로를 적으면 끝. 사용 권한(소속사 제공·보도용 등)이 확인된 사진만.
 
    ── 관련 소식 미리보기 ──
@@ -58,8 +59,8 @@ export const externalAwards = [
       { category: '베스트 인기 남자 그룹상', name: '투모로우바이투게더', photo: 'assets/img/awards/winners/txt.webp', wide: true },
       { category: '베스트 인기 여자 그룹상', name: '유니스', photo: 'assets/img/awards/winners/unis.webp', wide: true },
       { category: '글로벌 라이징 스타상', name: '롱샷', photo: 'assets/img/awards/winners/longshot.webp', wide: true },
-      { category: '베스트 인기 솔로 남자 가수상', group: '투모로우바이투게더', name: '연준', photo: 'assets/img/awards/winners/yeonjun.webp' },
-      { category: '베스트 인기 솔로 여자 가수상', group: '에스파', name: '윈터', photo: 'assets/img/awards/winners/winter.webp' },
+      { category: '베스트 인기 솔로 남자 가수상', group: '투모로우바이투게더', name: '연준', photo: 'assets/img/awards/winners/yeonjun.webp', pos: '60% 50%' },
+      { category: '베스트 인기 솔로 여자 가수상', group: '에스파', name: '윈터', photo: 'assets/img/awards/winners/winter.webp', pos: '10% 50%' },
       { category: '베스트 인기 트로트상', name: '영탁', photo: 'assets/img/awards/winners/youngtak.webp' },
       { category: '베스트 인기곡상', name: '투모로우바이투게더', photo: 'assets/img/awards/winners/txt.webp', wide: true }
     ],
@@ -128,8 +129,8 @@ export const externalAwards = [
     source: 'https://namu.wiki/w/케이%20월드%20드림%20어워즈',
     winners: [
       { category: '글로벌 유픽 초이스', group: 'ZEROBASEONE', name: '장하오', photo: 'assets/img/awards/winners/zhang-hao.webp' },
-      { category: '여자 솔로 인기상', name: '전유진', photo: 'assets/img/awards/winners/jeon-yujin.webp' },
-      { category: '남자 솔로 인기상', name: '김재중', photo: 'assets/img/awards/winners/kim-jaejoong.webp' },
+      { category: '여자 솔로 인기상', name: '전유진', photo: 'assets/img/awards/winners/jeon-yujin.webp', pos: '65% 50%' },
+      { category: '남자 솔로 인기상', name: '김재중', photo: 'assets/img/awards/winners/kim-jaejoong.webp', pos: '100% 50%' },
       { category: '여자 그룹 인기상', name: 'UNIS', photo: 'assets/img/awards/winners/unis.webp', wide: true },
       { category: '남자 그룹 인기상', name: '엑소', photo: 'assets/img/awards/winners/exo.webp', wide: true }
     ],
