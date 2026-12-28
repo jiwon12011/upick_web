@@ -1,0 +1,36 @@
+/* 비교 토글(.ht-switch) 스타일만 남김 — 원판 스킨 토글(.c-breath__switch)이 공유한다. 히어로 테마(아이스블루) 장면·토글은 노을 히어로 확정으로 제거됨 */
+/* ---------- 비교 토글 ---------- */
+.ht-switch {
+  position: absolute;
+  z-index: 4;
+  left: clamp(12px, 2.4vw, 40px);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / .75);   /* nav 알약과 같은 결: 흰 반투명 + 1px 흰 테 */
+  border-radius: 999px;
+  background: rgb(255 255 255 / .7);
+  box-shadow: 0 6px 20px rgb(54 40 110 / .12), inset 0 1px 0 rgb(255 255 255 / .9);
+}
+.ht-switch button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #2c1d44;
+  font: 700 13px/1 var(--font-body);
+  letter-spacing: -.01em;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+.ht-switch button:hover { background: rgb(255 255 255 / .8); }
+.ht-switch button[aria-pressed="true"] { background: #211333; color: #fff; box-shadow: 0 2px 8px rgb(33 19 51 / .25); }   /* 스토어 버튼과 같은 잉크 */
+.ht-switch button:focus-visible { outline: 2px solid #302048; outline-offset: 2px; }
+@media (max-width: 389px) { .ht-switch button { min-width: 44px; padding: 0 10px; font-size: 12px; } }   /* 두 글자 버튼도 터치 폭 44 */
+/* 낮은 가로 화면(844×390 등): 가운데 제목과 겹치지 않게 왼쪽 세로 배치.
+   기본 .ht-switch보다 뒤에 둬야 bottom:auto가 이긴다(앞에 두면 top 50% + bottom 16이 함께 걸려 알약이 세로로 늘어났다) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ht-switch { flex-direction: column; top: 50%; bottom: auto; translate: 0 -50%; border-radius: 24px; }
+}

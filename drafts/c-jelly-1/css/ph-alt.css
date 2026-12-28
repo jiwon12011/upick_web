@@ -30,7 +30,7 @@
 .pha .is-noimg{background:linear-gradient(135deg,#ff9fbd,#b99bf2)!important;display:grid;place-items:center}
 .pha .is-noimg::after{content:'U';opacity:.55;color:#fff;font-weight:850;font-size:2.2cqw;letter-spacing:-.01em;text-align:center;padding:0 8%}
 
-.p2-lan{position:absolute;left:50%;bottom:calc(100% - 2.2cqw);translate:-50% 0;display:flex;flex-direction:column;align-items:center;height:calc(var(--top) + 6cqw);z-index:2;pointer-events:none}
+.p2-lan{position:absolute;left:50%;bottom:calc(100% + .1cqw);translate:-50% 0;display:flex;flex-direction:column;align-items:center;height:calc(var(--top) + 3.7cqw);z-index:2;pointer-events:none}
 .p2-strap{flex:1;width:4.4cqw;display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden;border-radius:.3cqw .3cqw 0 0;
   background:repeating-linear-gradient(180deg,#ffffffb8 0 .7cqw,transparent .7cqw 1.3cqw) .5cqw 0/.14cqw 100% no-repeat,repeating-linear-gradient(180deg,#ffffffb8 0 .7cqw,transparent .7cqw 1.3cqw) calc(100% - .5cqw) 0/.14cqw 100% no-repeat,repeating-linear-gradient(90deg,#ffffff12 0 .2cqw,transparent .2cqw .5cqw),linear-gradient(90deg,#00000024,transparent 22%,transparent 78%,#00000024),linear-gradient(180deg,var(--c1),var(--c2));
   -webkit-mask-image:linear-gradient(0deg,#000 62%,transparent);mask-image:linear-gradient(0deg,#000 62%,transparent)}
@@ -38,7 +38,7 @@
 .p2-hook{position:relative;width:3.6cqw;height:4.6cqw;margin-top:-.4cqw;border-radius:.6cqw .6cqw 1.8cqw 1.8cqw;background:var(--g);box-shadow:inset 0 0 0 .2cqw #8d849b,0 .5cqw .9cqw #2a16383d}
 .p2-hook::before{content:"";position:absolute;left:50%;top:22%;width:1.2cqw;height:1.2cqw;translate:-50% 0;border-radius:50%;background:#7b728a;box-shadow:inset 0 .2cqw .2cqw #0006}
 .p2-hook i{position:absolute;left:50%;top:calc(100% - .8cqw);width:3.4cqw;aspect-ratio:1;translate:-50% 0;border-radius:50%;border:.5cqw solid #c9c1d3;border-top-color:#f4f1f7;border-bottom-color:#9e95ab;box-shadow:0 .3cqw .5cqw #2a163833}
-.p2-holder{position:relative;display:block;padding:3.2cqw 1.1cqw 1.1cqw;border-radius:2.4cqw;background:linear-gradient(160deg,#ffffffc8,#ffffff6e 60%,#ffffffa8);border:.2cqw solid #ffffffe6;box-shadow:var(--sh),inset 0 0 0 .25cqw #ffffff5c;transition:box-shadow .45s}
+.p2-holder{position:relative;display:block;padding:3.4cqw 1.1cqw 1.1cqw;border-radius:2.4cqw;background:linear-gradient(160deg,#fffffff0,#ffffffc7 60%,#ffffffe0);border:.2cqw solid #ffffffe6;box-shadow:var(--sh),inset 0 0 0 .25cqw #ffffff5c;transition:box-shadow .45s}
 .p2-holder::before{content:"";position:absolute;left:50%;top:1.1cqw;width:8.4cqw;height:1.3cqw;translate:-50% 0;border-radius:1cqw;background:#e9dfe8;box-shadow:inset 0 .25cqw .4cqw #2a163838}
 .p2-holder::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 30%,#ffffff9e 40%,transparent 47%,transparent 62%,#ffffff4d 66%,transparent 70%);background-size:250% 100%;background-position:100% 0;pointer-events:none;transition:background-position 1s var(--ease-flow,cubic-bezier(.16,1,.3,1))}
 
@@ -54,17 +54,18 @@
 .sc-art--ph::before{inset:16%}
 
 /* ══ 2. 목걸이 패스 — U(팬)가 목에 건 세 장. 끈(직조 UPICK·스티치) → 스위블 고리 → 링 → 투명 홀더(코팅 광) → 카드(머리 · 3:4 사진 · 꼬리표) ══
-   배치: 세 장 같은 폭 30.5% · 간격 3% · 높이 차(가운데가 가장 높음) 8cqw · 각도 -5 / 1.5 / 6°
+   배치: 세 장 같은 폭 30.5% · 간격 3% · 높이 차(가운데가 가장 높음) 8cqw · 각도 -4 / 1.5 / 5°
    세로: 카드 묶음(가장 높은 위 ~ 가장 낮은 아래)이 상자 가운데(50%)에 오도록 top 값을 정했다 */
+/* 끈 끝은 고리 폭으로 좁아지며 접히고, 고리 링은 홀더 구멍에만 걸린다(카드 머리 글자를 덮지 않는다) */
 .pha--2{--g:linear-gradient(180deg,#f8f5fb,#cfc7da 48%,#f3eff7 52%,#aaa1b8)}
-.p2-pass{width:30.5%;top:var(--top);rotate:var(--r);transform-origin:50% calc(-1 * var(--top));z-index:var(--z,1)}
-.p2-pass--a{left:1.25%;--top:24.5cqw;--r:-5deg;--c1:#ffab66;--c2:#ff417f}
+.p2-pass{border-radius:2.4cqw;width:30.5%;top:var(--top);rotate:var(--r);transform-origin:50% calc(-1 * var(--top));z-index:var(--z,1)}
+.p2-pass--a{left:.25%;--top:24.5cqw;--r:-4deg;--c1:#ffab66;--c2:#ff417f}
 .p2-pass--t{left:34.75%;--top:16.5cqw;--r:1.5deg;--c1:#9a86ff;--c2:#e46fd0;--z:2}
-.p2-pass--c{left:68.25%;--top:26.5cqw;--r:6deg;--c1:#5b3a78;--c2:#c05a98}
-.p2-strap{flex:1;width:4.2cqw;display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden;border-radius:.3cqw .3cqw 0 0;
+.p2-pass--c{left:69%;--top:26.5cqw;--r:5deg;--c1:#5b3a78;--c2:#c05a98}
+.p2-strap{flex:1;min-height:0;width:4.2cqw;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:1.5cqw;padding-bottom:2.4cqw;box-sizing:border-box;overflow:hidden;clip-path:polygon(0 0,100% 0,100% calc(100% - 1.5cqw),78% 100%,22% 100%,0 calc(100% - 1.5cqw));
   background:repeating-linear-gradient(180deg,#ffffffb8 0 .7cqw,transparent .7cqw 1.3cqw) .5cqw 0/.14cqw 100% no-repeat,repeating-linear-gradient(180deg,#ffffffb8 0 .7cqw,transparent .7cqw 1.3cqw) calc(100% - .5cqw) 0/.14cqw 100% no-repeat,repeating-linear-gradient(90deg,#ffffff12 0 .2cqw,transparent .2cqw .5cqw),linear-gradient(90deg,#00000024,transparent 22%,transparent 78%,#00000024),linear-gradient(180deg,var(--c1),var(--c2));
   -webkit-mask-image:linear-gradient(0deg,#000 55%,transparent);mask-image:linear-gradient(0deg,#000 55%,transparent)}
-.p2-strap i{writing-mode:vertical-rl;font-style:normal;font-size:1.3cqw;font-weight:900;letter-spacing:.34em;color:#ffffffb0}
+.p2-strap i{flex:none;writing-mode:vertical-rl;font-style:normal;font-size:1.4cqw;font-weight:900;letter-spacing:.2em;line-height:1;color:#ffffffd9}
 .p2-card{display:flex;flex-direction:column;background:#fff;border-radius:1.5cqw;overflow:hidden;box-shadow:0 0 0 .12cqw #2a16381a}
 .p2-head{display:block;padding:1.7cqw 1.9cqw 1.6cqw;background:radial-gradient(ellipse at 90% 0,#ffffff40,transparent 60%),linear-gradient(120deg,var(--c1),var(--c2));color:#fff}
 .p2-head b,.p2-head small{display:block;white-space:nowrap}
@@ -74,11 +75,17 @@
 .p2-vis{position:relative;display:block;margin:1.6cqw 1.6cqw 0}
 .p2-ph{position:relative;display:block;aspect-ratio:3/4;border-radius:1cqw;overflow:hidden;background:linear-gradient(135deg,#ffc2d6,#c9b5ff)}
 .p2-ph--poster img{object-position:50% 0}
+/* 감사 영상 썸네일: 아래 자막·가장자리 띠를 잘라 낸다(--crop = 확대, 위쪽 기준). 4:3 파일(sd·hq)은 위아래 검은 띠 12.5%까지 */
+.p2-ph--video img{scale:var(--crop,1.24);transform-origin:50% 8%}
+.p2-ph--video.is-43{--crop:1.66}.p2-ph--video.is-43 img{transform-origin:50% 36%}
 .p2-cover{position:absolute;inset:0;padding:2cqw;border-radius:inherit}
-.p2-cover .pha-cover__disc{right:-34%;width:100%}
+.p2-cover::before{content:none}
+.p2-cover small{display:none}   /* 머리에 같은 글자가 있다 */
+.p2-cover .pha-cover__disc{right:-30%;top:45%;width:104%}
 .p2-tag{position:absolute;left:1.1cqw;bottom:1.1cqw;padding:.6cqw 1.2cqw;border-radius:99cqw;background:#fffffff2;color:var(--ink);font-style:normal;font-size:max(calc(9.5 * var(--px)),1.6cqw);font-weight:850;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 .3cqw .8cqw #2a163829}
 .p2-foot{display:flex;align-items:center;gap:1cqw;margin:0 1.9cqw;padding:1.4cqw 0 1.5cqw;height:6.2cqw;box-sizing:border-box}
-.p2-u{flex:none;display:grid;place-items:center;width:3.4cqw;aspect-ratio:1;border-radius:50%;font-size:2cqw;font-weight:900;line-height:1;color:#fff;background:linear-gradient(135deg,#ff9b63,#ff6f8e 45%,#b99bf2);box-shadow:0 .3cqw .6cqw #0000002e}
+.p2-u{flex:none;display:flex;align-items:center;gap:.8cqw;font-size:1.5cqw;font-weight:900;letter-spacing:.1em;line-height:1;color:#2a1638}
+.p2-u img{width:2.8cqw;height:auto;object-fit:contain}
 .p2-foot .pha-bars{margin-left:auto;width:6cqw;height:2.6cqw;color:#2a1638}
 .p2-sig{margin-left:auto;width:12cqw;height:auto;color:#6a4bd8;stroke-width:2.8}
 /* 반응: 정면으로 돌아오며 1.6cqw 당겨지고 코팅 광 한 번. 나머지는 물러남(공통) */
@@ -136,9 +143,9 @@
   .pha *,.pha *::before,.pha *::after,.pha-obj{transition:none!important;animation:none!important}
 }
 
-/* ── 768~1279: 아트 상자 ≈ 340~560px → 패스 부제·바코드, 네컷 로고 보조 글자 숨김 ── */
+/* ── 768~1279: 아트 상자 ≈ 340~560px → 패스 부제·꼬리표 글자, 네컷 로고 보조 글자 숨김 ── */
 @media (max-width:1279px){
-  .p2-head small,.p2-foot .pha-bars,.p4-print__logo small{display:none}
+  .p2-head small,.p2-u b,.p4-print__logo small{display:none}
 }
 
 /* ── 모바일(≤767): 텍스트 → 아트 순서(기존 흐름). 아트 상자를 가로로 납작하게(1:0.8) 해 첫 화면 과점유 방지 ── */
@@ -151,9 +158,9 @@
   .p2-full{display:none}.p2-short{display:inline}
   .p2-head{padding:1.6cqw 1.6cqw 1.5cqw}
   .p2-head b{font-size:max(calc(10 * var(--px)),2.8cqw)}
-  .p2-u{width:max(calc(14 * var(--px)),3.4cqw);font-size:max(calc(9 * var(--px)),2cqw)}
+  .p2-u img{width:max(calc(12 * var(--px)),3.2cqw)}
   .p2-vis{margin:1.4cqw 1.4cqw 0}
-  .p2-ph{aspect-ratio:1}
+  .p2-ph{aspect-ratio:4/5}
   .p2-foot{margin:0 1.6cqw;height:auto;padding:1.2cqw 0 1.3cqw}
   .p2-sig{width:11cqw}
 

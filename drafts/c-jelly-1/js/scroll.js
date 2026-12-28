@@ -298,14 +298,15 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   // ---- onSection(el, fn, opts): 섹션별 진행률 구독. 진행원은 이 엔진 하나뿐(자체 scroll 리스너 금지).
   //   opts.mode 'view'(기본): el이 화면 아래에서 들어와 위로 완전히 나갈 때까지 0 -> 1
   //   opts.mode 'pin': 핀(sticky) 래퍼용. el 상단이 화면 상단에 닿을 때 0, 래퍼 높이 - 뷰포트만큼 스크롤했을 때 1
-  //   fn(p, { visible, reduced, y, actualY, top, height, vh })은 p나 visible이 바뀔 때만 호출된다(등록 직후 1회 포함). 반환값 = 구독 해제 함수.
+  //   fn(p, { visible, reduced, y, actualY, top, height, vh, dt })은 p나 visible이 바뀔 때만 호출된다(등록 직후 1회 포함). onSection의 반환값 = 구독 해제 함수.
+  //   fn이 'again'을 돌려주면(자체 감쇠가 아직 수렴 전) p가 그대로여도 다음 프레임에 다시 부르고 rAF를 유지한다.
   const sections = [];
   function measureSection(item) {
     const rect = item.el.getBoundingClientRect();
     item.top = rect.top + window.scrollY;
     item.height = rect.height;
   }
-  function fireSection(item) {
+  function fireSection(item, dt = 1 / 60) {
     const vh = viewportHeight;
     // pin(sticky)은 브라우저가 실제 scrollY로 고정·해제하므로 p·visible도 실제 scrollY(targetY) 기준.
     // 지연된 currentY로 재면 핀 경계에서 p가 0/1에 붙어 있다가 한 번에 튄다
@@ -315,9 +316,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
       : clamp((y + vh - item.top) / (vh + item.height));
     const visible = y + vh > item.top && y < item.top + item.height;
     const v = +p.toFixed(4);
-    if (v === item.lastP && visible === item.lastVisible) return;
+    if (!item.again && v === item.lastP && visible === item.lastVisible) return;
     item.lastP = v; item.lastVisible = visible;
-    item.fn(v, { visible, reduced, y: currentY, actualY: targetY, top: item.top, height: item.height, vh });
+    item.again = item.fn(v, { visible, reduced, y: currentY, actualY: targetY, top: item.top, height: item.height, vh, dt }) === 'again';
   }
   function onSection(el, fn, opts = {}) {
     if (!el || typeof fn !== 'function') return () => {};
@@ -371,7 +372,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     const ribbonDone = renderRibbon(dt);
     if (reaches.length) { const ty = tipScreenY(); reaches.forEach(item => fireReach(item, ty)); }
     renderHero(sy);
-    sections.forEach(fireSection);
+    sections.forEach(item => fireSection(item, dt));
     phoneItems.forEach(item => {
       if (reduced) { item.setPose(item.base); return; }
       // 화면 위아래 한 화면 밖이면 자세 갱신을 건너뛴다
@@ -390,7 +391,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
       });
     });
     decorHook?.(drawn, currentY, viewportHeight, sy);   // 폰 자세 다음: 왕관이 이 프레임 자세를 따라간다(js/decor.js follow)
-    return ribbonDone;
+    return ribbonDone && !sections.some(item => item.again);
   }
 
   function tick(time) {

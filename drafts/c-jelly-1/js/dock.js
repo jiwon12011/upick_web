@@ -1,6 +1,8 @@
 // 후반부 전환 ① 전광판 → #fans 축소 도킹(스크럽) + 갈라진 제목  ② 영상 카드 덱 → 부채 펼침 → 마퀴 이어짐
 // - 진행원은 scroll.js 하나(onSection 콜백의 actualY = 실제 scrollY). 새 scroll 리스너·pin 없음. 문서 좌표는 onMeasure에서만 읽어 캐시한다.
-// - ①은 원본 [data-reward-frame]에 개별 `transform`/`opacity`/`clip-path`만 쓴다(리본이 측정하는 씬 박스·scale/translate 속성은 건드리지 않음).
+// - ①은 원본 [data-reward-frame]에 개별 `transform`/`opacity`/`clip-path`만 쓴다(리본이 측정하는 씬 박스·scale 속성은 건드리지 않음).
+// - 화면 고정분은 ScrollTimeline(translate, 합성 스레드)이 맡고 JS transform은 그 나머지만 쓴다(setPins) → rAF가 스크롤보다 늦어도 떨리지 않는다.
+//   미지원 브라우저는 고정분까지 JS가 쓴다. 모양 진행 t만 데스크톱에서 짧게 감쇠 추종(휠 한 칸의 계단을 편다).
 //   프레임은 끝까지 1배 이하: 화면 가운데에 잠시 머물렀다가(T_HOLD) 줄어들며 같은 장소(NYC) 영상 카드 자리로 내려앉는다(T_MOVE).
 //   마지막 구간은 크로스페이드(프레임 opacity 1→0, 도킹 타일 opacity 0→1). 터치 태블릿은 축소 없이 크로스페이드만, 폰은 풀백 리빌.
 // - 갈라진 제목(데스크톱·마우스): #fans 실제 제목을 두 덩어리(.c-relay__p)로 나눠, 사진이 열리는 선 위·아래에 서 있다가 좌상·우하로 갈라지고
@@ -13,6 +15,7 @@
 // - reduced-motion·영상 재생 중·포커스 진입·오류: 연출 없이 최종(정적) 상태.
 import { TIP, revealState } from './scroll.js';
 import { EASE } from './ease.js';
+import { dev } from './dev.js';
 import { rollText } from './micro.js';   // 제목 덩어리 롤링(?micro=0·reduced-motion이면 글자만 바뀐다)
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -38,14 +41,16 @@ const easeLand = bezier(.33, 0, .2, 1);     // 축소: 부드럽게 출발해 �
 // 흐름 토큰 EASE.flow 문자열(cubic-bezier)에서 숫자를 읽어 같은 곡선을 JS로 쓴다(값 중복 없음)
 const easeOut = bezier(...EASE.flow.match(/-?[\d.]+/g).map(Number));
 const easeInOut3 = (x) => (x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-const DOCK_MEDIA = 'nyc-times-square';     // 도킹 칸(데스크톱): 전광판 사진과 같은 장소의 영상 카드
+const DOCK_MEDIA = 'nyc-times-square';     // 도킹 칸: 전광판 사진과 같은 장소의 영상 카드
 
 // 진행 구간(스크롤 t 0..1): 화면 가운데 머묾 -> 축소·이동 -> 크로스페이드.
 // 크로스페이드는 짧게: 전광판 사진과 카드 포스터가 다른 컷이라 오래 겹치면 이중 노출로 읽힌다
 const T_HOLD = .30, T_MOVE = .92;
+const SHAPE_TAU = .08;   // 모양 진행 t의 추종 시간상수(s). 화면 1장 넘는 점프는 감쇠 없이 바로
+const NATIVE_PIN = typeof ScrollTimeline === 'function' && CSS.supports('animation-range-start', '0px') && !dev.get('vscroll') && !dev.get('hp');   // 디버그 가상 스크롤은 타임라인이 못 따라온다
 // 교체: 스크롤 진행에 묶으면 휠 한 칸에 한 프레임 만에 사진이 바뀐다 →
 // 착지(T_MOVE) 뒤 문턱을 넘는 순간 .25s 시간 크로스페이드(되감으면 같은 길로). 문턱 사이 히스테리시스로 경계 들락날락 없음
-const SWAP_ON = .95, SWAP_OFF = .93, SWAP_MS = 250;
+const SWAP_ON = .95, SWAP_OFF = .93, SWAP_MS = 250, SWAP_BACK_MS = 120;   // 되감기는 프레임이 곧바로 움직이므로 짧게(어긋난 이중 노출 줄임)
 // 폰(≤767) 풀백 리빌: 머묾이 시작되면 제목(아이브로우·h2)이 착지 자리에 먼저 서고(줄 마스크),
 // 사진은 U 광고 클로즈업(세로 창)에서 스크롤만큼 뒤로 빠지며 주로 오른쪽으로 펼쳐져 16:9 사진 전체가 된다 → 칩 · 리드 → 그 비율 그대로 첫 카드 칸에 내려앉는다.
 // 창(프레임 clip)은 줄어들기만 한다(위 고정 · 아랫변이 올라옴, 착지 때 폭만 카드 폭으로) — 확대·꽉 채움 없음. 제목·카드 칸은 끝 상태 그대로의 화면 자리에 고정돼 있어 착지가 '제자리'다.
@@ -96,7 +101,8 @@ export function mountDock({ scroll, ribbon } = {}) {
   let dockSlide = null;
   let inited = false, primed = false, consumed = false;
   let fanned = false, fanDone = false, token = 0, anims = [];
-  let lastT = 0;
+  let lastT = 0, shapeT = null, lastY = 0, warm = false;
+  let pins = [], pinKey = '', pinH = 0;   // 화면 고정 애니메이션 · 마지막 apply에서 그 몫으로 뺀 px
   const last = { tf: null, op: null, zoom: null, will: null, tile: null, tileTf: null, wait: null, clip: null, swap: null, pan: null, pin: null, chipTf: null };
 
   // #fans 실제 제목을 두 덩어리(앞 절반 단어 · 뒤 절반)로 나눈다. 글자는 그대로(textContent 동일 → 낭독·흐름 표시 이름 불변).
@@ -130,12 +136,32 @@ export function mountDock({ scroll, ribbon } = {}) {
   // 폰 풀백 인라인 상태 비우기(경로 전환·연출 끝)
   function clearPull() {
     if (panImg) panImg.style.transform = '';
-    if (head && pinDy) { head.style.transform = ''; head.style.position = ''; head.style.zIndex = ''; }
+    if (head && (pinDy || head.style.transform)) { head.style.transform = ''; head.style.position = ''; head.style.zIndex = ''; }
     pinDy = 0; leadOn = false; chipOn = false;
     frame.classList.remove('is-chip');
     if (chip) chip.style.transform = '';
     section.classList.remove('is-lead-wait', 'is-ctl-wait');
     last.pan = last.pin = last.chipTf = null;
+  }
+
+  // ---------- 화면 고정(스크롤 타임라인) ----------
+  // yS ~ yS + pinLen 동안 스크롤한 만큼 translate로 따라 내려 화면에 붙든다. 문서 좌표가 바뀔 때만 다시 건다
+  const pinAt = (y) => (pins.length ? clamp(y - m.yS, 0, m.pinLen) : 0);
+  function unpin() {
+    pins.forEach((a) => a.cancel());
+    pins = []; pinKey = ''; pinH = 0;
+  }
+  function setPins() {
+    const els = !NATIVE_PIN || (m.compact && !m.pan) ? [] : [frame, ...(m.pan ? [head] : m.relay ? rl.parts : [])];
+    const a = m.yS.toFixed(1), b = (m.yS + m.pinLen).toFixed(1);
+    const key = els.length ? `${a}|${b}|${els.length}|${m.pan}` : '';
+    if (key === pinKey) return;
+    unpin();
+    pins = els.map((el) => el.animate({ translate: ['0px 0px', `0px ${m.pinLen.toFixed(1)}px`] },
+      { fill: 'both', timeline: new ScrollTimeline({ source: root }), rangeStart: `${a}px`, rangeEnd: `${b}px` }));
+    pinKey = key;
+    Object.keys(last).forEach((k) => { last[k] = null; });   // 고정 몫이 바뀌었으니 transform을 다시 쓴다
+    if (rl) rl.tf = [null, null];
   }
 
   // ---------- 측정(onMeasure에서만) ----------
@@ -162,12 +188,10 @@ export function mountDock({ scroll, ribbon } = {}) {
       const center = (cw - tw) / 2;
       let k = 1, x = center - lefts[1];
       if (x > 0 && slides.length > half + 1) { k = half + 1; x = center - lefts[k]; }
-      // 폰 제외(폰은 스와이프 시작 칸 = reel.js의 2번 카드와 맞춘다): 같은 장소 카드로 도킹. 왼쪽이 비지 않는 첫 복제본
-      if (!phoneMq.matches) {
-        const same = slides.map((s, i) => (s.querySelector('[data-video*="' + DOCK_MEDIA + '"]') ? i : -1)).filter((i) => i >= 0);
-        const pick = same.find((i) => center - lefts[i] <= 0) ?? same[same.length - 1];
-        if (pick !== undefined) { k = pick; x = center - lefts[k]; }
-      }
+      // 같은 장소 카드로 도킹(사진이 다른 도시로 바뀌지 않게). 왼쪽이 비지 않는 첫 복제본 · 폰은 복제 묶음이 숨어 있어 원본 = reel.js 스와이프 시작 칸
+      const same = slides.map((s, i) => (s.querySelector('[data-video*="' + DOCK_MEDIA + '"]') ? i : -1)).filter((i) => i >= 0);
+      const pick = phoneMq.matches ? same[0] : same.find((i) => center - lefts[i] <= 0) ?? same[same.length - 1];
+      if (pick !== undefined) { k = pick; x = center - lefts[k]; }
       const phase = clamp(-x / loop, 0, .9999);
 
       const compact = compactMq.matches;
@@ -186,10 +210,11 @@ export function mountDock({ scroll, ribbon } = {}) {
       let yS = Math.max(cy - vh * .5, dockY);
       let yE = Math.max(tileCy - vh * .56, yS + vh * .5);
       let pull = null;
+      const headOff = pinDy + (pan && pins.length ? pinAt(sy) - pinH : 0);   // 지금 제목에 걸린 이동량(transform + 고정 translate)
       if (pan && hr) {
         // 폰 풀백: 제목 묶음(제목 윗변 ~ 보이는 창 아랫변, 높이 G + 창)을 화면 세로 가운데(GROUP_Y)에 둔다 — 창이 아래부터 줄어드는 만큼 묶음이 함께 내려와
         // 아래 절반이 비지 않는다. 끝 상태(yE) = 묶음(제목 + 카드)이 가운데인 자연 배치 · 머묾 시작(yS) = 프레임 윗변이 그 자리에 닿을 때(리본이 다 그려진 뒤)
-        const headTop = hr.top + sy - pinDy;
+        const headTop = hr.top + sy - headOff;
         const G = tileCy - th / 2 - headTop;                  // 제목 윗변 → 카드 윗변(문서 거리, 고정)
         // 가운데 정렬 기준 높이 = 화면, 단 다음 섹션(#fans 아랫변)이 화면 안으로 올라오면 그 윗변까지 → 사진과 다음 섹션 사이도 위아래 같은 여백
         const fansBottom = section.getBoundingClientRect().bottom + sy;
@@ -243,7 +268,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       const relay = !!rl && !compact;
       if (rl && !relay && m?.relay) clearRelay();
       if (relay) maskOn = false;
-      m = { headTop: pull ? hr.top + sy - pinDy : 0, cw, vh, px, W, H, cut, cx, cy, tileCx, tileCy, tw, th, tileR, stageMid, sEnd, yS, yE, R: Math.max(1, yE - yS), compact, relay, k, phase, items, aMax, pan, pull, hold: pan ? T_LAND : T_HOLD };
+      m = { headTop: pull ? hr.top + sy - headOff : 0, pinLen: pan ? yE - yS : Math.max(1, yE - yS) * T_MOVE, cw, vh, px, W, H, cut, cx, cy, tileCx, tileCy, tw, th, tileR, stageMid, sEnd, yS, yE, R: Math.max(1, yE - yS), compact, relay, k, phase, items, aMax, pan, pull, hold: pan ? T_LAND : T_HOLD };
       last.wait = null;   // 좌표가 바뀌었으니 대기 판정 다시
       if (relay && hr) {
         // 덩어리의 원래 자리(문서 좌표, transform 무관한 offset*) · 큰 배율 S(머묾 상태 프레임 위·아래 빈 칸과 내비에 맞춘다)
@@ -274,6 +299,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         section.classList.toggle('is-mask', !relay);
         if (relay) { head.style.position = 'relative'; head.style.zIndex = '5'; }   // 덩어리 위치 기준 · 끌어올린 제목이 전광판(.c-flow) 위에
       }
+      setPins();
     } catch {
       finish();
     }
@@ -285,6 +311,8 @@ export function mountDock({ scroll, ribbon } = {}) {
     token++;
     anims.forEach((a) => a.cancel());
     anims = [];
+    unpin();
+    section.classList.remove('is-warm');
     frame.style.transform = ''; frame.style.opacity = ''; frame.style.willChange = ''; frame.style.clipPath = ''; frame.style.transition = '';
     clearPull();   // 소비 뒤 제자리 = 클로즈업(CSS 기본) · 제목 자연 위치
     frame.classList.remove('is-pull'); section.classList.remove('is-pull');
@@ -309,10 +337,11 @@ export function mountDock({ scroll, ribbon } = {}) {
   }
 
   // ---------- ① 프레임·도킹 타일 ----------
-  // y = 실제 scrollY. 진행 t와 화면 고정 항을 같은 값으로 계산해야 빠른 스크롤에서도 프레임이 화면에 붙어 있다
+  // y = 실제 scrollY(화면 고정 항) · t = 모양 진행(데스크톱은 y를 짧게 뒤따른다)
   function apply(t, y) {
     let tf = '', op = '', tile = '0', tileTf = '', clip = '', wait = t < 1, swap = false;
     let Fx = m.cx, Fy = m.cy - y, Fs = 1, Fo = 1, Fc = 0;   // 프레임 화면 중심·배율·불투명도·위아래 잘림(스케일 전 px) — 제목 덩어리가 따라간다
+    pinH = pinAt(y);   // translate(스크롤 타임라인)가 이미 맡은 몫 → JS transform에서 뺀다
     if (m.pan) {
       // 폰 풀백(머묾 전 t 0 = 클로즈업 그대로, 프레임은 문서와 함께). 창 = 아랫변만 올라오고(clip) 묶음 가운데 정렬로 함께 내려옴, 사진은 R0 → R1
       const P = m.pull, k = easePull(clamp((t - P.tm) / (T_PULL - P.tm)));
@@ -324,10 +353,12 @@ export function mountDock({ scroll, ribbon } = {}) {
       const L = easeLand(clamp((t - T_LAND) / (T_MOVE - T_LAND)));
       const s = lerp(1, m.sEnd, L);
       // 창 윗변(화면) = 묶음 윗변 + G. 묶음은 지금 보이는 창 높이(wh × s)로 가운데 정렬 · 리본 대기로 머묾이 늦게 시작했으면(P0 ≠ g0 + G) 풀백 동안 그 차이를 걷는다
-      const Yw = P.gTop(wh * s, Math.min(y, m.yE)) + P.G + (P.P0 - P.g0 - P.G) * (1 - k);
+      // 착지 구간(w)에서 카드 윗변으로 옮겨 붙는다 → 교체 순간 사진과 카드가 같은 자리(어긋난 이중 노출 없음), 그 뒤로는 카드와 함께 올라간다
+      const w = clamp((t - T_LAND) / (T_MOVE - T_LAND)) ** 2;
+      const Yw = lerp(P.gTop(wh * s, Math.min(y, m.yE)) + P.G + (P.P0 - P.g0 - P.G) * (1 - k), m.tileCy - m.th / 2 - y, w);
       if (t > 0) {
         const tx = L * (m.tileCx - m.cx);
-        const ty = Yw - (m.cy - y) + s * m.H / 2;
+        const ty = Yw - (m.cy - y) + s * m.H / 2 - pinH;
         tf = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
         clip = `inset(0 0 ${Math.max(0, m.H - wh).toFixed(2)}px round ${(m.tileR / s).toFixed(2)}px)`;
         swap = last.swap ? t >= SWAP_OFF : t >= SWAP_ON;
@@ -343,12 +374,13 @@ export function mountDock({ scroll, ribbon } = {}) {
       }
       // 제목 = 창 윗변 − G(묶음). 머묾 전엔 프레임과 같은 간격으로 문서와 함께 · 끝(yE)에서 0 = 자연 위치
       const dy = t <= 0 ? (m.cy - m.H / 2) - P.G - m.headTop : t >= 1 ? 0 : (Yw - P.G) - (m.headTop - y);
-      const pk = dy.toFixed(2);
+      const pk = `${(dy - pinH).toFixed(2)}|${+!!dy}`;
       if (pk !== last.pin) {
-        head.style.transform = dy ? `translate3d(0,${pk}px,0)` : '';
+        head.style.transform = dy - pinH ? `translate3d(0,${(dy - pinH).toFixed(2)}px,0)` : '';
         if (!pinDy !== !dy) { head.style.position = dy ? 'relative' : ''; head.style.zIndex = dy ? '5' : ''; }   // 걷혀 가는 리본 위
-        pinDy = dy; last.pin = pk;
+        last.pin = pk;
       }
+      pinDy = dy;
     } else if (t > 0) {
       if (m.compact && !m.pan) {
         // 터치 태블릿: 축소 없이 opacity + 소량 translateY 크로스페이드. 전광판이 다 사라지기 전에 타일이 나타나 빈 화면이 없게 겹친다
@@ -369,8 +401,8 @@ export function mountDock({ scroll, ribbon } = {}) {
         Fc = u * m.cut / 2;
         if (u > 0) clip = `inset(${Fc.toFixed(2)}px 0 round ${(u * m.tileR / s).toFixed(2)}px)`;
         const tx = w * (m.tileCx - m.cx);
-        const ty = (1 - w) * (y - m.yS) + w * (m.tileCy - m.cy);
-        tf = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+        const ty = lerp(clamp(y - m.yS, 0, m.pinLen), m.tileCy - m.cy, w);
+        tf = `translate3d(${tx.toFixed(2)}px,${(ty - pinH).toFixed(2)}px,0) scale(${s.toFixed(5)})`;
         Fx = m.cx + tx; Fy = m.cy + ty - y; Fs = s;
         // 교체: 착지한 뒤 문턱을 넘으면 .25s 시간 크로스페이드 — 카드가 먼저 깔리고(0s) 프레임은 뒤따라 걷힌다(.06s 늦게)
         swap = last.swap ? t >= SWAP_OFF : t >= SWAP_ON;
@@ -401,8 +433,9 @@ export function mountDock({ scroll, ribbon } = {}) {
     if (swap !== last.swap) {
       // 교체 방식일 때만 시간 전환을 건다(터치 태블릿 크로스페이드는 스크롤 직결 그대로)
       const z = !m.compact || m.pan;
-      frame.style.transition = z ? `opacity ${SWAP_MS}ms var(--ease-flow) ${swap ? 60 : 0}ms` : '';
-      dockSlide.style.transition = z ? `opacity ${SWAP_MS}ms var(--ease-flow) ${swap ? 0 : 60}ms` : '';
+      const ms = swap ? SWAP_MS : SWAP_BACK_MS;
+      frame.style.transition = z ? `opacity ${ms}ms var(--ease-flow) ${swap ? 60 : 0}ms` : '';
+      dockSlide.style.transition = z ? `opacity ${ms}ms var(--ease-flow) ${swap ? 0 : 40}ms` : '';
       last.swap = swap;
     }
     if (tile !== last.tile) { dockSlide.style.opacity = tile; last.tile = tile; }
@@ -451,7 +484,7 @@ export function mountDock({ scroll, ribbon } = {}) {
         const ov = clamp((Math.min(bot + gp, yy + h) - Math.max(top - gp, yy)) / h);   // 프레임 높이(± 간격)와 겹치는 비율: 겹치는 동안은 바깥에 머문다
         if (p > 0 && ov > 0 && kx2 < 1) x = lerp(x, Math.max(x, side), ov);   // 모일 때만(머묾 전엔 아랫변 오른끝에 그대로)
       }
-      const dx = x - nx, dy = yy - ny;
+      const dx = x - nx, dy = yy - ny - pinH;
       const tf = Math.abs(dx) < .05 && Math.abs(dy) < .05 && S < 1.0002 ? '' : `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0) scale(${S.toFixed(5)})`;
       if (tf !== rl.tf[i]) { rl.parts[i].style.transform = tf; rl.tf[i] = tf; }
       vis.push(yy);
@@ -545,11 +578,11 @@ export function mountDock({ scroll, ribbon } = {}) {
   function rearm() {
     awayIo?.disconnect(); awayIo = null;
     frame.style.opacity = ''; frame.style.transition = '';
-    consumed = false; primed = true; inited = false; fanned = false; fanDone = false; lastT = 0; token++;
+    consumed = false; primed = true; inited = false; fanned = false; fanDone = false; lastT = 0; shapeT = null; warm = false; token++;
     Object.keys(last).forEach((k) => { last[k] = null; });
     rl = makeRl();
     layout();
-    // 폰(스와이프 칸): 사용자가 넘겨 둔 칸을 도킹 칸(2번 카드)으로 되돌린다 — 화면 밖이라 보이지 않는다
+    // 폰(스와이프 칸): 사용자가 넘겨 둔 칸을 도킹 칸으로 되돌린다 — 화면 밖이라 보이지 않는다
     if (phoneMq.matches && dockSlide) stage.scrollLeft += (dockSlide.getBoundingClientRect().left + dockSlide.offsetWidth / 2) - (stage.getBoundingClientRect().left + stage.clientWidth / 2);
   }
 
@@ -585,22 +618,34 @@ export function mountDock({ scroll, ribbon } = {}) {
       const y = Number.isFinite(info.actualY) ? info.actualY : info.y;
       const t = clamp((y - m.yS) / m.R);
       if (consumed && canRearm(t, y)) rearm();
-      trimRibbon(t, y, consumed);
-      if (consumed) return;
+      if (consumed) { trimRibbon(t, y, true); return; }
       if (!primed) {
         primed = true;
-        if (t >= 1) { finish(); return; }   // 이미 지나간 위치로 복원/진입: 연출 없이 최종 상태
+        if (t >= 1) { trimRibbon(t, y, false); finish(); return; }   // 이미 지나간 위치로 복원/진입: 연출 없이 최종 상태
       }
-      lastT = t;
-      apply(t, y);
+      // 모양 진행: 마우스 경로만 y를 감쇠 추종(터치는 손가락에 직결). 첫 적용·점프는 바로, 0.001 안으로 오면 수렴
+      let s = t;
+      if (!m.compact && shapeT !== null && Math.abs(y - lastY) < m.vh) {
+        s = lerp(shapeT, t, 1 - Math.exp(-(info.dt || 1 / 60) / SHAPE_TAU));
+        // 끝(t 1)에 닿으면 빠르게 마저 따라붙는다: 늦으면 빠른 스크롤에서 스테이지를 지나쳐 부채 펼침이 빠진다. 스테이지가 곧 지나가면 바로 끝으로
+        if (t >= 1) s = y > m.stageMid - m.vh * .15 ? 1 : Math.min(1, Math.max(s, shapeT + (info.dt || 1 / 60) * 2.5));
+        if (Math.abs(t - s) < .001) s = t;
+      }
+      shapeT = s; lastY = y; lastT = s;
+      // 덱 카드 미리 그리기(css/dock.css .is-warm): opacity 0인 카드는 래스터가 미뤄져 부채 첫 프레임이 끊긴다
+      if (!warm && y > m.yS - m.vh) { warm = true; section.classList.add('is-warm'); }
+      else if (warm && y < m.yS - m.vh * 2) { warm = false; section.classList.remove('is-warm'); }   // 멀리 되감으면 레이어를 푼다
+      trimRibbon(t, y, false);   // 전광판 밑에서 걷히는 끝이라 감쇠가 필요 없다(매 프레임 다시 그리기 줄임)
+      apply(s, y);
       reveal();   // 첫 적용이 끝난 뒤에 프레임을 보인다(연출 구간 새로고침 시 깜빡임 방지)
-      if (t >= 1 && !fanned) {
+      if (s >= 1 && !fanned) {
         // 빠른 스크롤·점프로 스테이지 절반 이상이 이미 화면 위로 지나갔으면 펼침은 아무도 못 본다 → 최종 상태
         if (y > m.stageMid) { finish(); return; }
         fan();
       } else if (fanned && !fanDone && y > m.stageMid + m.vh * .5) { finish(); return; }   // 펼치는 중 스테이지를 지나쳐 버림
-      else if (fanned && t < T_MOVE) unfan();   // 프레임이 다시 타일 위를 완전히 덮는 지점까지 되감으면 덱으로
+      else if (fanned && s < T_MOVE) unfan();   // 프레임이 다시 타일 위를 완전히 덮는 지점까지 되감으면 덱으로
       settle();
+      return !consumed && s !== t ? 'again' : undefined;
     } catch {
       finish();
     }

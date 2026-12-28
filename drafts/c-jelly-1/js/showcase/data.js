@@ -25,7 +25,7 @@ export const thanks = [1,3,4,0,2,6].map(i=>({...campaigns[i]}));
    poster에 이미지 경로만 넣으면 그라데이션 커버가 사진으로 바뀐다(16:9로 잘림, 가로 1600 권장). 비우면 그라데이션. */
 export const collaborations = [
   {
-    id:'heart-of-woman',artist:'FANDOM CAMPAIGN',country:'글로벌',location:'UPICK',poster:'',video:'',
+    id:'heart-of-woman',artist:'FANDOM CAMPAIGN',country:'글로벌',location:'UPICK',poster:'assets/img/collab/heart-of-woman.webp',video:'',
     goal:'', process:'', result:'',
     title:'Heart of Woman', album:'THE 1st MINI ALBUM ETERNAL FADE', period:'2026.10.23 ~ 11.20', text:'',
     start:'2026-10-23', end:'2026-11-20'

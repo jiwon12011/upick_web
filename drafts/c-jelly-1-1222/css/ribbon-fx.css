@@ -1,0 +1,77 @@
+/* 리본 효과(js/ribbon.js): 앞 레이어(깊이) + 정거장 링. 광택·가장자리는 SVG stroke라 여기서 다루지 않는다.
+   .c-ribbon-front = .c-flow__box 바로 다음 형제(.c-ribbon과 같은 inset 0 박스 좌표) → 플로 콘텐츠 위에 쌓인다.
+   박스는 쌓임 맥락이 아니다(container-type은 layout containment를 걸지 않음) → 카드 스트립(z 2)과 같은 z 2 + 뒤 순서로 그 위 */
+.c-ribbon-front {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+/* 앞 리본 타일: 카드가 다 들어온 뒤(.is-front) 페이드 인. 꺼지면 visibility까지 내려 페인트 비용 0 */
+.c-ribbon-front__svg {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .38s ease, visibility 0s linear .38s;
+}
+.c-ribbon-front.is-front .c-ribbon-front__svg {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .38s ease, visibility 0s;
+}
+
+/* ---------- 정거장 링: 지하철 노선도의 역 표시처럼 리본 위 흰 원 + 리본색 테두리 ----------
+   위치(translate)·반지름(--r)·색(--c)은 JS가 resize 때만 쓴다. 상태는 .is-on 클래스 하나(transform/opacity만 움직임) */
+.c-rring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+}
+.c-rring__dot,
+.c-rring__wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.c-rring__dot {
+  border: max(3px, calc(var(--r) * .26)) solid var(--c);
+  background: #FFF9F3;
+  box-shadow: 0 0 0 max(2px, calc(var(--r) * .1)) rgba(255, 255, 255, .55);
+  opacity: .38;
+  transform: scale(.52);
+  transition: transform .28s cubic-bezier(.4, 0, .6, 1), opacity .28s ease;
+}
+.c-rring__wave {
+  border: max(2px, calc(var(--r) * .14)) solid var(--c);
+  opacity: 0;
+}
+.c-rring.is-on .c-rring__dot {
+  opacity: 1;
+  transform: none;
+  animation: c-rring-pop .62s cubic-bezier(.3, 0, .3, 1);
+}
+.c-rring.is-on .c-rring__wave { animation: c-rring-wave .72s cubic-bezier(.2, .6, .35, 1); }
+/* 첫 판정(로드·리사이즈·딥링크): 팝 없이 상태만 */
+.c-rring.is-still .c-rring__dot,
+.c-rring.is-still .c-rring__wave { animation: none; transition: none; }
+
+/* 탄성 팝: 0.52 → 1.3 → 0.9 → 1.05 → 1 */
+@keyframes c-rring-pop {
+  0%   { transform: scale(.52); opacity: .4; }
+  38%  { transform: scale(1.3);  opacity: 1; }
+  62%  { transform: scale(.9); }
+  82%  { transform: scale(1.05); }
+  100% { transform: none; }
+}
+/* 바깥 파동 1회 */
+@keyframes c-rring-wave {
+  0%   { transform: scale(.9);  opacity: .75; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+
+/* reduced-motion: 링은 활성 상태 그대로 정지(리본이 처음부터 완성이라 모두 .is-on), 앞 레이어는 정적 */
+@media (prefers-reduced-motion: reduce) {
+  .c-rring__dot, .c-rring__wave, .c-ribbon-front__svg { animation: none !important; transition: none !important; }
+}

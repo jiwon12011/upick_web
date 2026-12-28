@@ -1,0 +1,103 @@
+/* UPICK 커스텀 커서 (js/cursor.js). 1440 기준 px를 --cu(= 1440에서 1px)로 쓰고, 넓은 화면은 --vw 규칙(증가분 3/4)대로 커진다.
+   작은 노트북에서 너무 작아지지 않게 하한 .85px */
+
+/* 시스템 커서 숨김은 html.has-cursor(첫 마우스 이동에서 JS가 붙임) 아래에서만. 요소마다 cursor:pointer가 있어 !important로 덮는다 */
+html.has-cursor,
+html.has-cursor * { cursor: none !important; }
+/* 입력칸(I빔)·iframe(벤토 문서 자기 커서)·전체화면 영상(커서 div가 top layer 밖이라 안 보임)은 시스템 커서 */
+html.has-cursor :is(input, textarea, select, iframe, [contenteditable]:not([contenteditable="false"])),
+html.has-cursor :is(input, textarea, select, [contenteditable]:not([contenteditable="false"])) *,
+html.has-cursor :fullscreen,
+html.has-cursor :fullscreen * { cursor: auto !important; }
+
+.u-cursor {
+  --cu: max(.85px, calc(var(--vw) / 14.4));
+  --grad: linear-gradient(135deg, #FF9B63, #FF6F8E 36%, #E96AB4 68%, #B99BF2);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100000;   /* 인트로(60)·내비/스토어(50)·스킵 링크(100)·폰 아바타 모프(99999)보다 위 */
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  contain: layout style;
+  will-change: transform;
+  transition: opacity .14s linear;
+}
+.u-cursor[data-hidden="1"] { opacity: 0; }
+
+.u-cursor__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* 스프라이트: 1 viewBox 단위 = 1.15cu. 핫스팟(--hx, --hy)이 (0,0)에 오게 당기고, 누름 변형도 그 점 기준 */
+.u-cursor__sprite {
+  --k: calc(1 * var(--cu));   /* 12-10 사용자 "너무 튐" → 1.25에서 20% 줄임(1440 화살표 높이 약 36px) */
+  position: absolute;
+  left: calc(var(--hx) * var(--k) * -1);
+  top: calc(var(--hy) * var(--k) * -1);
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  overflow: visible;
+  opacity: 0;
+  transform-origin: calc(var(--hx) * var(--k)) calc(var(--hy) * var(--k));
+  /* 바깥 글로우는 가장자리에만 은은하게(넓게 번지면 움직일 때 끌려다녀 튐) + 가까운 바닥 그림자로 떠 보임 */
+  filter: drop-shadow(0 0 calc(2 * var(--cu)) rgb(255 111 142 / .28)) drop-shadow(0 calc(1.5 * var(--cu)) calc(1.5 * var(--cu)) rgb(158 42 120 / .22));
+  transition: transform .16s var(--ease-jelly, ease-out);
+}
+.u-cursor[data-state="arrow"] [data-sprite="arrow"],
+.u-cursor[data-state="point"] [data-sprite="point"],
+.u-cursor[data-state="grab"] [data-sprite="grab"],
+.u-cursor[data-state="grabbing"] [data-sprite="grabbing"] { opacity: 1; }
+/* 누름: 살짝 납작하고 작게(손가락 끝은 제자리) */
+.u-cursor[data-pressed="1"] .u-cursor__sprite { transform: scale(.88, .8); transition-duration: .07s; transition-timing-function: ease-out; }
+
+/* 이름 칩: 커서 오른쪽 아래 말풍선(왼쪽 위 모서리만 덜 둥글게 = 커서를 가리키는 꼬리) */
+.u-cursor__chip {
+  position: absolute;
+  left: calc(10 * var(--cu));
+  top: calc(29 * var(--cu));
+  display: flex;
+  align-items: center;
+  height: calc(24 * var(--cu));
+  padding: 0 calc(9 * var(--cu));
+  border-radius: calc(5 * var(--cu)) calc(12 * var(--cu)) calc(12 * var(--cu)) calc(12 * var(--cu));
+  /* 평소(화살표): 연한 크림 칩 + 핑크 글자로 조용히. 가리킬 때(PICK)만 아래 규칙이 젤리 핑크로 강조 — 12-10 사용자 "너무 튐" */
+  background: #FFF4EC;
+  color: #E0468F;
+  font: 800 calc(11.5 * var(--cu))/1 var(--font-body, sans-serif);
+  letter-spacing: .04em;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 calc(-2 * var(--cu)) calc(3 * var(--cu)) rgb(224 70 143 / .1),
+    0 0 0 calc(1.5 * var(--cu)) #fff,
+    0 calc(2 * var(--cu)) calc(6 * var(--cu)) rgb(158 42 120 / .16);
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.u-cursor:is([data-state="point"], [data-state="grab"], [data-state="grabbing"]) .u-cursor__chip {
+  background: linear-gradient(160deg, #FF7FA0, #F0589E 55%, #D9479A);
+  color: #fff;
+  box-shadow:
+    inset 0 calc(2 * var(--cu)) calc(2 * var(--cu)) rgb(255 255 255 / .4),
+    inset 0 calc(-2 * var(--cu)) calc(3 * var(--cu)) rgb(150 30 100 / .22),
+    0 0 0 calc(1.5 * var(--cu)) #fff,
+    0 calc(3 * var(--cu)) calc(8 * var(--cu)) rgb(214 63 140 / .26);
+}
+/* 문구 슬롯: 폭 0 ↔ 글자 폭(--lw, em)으로 보간 → 칩 폭이 "U"와 "PICK" 사이를 부드럽게 오간다.
+   --lw는 cursor.js가 폰트 로드 후 한 번 재서 em으로 넣는다(em이라 --cu가 바뀌어도 다시 잴 필요 없음). 아래 값은 측정 전 근사 */
+.u-cursor__slot {
+  display: block;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: width .22s var(--ease-flow, ease-out), opacity .16s linear;
+}
+.u-cursor__slot > span { display: inline-block; }
+[data-label="u"] { --lw: .78em; }
+[data-label="pick"] { --lw: 2.5em; }
+.u-cursor:is([data-state="arrow"]) [data-label="u"],
+.u-cursor:is([data-state="point"], [data-state="grab"], [data-state="grabbing"]) [data-label="pick"] { width: var(--lw); opacity: 1; }
+
+/* 모션 민감: 추적은 그대로, 누름 변형·칩 전환·페이드는 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  .u-cursor, .u-cursor__sprite, .u-cursor__slot { transition: none; }
+  .u-cursor[data-pressed="1"] .u-cursor__sprite { transform: none; }
+}

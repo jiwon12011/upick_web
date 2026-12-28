@@ -59,6 +59,8 @@ function mount(awardsRaw, thanks, collabs) {
   // 최신순. 이미지는 '최신 항목부터' 슬롯 수만큼, 모자라면 돌려 쓰고 없으면 빈 면
   const posters = [...awardsRaw].filter(a => a.poster).sort((a, b) => String(b.sortDate).localeCompare(String(a.sortDate))).map(a => a.poster);
   const thumbs = thanks.filter(t => t.id).map(t => thumb(t.id));
+  // 패스용 큰 썸네일: 데이터의 poster(maxres 1280 · sd 640) → 고해상도 화면에서 흐리지 않게
+  const still = (thanks.find(t => t.id) || {}).poster || thumbs[0] || '';
   const pick = (arr, i = 0) => arr.length ? arr[i % arr.length] : '';
   const colPoster = (collabs.find(c => c.poster) || {}).poster || '';
 
@@ -80,7 +82,7 @@ function mount(awardsRaw, thanks, collabs) {
     /* ── 2. 목걸이 패스: U(팬)가 목에 건 세 장. 세 장 모두 같은 틀(머리 · 4:5 사진 · 꼬리표) → 높이·리듬이 같다 ── */
     2: () => {
       const lan = `<span class="p2-lan" aria-hidden="true"><span class="p2-strap"><i>UPICK</i><i>UPICK</i><i>UPICK</i><i>UPICK</i><i>UPICK</i></span><span class="p2-hook"><i></i></span></span>`;
-      const u = '<span class="p2-u" aria-hidden="true">U</span>';
+      const u = '<span class="p2-u" aria-hidden="true"><img src="assets/img/jelly-u-still.webp" alt="" decoding="async"><b lang="en">UPICK</b></span>';
       const pass = (k, axis, href, label, head, sub, visual, tag, tail) => `
       <a class="pha-obj p2-pass p2-pass--${k}" data-axis="${axis}" href="${href}" aria-label="${esc(label)}">
         ${lan}
@@ -91,7 +93,7 @@ function mount(awardsRaw, thanks, collabs) {
         </span></span>
       </a>`;
       return pass('a', 'awards', '#awards', L.awards, 'AWARDS', '시상식 투표', ph(pick(posters), 'p2-ph p2-ph--poster'), '', BARS)
-        + pass('t', 'thanks', '#thanks', L.thanks, 'THANKS TO', '아티스트 감사 인사', ph(pick(thumbs), 'p2-ph'), 'To. U', sig(0, 'p2-sig'))
+        + pass('t', 'thanks', '#thanks', L.thanks, 'THANKS TO', '아티스트 감사 인사', ph(still, 'p2-ph p2-ph--video' + (/\/(sd|hq)default/.test(still) ? ' is-43' : '')), 'To. U', sig(0, 'p2-sig'))
         + pass('c', 'collab', '#collab', L.collab, '<span class="p2-full">COLLABORATION</span><span class="p2-short">COLLAB</span>', '아티스트 콜라보', `<span class="p2-ph">${cover('p2-cover')}</span>`, 'with FANDOM', BARS);
     },
 

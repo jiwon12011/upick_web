@@ -113,11 +113,11 @@ function winners(award){
    const ph=h('span',{class:'ad-winner__ph','aria-hidden':'true'},h('b',{},initial(w.name)));
    photo.append(ph);
    if(w.photo){
-     const img=h('img',{src:w.photo,alt:winnerLabel(w)+' 사진',loading:'lazy',decoding:'async',width:400,height:500});
+     const img=h('img',{src:w.photo,alt:winnerLabel(w)+' 사진',loading:'lazy',decoding:'async',width:w.wide?978:600,height:600});
      img.addEventListener('error',()=>img.remove(),{once:true}); // 경로가 틀리면 플레이스홀더로
      photo.append(img);
    }
-   list.append(h('li',{class:'ad-winner'},
+   list.append(h('li',{class:'ad-winner'+(w.wide?' ad-winner--wide':'')},
      photo,
      h('div',{class:'ad-winner__text'},
        h('p',{class:'ad-winner__cat'},w.category),

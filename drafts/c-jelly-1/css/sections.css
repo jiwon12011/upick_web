@@ -89,7 +89,7 @@
 @media (max-width: 767px) {
   .c-reel { padding-top: var(--s-sec-y); padding-bottom: calc(48 * var(--px)); } /* 위: 공통 섹션 여백(390 ≈ 72 = 고정 UI 한 줄 높이). 아래 48 + 벤토 iframe 위 16 = 섹션 사이 64 */
   /* 모바일 = 자동 마퀴 대신 손가락으로 넘기는 가로 스크롤(스냅 가운데). 타일 76vw → 가운데 1장 + 양옆 살짝(≈1.2장).
-     복제 묶음(루프용, inert)은 숨긴다 — 스와이프 끝에서 눌리지 않는 카드가 나오지 않게. 시작 위치(2번 카드 가운데)는 js/reel.js */
+     복제 묶음(루프용, inert)은 숨긴다 — 스와이프 끝에서 눌리지 않는 카드가 나오지 않게. 시작 위치(뉴욕 카드 가운데)는 js/reel.js */
   .c-reel__track { --tile-w: calc(76 * var(--vw)); --tile-gap: calc(2.56 * var(--vw)); animation: none; padding-inline: calc((100% - var(--tile-w)) / 2); }   /* 간격은 폭 비례(390 = 10) */
   .c-reel__stage { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .c-reel__stage::-webkit-scrollbar { display: none; }
