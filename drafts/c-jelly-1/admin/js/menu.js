@@ -12,20 +12,21 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const PIN = 'upick-admin:pins', RECENT = 'upick-admin:recent';
 
-let pins = read(PIN, ['ads', 'awards', 'texts']);
+let pins = read(PIN, ['ads', 'awards', 'texts']); if (!Array.isArray(pins)) pins = ['ads', 'awards', 'texts'];
 export const pinned = () => pins.map((id) => MENU.find((m) => m.id === id)).filter(Boolean);
 export const isPinned = (id) => pins.includes(id);
 export function togglePin(id) { pins = isPinned(id) ? pins.filter((x) => x !== id) : [...pins, id]; write(PIN, pins); }
 
 /** 목록 보기 방식: grid(사진) | rows(목록). 메뉴마다 기억한다 */
 const VIEW = 'upick-admin:view';
-export const viewOf = (id) => read(VIEW, {})[id] || 'grid';
+export const viewOf = (id) => read(VIEW, {})?.[id] || 'grid';
 export const setView = (id, v) => write(VIEW, { ...read(VIEW, {}), [id]: v });
 
 /** 고친 곳 기록. 이름은 볼 때 다시 읽으므로 주소와 묶음만 남긴다 */
-export function remember(href) { const list = read(RECENT, []).filter((r) => r.href !== href); write(RECENT, [{ href, at: Date.now() }, ...list].slice(0, 12)); }
+const recents = () => { const v = read(RECENT, []); return Array.isArray(v) ? v.filter((r) => typeof r?.href === 'string') : []; };
+export function remember(href) { const list = recents().filter((r) => r.href !== href); write(RECENT, [{ href, at: Date.now() }, ...list].slice(0, 12)); }
 export function recent() {
-  return read(RECENT, []).map(({ href, at }) => {
+  return recents().map(({ href, at }) => {
     const [a, b] = href.slice(2).split('/').map(decodeURIComponent);
     if (a === 'texts') { const p = TEXT_PAGES.find((x) => x.id === b); return p && { href, at, area: '사이트 글', label: p.label }; }
     if (a === 'settings') return { href, at, area: '사이트', label: SETTINGS.label };

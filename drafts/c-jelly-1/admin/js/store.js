@@ -17,10 +17,14 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export async function load() {
   Object.assign(live, await readSite());
-  const draft = await api.getDraft();
-  Object.assign(data, clone(live), draft);
-  for (const n of Object.keys(RESOURCES)) data[n] = data[n].filter((r) => !isBlank(n, r));
-  data.settings = { ...live.settings, ...draft.settings }; data.texts = { ...live.texts, ...draft.texts };
+  // 임시 저장을 못 읽어도(저장소 막힘·깨진 값) 관리자는 열린다. 모양이 틀린 묶음은 버리고 사이트 내용에서 시작한다
+  let draft = {};
+  try { draft = await api.getDraft(); } catch (e) { console.error(e); saveState = 'error'; }
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  Object.assign(data, clone(live));
+  const rowsOk = (v) => Array.isArray(v) && v.every((r) => r && typeof r === 'object' && typeof r.id === 'string');
+  for (const n of Object.keys(RESOURCES)) if (rowsOk(draft[n])) data[n] = draft[n].filter((r) => !isBlank(n, r)); else if (draft[n] !== undefined) console.warn('[admin] 임시 저장이 깨져 사이트 내용으로 시작함', n);
+  data.settings = { ...live.settings, ...obj(draft.settings) }; data.texts = { ...live.texts, ...obj(draft.texts) };
 }
 
 // 고친 묶음만 모아 0.4초 뒤 저장(글자마다 저장하지 않게)

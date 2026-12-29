@@ -36,7 +36,9 @@ function drawNav() {
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.focus(); } });
 }
 $('menu').append(icon('menu'));
-const drawer = (on) => { document.body.classList.toggle('nav-open', on); $('scrim').hidden = !on; $('menu').setAttribute('aria-expanded', String(on)); if (on) $('nav').querySelector('a').focus(); };
+const drawer = (on) => { document.body.classList.toggle('nav-open', on); $('scrim').hidden = !on; document.querySelector('.body').inert = on;   // 열린 동안 뒤 화면으로 Tab이 새지 않게
+  $('menu').setAttribute('aria-expanded', String(on)); if (on) $('nav').querySelector('a').focus(); };
+matchMedia('(min-width:768px)').addEventListener('change', (e) => { if (e.matches) drawer(false); });   // 서랍이 열린 채 화면이 넓어지면 닫는다(admin.css 767px)
 $('menu').onclick = () => drawer(!document.body.classList.contains('nav-open')); $('scrim').onclick = () => drawer(false);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { drawer(false); $('menu').focus(); } });
 
@@ -62,7 +64,7 @@ function home() {
     h('section', { 'aria-label': '자주 쓰는 메뉴' }, h('h2', { class: 'home-h' }, icon('star'), '자주 쓰는 메뉴'), pinned().length ? h('ul', { class: 'quick' }, ...pinned().map(card)) : '', h('p', { class: 'hint pin-hint' }, '각 메뉴 위쪽의 별을 누르면 여기에 넣거나 뺄 수 있어요.')),
     h('div', { class: 'home-cols' }, h('section', { class: 'card' }, h('h2', {}, '채워야 할 내용'), groups.size ? h('ul', { class: 'todo' }, ...[...groups.values()].map((g) => {
       const { name, row, message } = g[0], one = g.length === 1;
-      return h('li', {}, h('a', { href: one ? `#/${name}/${encodeURIComponent(row.id)}` : `#/${name}`, onclick: () => { if (!one) (memory[name] ??= { q: '', f: '', p: 0 }).need = true; } }, h('span', { class: 'chip' }, RESOURCES[name].label), h('b', {}, one ? RESOURCES[name].title(row) : `${g.length}건`), h('span', {}, message), icon('right')));
+      return h('li', {}, h('a', { href: one ? `#/${name}/${encodeURIComponent(row.uid || row.id)}` : `#/${name}`, onclick: () => { if (!one) (memory[name] ??= { q: '', f: '', p: 0 }).need = true; } }, h('span', { class: 'chip' }, RESOURCES[name].label), h('b', {}, one ? RESOURCES[name].title(row) : `${g.length}건`), h('span', {}, message), icon('right')));
     })) : h('p', { class: 'empty' }, '모두 채워져 있어요.')),
     h('section', { class: 'card' }, h('h2', {}, '최근 고친 항목'), last.length ? h('ul', { class: 'todo' }, ...last.map((x) => h('li', {}, h('a', { href: x.href }, h('span', { class: 'chip' }, x.area), h('b', {}, x.label), h('span', {}, ago(x.at)))))) : h('p', { class: 'empty' }, '고친 항목이 여기에 쌓여요.'))));
 }
