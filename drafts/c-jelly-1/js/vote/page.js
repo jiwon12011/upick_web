@@ -5,6 +5,7 @@ import { node, mark, stateMark } from './marks.js';
 import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
 import { mountGrandPick } from './grand-pick.js';
 import { revealCards } from '../reveal.js';   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
+import { swapList } from '../list-swap.js';   // 상태 필터·부문 탭의 목록 교체 전환(portfolio와 공용)
 
 // 상세 = v2(js/vote/detail-v2.js)
 let pollOrder = [];   // 지금 목록에 보이는 순서(상세의 이전·다음용)
@@ -131,8 +132,9 @@ async function monthly() {
       const result = results.find(row => row.month===month && row.category?.id===category);
       $('.vote-refresh').classList.add('is-ready');   // 예시 표기(vote-demo) 결정 뒤에 보여서 글자가 옆으로 밀리지 않게(CLS 0)
       $('#result-asof').textContent = `${year}년 ${Number(mon)}월 결과` + (result?.updatedAt ? ' · ' + shortDate(result.updatedAt, year) + ' 기준' : '');
+      const key = `${category}|${result?.updatedAt ?? ''}`;
       if (!result?.ranking.length) {
-        podium.replaceChildren(node('p','podium-empty',result ? '결과 집계 중입니다.' : '이번 달에는 해당 부문의 결과가 없습니다.'));
+        swapList(podium, key, () => podium.replaceChildren(node('p','podium-empty',result ? '결과 집계 중입니다.' : '이번 달에는 해당 부문의 결과가 없습니다.')));
         return;
       }
       const { ranking } = result;
@@ -146,7 +148,10 @@ async function monthly() {
         item.append(photo,node('strong',null,artist.name),node('span','place-group',artist.group),node('span','place-total',number.format(votes)+'표'));
         list.append(item);
       }
-      podium.replaceChildren(list);
+      swapList(podium, key, () => {
+        if (podium.querySelector('.podium-list:not(.is-skeleton), .podium-empty')) list.classList.add('is-swap');   // 첫 진입이 아니라 탭 교체
+        podium.replaceChildren(list);
+      });
     }
     categoryTabs(categories, id => { category = id; render(); });
     render();
@@ -209,9 +214,11 @@ async function catalogue() {
       buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.status===key)));
       const visible = polls.filter(poll => key==='all'||poll.status===key);
       pollOrder = (visible.length ? visible : polls).map(poll => poll.id);
-      list.replaceChildren(...visible.map(card));
-      if (!visible.length) list.append(node('p','vote-empty','해당하는 투표가 없습니다.'));   // 빈 상태 한 벌(css/grand-pick.css .vote-empty)
-      revealCards(list.querySelectorAll(':scope > a'));
+      swapList(list, visible.map(poll => poll.id).join(), () => {
+        list.replaceChildren(...visible.map(card));
+        if (!visible.length) list.append(node('p','vote-empty','해당하는 투표가 없습니다.'));   // 빈 상태 한 벌(css/grand-pick.css .vote-empty)
+        revealCards(list.querySelectorAll(':scope > a'));
+      });
     }
     buttons.forEach(b => { b.onclick=()=>filter(b.dataset.status); });
     const initialStatus = new URLSearchParams(location.search).get('status');

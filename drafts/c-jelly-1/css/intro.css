@@ -108,6 +108,10 @@ html.intro-on body { color-scheme: light; }
   .c-intro__clouds { --cs: max(60vw, 40svh); }
 }
 
+/* earth 인트로 동안: 가려진 페이지는 레이아웃만 하고 그리지 않는다(index.html head · js/intro-earth.js) */
+html.intro-on.intro-quiet body > :not(.c-intro),
+html.intro-on.intro-quiet body > :not(.c-intro) * { visibility: hidden !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .c-intro { display: none !important; }
 }

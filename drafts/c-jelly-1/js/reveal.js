@@ -70,6 +70,13 @@ export function revealCards(nodes, onIn) {
   }
 }
 
+/** 목록을 바꿔 끼운 직후(js/list-swap.js): 화면에 걸친 카드는 IO를 기다리지 않고 지금 등장 시작. 아래쪽 카드는 평소처럼 IO */
+export function flushCards(box) {
+  const now = [...box.querySelectorAll('.rv-card:not(.is-in)')].filter((el) => el.getBoundingClientRect().top < innerHeight);
+  now.forEach((el) => io?.unobserve(el));
+  show(now);
+}
+
 /** 상자가 들어오면 items()가 돌려주는 카드들을 한꺼번에(간격 60ms) — 가로 캐러셀용 */
 export function revealGroup(box, items) {
   if (!box || box.__rvBound) return;

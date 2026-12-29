@@ -463,3 +463,11 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
   .vote-page .place-1 .place-photo .glass-sweep::before { animation-iteration-count: 1; }
 }
 @keyframes vote-swap { from { opacity: .5; } }
+
+/* 부문 탭으로 바꿀 때(js/vote/page.js .is-swap): 받침·글자·왕관이 한 덩어리로 짧게 들어온다. 첫 진입의 순차 등장은 위 규칙 그대로 */
+@media (prefers-reduced-motion: no-preference) {
+  .vote-page .podium-list.is-swap { animation: podium-swap .24s ease-out both; }
+  .vote-page .podium-list.is-swap :is(.place, .place-photo) { animation: none; }
+  .vote-page .podium-list.is-swap .place-1::before { animation: vote-crown .32s both, crown-breathe 3s .9s ease-in-out 1; }
+}
+@keyframes podium-swap { from { opacity: .4; translate: 0 calc(8 * var(--px)); } }

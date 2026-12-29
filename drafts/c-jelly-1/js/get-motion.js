@@ -32,7 +32,18 @@ export function detectOS() {
   if (v === 'coin' || v === 'stipple') {
     sec.classList.add('is-art-x', `is-art-${v}`);
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `css/get-art-${v}.css` }));
-    import(`./get-art-${v}.js`).then((m) => m.mount(sec));
+    // 점묘 지구·코인 생성은 메인 스레드를 길게 잡는다(휴대폰 첫 로드 0.6s+). 인트로가 재생되는 로드면 인트로가 끝난 뒤 섹션이 가까워질 때 만든다.
+    // 인트로가 없으면(#download 직접 진입 포함) 지금처럼 바로
+    const mountArt = () => import(`./get-art-${v}.js`).then((m) => m.mount(sec));
+    if (!document.documentElement.classList.contains('intro-on') || !('IntersectionObserver' in window)) mountArt();
+    else document.addEventListener('upick:intro-end', () => {
+      const near = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        mountArt();
+      }, { rootMargin: '150% 0px' });
+      near.observe(sec);
+    }, { once: true });
     // 두 아트를 화면에서 바로 바꿔 보는 비교 토글(개발용) — 쿼리만 바꿔 #download로 다시 연다(js/get-art-compare.js)
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/get-art-compare.css' }));
     import('./get-art-compare.js').then((m) => m.mountCompare(sec, v));

@@ -97,3 +97,9 @@ html.pr-arrive .ab-hero { --rv-base: -.1s; }
    !important = 숨김 규칙들(.ab-js …:not(.is-in) …, 특정도 제각각)과 카드 등장 animation(backwards 채움)을 모두 이기는 상태 덮어쓰기 */
 .ab-js .rv-now .ab-rv, .ab-js .rv-now.rv-card { transition: none !important; animation: none !important; }
 .ab-js :is(.ab-rv, .rv-card):focus-within { opacity: 1 !important; translate: none !important; scale: none !important; transition: none !important; animation: none !important; }
+
+/* 필터·검색·페이지 넘김으로 갈아 끼운 목록(js/list-swap.js .rv-quick): 빈 화면이 보이지 않게 첫 카드는 지연 없이, 흐릿한 상태에서 짧게 */
+@media (prefers-reduced-motion: no-preference) {
+  .ab-js .rv-quick .rv-card.is-in { animation: rv-card-quick .3s var(--ease-out) calc(var(--rv-i, 0) * 30ms) backwards; }
+}
+@keyframes rv-card-quick { from { opacity: .4; translate: 0 calc(8 * var(--px)); } }

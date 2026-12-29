@@ -46,9 +46,14 @@
 .pill-host.is-pill-flying > button { position: relative; transition: none; }   /* 이전 활성 칸의 배경이 .25s 동안 남아 알약이 둘로 보이지 않게 */
 .pill-host.is-pill-flying > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { z-index: 2; background: transparent !important; border-color: transparent !important; }
 .pill-host.is-pill-measure > button { transition: none !important; }
-/* 날아오는 동안 새 활성 글자는 비활성 잉크(--pill-ink, js가 읽음) → 알약이 거의 닿으면(.is-pill-land) 원래 흰색으로 */
-.pill-host.is-pill-flying:not(.is-pill-land) > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { color: var(--pill-ink) !important; transition: none !important; }
-.pill-host.is-pill-flying.is-pill-land > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { transition: color .12s ease !important; }
+/* 날아오는 동안 새 활성 글자는 비활성 잉크(--pill-ink, js가 읽음), 알약에 덮인 부분만 --pill-on */
+.pill-host.is-pill-flying > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { color: var(--pill-ink) !important; transition: none !important; }
+/* 알약이 지나는 버튼: 알약 위로 올리고 글자만 두 색 그라데이션으로 칠한다(--lit-a~b = 덮인 구간, js가 매 프레임 갱신) */
+.pill-host.is-pill-flying > button[data-pill-lit][data-pill-lit] {
+  z-index: 2; color: transparent !important; border-color: transparent !important;
+  background: linear-gradient(90deg, var(--pill-ink) var(--lit-a), var(--pill-on) var(--lit-a) var(--lit-b), var(--pill-ink) var(--lit-b)) !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .vote-page .vote-tabs button:active, #countries button:active,

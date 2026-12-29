@@ -657,3 +657,6 @@ html.has-cursor #sc-player button{cursor:pointer!important}
 .showcase .sc-hero.nf-hero :is(.ab-hero__eyebrow,.sc-links){justify-content:center}
 .showcase .sc-hero.nf-hero .sc-mark span{margin-inline:auto}
 .showcase .sc-hero.nf-hero .sc-copy{text-wrap:balance}
+
+/* 갈아 끼운 카드(js/list-swap.js)는 사진이 도착하기 전에도 자리가 비어 보이지 않게 */
+#cases.rv-quick .sc-case img{background:#efe9f6}

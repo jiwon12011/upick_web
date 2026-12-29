@@ -2,6 +2,7 @@ import {EASE} from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease
 import {thanksVideos} from './thanks-videos.js';
 import {externalAwards} from './award-data.js';
 import {enableHoverPreview} from './hover-preview.js';
+import {swapList} from '../list-swap.js';   // 필터·검색·페이지 넘김의 목록 교체 전환(vote와 공용)
 import {youtubeAds} from './youtube-ads.js';
 import {campaigns, awards, thanks, collaborations} from './data.js';
 import {revealCards, revealGroup} from '../reveal.js';   // 섹션 머리·카드 등장 공용
@@ -202,19 +203,27 @@ function portfolio(){
   $('#countries').append(...buttons);
   const pageSize=8;
   let currentPage=1;
+  let navSeq=0;   // 뒤늦게 도는 번호 줄 정리가 새 선택의 번호 줄을 지우지 않게
   narrowPager.addEventListener('change',()=>filter(currentPage));
-  function filter(page=1){
+  function filter(page=1,wait=0){
     currentPage=page;
     const term=search.value.trim().toLowerCase();
     const items=cases.filter(item=>(selected==='전체'||regionOf(item)===selected)
       && [item.title,item.artist,item.country,item.location].join(' ').toLowerCase().includes(term));
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)));
-    $('#count').textContent=items.length?'총 '+items.length+'건':'검색 결과가 없습니다. 다른 검색어나 분류를 선택해 주세요.';
-    $('#count').classList.toggle('sr-only',!items.length);   // 결과 없음 = 아래 빈 상태 블록이 보이는 안내, 이 줄은 낭독(aria-live)만
+    const countText=items.length?'총 '+items.length+'건':'검색 결과가 없습니다. 다른 검색어나 분류를 선택해 주세요.';
+    const count=$('#count'),nav=$('#case-pagination'),grid=$('#cases');
     const start=(currentPage-1)*pageSize;
-    if(!items.length){$('#cases').replaceChildren(emptyState(search.value.trim()));$('#case-pagination').hidden=true;return}
-    $('#cases').replaceChildren(...items.slice(start,start+pageSize).map(item=>{
+    const pageItems=items.slice(start,start+pageSize);
+    const pageCount=Math.ceil(items.length/pageSize);
+    // 건수·선택 표시·쪽 번호는 바로 바꾼다. 자리를 차지하는 것(결과 없음의 건수 줄 접기·번호 줄 감추기)은 카드와 같은 순간에
+    // → 건수 줄만 먼저 사라지거나 아래가 두 번 들썩이지 않게(번호 줄은 그 사이 투명하게만)
+    if(items.length)count.textContent=countText;
+    nav.style.visibility=pageCount<2?'hidden':'';
+    const seq=++navSeq;
+    const caseCard=item=>{
       const card=media(item,'sc-case',true);
+      if(grid.classList.contains('rv-quick'))card.querySelector('img').loading='eager';   // 갈아 끼울 땐 바로 받는다
       enableHoverPreview(card,item);
       const info=element('span','sc-info');
       const {artist,campaign}=caseTitle(item);
@@ -224,11 +233,23 @@ function portfolio(){
       if(item.title)card.title=item.title;   // 원문 제목은 툴팁으로 그대로(검색도 원문 기준)
       card.append(info);
       return card;
-    }));
-    const nav=$('#case-pagination');
-    const pageCount=Math.ceil(items.length/pageSize);
+    };
+    const query=search.value.trim();
+    const key=items.length?'c:'+pageItems.map(item=>cases.indexOf(item)).join():'e:'+selected+':'+query;
+    // 옛 카드가 흐려지는 동안 새 사진을 미리 받아 둔다(교체 순간 빈 칸이 덜 보이게)
+    if(items.length)pageItems.forEach(item=>{new Image().src=ytPoster(item.poster)});
+    swapList(grid,key,()=>{
+      grid.replaceChildren(...(items.length?pageItems.map(caseCard):[emptyState(query)]));
+      count.classList.toggle('sr-only',!items.length);   // 결과 없음 = 아래 빈 상태 블록이 보이는 안내, 이 줄은 낭독(aria-live)만
+      count.textContent=countText;
+      if(pageCount>1){nav.hidden=false;return}
+      return ()=>{   // 번호 줄 접기는 높이를 놓는 순간에 함께(두 번 들썩이지 않게)
+        if(seq!==navSeq)return;
+        nav.replaceChildren();nav.hidden=true;nav.style.visibility='';
+      };
+    },{wait,instant:!items.length&&!!grid.querySelector('.sc-empty')});   // 빈 결과 → 빈 결과는 문장만 바꾼다
+    if(pageCount<2)return;
     nav.replaceChildren();
-    nav.hidden=pageCount<2;
     function go(nextPage){
       if(nextPage<1||nextPage>pageCount)return;
       filter(nextPage);
@@ -282,7 +303,7 @@ function portfolio(){
       actions);
     return box;
   }
-  search.oninput=()=>filter();
+  search.oninput=()=>filter(1,220);   // 글자마다 깜빡이지 않게: 입력이 잠잠해진 뒤 한 번 전환(건수는 바로)
   filter();
 }
 

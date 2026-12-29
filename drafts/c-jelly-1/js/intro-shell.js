@@ -68,6 +68,7 @@ export function createShell({ kind }) {
   const events = [];       // { t, fn } 장면 초 오름차순
   const frames = new Set();
   let PACE = 1, cap = CAP, t0 = 0, started = false, ended = false, settled = false, forced = false, raf = 0, hiddenAt = 0, held = [], cleanup = null, skipBtn = null;
+  let steady = false, lastFrame = 0;   // steady(): 긴 프레임 공백(화면이 통째로 멈춤)만큼 시계를 되돌린다
   let holdAt = 0, holdSum = 0, holdAnims = [];   // hold: 시작 시각(performance.now, 0 = 아님) · 누적(ms) · 멈춘 WAAPI
   let jelly = null;   // attach 전이면 null(main.js 부트 전). 붙을 때 이미 끝났으면 그때 일반 모드로
   let th = 0, tu = 0, tuScene = null, hand = {}, uDone = false, heroAnims = [];   // th = 핸드오프 실제 시각(performance.now, 0 = 아직) · tu = 3D U 등장 시작 · hand = handoff 옵션 · uDone = U 등장 종료 · heroAnims = 히어로 등장 애니메이션(오버레이 밖: end 뒤에도 끝까지 돈다)
@@ -110,6 +111,8 @@ export function createShell({ kind }) {
       return !!holdAt;
     },
     get held() { return !!holdAt; },
+    // 이 시점부터: 프레임이 100ms 넘게 비면(첫 래스터·셰이더 컴파일로 화면이 통째로 멈춤) 그만큼 시계를 되돌려 연출이 건너뛰지 않게 한다
+    steady() { steady = true; lastFrame = 0; },
     // 장면이 패널을 걷기 ~0.4s 전에 부른다: at(t, () => …)와 같은 시각 의미. 안 부르면 end()가 그 자리에서 대신 한다
     // 옵션(선택, earth가 씀): { uAt, poseAt(now, J), uDur } — 3D U 등장만 장면 uAt초로 따로 미루고 장면이 준 포즈 함수로 등장시킨다
     //   heroDelay(s): 제목·오브·내비·스토어 등장 지연 추가(기본 0). quiet: 제목을 젤리 팝 대신 조용한 페이드업으로
@@ -171,7 +174,12 @@ export function createShell({ kind }) {
   function kick() { if (!raf && !ended && !hiddenAt) raf = requestAnimationFrame(loop); }
   function loop(now) {
     raf = 0;
-    if (ended || hiddenAt) return;
+    if (ended || hiddenAt) { lastFrame = 0; return; }
+    if (steady && lastFrame && !holdAt && !forced && freezeAt === null && now - lastFrame > 100) {
+      t0 += now - lastFrame - 33;
+      anims.forEach((a) => { if (a.playState === 'running' || a.playState === 'finished') a.startTime = t0; });
+    }
+    lastFrame = now;
     if (holdAt && holdSum + now - holdAt >= HOLD_CAP * 1000) release(now);   // 최후 안전장치
     if (freezeAt === null && !forced && !holdAt && wall(now) > cap) { forceEnd(); return; }
     const t = clock(now);
@@ -312,6 +320,8 @@ export function createShell({ kind }) {
   const block = (e) => { if (e.cancelable) e.preventDefault(); };
   const onKey = (e) => {
     if (e.key === 'Escape' && skipBtn) { e.preventDefault(); forceEnd(); return; }
+    // 인트로 동안 Tab은 잡아 둔다: 오버레이 뒤 요소로 포커스가 들어가 페이지가 밀리지 않게. 끝·건너뛰기 때 removeInputs가 리스너째 푼다
+    if (e.key === 'Tab') { e.preventDefault(); skipBtn?.focus({ preventScroll: true }); return; }
     if (e.target === skipBtn) return;   // 버튼 위 Space/Enter는 버튼 동작
     if (SCROLL_KEYS.has(e.key) && !e.target?.isContentEditable && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) e.preventDefault();
   };
