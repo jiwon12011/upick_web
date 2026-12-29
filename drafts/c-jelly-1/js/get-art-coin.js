@@ -8,7 +8,7 @@ import { createJellyU, U_SIZE, readBrandColors } from './jelly-u.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js';   // 히어로와 같은 URL → 같은 모듈 인스턴스·캐시
 const ICON = '../../images/upick-app-icon.webp';
-const JELLY_STILL = 'assets/img/jelly-u-still.webp';
+const JELLY_STILL = 'assets/img/home/jelly-u-still.webp';
 const FONT = '"Pretendard Variable", Pretendard, system-ui, sans-serif';
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

@@ -6,7 +6,7 @@ import { h, icon, iconBtn, src, toast, download, preview } from './ui.js';
 import { form } from './form.js';
 import { devView } from './dev.js';
 import { pasteBox } from './paste.js';
-import { MENU, pinned, isPinned, togglePin, remember, recent, ago, searchAll } from './menu.js';
+import { MENU, pinned, isPinned, togglePin, remember, recent, ago, searchAll, viewOf, setView } from './menu.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view'), { data, live } = store;
@@ -54,13 +54,15 @@ function home() {
   for (const x of t) { const k = `${x.name}|${x.message.replace(/\s?\d+명$/, '')}`; (groups.get(k) || groups.set(k, []).get(k)).push(x); }
   const need = new Map(); for (const x of t) need.set(x.name, (need.get(x.name) || 0) + 1);
   const card = (m) => { const r = m.res && RESOURCES[m.res];
-    return h('li', {}, h('a', { href: m.href }, icon(m.icon), h('b', {}, m.label), h('span', {}, r ? `${data[m.res].length}개 등록` : m.hint), need.get(m.id) && h('span', { class: 'chip warn' }, `채울 것 ${need.get(m.id)}`)), r && h('button', { type: 'button', class: 'btn small', onclick: () => { if (m.id === 'ads') { location.hash = '#/ads'; setTimeout(() => view.querySelector('.tools .primary')?.click()); } else add(m.res); } }, icon(m.id === 'ads' ? 'refresh' : 'plus'), m.id === 'ads' ? '새 영상 가져오기' : `${r.one} 추가`)); };
-  const last = recent();
+    const pics = r ? store.list(m.res).slice(0, 4).map((x) => src(r.thumb?.(x))).filter(Boolean) : [];
+    return h('li', {}, h('a', { href: m.href }, pics.length > 2 && h('span', { class: 'strip', 'aria-hidden': 'true' }, ...pics.map((s) => h('img', { src: s, alt: '', loading: 'lazy' }))), icon(m.icon), h('b', {}, m.label), h('span', {}, r ? `${data[m.res].length}개 등록` : m.hint), need.get(m.id) && h('span', { class: 'chip warn' }, `채울 것 ${need.get(m.id)}`)), r && h('button', { type: 'button', class: 'btn small', onclick: () => { if (m.id === 'ads') { location.hash = '#/ads'; setTimeout(() => view.querySelector('.tools .primary')?.click()); } else add(m.res); } }, icon(m.id === 'ads' ? 'refresh' : 'plus'), m.id === 'ads' ? '새 영상 가져오기' : `${r.one} 추가`)); };
+  const last = recent(), n = store.changes().length;
   page('무엇을 바꿀까요?', null,
+    h('section', { class: `now${n ? ' on' : ''}`, 'aria-label': '지금 상태' }, h('span', { class: 'now-ico' }, icon(n ? 'edit' : 'check')), h('div', {}, h('h2', {}, n ? `아직 사이트에 나가지 않은 변경이 ${n}건 있어요` : '지금 사이트와 똑같아요'), h('p', {}, !isLocal ? '고친 내용은 임시 저장되고, 반영하기를 눌러야 사이트에 나가요.' : n ? '이 브라우저에만 저장돼 있어요. 파일로 받아 개발팀에 전달해야 사이트에 나가요.' : '마음 편히 고쳐 보세요. 고친 내용은 이 브라우저에만 저장되고 사이트는 바로 바뀌지 않아요.')), n ? h('a', { class: 'btn', href: '#/review' }, '변경 내용 보기') : ''),
     h('section', { 'aria-label': '자주 쓰는 메뉴' }, h('h2', { class: 'home-h' }, icon('star'), '자주 쓰는 메뉴'), pinned().length ? h('ul', { class: 'quick' }, ...pinned().map(card)) : '', h('p', { class: 'hint pin-hint' }, '각 메뉴 위쪽의 별을 누르면 여기에 넣거나 뺄 수 있어요.')),
     h('div', { class: 'home-cols' }, h('section', { class: 'card' }, h('h2', {}, '채워야 할 내용'), groups.size ? h('ul', { class: 'todo' }, ...[...groups.values()].map((g) => {
       const { name, row, message } = g[0], one = g.length === 1;
-      return h('li', {}, h('a', { href: one ? `#/${name}/${encodeURIComponent(row.id)}` : `#/${name}` }, h('span', { class: 'chip' }, RESOURCES[name].label), h('b', {}, one ? RESOURCES[name].title(row) : `${g.length}건`), h('span', {}, message)));
+      return h('li', {}, h('a', { href: one ? `#/${name}/${encodeURIComponent(row.id)}` : `#/${name}`, onclick: () => { if (!one) (memory[name] ??= { q: '', f: '', p: 0 }).need = true; } }, h('span', { class: 'chip' }, RESOURCES[name].label), h('b', {}, one ? RESOURCES[name].title(row) : `${g.length}건`), h('span', {}, message), icon('right')));
     })) : h('p', { class: 'empty' }, '모두 채워져 있어요.')),
     h('section', { class: 'card' }, h('h2', {}, '최근 고친 항목'), last.length ? h('ul', { class: 'todo' }, ...last.map((x) => h('li', {}, h('a', { href: x.href }, h('span', { class: 'chip' }, x.area), h('b', {}, x.label), h('span', {}, ago(x.at)))))) : h('p', { class: 'empty' }, '고친 항목이 여기에 쌓여요.'))));
 }
@@ -68,41 +70,55 @@ const add = (name) => { const row = store.create(name); location.hash = `#/${nam
 
 /* ── 목록 ── */
 const memory = {};   // 목록으로 돌아왔을 때 검색·쪽 유지
+let came = null;     // 방금 고친 항목. 목록으로 돌아오면 그 자리를 보여 준다
+/** "[ 투표 이름 ] 아티스트" 제목은 아티스트를 앞세우고 투표 이름은 아래 작은 글로 내린다 */
+const named = (t) => { const x = (t || '').match(/^\[\s*(.+?)\s*\]\s*(.+)$/); return x ? [x[2], x[1]] : [t, '']; };
 function listView(name) {
   const r = RESOURCES[name], m = (memory[name] ??= { q: '', f: '', p: 0 }), PER = 40, body = h('div'), manual = r.sort === 'manual';
   const text = r.search || ((x) => `${r.title(x)} ${r.sub(x)}`);
+  const needs = (x) => r.checks(x).some(Boolean) || Object.keys(store.errorsOf(name, x)).length > 0;
   function draw() {
-    const all = store.list(name), q = m.q.trim().toLowerCase(), rows = all.filter((x) => (!q || text(x).toLowerCase().includes(q)) && (!m.f || x[r.filter.key] === m.f));
+    const all = store.list(name), left = all.filter(needs), grid = r.grid && viewOf(name) === 'grid'; if (!left.length) m.need = false;
+    needBtn.hidden = !left.length; needBtn.setAttribute('aria-pressed', String(!!m.need)); needBtn.lastChild.textContent = left.length;
+    modes.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === (grid ? 'grid' : 'rows'))));
+    const q = m.q.trim().toLowerCase(), rows = (m.need ? left : all).filter((x) => (!q || text(x).toLowerCase().includes(q)) && (!m.f || x[r.filter.key] === m.f));
     const pages = Math.max(1, Math.ceil(rows.length / PER)); m.p = Math.min(m.p, pages - 1);
-    const sortable = manual && !q && !m.f, liveIds = new Map(live[name].map((x) => [x.id, x]));
+    const sortable = manual && !q && !m.f && !m.need, liveIds = new Map(live[name].map((x) => [x.id, x]));
     let drag = null;
     const items = rows.slice(m.p * PER, (m.p + 1) * PER).map((x) => {
-      const i = all.indexOf(x), err = Object.keys(store.errorsOf(name, x)).length, warn = r.checks(x).filter(Boolean), was = liveIds.get(x.id), pic = src(r.thumb?.(x)), b = r.badge?.(x);
+      const i = all.indexOf(x), err = Object.keys(store.errorsOf(name, x)).length, warn = r.checks(x).filter(Boolean), was = liveIds.get(x.id), pic = src(r.thumb?.(x)), b = r.badge?.(x), [name1, tag] = named(r.title(x));
       const li = h('li', { class: 'item' }, sortable && h('span', { class: 'grip', title: '끌어서 순서 바꾸기' }, icon('drag')),
-        h('a', { href: `#/${name}/${encodeURIComponent(x.uid || x.id)}` }, r.thumb && h('span', { class: `thumb${r.contain ? ' contain' : ''}`, style: r.color ? `background:${r.color(x)}` : undefined }, pic && h('img', { src: pic, alt: '', loading: 'lazy' })), h('span', { class: 'item-text' }, h('b', {}, r.title(x) || `새 ${r.one}`), h('small', {}, r.sub(x) || '')),
-          h('span', { class: 'chips' }, b && h('span', { class: 'chip' }, b), warn[0] ? h('span', { class: 'chip warn' }, warn[0]) : err > 0 && h('span', { class: 'chip warn' }, '빈칸 있음'), !was ? h('span', { class: 'chip new' }, '새로 추가') : !store.same(was, x, name) && h('span', { class: 'chip new' }, '수정함'))),
-        sortable && h('span', { class: 'moves' }, iconBtn('top', '맨 위로', () => mv(x, 0), { disabled: !i }), iconBtn('up', '위로', () => mv(x, i - 1), { disabled: !i }), iconBtn('down', '아래로', () => mv(x, i + 1), { disabled: i === all.length - 1 })),
-        iconBtn('trash', `${r.title(x) || r.one} 삭제`, () => { const at = data[name].indexOf(x); store.remove(name, x); draw(); toast(`${r.title(x) || r.one} 삭제했어요`, '되돌리기', () => { store.restoreAt(name, x, at); if (current === `#/${name}`) draw(); }); }));
+        h('a', { href: `#/${name}/${encodeURIComponent(x.uid || x.id)}` }, r.thumb && h('span', { class: `thumb${r.contain ? ' contain' : ''}`, style: r.color ? `background:${r.color(x)}` : undefined }, pic && h('img', { src: pic, alt: '', loading: 'lazy' })), h('span', { class: 'item-text' }, h('b', {}, name1 || `새 ${r.one}`), h('small', {}, (r.sub(x) || '').replace(/월 (?=\d)/g, '월\u00a0')), tag && h('small', { class: 'tag' }, tag)),
+          h('span', { class: 'chips' }, b && h('span', { class: 'chip' }, b), warn[0] ? h('span', { class: 'chip warn', title: warn[0] }, warn[0].startsWith('예시') ? '예시' : warn[0]) : err > 0 && h('span', { class: 'chip warn' }, '빈칸 있음'), !was ? h('span', { class: 'chip new' }, '새로 추가') : !store.same(was, x, name) && h('span', { class: 'chip new' }, '수정함'))),
+        h('span', { class: 'tail' }, sortable && h('span', { class: 'moves' }, iconBtn('top', '맨 앞으로', () => mv(x, 0), { disabled: !i }), iconBtn(grid ? 'left' : 'up', '앞으로', () => mv(x, i - 1), { disabled: !i }), iconBtn(grid ? 'right' : 'down', '뒤로', () => mv(x, i + 1), { disabled: i === all.length - 1 })),
+        iconBtn('trash', `${r.title(x) || r.one} 삭제`, () => { const at = data[name].indexOf(x); store.remove(name, x); draw(); focusAt(Math.min(items.indexOf(li), body.querySelectorAll('.item').length - 1), '삭제'); toast(`${r.title(x) || r.one} 삭제했어요`, '되돌리기', () => { store.restoreAt(name, x, at); if (current === `#/${name}`) draw(); }); })));
       if (sortable) {
         li.querySelector('.grip').addEventListener('pointerdown', () => { li.draggable = true; }); li.addEventListener('dragstart', (e) => { drag = x; e.dataTransfer.effectAllowed = 'move'; li.classList.add('dragging'); });
         li.addEventListener('dragend', () => { li.draggable = false; li.classList.remove('dragging'); }); li.addEventListener('dragover', (e) => { if (drag) { e.preventDefault(); li.classList.add('over'); } }); li.addEventListener('dragleave', () => li.classList.remove('over')); li.addEventListener('drop', (e) => { e.preventDefault(); if (drag) mv(drag, i); });
       }
       return li;
     });
-    body.replaceChildren(rows.length ? h('ul', { class: 'items' }, ...items) : h('p', { class: 'empty card' }, m.q || m.f ? '찾는 내용이 없어요.' : `아직 등록된 ${r.label} 항목이 없어요.`),
+    body.replaceChildren(rows.length ? h('ul', { class: `items${grid ? ` grid ${r.grid}` : ''}` }, ...items) : h('p', { class: 'empty card' }, m.q || m.f ? '찾는 내용이 없어요.' : `아직 등록된 ${r.label} 항목이 없어요.`),
       pages > 1 ? h('nav', { class: 'pager', 'aria-label': '쪽' }, h('button', { type: 'button', class: 'btn', disabled: !m.p, onclick: () => { m.p--; draw(); scrollTo(0, 0); } }, '이전'), h('span', {}, `${m.p + 1} / ${pages}`), h('button', { type: 'button', class: 'btn', disabled: m.p >= pages - 1, onclick: () => { m.p++; draw(); scrollTo(0, 0); } }, '다음')) : '');
     count.textContent = `${rows.length}개`;
   }
-  const mv = (x, to) => { store.move(name, x, to); draw(); };
+  // 다시 그려도 키보드 자리를 잃지 않게 같은 버튼으로 돌아간다
+  const focusAt = (i, label) => { const btn = [...(body.querySelectorAll('.item')[i]?.querySelectorAll('.tail .btn') || [])]; (btn.find((b) => !b.disabled && b.getAttribute('aria-label').endsWith(label)) || btn.find((b) => !b.disabled))?.focus({ preventScroll: true }); };
+  const mv = (x, to) => { const label = document.activeElement?.closest('.tail') && document.activeElement.getAttribute('aria-label'); store.move(name, x, to); if (label) m.p = Math.floor(data[name].indexOf(x) / PER); draw(); if (label) { const i = data[name].indexOf(x) - m.p * PER; focusAt(i, label); body.querySelectorAll('.item')[i]?.scrollIntoView({ block: 'nearest' }); } };
   const count = h('span', { class: 'count', role: 'status' });
+  const needBtn = h('button', { type: 'button', class: 'btn need', onclick: () => { m.need = !m.need; m.p = 0; draw(); } }, '채울 것만 보기', h('span', { class: 'num' }));
+  const modes = h('div', { class: 'seg modes', role: 'group', 'aria-label': '보기 방식' }, ...[['grid', '사진으로 보기'], ['rows', '목록으로 보기']].map(([v, t]) => h('button', { type: 'button', 'data-v': v, 'aria-label': t, title: t, onclick: () => { setView(name, v); draw(); } }, icon(v))));
   const sync = name === 'ads' && syncPanel(draw);
   const bulk = r.paste && pasteBox({ cols: r.paste, fields: r.fields, one: r.one, examples: data[name].filter(r.example).length, onAdd: (rows, drop) => { const undo = store.addMany(name, rows, drop); route(true); toast(`${rows.length}개를 넣었어요`, '되돌리기', () => { undo(); if (current === `#/${name}`) route(true); }); } });
-  page(r.label, r.help, star(name),
+  page(r.label, r.help,
     h('div', { class: 'tools' }, data[name].length > 8 && h('input', { type: 'search', placeholder: '검색', 'aria-label': `${r.label} 검색`, value: m.q, oninput: (e) => { m.q = e.target.value; m.p = 0; draw(); } }),
       r.filter && h('select', { 'aria-label': r.filter.label, onchange: (e) => { m.f = e.target.value; m.p = 0; draw(); } }, h('option', { value: '' }, `${r.filter.label} 전체`), ...[...new Set(data[name].map((x) => x[r.filter.key]))].filter(Boolean).map((o) => h('option', { value: o, selected: o === m.f }, o))),
-      count, name === 'ads' && sync.button, bulk?.button, h('button', { type: 'button', class: `btn${name === 'ads' ? '' : ' primary'}`, onclick: () => add(name) }, icon('plus'), name === 'ads' ? '직접 추가' : `${r.one} 추가`)), name === 'ads' && sync.panel, bulk?.el, body,
+      count, needBtn, r.grid && modes, name === 'ads' && sync.button, bulk?.button, h('button', { type: 'button', class: `btn${name === 'ads' ? '' : ' primary'}`, onclick: () => add(name) }, icon('plus'), name === 'ads' ? '직접 추가' : `${r.one} 추가`)), name === 'ads' && sync.panel, bulk?.el, body,
     h('p', { class: 'foot' }, `나오는 곳: ${r.where}`), r.note && h('p', { class: 'foot' }, r.note));
+  view.querySelector('.head').append(star(name));
+  const seen = came && !m.q && !m.f && !m.need ? store.list(name).indexOf(came) : -1; came = null; if (seen >= 0) m.p = Math.floor(seen / PER);
   draw();
+  if (seen >= 0) requestAnimationFrame(() => { const li = body.querySelectorAll('.item')[seen - m.p * PER]; if (!li) return; li.classList.add('just'); li.scrollIntoView({ block: 'nearest' }); li.querySelector('a').focus({ preventScroll: true }); });
 }
 
 /** 광고 영상 "새 영상 가져오기" 버튼과 결과 자리 */
@@ -140,6 +156,7 @@ const back = (href, t) => h('a', { class: 'back', href }, icon('back'), t);
 function editView(name, id) {
   const r = RESOURCES[name], row = store.find(name, id);
   if (!row) { location.replace(`#/${name}`); return; }
+  came = row;
   const isNew = !live[name].some((x) => x.id === row.id), title = h('h1', {}, r.title(row) || `새 ${r.one}`);
   const f = form(r.fields, row, (key) => { r.changed?.(row, key); r.derive?.(row); title.textContent = r.title(row) || `새 ${r.one}`; store.touch(name); remember(`#/${name}/${encodeURIComponent(row.uid || row.id)}`); pv.refresh(); }, { siblings: data[name], showAll: !isNew });
   const all = store.list(name), at = all.indexOf(row), href = (x) => `#/${name}/${encodeURIComponent(x.uid || x.id)}`, to = (i, ic, t) => all[i] && h('a', { class: 'btn icon', href: href(all[i]), 'aria-label': t, title: `${t}: ${r.title(all[i])}` }, icon(ic));

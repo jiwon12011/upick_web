@@ -81,7 +81,7 @@ function mount(awardsRaw, thanks, collabs) {
     /* ── 2. 목걸이 패스: U(팬)가 목에 건 세 장. 세 장 모두 같은 틀(머리 · 4:5 사진 · 꼬리표) → 높이·리듬이 같다 ── */
     2: () => {
       const lan = `<span class="p2-lan" aria-hidden="true"><span class="p2-strap"><i>UPICK</i><i>UPICK</i><i>UPICK</i><i>UPICK</i><i>UPICK</i></span><span class="p2-hook"><i></i></span></span>`;
-      const u = '<span class="p2-u" aria-hidden="true"><img src="assets/img/jelly-u-still.webp" alt="" decoding="async"><b lang="en">UPICK</b></span>';
+      const u = '<span class="p2-u" aria-hidden="true"><img src="assets/img/home/jelly-u-still.webp" alt="" decoding="async"><b lang="en">UPICK</b></span>';
       const pass = (k, axis, href, label, head, sub, visual, tag, tail) => `
       <a class="pha-obj p2-pass p2-pass--${k}" data-axis="${axis}" href="${href}" aria-label="${esc(label)}">
         ${lan}

@@ -17,6 +17,11 @@ export const pinned = () => pins.map((id) => MENU.find((m) => m.id === id)).filt
 export const isPinned = (id) => pins.includes(id);
 export function togglePin(id) { pins = isPinned(id) ? pins.filter((x) => x !== id) : [...pins, id]; write(PIN, pins); }
 
+/** 목록 보기 방식: grid(사진) | rows(목록). 메뉴마다 기억한다 */
+const VIEW = 'upick-admin:view';
+export const viewOf = (id) => read(VIEW, {})[id] || 'grid';
+export const setView = (id, v) => write(VIEW, { ...read(VIEW, {}), [id]: v });
+
 /** 고친 곳 기록. 이름은 볼 때 다시 읽으므로 주소와 묶음만 남긴다 */
 export function remember(href) { const list = read(RECENT, []).filter((r) => r.href !== href); write(RECENT, [{ href, at: Date.now() }, ...list].slice(0, 12)); }
 export function recent() {

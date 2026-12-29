@@ -23,7 +23,7 @@ const COUNTRIES = ['한국', '미국', '일본', '중국', '태국', '필리핀'
 
 export const RESOURCES = {
   awards: {
-    label: '시상식', one: '시상식', group: '콘텐츠', sort: 'auto',
+    label: '시상식', one: '시상식', group: '콘텐츠', sort: 'auto', grid: 'poster',   // grid: 사진으로 보기의 사진 비율(wide 16:9 · poster 3:4 · logo). 없으면 목록만
     where: '프로젝트 페이지 Awards · 시상식 상세',
     help: '시상식 날짜가 최근인 순서로 자동 정렬돼요. 수상자를 넣으면 상세 페이지에 바로 나와요.',
     title: (r) => r.name, sub: (r) => [r.year, r.period && `투표 ${r.period}`].filter(Boolean).join(' · '), thumb: (r) => r.poster,
@@ -77,7 +77,7 @@ export const RESOURCES = {
   },
 
   ads: {
-    label: '광고 영상', one: '광고 영상', group: '콘텐츠', sort: 'manual', addTop: true,
+    label: '광고 영상', one: '광고 영상', group: '콘텐츠', sort: 'manual', addTop: true, grid: 'wide',
     where: '포트폴리오 광고 사례 · 메인 누적 광고 수',
     help: '"새 영상 가져오기"를 누르면 유픽 유튜브 채널에서 아직 없는 광고만 넣어요. 개수는 메인의 "누적 광고 수"에 자동으로 반영돼요.',
     title: (r) => r.artist, sub: (r) => [r.country, r.location].filter(Boolean).join(' · '), thumb: (r) => r.id && `https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`,
@@ -95,7 +95,7 @@ export const RESOURCES = {
   },
 
   thanks: {
-    label: '감사 인사 영상', one: '감사 인사', group: '콘텐츠', sort: 'manual',
+    label: '감사 인사 영상', one: '감사 인사', group: '콘텐츠', sort: 'manual', grid: 'wide',
     where: '프로젝트 페이지 Thanks to',
     help: '위에 있는 영상부터 나와요.',
     title: (r) => r.artist, sub: (r) => r.title !== r.artist ? r.title : '', thumb: (r) => r.id && `https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`,
@@ -110,7 +110,7 @@ export const RESOURCES = {
   },
 
   collabs: {
-    label: '콜라보', one: '콜라보', group: '콘텐츠', sort: 'manual',
+    label: '콜라보', one: '콜라보', group: '콘텐츠', sort: 'manual', grid: 'wide',
     where: '프로젝트 페이지 Collaboration',
     help: '위에 있는 콜라보부터 나와요.',
     title: (r) => r.title, sub: (r) => [r.album, r.period].filter(Boolean).join(' · '), thumb: (r) => r.poster,
@@ -180,7 +180,7 @@ export const RESOURCES = {
   },
 
   partners: {
-    label: '파트너사', one: '파트너', group: '회사 소개', sort: 'manual',
+    label: '파트너사', one: '파트너', group: '회사 소개', sort: 'manual', grid: 'logo',
     where: '소개 페이지 파트너십',
     help: '로고 크기는 비율에 맞춰 자동으로 맞춰져요.',
     title: (r) => r.name, sub: () => '', thumb: (r) => r.logo, contain: true,

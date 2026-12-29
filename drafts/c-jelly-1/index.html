@@ -327,7 +327,7 @@
           <div class="c-breath__card c-breath__card--2 c-stat" data-breath-card data-stat>
             <p class="c-stat__sr">누적 가입자 12,093,953명</p>
             <p class="c-stat__label" aria-hidden="true">누적 가입자</p>
-            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="12" data-final="12"><span data-count-val>12</span></span><span class="c-stat__unit">M+</span><img class="c-stat__obj" src="img/stats/lightstick.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="12" data-final="12"><span data-count-val>12</span></span><span class="c-stat__unit">M+</span><img class="c-stat__obj" src="assets/img/home/stats/lightstick.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
             <p class="c-stat__sub" aria-hidden="true"><span class="c-stat__val" data-count-to="12093953" data-final="12,093,953"><span data-count-val>12,093,953</span></span>명</p>
           </div>
           <!-- 칸3 광고 수: 숫자를 박지 않는다. js/ad-total.js가 포트폴리오 아카이브와 같은 데이터(js/showcase/youtube-ads.js) 개수로
@@ -335,12 +335,12 @@
           <div class="c-breath__card c-breath__card--3 c-stat" data-breath-card data-stat data-ad-total>
             <p class="c-stat__sr">팬 투표로 만든 전광판 광고</p>
             <p class="c-stat__label" aria-hidden="true">팬 투표로 만든</p>
-            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__unit">전광판 광고</span><img class="c-stat__obj" src="img/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__unit">전광판 광고</span><img class="c-stat__obj" src="assets/img/home/stats/heart.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
           </div>
           <div class="c-breath__card c-breath__card--4 c-stat" data-breath-card data-stat>
             <p class="c-stat__sr">유저 국가 147개국</p>
             <p class="c-stat__label" aria-hidden="true">유저 국가</p>
-            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="147" data-final="147"><span data-count-val>147</span></span><span class="c-stat__unit">개국</span><img class="c-stat__obj" src="img/stats/globe.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
+            <p class="c-stat__row" aria-hidden="true"><span class="c-stat__val" data-count-to="147" data-final="147"><span data-count-val>147</span></span><span class="c-stat__unit">개국</span><img class="c-stat__obj" src="assets/img/home/stats/globe.webp" alt="" aria-hidden="true" width="640" height="640" decoding="async"></p>
             <p class="c-breath__hint">응원색을 눌러 보세요</p>
             <div class="c-breath__dots" role="group" aria-label="응원색 미리보기" data-breath-dots>
               <button class="c-breath__dot" type="button" data-breath-dot data-color="#FF9B63" style="--i:0;--c:#FF9B63;--e:#E06A35" aria-label="피치 응원색으로 U 미리보기"><i></i></button>
@@ -677,8 +677,8 @@
               const img = document.querySelector('[data-billboard-img]'), svg = img && img.ownerSVGElement, path = svg && svg.querySelector('#reward-shape path');
               if (!path) return;
               const mq = matchMedia('(max-width: 767px)');
-              const desk = { vb: svg.getAttribute('viewBox'), d: path.getAttribute('d'), src: 'assets/img/main-reward-new-york-times-square.webp' };
-              const mob = { vb: svg.dataset.viewboxM, d: path.dataset.dM, src: 'assets/img/main-reward-new-york-times-square-m.webp', iw: '2133.33', ih: '1200' };
+              const desk = { vb: svg.getAttribute('viewBox'), d: path.getAttribute('d'), src: 'assets/img/home/main-reward-new-york-times-square.webp' };
+              const mob = { vb: svg.dataset.viewboxM, d: path.dataset.dM, src: 'assets/img/home/main-reward-new-york-times-square-m.webp', iw: '2133.33', ih: '1200' };
               let loaded = false;
               const apply = () => {
                 const v = mq.matches ? mob : desk;
@@ -758,8 +758,8 @@
 <!-- 우측 이미지(css/get-art.css): 실제 앱 화면 폰 두 대(투표 → 1위) + 앱 아이콘 배지. 위 리본·아이콘·반짝이는 ?getart=old 비교용으로만 보인다.
      ?getart=b = 1위 화면 폰 1대 -->
 <div class="get-stage">
-  <span class="get-phone get-phone--back"><img src="assets/img/screen-vote-360.webp" srcset="assets/img/screen-vote-360.webp 360w, assets/img/screen-vote.webp 600w" sizes="(max-width: 767px) 120px, 20vw" width="360" height="780" alt="" loading="lazy" decoding="async"></span>
-  <span class="get-phone get-phone--front"><img src="assets/img/screen-win-360.webp" srcset="assets/img/screen-win-360.webp 360w, assets/img/screen-win.webp 600w" sizes="(max-width: 767px) 120px, 20vw" width="360" height="780" alt="" loading="lazy" decoding="async"></span>
+  <span class="get-phone get-phone--back"><img src="assets/img/home/screen-vote-360.webp" srcset="assets/img/home/screen-vote-360.webp 360w, assets/img/home/screen-vote.webp 600w" sizes="(max-width: 767px) 120px, 20vw" width="360" height="780" alt="" loading="lazy" decoding="async"></span>
+  <span class="get-phone get-phone--front"><img src="assets/img/home/screen-win-360.webp" srcset="assets/img/home/screen-win-360.webp 360w, assets/img/home/screen-win.webp 600w" sizes="(max-width: 767px) 120px, 20vw" width="360" height="780" alt="" loading="lazy" decoding="async"></span>
   <img class="get-appicon" src="../../images/upick-app-icon.webp" width="240" height="240" alt="" loading="lazy" decoding="async">
 </div></figure>
       </div>

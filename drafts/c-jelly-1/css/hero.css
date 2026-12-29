@@ -477,7 +477,7 @@
 .c-stat__val { display: inline-grid; justify-items: end; }
 .c-stat__val > * { grid-area: 1 / 1; }
 .c-stat__val::after { content: attr(data-final); grid-area: 1 / 1; visibility: hidden; height: 0; overflow: hidden; }
-/* 젤리 오브젝트(img/stats, c-jelly와 같은 렌더): 숫자 오른쪽 아래. 장식 */
+/* 젤리 오브젝트(assets/img/home/stats, c-jelly와 같은 렌더): 숫자 오른쪽 아래. 장식 */
 .c-stat__obj { display: none; position: absolute; left: calc(100% - 1.2 * var(--vw)); bottom: calc(-1.8 * var(--vw)); width: calc(11 * var(--vw)); -webkit-text-fill-color: initial; height: auto; pointer-events: none; filter: drop-shadow(0 calc(.8 * var(--vw)) calc(1 * var(--vw)) rgb(90 50 110 / .16)); }
 .c-breath.is-stat-obj .c-stat__obj { display: block; }
 /* 고정 아이브로(제목 h2): 원판 위 정점 위쪽에 가만히. 판 층과 같이 --si·--bo로 */

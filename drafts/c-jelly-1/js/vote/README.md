@@ -3,7 +3,7 @@
 화면은 vote.html과 css/vote.css, 표시와 이동은 js/vote/page.js가 담당합니다.
 상태 아이콘, 육각 왕관 뱃지, 원형 진행 링은 js/vote/marks.js가 만들고 그림은 vote.html의 #vote-marks 스프라이트 한 곳에 있습니다.
 js/vote/data.js의 네 비동기 함수를 실제 서비스 호출로 교체하고 isDemo를 false로 설정합니다.
-현재 sample.js는 가상 득표수와 월별 결과를 제공하는 개발용 예시입니다.
+현재 sample.js는 가상 득표수와 월별 결과를 제공하는 개발용 예시입니다. 배너 이미지는 assets/img/sample-vote/에 있으며, 연결이 끝나면 그 폴더의 README.md 순서대로 함께 지웁니다.
 
 ## 화면이 받는 값
 

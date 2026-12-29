@@ -9,7 +9,7 @@
 import { loadGsap } from './gsap-load.js';
 
 const ICON = '../../images/upick-app-icon.webp';
-const JELLY = 'assets/img/jelly-u-still.webp';   // 히어로 젤리 U(three.js) 정지 렌더, 투명 배경
+const JELLY = 'assets/img/home/jelly-u-still.webp';   // 히어로 젤리 U(three.js) 정지 렌더, 투명 배경
 const svg = {
   heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>',
   crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5l4.2 3.3L12 5.5l3.8 6.3L20 8.5l-1.6 9H5.6z"/></svg>',
@@ -32,7 +32,7 @@ const VIEWS = {
       <img class="gx-d__u" src="${JELLY}" width="523" height="640" alt="" decoding="async">
       <div class="gx-d__ticket">
         <div class="gx-d__head"><img src="${ICON}" width="240" height="240" alt=""><span><b>UPICK</b><small>글로벌 팬덤 투표 앱</small></span></div>
-        <div class="gx-d__qr"><img src="assets/img/get-qr-play.svg" width="37" height="37" alt=""></div>
+        <div class="gx-d__qr"><img src="assets/img/home/get-qr-play.svg" width="37" height="37" alt=""></div>
         <p class="gx-d__hint gx-d__hint--desk">폰 카메라로 스캔하면<br><b>바로 설치</b>돼요</p>
         <p class="gx-d__hint gx-d__hint--mob">이 폰에서<br><b>바로 설치</b>하세요</p>
         <div class="gx-d__stub"><span>Google Play</span><span class="gx-i"></span><span>App Store</span></div>
