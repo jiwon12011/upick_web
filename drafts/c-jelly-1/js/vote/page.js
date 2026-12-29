@@ -1,11 +1,14 @@
-import { EASE } from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease-out)
 import { mountHero, glassTilt } from './hero.js';
 import { getMonthlyResults, getGrandPick, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
 import { node, mark, stateMark, dday } from './marks.js';
 import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
-import { mountGrandPick } from './grand-pick.js';
-import { revealCards } from '../reveal.js';   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
-import { swapList } from '../list-swap.js';   // 상태 필터·부문 탭의 목록 교체 전환(portfolio와 공용)
+// 꾸밈 모듈(등장·목록 전환·Grand Pick 연출)은 각각 import(): 하나를 못 받아도(네트워크·404) 목록·결과는 그대로 그린다
+const optional = (path) => import(path).catch(() => ({}));
+const [
+  { mountGrandPick },
+  { revealCards = () => {} },   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
+  { swapList = (box, key, render) => { const after = render(); if (typeof after === 'function') after(); } },   // 상태 필터·부문 탭의 목록 교체 전환(portfolio와 공용). 없으면 바로 교체
+] = await Promise.all(['./grand-pick.js', '../reveal.js', '../list-swap.js'].map(optional));
 
 // 상세 = v2(js/vote/detail-v2.js)
 let pollOrder = [];   // 지금 목록에 보이는 순서(상세의 이전·다음용)
@@ -169,7 +172,7 @@ async function grandPick() {
       box.replaceChildren(node('p','vote-empty','아직 표시할 뱃지 현황이 없습니다.'));
       return;
     }
-    mountGrandPick(box, artists);
+    mountGrandPick?.(box, artists);
   } catch { retry(box,grandPick); }
 }
 

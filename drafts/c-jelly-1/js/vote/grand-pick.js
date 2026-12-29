@@ -7,10 +7,10 @@
 //   마우스를 올리거나 누르면 탑이 아래에서 위로 출렁인다(장식). 동작 줄이기면 전부 정지.
 //   WAAPI fill:'backwards' = from만 — 안 돌아도 처음부터 끝 상태.
 // 스타일 css/grand-pick.css
-import { EASE } from '../ease.js';
 import { node, mark } from './marks.js';
-import { rollText } from '../micro.js';
-import { revealStagger } from '../reveal.js';
+// 꾸밈 모듈(이징·숫자 롤·머리 등장)은 못 받아도 탑은 그대로 그린다
+const optional = (path) => import(path).catch(() => ({}));
+const [{ EASE = {} }, { rollText = (el, text) => { el.textContent = text; } }, { revealStagger }] = await Promise.all(['../ease.js', '../micro.js', '../reveal.js'].map(optional));
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const LIST_LAG = 120;   // 머리 등장 → 목록 시작(ms)
@@ -38,7 +38,7 @@ if (head) {
     headIn = true;
     if (pending && !motion.matches) { const l = pending; pending = null; setTimeout(() => l.isConnected && reveal(l), LIST_LAG); }
   };
-  revealStagger([head]);
+  if (revealStagger) revealStagger([head]); else head.__rvOnIn();   // 등장 모듈이 없으면 머리는 처음부터 보이는 상태 → 목록도 바로
 }
 
 /**

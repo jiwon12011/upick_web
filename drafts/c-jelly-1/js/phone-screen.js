@@ -1,8 +1,10 @@
 // 폰 화면 목업: 첫 투표 화면에서만 반복 투표·득표수·순위 변경을 보여준다.
 
 import { EASE } from './ease.js';
-import { mountWinnerBurst } from './winner-burst.js';
-import { rollText, microOn } from './micro.js';   // 득표수 글자 롤링(바뀐 자리만). ?micro=0·reduced-motion이면 텍스트만
+// 꾸밈 모듈(1위 '팡'·득표수 글자 롤링)은 못 받아도 화면 목업·투표 시연은 그대로 동작한다
+const optional = (path) => import(path).catch(() => ({}));
+const [{ mountWinnerBurst }, { rollText, microOn = () => false }] = await Promise.all([optional('./winner-burst.js'), optional('./micro.js')]);   // 득표수 롤링: ?micro=0·reduced-motion이면 텍스트만
+const NO_BURST = { auto() {}, fire() {}, consumeAuto() {} };
 const fmt = new Intl.NumberFormat('ko-KR');
 const rankTimers = new WeakMap();
 const COUNT_MS = 520;
@@ -354,7 +356,7 @@ function mountWinnerDemo(root, api) {
     };
   })];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const crown = mountWinnerBurst(root);   // 1위 '팡'(js/winner-burst.js): 자동 1회 + 이후 사용자 탭
+  const crown = mountWinnerBurst?.(root) ?? NO_BURST;   // 1위 '팡'(js/winner-burst.js): 자동 1회 + 이후 사용자 탭
   const countFrames = new Map();
   const fmtCount = (el, value) => {
     if (!el) return;

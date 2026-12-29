@@ -4,10 +4,10 @@
 // - 화면 고정분은 ScrollTimeline(translate, 합성 스레드)이 맡고 JS transform은 그 나머지만 쓴다(setPins) → rAF가 스크롤보다 늦어도 떨리지 않는다.
 //   미지원 브라우저는 고정분까지 JS가 쓴다. 모양 진행 t만 데스크톱에서 짧게 감쇠 추종(휠 한 칸의 계단을 편다).
 //   프레임은 끝까지 1배 이하: 화면 가운데에 잠시 머물렀다가(T_HOLD) 줄어들며 같은 장소(NYC) 영상 카드 자리로 내려앉는다(T_MOVE).
-//   마지막 구간은 크로스페이드(프레임 opacity 1→0, 도킹 타일 opacity 0→1). 터치 태블릿은 축소 없이 크로스페이드만, 폰은 풀백 리빌.
-// - 갈라진 제목(데스크톱·마우스): #fans 실제 제목을 두 덩어리(.c-relay__p)로 나눠, 사진이 열리는 선 위·아래에 서 있다가 좌상·우하로 갈라지고
+//   마지막 구간은 크로스페이드(프레임 opacity 1→0, 도킹 타일 opacity 0→1). 터치 태블릿·가로 폰(≥768)도 같은 축소 도킹(모양 진행은 손가락 직결), 폰(≤767)은 풀백 리빌.
+// - 갈라진 제목(≥768, 마우스·터치 공통): #fans 실제 제목을 두 덩어리(.c-relay__p)로 나눠, 사진이 열리는 선 위·아래에 서 있다가 좌상·우하로 갈라지고
 //   축소·하강에서 다시 붙어 카드 위 제목 자리에 앉는다(relayApply). 사진 열림·물러남은 scroll.js renderDock(리본 스크럽) → revealState로 받는다.
-//   모바일·터치(크로스페이드 경로)는 사진 위에 글자를 띄우지 않는다: 제목은 원래 자리에 숨어 있다가 착지 즈음 줄 마스크로 오른다(.is-mask, css/dock.css).
+//   폰(≤767)은 사진 위에 글자를 띄우지 않는다: 제목은 원래 자리에 숨어 있다가 착지 즈음 줄 마스크로 오른다(.is-mask, css/dock.css).
 // - ②는 도킹이 끝날 때 1회: 슬라이드의 개별 translate/rotate/scale/opacity를 WAAPI로(마퀴 트랙 transform과 분리).
 // - 마퀴는 펼침이 끝날 때까지 paused(.is-intro). 시작 위상은 도킹 칸이 가운데 오도록 애니메이션 currentTime으로 맞춘다
 //   (keyframes를 바꾸지 않아 루프 이음새가 생기지 않고, reel.js의 포커스 이동 계산도 그대로 유효).
@@ -96,7 +96,9 @@ export function mountDock({ scroll, ribbon } = {}) {
   if (slides.length < 4) { reveal(); return; }
 
   const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
-  const compactMq = matchMedia('(pointer: coarse), (max-width: 767px)');
+  // 좁은 경로(폰 풀백 · 풀백 요소가 없을 때의 크로스페이드)는 폭으로만 고른다. 터치 태블릿·가로 폰(≥768)은 데스크톱 축소 도킹을 그대로 쓴다
+  // (예전 터치 크로스페이드: 머묾 동안 제목이 없고 큰 사진이 반투명으로 남은 채 다른 작은 카드가 떠올라 중간에 멈추면 깨져 보였다)
+  const touchMq = matchMedia('(pointer: coarse)');   // 모양 진행 감쇠 추종을 끄는 데만 쓴다(손가락 직결)
   const phoneMq = matchMedia('(max-width: 767px)');
   const panBox = frame.querySelector('.c-reward__pan');             // 폰 풀백(합성 전용): 바깥 상자 · 창 · 사진
   const panWin = panBox?.querySelector('.c-reward__pan-win');
@@ -204,8 +206,8 @@ export function mountDock({ scroll, ribbon } = {}) {
       if (pick !== undefined) { k = pick; x = center - lefts[k]; }
       const phase = clamp(-x / loop, 0, .9999);
 
-      const compact = compactMq.matches;
-      const pan = phoneMq.matches && !!panImg && !!panWin && !!hr;   // 폰: 풀백 리빌 + 카드 착지. 터치 태블릿은 크로스페이드
+      const compact = phoneMq.matches;
+      const pan = phoneMq.matches && !!panImg && !!panWin && !!hr;   // 폰: 풀백 리빌 + 카드 착지(풀백 요소가 없으면 아래 크로스페이드)
       const W = sr.width, H = sr.height;
       const cx = sr.left + W / 2, cy = sr.top + sy + H / 2;
       const tileCx = st.left + st.width / 2, tileCy = st.top + sy + padTop + th / 2;
@@ -278,7 +280,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       const relay = !!rl && !compact;
       if (rl && !relay && m?.relay) clearRelay();
       if (relay) maskOn = false;
-      m = { headTop: pull ? hr.top + sy - headOff : 0, pinLen: pan ? yE - yS : Math.max(1, yE - yS) * T_MOVE, cw, vh, px, W, H, cut, cx, cy, tileCx, tileCy, tw, th, tileR, stageMid, sEnd, yS, yE, R: Math.max(1, yE - yS), compact, relay, k, phase, items, aMax, pan, pull, hold: pan ? T_LAND : T_HOLD };
+      m = { touch: touchMq.matches, headTop: pull ? hr.top + sy - headOff : 0, pinLen: pan ? yE - yS : Math.max(1, yE - yS) * T_MOVE, cw, vh, px, W, H, cut, cx, cy, tileCx, tileCy, tw, th, tileR, stageMid, sEnd, yS, yE, R: Math.max(1, yE - yS), compact, relay, k, phase, items, aMax, pan, pull, hold: pan ? T_LAND : T_HOLD };
       last.wait = null;   // 좌표가 바뀌었으니 대기 판정 다시
       if (relay && hr) {
         // 덩어리의 원래 자리(문서 좌표, transform 무관한 offset*) · 큰 배율 S(머묾 상태 프레임 위·아래 빈 칸과 내비에 맞춘다)
@@ -399,7 +401,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       pinDy = dy;
     } else if (t > 0) {
       if (m.compact && !m.pan) {
-        // 터치 태블릿: 축소 없이 opacity + 소량 translateY 크로스페이드. 전광판이 다 사라지기 전에 타일이 나타나 빈 화면이 없게 겹친다
+        // 폰 예비(풀백 요소 없음): 축소 없이 opacity + 소량 translateY 크로스페이드. 전광판이 다 사라지기 전에 타일이 나타나 빈 화면이 없게 겹친다
         const u = easeInOut(clamp((t - .2) / .7));
         const f = clamp((t - .15) / .6);
         const lift = u * Math.min(24 * m.px, m.cw * .05);
@@ -452,7 +454,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       last.will = will;
     }
     if (swap !== last.swap) {
-      // 교체 방식일 때만 시간 전환을 건다(터치 태블릿 크로스페이드는 스크롤 직결 그대로)
+      // 교체 방식일 때만 시간 전환을 건다(폰 예비 크로스페이드는 스크롤 직결 그대로)
       const z = !m.compact || m.pan;
       const ms = swap ? SWAP_MS : SWAP_BACK_MS;
       if (m.pan) {
@@ -653,7 +655,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       }
       // 모양 진행: 마우스 경로만 y를 감쇠 추종(터치는 손가락에 직결). 첫 적용·점프는 바로, 0.001 안으로 오면 수렴
       let s = t;
-      if (!m.compact && shapeT !== null && Math.abs(y - lastY) < m.vh) {
+      if (!m.compact && !m.touch && shapeT !== null && Math.abs(y - lastY) < m.vh) {
         s = lerp(shapeT, t, 1 - Math.exp(-(info.dt || 1 / 60) / SHAPE_TAU));
         // 끝(t 1)에 닿으면 빠르게 마저 따라붙는다: 늦으면 빠른 스크롤에서 스테이지를 지나쳐 부채 펼침이 빠진다. 스테이지가 곧 지나가면 바로 끝으로
         if (t >= 1) s = y > m.stageMid - m.vh * .15 ? 1 : Math.min(1, Math.max(s, shapeT + (info.dt || 1 / 60) * 2.5));

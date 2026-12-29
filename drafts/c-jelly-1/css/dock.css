@@ -24,6 +24,12 @@
   .c-flow .c-flow__box { margin-bottom: calc(var(--phone-w) * 2.0992 - (70% - var(--a-cards-y) * 2 + var(--a-vote-y)) * var(--flow-ratio) - 14%); }
 }
 
+/* 가로 폰(터치 · 높이 ≤500, 폭 ≥768): 축소 도킹(js/dock.js)이 머묾 동안 제목 두 덩어리를 사진 위·아래에 세운다 →
+   전광판 높이를 78svh → 56svh로 줄여 위아래에 제목 한 줄씩 들어갈 자리를 남긴다(데스크톱·폰 ≤767은 그대로) */
+@media (pointer: coarse) and (min-width: 768px) and (max-height: 500px) {
+  .c-reward__scene { width: min(92vw, 56svh * 1709 / 967); }
+}
+
 /* ---------- ② 영상 스테이지 ---------- */
 /* 부채로 펼칠 때 기울어진 카드 모서리가 overflow에 잘리지 않게 위아래 여유 */
 .c-reel__stage { padding-block: clamp(calc(12 * var(--px)), calc(1.2 * var(--vw)), calc(24 * var(--px))); }

@@ -126,8 +126,34 @@
   <link rel="stylesheet" href="css/lang.css">
   <!-- 리워드 줌 연출(js/dock.js)이 첫 상태를 적용하기 전까지 빌보드 프레임을 가린다(css/dock.css). reduced-motion이면 붙이지 않음 -->
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('dock-pending');</script>
-  <!-- 브랜드 색 단일 출처: ribbon.js(정적)·jelly-u.js·jelly-hero.js가 공통으로 import → 2단 import 대기 없이 미리 받는다 -->
+  <!-- 필수 UI(모바일 메뉴 시트·키보드 포커스 보정)는 랜딩 모듈(main.js)과 별개 그래프: 그쪽 모듈이 실패해도 메뉴·포커스는 동작한다 -->
+  <script type="module">import { mountNav } from './js/nav.js'; mountNav();</script>
+  <script type="module" src="js/focus.js"></script>
+  <!-- main.js는 모듈을 각각 import()로 받는다(하나가 실패해도 그 기능만 빠짐). 정적 import처럼 HTML 파싱 중에 받기 시작하도록 미리 건다(하위 의존 포함) -->
+  <link rel="modulepreload" href="js/ribbon.js">
   <link rel="modulepreload" href="js/brand.js">
+  <link rel="modulepreload" href="js/phone.js">
+  <link rel="modulepreload" href="js/dev.js">
+  <link rel="modulepreload" href="js/phone-screen.js">
+  <link rel="modulepreload" href="js/ease.js">
+  <link rel="modulepreload" href="js/winner-burst.js">
+  <link rel="modulepreload" href="js/gsap-load.js">
+  <link rel="modulepreload" href="js/scroll.js">
+  <link rel="modulepreload" href="js/sections.js">
+  <link rel="modulepreload" href="js/reel.js">
+  <link rel="modulepreload" href="js/dock.js">
+  <link rel="modulepreload" href="js/jelly-hero.js">
+  <link rel="modulepreload" href="js/intro.js">
+  <link rel="modulepreload" href="js/breath.js">
+  <link rel="modulepreload" href="js/tally.js">
+  <link rel="modulepreload" href="js/ad-total.js">
+  <link rel="modulepreload" href="js/inview.js">
+  <link rel="modulepreload" href="js/diagnostics.js">
+  <link rel="modulepreload" href="js/decor.js">
+  <link rel="modulepreload" href="js/get-motion.js">
+  <link rel="modulepreload" href="js/cursor.js">
+  <link rel="modulepreload" href="js/uplay-demo.js">
+  <link rel="modulepreload" href="js/footer.js">
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/hero-title-reveal.js"></script>   <!-- 히어로 제목 랜덤 순서 글자 페이드인. 인트로 재생 로드·reduced-motion은 건너뜀 -->
   <script type="module" src="js/lang.js"></script>   <!-- 언어 선택 드롭다운(단독 모듈: 랜딩 스크립트와 무관) -->

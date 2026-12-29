@@ -22,7 +22,8 @@
 // - reduced-motion: pin·회전 없음. 정적 배치는 css/hero.css, 색점은 장식(inert).
 import { EASE } from './ease.js';
 import { dev } from './dev.js';
-import { mountTally, runTally, setTally } from './tally.js';   // 지표 숫자 = 자릿수 세로 롤(집계판). 실패하면 아래 텍스트 카운트로
+// 지표 숫자 = 자릿수 세로 롤(집계판, tally.js). 모듈을 못 받으면 롤 없이 아래 텍스트 카운트로(원판은 그대로 동작)
+const { mountTally = () => null, runTally = () => {}, setTally = () => {} } = await import('./tally.js').catch(() => ({}));
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 

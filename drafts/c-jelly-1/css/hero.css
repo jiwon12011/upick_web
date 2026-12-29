@@ -283,6 +283,10 @@
 }
 .c-jelly.is-gl .c-jelly__fallback { opacity: 0; }
 .c-jelly.is-gl-done .c-jelly__fallback { display: none; }
+/* 젤리 U 모듈(js/jelly-hero.js)을 못 받았을 때(js/main.js가 html.no-jelly): 폴백 U를 히어로 제목 위 문서 좌표에 정지로 둔다.
+   U 높이 = min(52svh, 67vw) = 폴백 높이(.725 × --jw). 위치·크기는 정상 첫 화면의 U와 같은 자리 */
+.no-jelly .c-jelly { position: absolute; left: 50%; top: 46.5svh; --jw: calc(min(52svh, 67vw) / .725); }
+.no-jelly .c-jelly__body { transform: translate(-50%, -50%); }
 /* 바닥 그림자: 거리(높이)에 맞춰 opacity·scale만 바뀐다 */
 .c-jelly__shadow {
   position: absolute;

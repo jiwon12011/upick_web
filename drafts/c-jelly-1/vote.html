@@ -50,6 +50,8 @@
   <!-- 상세 v2: 규칙은 .detail-v2 / .vd2-on 아래에만 있음 -->
   <link rel="stylesheet" href="css/vote-detail-v2.css">
   <link rel="stylesheet" href="css/poster-relay.css">   <!-- Poster Relay: 카드 배너 → 상세 배너 이어짐(같은 문서 View Transition, js/vote/detail-v2.js) -->
+  <!-- page.js가 import()로 받는 꾸밈 모듈(실패해도 목록은 그려짐)을 정적 import처럼 파싱 중에 미리 받는다 -->
+  <link rel="modulepreload" href="js/vote/grand-pick.js"><link rel="modulepreload" href="js/reveal.js"><link rel="modulepreload" href="js/list-swap.js"><link rel="modulepreload" href="js/ease.js">
   <script type="module" src="js/vote/page.js"></script>
   <script>try { if (new URLSearchParams(location.search).get('micro') === '0') document.documentElement.dataset.micro = 'off'; } catch (e) {}</script>   <!-- ?micro=0 = 마이크로 모션(js/micro.js) 전부 끔. 저장 안 함 -->
   <link rel="stylesheet" href="css/micro.css">

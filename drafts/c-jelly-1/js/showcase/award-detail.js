@@ -1,6 +1,6 @@
 import {externalAwards} from './award-data.js';
 import {posterSrcset} from './poster-srcset.js';
-import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게
+import('../focus.js').catch(()=>{});   // Tab 중 포커스가 화면 밖에 머물지 않게(보조 — 못 받아도 상세는 그린다)
 
 /* award-detail.html
    ?id={시상식 id}               → 시상식 상세: 히어로(포스터·정보) → 수상 부문 → 관련 소식 → 다른 시상식

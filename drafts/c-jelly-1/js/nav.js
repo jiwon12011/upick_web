@@ -21,7 +21,11 @@ const hideAfter = () => (hero && portrait.matches ? Math.max(HIDE_AFTER, (heroH 
 const TRAVEL = 24;        // 방향 전환 뒤 이만큼 움직여야 숨김/표시(손떨림·관성 끝 흔들림 무시)
 const CLOSE_ON_SCROLL = 48;
 
-export function mountNav() {
+// 한 번만 붙는다: 랜딩은 index.html의 필수 모듈이 먼저 붙이고, main.js는 같은 인스턴스를 받아 틱(onScroll)만 넘긴다
+let instance = null;
+export function mountNav() { return (instance ||= create()); }
+
+function create() {
   const nav = document.querySelector('.c-nav');
   const btn = nav?.querySelector('[data-nav-menu]');
   const sheet = nav?.querySelector('[data-nav-sheet]');

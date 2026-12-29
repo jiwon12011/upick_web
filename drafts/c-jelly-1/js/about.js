@@ -3,7 +3,7 @@
 //  2) 파트너 캐러셀: 화면 밖이면 .is-paused(CSS가 animation-play-state: paused)
 // 숨김 CSS는 html.ab-js일 때만 걸린다 → 이 파일이 못 뜨면 내용은 그냥 다 보인다
 
-import './focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게
+import('./focus.js').catch(() => {});   // Tab 중 포커스가 화면 밖에 머물지 않게(보조 — 못 받아도 나머지는 동작)
 import './reveal.js';   // 1) 스크롤 등장 = 공용(js/reveal.js): html.ab-js + [data-ab-stagger] .is-in(IO -15% 한 번), .ab-rv 순번 --i
 const hasIO = 'IntersectionObserver' in window;
 

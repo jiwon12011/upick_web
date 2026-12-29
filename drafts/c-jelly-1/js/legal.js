@@ -1,6 +1,6 @@
 // 정책 문서(terms · privacy) 목차: 데스크톱(≥1024)은 늘 펼침 + 현재 조항 표시, 그 아래는 접힌 상자로 시작(항목을 누르면 닫힌다).
 // scroll 리스너 없음(scrollend·wheel만, 목차 클릭 잠금 해제용) — 현재 조항 = IntersectionObserver 띠(화면 위 20%~30%)에 걸린 마지막 h2.
-import './focus.js';   // Tab 이동 중엔 smooth 끔(html.is-keynav) + 포커스가 고정 내비 밑에 깔리지 않게 — 메인과 같은 모듈
+import('./focus.js').catch(() => {});   // Tab 이동 중엔 smooth 끔(html.is-keynav) + 포커스가 고정 내비 밑에 깔리지 않게 — 메인과 같은 모듈(보조 — 못 받아도 나머지는 동작)
 // 조항 주소로 들어온 첫 로드의 즉시 점프(html.is-hash-load, head 인라인 스크립트) → 로드가 끝나면 떼서 목차 클릭은 다시 부드럽게
 const endHashLoad = () => requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('is-hash-load')));
 if (document.readyState === 'complete') endHashLoad(); else addEventListener('load', endHashLoad, { once: true });

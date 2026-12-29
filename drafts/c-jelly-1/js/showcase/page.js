@@ -1,13 +1,16 @@
-import {EASE} from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease-out)
 import {thanksVideos} from './thanks-videos.js';
 import {externalAwards} from './award-data.js';
-import {enableHoverPreview} from './hover-preview.js';
-import {swapList} from '../list-swap.js';   // 필터·검색·페이지 넘김의 목록 교체 전환(vote와 공용)
 import {youtubeAds} from './youtube-ads.js';
 import {campaigns, awards, thanks, collaborations} from './data.js';
-import {revealCards, revealGroup} from '../reveal.js';   // 섹션 머리·카드 등장 공용
-import {markOffscreen} from '../inview.js';   // 화면 밖 무한 장식 정지(.is-offscreen)
-import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게
+// 꾸밈 모듈(이징·호버 미리보기·목록 전환·등장·화면 밖 정지·포커스 보정)은 각각 import(): 하나를 못 받아도(네트워크·404) 목록은 그대로 그린다
+const optional=path=>import(path).catch(()=>({}));
+const [
+  {EASE={}},   // 등장 이징 공용(EASE.out = CSS --ease-out)
+  {enableHoverPreview=()=>{}},
+  {swapList=(box,key,render)=>{const after=render();if(typeof after==='function')after();}},   // 필터·검색·페이지 넘김의 목록 교체 전환(vote와 공용). 없으면 바로 교체
+  {revealCards=()=>{},revealGroup=()=>{}},   // 섹션 머리·카드 등장 공용
+  {markOffscreen=()=>{}},   // 화면 밖 무한 장식 정지(.is-offscreen)
+]=await Promise.all(['../ease.js','./hover-preview.js','../list-swap.js','../reveal.js','../inview.js','../focus.js'].map(optional));   // focus.js: Tab 중 포커스가 화면 밖에 머물지 않게
 
 // 카드 투표 기간 = 상세와 같은 표기 "2025.12.26 – 2026.01.29"(해를 넘겨도 시작 연도가 분명하다). 줄바꿈은 – 뒤에서만
 const votePeriod=award=>award.voteStart
