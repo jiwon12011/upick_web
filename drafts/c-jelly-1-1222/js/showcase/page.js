@@ -358,7 +358,9 @@ function projects(){
     row.href='award-detail.html?type=collab&id='+encodeURIComponent(item.id);
     row.setAttribute('aria-label',item.title+' 프로젝트 상세 페이지 보기');
     const copy=element('div','sc-folder-copy');
-    copy.append(element('small',null,'PROJECT FOLDER · '+item.artist),element('h3',null,item.title));
+    copy.append(element('small',null,item.label),element('h3',null,item.title));
+    if(item.subtitle)copy.append(element('p','sc-folder-subtitle',item.subtitle));
+    if(item.period)copy.append(element('p','sc-folder-period','기간 '+item.period));
     if(item.text)copy.append(element('p',null,item.text));
     copy.append(element('span','ab-chip','프로젝트 자세히 보기 ↗'));
     const cover=element('div','sc-story-art sc-folder-cover');
@@ -379,7 +381,7 @@ if(!motion.matches){
       if(!entry.isIntersecting)continue;
       observer.unobserve(entry.target);
       const node=entry.target;
-      const reveal=(el,from,delay=0)=>el.animate([from,{opacity:1,transform:'none',clipPath:'inset(0%)'}],
+      const reveal=(el,from,delay=0)=>el?.animate([from,{opacity:1,transform:'none',clipPath:'inset(0%)'}],
         {duration:900,delay,fill:'backwards',easing:'cubic-bezier(.18,.8,.2,1)'});
       if(node.matches('.sc-case')){
         const delay=matchMedia('(min-width:768px)').matches

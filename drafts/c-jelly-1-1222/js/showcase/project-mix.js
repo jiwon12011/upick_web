@@ -1,7 +1,7 @@
 const tracks=[
-  {label:'시상식 협업',section:'#awards',color:'AWARDS'},
-  {label:'아티스트 감사 인사',section:'#thanks',color:'THANK YOU'},
-  {label:'아티스트 콜라보',section:'#collab',color:'COLLAB'}
+  {label:'시상식',section:'#awards',color:'AWARDS'},
+  {label:'아티스트 감사 인사',section:'#thanks',color:'THANKS TO'},
+  {label:'아티스트 콜라보',section:'#collab',color:'COLLABORATION'}
 ];
 
 export function mountMix(){

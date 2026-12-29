@@ -15,10 +15,11 @@ if(type==='collab'&&collaboration){
  const back=node('a','← 프로젝트 목록');back.href='projects.html#collab';back.className='ab-chip';
  const title=node('h1',item.title);
  const intro=item.text?node('p',item.text):null;
+ const meta=[item.subtitle,item.period&&'기간 '+item.period].filter(Boolean).map(text=>node('p',text));
  const cover=document.createElement('div');cover.className='collab-detail-cover';cover.setAttribute('role','img');cover.setAttribute('aria-label',item.title+' 프로젝트 이미지 영역');
  if(item.poster){const image=document.createElement('img');image.src=item.poster;image.alt=item.title+' 프로젝트 이미지';cover.append(image)}
  else cover.append(node('span','PROJECT IMAGE'));
- root.append(back,title);
+ root.append(back,title,...meta);
  if(intro)root.append(intro);
  root.append(cover);
  const detailSections=[['기획 의도',item.goal],['진행 과정',item.process],['프로젝트 결과',item.result]].filter(([,body])=>body);

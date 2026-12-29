@@ -23,8 +23,18 @@ export const awards = [
 export const thanks = [1,3,4,0,2,6].map(i=>({...campaigns[i]}));
 export const collaborations = [
   {
-    id:'heart-of-woman',artist:'FANDOM CAMPAIGN',country:'글로벌',location:'UPICK',poster:'',video:'',
-    goal:'', process:'', result:'',
-    title:'Heart of Woman', text:''
+    id:'heart-of-woman', label:'Collaboration Marketing', title:'Heart of Woman',
+    subtitle:'THE 1st MINI ALBUM ETERNAL FADE', period:'2026.10.23 ~ 11.20',
+    poster:'', text:'', goal:'', process:'', result:''
+  },
+  {
+    id:'ikon-taipei', label:'Collaboration Ticket Event', title:'iKON',
+    subtitle:'iKON World Tour in TAIPEI', period:'2023.04.10 ~ 04.23',
+    poster:'', text:'', goal:'', process:'', result:''
+  },
+  {
+    id:'blackpink-bangkok', label:'Collaboration Ticket Event', title:'BLACKPINK',
+    subtitle:'BLACKPINK World Tour in BANGKOK', period:'2022.12.05 ~ 12.23',
+    poster:'', text:'', goal:'', process:'', result:''
   }
 ];
