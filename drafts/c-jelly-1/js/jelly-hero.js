@@ -28,8 +28,16 @@ const easeOutCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 
 // 원판 구간(.c-breath pin)의 U: 가운데 하단(0.5W, 바닥 0.99H, 높이 UhF×0.82). pin p 0.13(A 구간) 안에 자리를 잡는다
 // hMax = 높이 상한(H 배수): 낮은 가로 화면에서 U가 색점 정점·칸3을 밀어 올리지 않게(1440×900 영향 없음)
-// 모바일(≤767, pin 없는 소개 한 장): mg = U가 섹션의 U 자리에 닿는 순간의 화면 위치(바닥, H 배수), mhMax = 높이 상한(높이 = min(50vw, 23svh))
-const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mg: 0.58, mhMax: 0.23, hMax: 0.40 };   // mg(모바일 착지 화면 높이): 홈(.65H)보다 .07H 위
+// 모바일(≤767, pin 없는 소개 한 장): mhMax = 자리의 U 높이 상한(높이 = min(50vw, 23svh)). 이동은 아래 MOB
+const BREATH = { settle: 0.13, g: 0.99, h: 0.90, mhMax: 0.23, hMax: 0.40 };
+// 모바일(≤767) U 이동: '히어로와 함께 올라가다가 → 소개 카드가 다가오면 자리로 톡 뛰어들어 앉는다'.
+//   s = 히어로 구간 U·카피의 화면 속도(페이지 대비, 0.45 = 페이지보다 천천히 따라 올라감), k = 히어로 구간 끝 크기 배율,
+//   slot = 자리(U 바닥)가 화면 이 높이(H 배수)까지 올라오면 뛰어든다, gap = 그 전에 카드 윗변이 U 바닥에 이만큼(H 배수) 다가오면 먼저 뛰어든다,
+//   hyst = 되감기 여유(H 배수, 경계에서 왔다 갔다 하지 않게), inMs·outMs = 뛰어들기·돌아가기 시간, arc = 뛰어들 때 살짝 떠오르는 높이(H 배수),
+//   sq = 착지 한 번 눌림(세로 −sq, 가로 +0.8sq)·sqMs, fade = 카피가 다 사라지는 스크롤(H 배수, 선형)
+//   위치(히어로 구간)는 scrollY의 순수 함수, 뛰어들기만 시간 기반(멈춘 자리에서 U가 카드 윗변에 걸쳐 떠 있는 상태가 없다).
+const MOB = { s: 0.45, k: 0.92, slot: 0.88, gap: 0.07, hyst: 0.08, inMs: 520, outMs: 420, arc: 0.035, sq: 0.05, sqMs: 380, fade: 0.35 };
+const easeInOutCubic = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
 // 원판 구간 U 회전: 응원 띠 7겹이 브랜드 그라데이션으로 녹는 동안(p .76–.84) 축하 한 바퀴.
 //   그 전엔 문구 회전 속도(breath.js가 넘김)만큼 ±15° 이내로 고개만 돌린다
 const SPIN = { from: 0.76, to: 0.84, sway: 15 * Math.PI / 180 };
@@ -166,10 +174,11 @@ export function mountJellyHero({ stage, ribbon }) {
   // ---- 레이아웃(화면 크기 비율에서만 계산) ----
   let W = 0, H = 0, UhH = 0, UhF = 0, Ubase = 0, jw = 0, stroke = 0, mobile = false, kf = [];
   let breathTop = 0, breathSpan = 1, breathU = null;
-  let dock = null;   // 모바일: { y: U가 자리에 닿는 scrollY, b: 자리의 U 바닥(문서 좌표), L: 착지 감속 구간(px) }. 데스크톱·reduced는 null
+  let dock = null;   // 모바일: { y: 자리로 뛰어드는 scrollY, b: 자리의 U 바닥(문서 좌표), g: 홈 U 바닥(화면), h: 자리의 U 높이 }. 데스크톱·reduced는 null
+  let hopIn = null, hopT0 = -1e9, hopFrom = { D: 0, h: 0, y: 0 }, hopBusy = false;   // 모바일 뛰어들기 상태(null = 아직 판정 전 → 첫 판정은 애니메이션 없이)
   let dockH = 0, dockW = 0;   // 모바일 착지 계산용 기준 높이: 폭이 같고 높이 변화가 15% 미만(주소창 접힘·펼침)이면 그대로 둔다
   let spinK = 1;              // idle 좌우 돌기 가중치(apply가 씀)
-  let docked = false;         // 모바일: 자리에 닿은 뒤 .c-jelly를 문서 좌표(absolute)로 → 브라우저 스크롤이 직접 옮긴다(JS 한 프레임 지연·떨림 없음)
+  let docked = false;         // 모바일: 인트로가 끝나면 .c-jelly를 늘 문서 좌표(absolute)로 → 브라우저 스크롤이 직접 옮긴다(메인 스레드가 바빠도 히어로·카드와 같이 움직인다)
   let wipeY0 = 0, wipeLen = 1, wipeHideP = 1;   // 와이프 시작 스크롤(= pin 끝)·길이(px), U가 원에 다 덮이는 p
   const wg = { cx: 0.5, cy: 0.2, r1: 0.3, pos0: 1, rMax: 1.2 };   // 와이프 기하: 원 중심(uv, 아래 = 0)·최종 반지름(화면 높이 단위)·띠 시작 pos
 
@@ -186,7 +195,7 @@ export function mountJellyHero({ stage, ribbon }) {
   // 응원 띠(원판 1안): breath.js가 찬 겹 수(set)·녹음(melt, 스크롤 함수)·색(colors)을 넘긴다. 차오름은 시간 기준(tick)
   // 수위는 스프링(ω 10, ζ .62 → ease-out + ~7% 오버슈트 후 정착), 흡수 잉크(drop)는 닿은 지점에서 0.65s 동안 퍼진다
   const band = { tgt: 0, cur: 0, v: 0, t0: 0, melt: 0, hex: null, drop: null };
-  let copyBoxes = [], stageTop = 0, cur = { s: 1, ty: 0, hy: 0 };   // 히어로 카피 글자 상자(stage 좌표, 변형 전)와 현재 커튼 값
+  let copyBoxes = [], stageTop = 0, copyY0 = 0, hyKey = '', cur = { s: 1, ty: 0, hy: 0 };   // 히어로 카피 글자 상자(stage 좌표, 변형 전)와 현재 커튼 값
   const introT0 = performance.now() + 150;
   // 인트로(sky안, js/intro.js): html.intro-on이면 U 포즈를 인트로가 소유한다.
   //   hold: 숨김(running false) → play(poseAt): 2D 로고 U 자리에서 교체·회전 착지 → end(): 일반 pose(y)로(마지막 포즈 = 홈이라 이음매 없음)
@@ -249,7 +258,10 @@ export function mountJellyHero({ stage, ribbon }) {
     measureCopy();
     // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
     const copyTop = copyBoxes.length ? Math.min(...copyBoxes.map((q) => q.t)) : H;
-    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.65 : 0.73), copyTop - 18) };   // 모바일 .65
+    copyY0 = copyTop;
+    // 모바일: U 바닥과 제목 사이 숨 쉴 간격 6.5% H(28~64px, 그림자 포함 보이는 틈 ≈ 제목 한 줄 높이). 홈 .62(카피 69%와 짝, css/hero.css ≤767)
+    const gapU = mobile ? clamp(H * 0.065, 28, 64) : 18;
+    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.62 : 0.73), copyTop - gapU) };
     const navBottom = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
     UhH = Math.max(1, Math.min(UhH, home.g - navBottom - 20));
     Ubase = Math.max(UhH, UhF);
@@ -260,19 +272,19 @@ export function mountJellyHero({ stage, ribbon }) {
     // ---- U 경로 키프레임(화면 좌표 x, g=U 바닥) ----
     const K0 = { y: 0, x: home.x, g: home.g, h: UhH, v: [0, 0] };
     // 원판 구간: 가운데 하단. 홈에서 곧장 내려와(커튼과 같은 박자) A 구간 안에 정지 → pin 끝까지 그 자리에서 회전만
-    // 모바일(소개 한 장): U 자리(.c-breath__u-slot) 바닥 − 4px에 내려앉는다. 자리 바닥은 문서 좌표로 여기서만 잰다(측정·리사이즈 때만).
-    //   yA = U가 화면 mg·H에서 자리에 닿는 scrollY. 그때까지는 히어로에서 따라오고(키프레임), 그 뒤로는 gy = 자리 − scrollY라 문서와 1:1로 올라간다.
+    // 모바일(소개 한 장): U 자리(.c-breath__u-slot) 바닥 − 4px에 앉는다. 자리 바닥·카드 윗변은 문서 좌표로 여기서만 잰다(측정·리사이즈 때만).
+    //   히어로 구간: U 바닥 = 홈 − MOB.s·scrollY(카피와 한 몸으로 페이지보다 천천히 올라간다, 카드가 그 위로 덮어 온다)
+    //   dock.y(뛰어드는 scrollY) = 자리 바닥이 화면 MOB.slot·H까지 올라온 때. 단 그 전에 카드 윗변이 U 바닥 MOB.gap·H 앞까지 오면 그때(걸쳐 보이지 않게)
     //   자리가 공간을 미리 차지해 레이아웃 점프 없음, 문서 좌표라 iOS 주소창(innerHeight 변화)과 무관(svh 기반 크기)
     const hM = Math.min(Ubase, W * 0.5, H * BREATH.mhMax);
     const restB = mobile && uSlot && !reducedMq.matches ? uSlot.getBoundingClientRect().bottom + window.scrollY - 4 : NaN;
-    // 낮은 화면(320×568 등): 닿는 순간 서브 문구 바닥이 화면 바닥 28px 위 안쪽에 들어오게(그보다 늦게 = 더 위에서 닿는다)
-    const subEl = Number.isFinite(restB) ? breath.querySelector('.c-breath__card--4') : null;
-    const subB = subEl ? subEl.getBoundingClientRect().bottom + window.scrollY : Infinity;
     if (!dockH || W !== dockW || Math.abs(H - dockH) > dockH * 0.15) { dockH = H; dockW = W; }
-    dock = Number.isFinite(restB) && restB > 0 ? { y: Math.max(1, restB - dockH * BREATH.mg, subB - dockH + 28), b: restB, L: 0 } : null;
-    // 착지: 홈(화면 고정)에서 출발해 마지막 L px 동안 문서 속도 1 → 0으로 줄며 자리에 닿는다(되감기도 같은 곡선 → 홈에 0 속도로 돌아온다).
-    //   화면 위치 g = 홈 − L·t⁴/4 (t = 착지 진행) → 화면에선 위로만, 문서에선 아래로만 움직인다(왕복 없음). L = 4·(홈 − 착지 화면 위치)
-    if (dock) dock.L = Math.min(dock.y, 4 * Math.max(0, home.g - (dock.b - dock.y)));
+    if (Number.isFinite(restB) && restB > 0) {
+      const cardTop = breath.getBoundingClientRect().top + window.scrollY;
+      const ySlot = restB - dockH * MOB.slot;
+      const yGap = (cardTop - home.g - dockH * MOB.gap) / (1 - MOB.s);
+      dock = { y: Math.max(1, Math.min(ySlot, yGap)), b: restB, g: home.g, h: hM };
+    } else { dock = null; hopIn = null; }
     const KB = { x: W * 0.5, g: dock ? dock.b - dock.y : H * BREATH.g, h: mobile ? hM : Math.min(UhF * BREATH.h, H * BREATH.hMax), v: [0, 0] };
     breathU = { x: KB.x, bottom: KB.g, h: KB.h };
     const yE = breathTop + breathSpan;
@@ -317,7 +329,40 @@ export function mountJellyHero({ stage, ribbon }) {
     return { r, pos: wg.pos0 + t / (1 - b) * (WIPE.pos1 - wg.pos0), r2: r + t * WIPE.bloom };
   }
 
-  function pose(yy) {
+  // 모바일 U(문서 좌표 D = U 바닥, 높이 h, 착지 눌림 sx·sy). 히어로 경로는 scrollY의 순수 함수, 자리 ↔ 히어로 전환만 시간 기반
+  function heroD(yy) { return dock.g - MOB.s * Math.max(0, yy) + Math.max(0, yy); }
+  function heroH(yy) { return UhH * (1 - (1 - MOB.k) * smooth(yy / dock.y)); }
+  function mobPose(yy, now) {
+    const R = { D: heroD(yy), h: heroH(yy), sx: 1, sy: 1, busy: false };
+    if (!hopIn && hopIn !== false) return R;   // 판정 전(인트로 중 등): 히어로 경로
+    const tD = hopIn ? dock.b : R.D, tH = hopIn ? dock.h : R.h;
+    const dur = hopIn ? MOB.inMs : MOB.outMs, u = (now - hopT0) / dur;
+    if (u >= 1) {
+      R.D = tD; R.h = tH;
+      const q = hopIn ? (now - hopT0 - dur) / MOB.sqMs : 1;   // 착지 눌림 한 번(루프 없음)
+      if (q < 1) { const w = Math.sin(Math.PI * clamp(q)); R.sy = 1 - MOB.sq * w; R.sx = 1 + 0.8 * MOB.sq * w; R.busy = true; }
+      return R;
+    }
+    const e = hopIn ? easeInOutCubic(u) : easeOutCubic(u);
+    // 뛰어들기 출발점은 히어로 경로를 계속 따라간다(빠른 플릭에서 U가 문서에 붙어 화면 위로 끌려 올라갔다 떨어지지 않게)
+    const fD = hopIn ? hopFrom.D + heroD(yy) - heroD(hopFrom.y) : hopFrom.D;
+    R.D = lerp(fD, tD, e) - (hopIn ? MOB.arc * H * 4 * u * (1 - u) : 0);   // 뛰어들 때 살짝 떠올랐다 떨어진다
+    R.h = lerp(hopFrom.h, tH, e);
+    R.busy = true;
+    return R;
+  }
+  // 상태 판정(apply에서 매 프레임): 경계를 넘으면 지금 위치에서 출발하는 전환을 시작한다(되감기는 MOB.hyst만큼 여유)
+  function mobState(now) {
+    if (!dock || intro || reducedMq.matches) return;
+    const want = hopIn === null ? y > dock.y : hopIn ? y > dock.y - MOB.hyst * H : y > dock.y;
+    if (hopIn === null) { hopIn = want; hopT0 = -1e9; return; }
+    if (want === hopIn) return;
+    const M = mobPose(y, now);
+    hopFrom = { D: M.D, h: M.h, y };
+    hopIn = want; hopT0 = now;
+  }
+
+  function pose(yy, now = performance.now()) {
     const P = { gx: W / 2, gy: 0, h: UhH, sx: 1, sy: 1, lean: 0, alpha: 1, shadow: 0, turn: 0 };
     if (reducedMq.matches) { P.gy = kf[0].g - yy; P.shadow = 0.9; if (mobile && P.gy < -2) P.alpha = 0; return P; }   // 모바일: 화면 위로 나가면 숨김   // 정지: 히어로에 그대로
     // 원판 구간(.c-breath pin): 정점·교체 구간에서 옆면(막대)으로 보이지 않게 앞면 유지 + 문구 속도만큼 고개(±15°, breath.js → breathSway).
@@ -329,8 +374,8 @@ export function mountJellyHero({ stage, ribbon }) {
     P.shadow = 0.9 * (1 - smooth((yy - H * 0.12) / (H * 0.2)));
     // 모바일: 자리에 닿은 뒤로는 문서와 함께 올라가고, 화면 위로 다 나가면 숨긴다(alpha 0 → running() false → 렌더 정지)
     if (dock) {
-      if (yy > dock.y) P.gy = dock.b - yy;
-      else if (dock.L >= 20) { const t = clamp((yy - (dock.y - dock.L)) / dock.L); P.gy = kf[0].g - dock.L * t * t * t * t / 4; }
+      const M = mobPose(yy, now);
+      P.gy = M.D - yy; P.h = M.h; P.sx = M.sx; P.sy = M.sy;
       P.gx = W / 2; P.lean = 0;
       P.alpha = P.gy < -2 ? 0 : 1;
       return P;
@@ -353,7 +398,11 @@ export function mountJellyHero({ stage, ribbon }) {
     const r = Math.round(C.r * clamp(p / 0.35));
     const ty = Math.round(C.y * H * p * 10) / 10;
     // .c-breath: 아치 바깥 배경도 히어로 shade와 같은 --c-d로 어두워진다(흰 틈 제거, 새 리스너 없이 여기서 함께 쓴다)
-    cur = { s, ty, hy: -C.copyY * H * p };
+    // 모바일: 카피를 U와 같은 화면 속도(MOB.s)로 — stage 변형(이동·세로 배율)을 되돌려 카피 윗줄이 홈 − MOB.s·scrollY에 오게 한다
+    const hyM = dock && !reducedMq.matches ? (copyY0 - MOB.s * Math.max(0, yy) - ty + Math.max(0, yy) - H) / s + H - copyY0 : null;
+    cur = { s, ty, hy: hyM ?? -C.copyY * H * p };
+    if (hyM !== null) { const hk = hyM.toFixed(1); if (hk !== hyKey) { hyKey = hk; setVar(copy, '--h-y', `${hk}px`); } }
+    else hyKey = '';
     const key = `${hx.toFixed(4)}|${p > 0}|${mobile}`;
     if (key === curtainKey) return;
     curtainKey = key;
@@ -373,7 +422,7 @@ export function mountJellyHero({ stage, ribbon }) {
     setVar(orb, '--o-s', (1 + C.orbS * p).toFixed(4));
     setVar(waves, '--wave-y', `${(-C.waveY * H * easeOutCubic(p)).toFixed(1)}px`);
     setVar(waves, '--wave-a', (1 - 0.22 * smooth(p)).toFixed(4));
-    setVar(copy, '--h-y', `${(-C.copyY * H * p).toFixed(1)}px`);
+    if (hyM === null) setVar(copy, '--h-y', `${(-C.copyY * H * p).toFixed(1)}px`);
   }
 
   // ---------- 적용 ----------
@@ -386,7 +435,9 @@ export function mountJellyHero({ stage, ribbon }) {
   function apply(now = performance.now()) {
     if (!W) return;
     curtain(y);
-    let P = pose(y);
+    mobState(now);
+    let P = pose(y, now);
+    hopBusy = !!dock && !intro && mobPose(y, now).busy;
     const I = introOf(now);
     idleW = 1; introRot = 0; introTiltZ = -0.12;
     if (intro) {
@@ -431,8 +482,8 @@ export function mountJellyHero({ stage, ribbon }) {
     const wc = wipeP >= WIPE.cards;
     if (wc !== wipedCards) { wipedCards = wc; breath?.classList.toggle('is-wiped', wc); }
     place.x = gx; place.y = gy - 0.362 * jw * sy * k; place.kx = sx * k; place.ky = sy * k;
-    // 모바일 자리 도착 뒤: 문서 좌표로 쓴다(.c-jelly absolute). 값이 스크롤과 무관해져 쓰기도 멈춘다
-    const dk = !!dock && !intro && !full && y > dock.y;
+    // 모바일(인트로 뒤): 문서 좌표로 쓴다(.c-jelly absolute). 자리에 앉은 뒤엔 값이 스크롤과 무관해져 쓰기도 멈춘다
+    const dk = !!dock && !intro && !full;
     if (dk !== docked) { docked = dk; root.classList.toggle('is-docked', dk); }
     const oy = dk ? y : 0;
     const key = `${r1(gx)}|${r1(gy + oy)}|${k.toFixed(3)}|${sx.toFixed(3)}|${sy.toFixed(3)}|${lean.toFixed(1)}|${P.turn.toFixed(3)}|${alpha.toFixed(3)}|${P.shadow.toFixed(2)}|${full}`;
@@ -451,7 +502,8 @@ export function mountJellyHero({ stage, ribbon }) {
     // 히어로 카피: U가 지나가기 전에 먼저 사라진다
     // 홈의 idle 이동은 제목 명도에 영향을 주지 않는다. 스크롤 경로가 글자에 접근하면 0까지 페이드한다.
     if (copy) {
-      let op = reducedMq.matches ? 1 : 1 - smooth(y / (H * 0.32));
+      // 모바일: 카피는 U와 한 몸으로 천천히 올라가며 선형으로 늦게 사라진다(0 → MOB.fade·H)
+      let op = reducedMq.matches ? 1 : dock ? 1 - clamp(y / (H * MOB.fade)) : 1 - smooth(y / (H * 0.32));
       if (!reducedMq.matches && y > 0 && op > 0 && copyBoxes.length) {
         const uh = P.h * sy, uw = uh * (U_SIZE.w / U_SIZE.h) * (sx / sy);
         const g = copyGap(P.gx, P.gy, uh, uw);
@@ -480,7 +532,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (full) { renderOnce(now); lastRender = now; }
     wake();
   }
-  function relayout() { lastKey = ''; curtainKey = ''; layout(); apply(); }
+  function relayout() { lastKey = ''; curtainKey = ''; hyKey = ''; layout(); apply(); }
 
   // ---------- three / 렌더 ----------
   let THREE = null, renderer = null, scene = null, camera = null, ju = null, glReady = false;
@@ -690,7 +742,7 @@ export function mountJellyHero({ stage, ribbon }) {
     if (!running()) return;
     const introLive = !introDone || !!intro;
     const tinting = tintStep(now, Math.min(0.05, (now - lastT) / 1000));
-    const moving = introLive || tinting || now - tapT0 < PRESS_MS || now - moveT < 220 || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
+    const moving = introLive || tinting || now - tapT0 < PRESS_MS || now - moveT < 220 || hopBusy || Math.abs(sway) > 0.004 || Math.abs(swayV) > 0.03 || wob > 0.012 || now - pointer.lt < 400;
     if (!moving && now - lastRender < 32) { raf = requestAnimationFrame(tick); return; }   // 정지: 30fps
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;

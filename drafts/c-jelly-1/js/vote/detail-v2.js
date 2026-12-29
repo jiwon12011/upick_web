@@ -2,7 +2,7 @@
 // 구조: 데스크톱 = 2단 모달(왼쪽 배너·제목·CTA / 오른쪽 현황), 모바일(≤767 + 터치 가로 높이 ≤500) = 바텀시트.
 // 같은 #vote/<id> 해시 주소를 쓰고, 이전·다음은 replaceState로 넘겨 '뒤로'가 곧 닫기가 되게 한다.
 
-import { node, mark, ring, stateMark } from './marks.js';
+import { node, mark, ring, stateMark, dday } from './marks.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 // 바텀시트 기준 = 내비(js/nav.js)와 같은 '모바일': 세로 폰(≤767) + 휴대폰 가로(터치·높이 ≤500)
@@ -18,13 +18,6 @@ function iconButton(cls, label, glyph) {
 }
 const chevron = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-/** 남은 기간 표기: 진행 중이면 D-n / 오늘 마감, 종료면 '종료'. 남은 시간이 아니라 한국 날짜 차이로 센다 */
-const koreaDay = time => Math.floor((+new Date(time) + 9 * 3600000) / 86400000);
-function dday(poll) {
-  if (poll.status !== 'open') return '종료';
-  const left = koreaDay(poll.end) - koreaDay(Date.now());
-  return left <= 0 ? '오늘 마감' : 'D-' + left;
-}
 
 export function setupDetailV2(dialog, { close, go }) {
   document.documentElement.classList.add('detail-v2');
@@ -179,36 +172,22 @@ export function setupDetailV2(dialog, { close, go }) {
       head.append(h3);
       if (ctx.asOf) head.append(node('span', 'vd2-asof', ctx.asOf));
       const ranking = poll.ranking || [];
-      const best = Math.max(0, ...ranking.map(r => r.votes));
-      const list = node('ol', 'vd2-list');
-      for (const { rank, artist, votes } of ranking) {
-        const li = node('li', 'vd2-row');
-        if (rank <= 3) li.dataset.rank = rank;
-        const place = node('span', 'vd2-rank');
-        if (rank === 1) place.append(mark('crown'));
-        const num = node('b', null, rank);
-        num.append(node('span', 'sr-only', '위'));
-        place.append(num);
-        const who = node('span', 'vd2-who');
-        if (artist.badge) who.append(mark('badge'), node('span', 'sr-only', '뱃지 보유 '));
-        who.append(node('strong', null, artist.name));
-        if (artist.group) who.append(node('span', 'vote-group', artist.group));
-        const face = ctx.media('vote-face', artist.image, artist.color, artist.name.slice(-1));
-        face.setAttribute('aria-hidden', 'true');
-        li.append(place, ring(face, best ? votes / best : 0), who, node('span', 'vd2-votes', ctx.number.format(votes) + '표'));
-        list.append(li);
-      }
+      const isOpen = poll.status === 'open';
+      // 진행 중 = 앱과 같은 한 줄 목록(윗순위 차이 포함) / 종료 = 시상대(2·1·3) + 4위부터 표
+      const result = !ranking.length ? [node('p', 'vd2-empty', '아직 집계된 결과가 없습니다.')]
+        : isOpen ? [liveList(ranking, ctx)] : finalResult(ranking, ctx);
       const note = node('p', 'vd2-note', ctx.note);
-      board.replaceChildren(head, ranking.length ? list : node('p', 'vd2-empty', '아직 집계된 결과가 없습니다.'), note);
+      board.replaceChildren(head, ...result, note);
 
-      // CTA: 공유(보조) + 앱에서 투표하기(주) — 모바일은 하단 고정, 데스크톱은 왼쪽 단 하단
+      // CTA: 공유(보조) + 앱 바로가기(주, 진행 중 "앱에서 투표하기" · 종료 "앱에서 보기") — 모바일은 하단 고정, 데스크톱은 왼쪽 단 하단
       const share = iconButton('vd2-share-btn', '이 투표 링크 공유',
         '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>');
       share.onclick = async () => {
         const url = location.href;
+        const text = shareText(poll);
         try {
-          if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: poll.title + ' | UPICK', url });
-          else { await navigator.clipboard.writeText(url); toast(actions, '링크를 복사했어요'); }
+          if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: poll.title + ' | UPICK', text, url });
+          else { await navigator.clipboard.writeText(`${text}\n${url}`); toast(actions, '링크를 복사했어요'); }
         } catch { /* 공유 취소 */ }
       };
       const cta = ctx.appLink(poll);
@@ -252,6 +231,147 @@ export function setupDetailV2(dialog, { close, go }) {
       }
     }
   };
+}
+
+/** 사진(링 없이 쓰는 곳은 그대로, 목록·시상대는 ring으로 감싼다). 뜻은 옆 이름이 전한다 */
+function face(artist, ctx) {
+  const el = ctx.media('vote-face', artist.image, artist.color, artist.name.slice(-1));
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+}
+/** 뱃지 + 이름 + 그룹 (목록·시상대·표 공용) */
+function who(artist, cls) {
+  const el = node('span', cls);
+  if (artist.badge) el.append(mark('badge'), node('span', 'sr-only', '뱃지 보유 '));
+  el.append(node('strong', null, artist.name));
+  if (artist.group) el.append(node('span', 'vote-group', artist.group));
+  return el;
+}
+/** 1위 사진 반짝임: 링 둘레에 4꼭지 별 3개(css .vd2-glint). 빛 띠는 사진(.vote-face::after)에 CSS만으로.
+    렌더마다 새로 만들어지므로 열 때·이전/다음 때마다 한 번씩(유한 반복) 다시 빛난다. 모션 끔이면 CSS가 숨긴다 */
+function shine(ringEl) {
+  ringEl.classList.add('vd2-shine');
+  const g = node('span', 'vd2-glint');
+  g.setAttribute('aria-hidden', 'true');
+  g.append(node('i'), node('i'), node('i'));
+  ringEl.append(g);
+  return ringEl;
+}
+function rankNum(rank, tag = 'b') {
+  const num = node(tag, null, rank);
+  num.append(node('span', 'sr-only', '위'));
+  return num;
+}
+
+/** 진행 중: 맨 위 1위는 넓은 카드(.vd2-lead: 큰 링 사진 + 왕관·순위 표식 + 큰 그라데이션 이름·득표수),
+    2위부터는 앱 투표 화면과 같은 얇은 한 줄(순위 · 링 사진 · 뱃지+이름+그룹 · 득표수 · 윗순위 차이).
+    한 <ol> 안의 첫 <li>라 스크린리더는 그대로 1→6위 순서로 읽는다("1위, 이름, 그룹, n표") */
+function liveList(ranking, ctx) {
+  const best = Math.max(0, ...ranking.map(r => r.votes));
+  const list = node('ol', 'vd2-list');
+  let above = null;   // 바로 윗줄 득표수 — '윗순위와 차이'를 숫자로 작게 보인다(역전 문구 없이)
+  ranking.forEach(({ rank, artist, votes }, i) => {
+    // 카드는 '맨 윗자리'(동률 1위가 여럿이면 첫 사람만) — 순위 숫자는 그대로
+    if (i === 0 && rank === 1) {
+      above = votes;
+      return list.append(leadCard(artist, votes, best, ctx));
+    }
+    const li = node('li', 'vd2-row');
+    if (rank <= 3) li.dataset.rank = rank;
+    const place = node('span', 'vd2-rank');
+    if (rank === 1) place.append(mark('crown'));
+    place.append(rankNum(rank));
+    const tally = node('span', 'vd2-votes', ctx.number.format(votes) + '표');
+    // 동률(차이 0)·1위엔 붙이지 않는다. 정적 텍스트(카운트업 없음), U+2212 마이너스
+    if (above !== null && above > votes) {
+      const gap = node('span', 'vd2-gap');
+      gap.append(node('span', 'sr-only', ', 윗순위와 차이 '), node('span', null, '\u2212' + ctx.number.format(above - votes)));
+      tally.append(gap);
+    }
+    above = votes;
+    const photo = ring(face(artist, ctx), best ? votes / best : 0);
+    if (rank === 1) shine(photo);
+    li.append(place, photo, who(artist, 'vd2-who'), tally);
+    list.append(li);
+  });
+  return list;
+}
+
+/** 진행 중 1위 카드. 읽는 순서: "현재 1위" → (뱃지) 이름 → 그룹 → n표. 왕관·사진·메달·별은 장식 */
+function leadCard(artist, votes, best, ctx) {
+  const li = node('li', 'vd2-lead');
+  li.dataset.rank = 1;
+  const photo = shine(ring(face(artist, ctx), best ? votes / best : 0));
+  // 링 위 메달 '1'은 장식, 순위는 카드 머리표("현재 1위")가 읽힌다
+  const badge = node('span', 'vd2-lead-rank', '1');
+  badge.setAttribute('aria-hidden', 'true');
+  photo.append(mark('crown', 'vd2-lead-crown'), badge);
+  const info = node('span', 'vd2-lead-info');
+  info.append(node('span', 'vd2-lead-eyebrow', '현재 1위'), who(artist, 'vd2-lead-who'), node('span', 'vd2-lead-votes', ctx.number.format(votes) + '표'));
+  li.append(photo, info);
+  return li;
+}
+
+/** 종료: 상위 3 시상대 + 4위부터 표.
+    시상대 DOM 순서는 1·2·3(스크린리더가 순위대로 읽음), 보이는 순서 2·1·3은 CSS 그리드 칸(css/vote-detail-v2.css .vd2-podium).
+    칸은 순위 숫자가 아니라 자리(위에서 몇 번째)로 정한다 — 동률이면 순위 숫자가 겹칠 수 있어서. 4위 이하는 이전 목록과 같은 범위(서버가 준 만큼) */
+function finalResult(ranking, ctx) {
+  const best = Math.max(0, ...ranking.map(r => r.votes));
+  const podium = node('ol', 'vd2-podium');
+  podium.setAttribute('aria-label', '최종 1~3위');
+  podium.dataset.count = Math.min(3, ranking.length);
+  ranking.slice(0, 3).forEach(({ rank, artist, votes }, i) => {
+    const li = node('li', 'vd2-place');
+    li.dataset.place = i + 1;
+    if (rank === 1) li.append(mark('crown', 'vd2-crown'));
+    const tally = node('span', 'vd2-place-votes', ctx.number.format(votes) + '표');
+    const step = node('span', 'vd2-step');
+    step.append(rankNum(rank));
+    const photo = ring(face(artist, ctx), best ? votes / best : 0);
+    if (i === 0) shine(photo);
+    li.append(photo, who(artist, 'vd2-place-who'), tally, step);
+    podium.append(li);
+  });
+  const out = [podium];
+  const rest = ranking.slice(3);
+  if (!rest.length) return out;
+
+  const table = node('table', 'vd2-table');
+  const cap = node('caption', 'sr-only', '4위 이하 최종 순위');
+  const thead = node('thead');
+  const hr = node('tr');
+  for (const [label, cls] of [['순위', 'vd2-t-rank'], ['아티스트', 'vd2-t-who'], ['득표수', 'vd2-t-votes']]) {
+    const th = node('th', cls, label);
+    th.scope = 'col';
+    hr.append(th);
+  }
+  thead.append(hr);
+  const tbody = node('tbody');
+  for (const { rank, artist, votes } of rest) {
+    const tr = node('tr');
+    const r = node('td', 'vd2-t-rank'); r.append(rankNum(rank, 'span'));
+    // 아티스트 칸은 행 머리(th scope=row): 득표수 칸을 읽을 때 누구의 표인지 함께 읽힌다
+    const a = node('th', 'vd2-t-who'); a.scope = 'row';
+    const cell = node('span', 'vd2-t-cell');
+    cell.append(face(artist, ctx), who(artist, 'vd2-t-name'));
+    a.append(cell);
+    const v = node('td', 'vd2-t-votes', ctx.number.format(votes) + '표');
+    tr.append(r, a, v);
+    tbody.append(tr);
+  }
+  table.append(cap, thead, tbody);
+  out.push(table);
+  return out;
+}
+
+/** 공유 문구: 제목 · 상태(D-n/오늘 마감/종료) · 1위. 집계가 없으면 1위는 뺀다 */
+function shareText(poll) {
+  const top = (poll.ranking || [])[0]?.artist?.name;
+  const open = poll.status === 'open';
+  const d = dday(poll);
+  const parts = [poll.title, open ? (d.startsWith('D-') ? '진행 중 ' + d : d) : '종료'];
+  if (top) parts.push((open ? '현재 1위 ' : '1위 ') + top);
+  return parts.join(' · ');
 }
 
 function toast(host, text) {

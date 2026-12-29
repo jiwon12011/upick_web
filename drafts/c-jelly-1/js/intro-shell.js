@@ -12,6 +12,7 @@
 // 개발 옵션(localhost만, dev.js): ?introt=2.5 → 시계를 장면 2.5s에 고정(프레임 검수·캡처용. cap 끔), ?intropace=1.2 → PACE 덮어쓰기
 import { dev } from './dev.js';
 import { BRAND_COLORS as B } from './brand.js';
+import { INK, titleTint } from './hero-title-tint.js';
 
 const SCROLL_KEYS = new Set([' ', 'Spacebar', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 const CAP = 5.0;          // 벽시계 상한(s). 장면이 DURATION(장면 초) × PACE를 더 길게 선언하면 그만큼 + 0.6s로 늘린다
@@ -22,7 +23,6 @@ const mark = (name) => { try { performance.mark(name); } catch {} };
 
 // ---------- 히어로 핸드오프(sky안 intro.js cover()·heroIn()과 같은 언어, 장면형용으로 짧게) ----------
 // 패널이 걷히기 전에(오버레이 아래) 3D 젤리 U 등장 포즈를 걸고 제목·오브·내비·스토어 등장을 예약한다 → 걷힐 때 이미 들어오는 중
-const INK = '#1B1030';
 const ENTER = 0.8;     // U 등장 길이(s, 실제 시간). 끝 포즈 = 홈 → 이후 jelly.intro.end()로 이음매 없이 일반 모드
 const HERO = { orb: 0.18, orbDur: 0.7, h1: 0.22, nav: 0.2, store: 0.24 };   // 핸드오프 기준 지연(s)
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -241,6 +241,8 @@ export function createShell({ kind }) {
     const add = (el, kf, o) => { if (el) heroAnims.push(el.animate(kf, { fill: 'backwards', ...o })); };
     const lag = +hand.heroDelay || 0;      // (선택) 제목·오브·내비·스토어 등장만 뒤로 미룬다(s). 장면 U 착지에 글자 팝을 맞출 때
     const ms = (s) => Math.round((s + lag) * 1000);
+    // 색은 is-pop(inline-block) 전에 잰다(글자 위치는 커닝 off라 두 상태가 같다)
+    const tint = mobile && title && !hand.quiet ? new Map(titleTint([...title.querySelectorAll('.c-hero__ch')], title).map((q) => [q.el, q.color])) : null;
     title?.parentElement.classList.add('is-pop');
     add(stage?.querySelector('.c-hero__orb'), [{ scale: '0' }, { scale: '1' }], { duration: Math.round(HERO.orbDur * 1000), delay: ms(HERO.orb), easing: E_SOFT });
     units.forEach((el, i) => {
@@ -253,6 +255,14 @@ export function createShell({ kind }) {
       add(el, [{ transform: 'translate3d(0, .15em, 0) scaleY(.6)' }, { transform: 'none' }], { duration: 550, delay: d, easing: E_POP });
       add(el, [{ scale: '.6 1' }, { scale: '1 1' }], { duration: 550, delay: d, easing: P3OUT });
       add(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: d });
+      if (tint) {
+        // 모바일: 단어 통째 4색 깜빡임(steps) 대신 글자마다 U 그라데이션 자리 색으로 들어와 잉크로 천천히 식는다(왼→오른쪽 물결)
+        el.querySelectorAll('.c-hero__ch').forEach((ch, j) => {
+          const c = tint.get(ch) || INK;
+          add(ch, [{ color: c }, { color: c, offset: 0.38, easing: 'cubic-bezier(.45,0,.25,1)' }, { color: INK }], { duration: 980, delay: d + 60 + j * 14 });
+        });
+        return;
+      }
       const k = i % 4;
       add(el, [0, 1, 2, 3].map((j) => ({ color: B[(k + j) % 4], easing: 'steps(1, end)' })).concat({ color: INK }), { duration: 480, delay: d });
     });

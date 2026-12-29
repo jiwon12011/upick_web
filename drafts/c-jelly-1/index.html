@@ -30,16 +30,17 @@
       addEventListener('load', function () { (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { 'requestIdleCallback' in window ? requestIdleCallback(unLite, { timeout: 1000 }) : unLite(); }); });
       setTimeout(unLite, 4000);
       try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
-      /* earth(기본): 영상 요청을 가장 먼저(대역폭 독점). 데이터 절약·2g/3g이면 만들지 않는다 → 장면이 영상 없는 폴백으로 간다(js/intro-earth.js) */
+      /* earth(기본): 영상 요청을 가장 먼저(대역폭 독점). 데이터 절약·2g이면 만들지 않는다 → 장면이 영상 없는 폴백으로 간다(js/intro-earth.js).
+         3g는 막지 않는다: 모바일 Chrome의 effectiveType은 보수적이라 멀쩡한 LTE도 '3g'로 자주 잡힌다. 느리면 intro-earth.js가 기다렸다가(상한 6s) 멈춘 프레임 위로 넘어간다 */
       var lite = false, iv = p.get('introv'), old = iv === '1' || iv === '2' ? iv : '';
       if (v === 'earth') {
-        try { var cn = navigator.connection; lite = !!cn && (cn.saveData || /^(slow-2g|2g|3g)$/.test(cn.effectiveType)); } catch (e) {}
+        try { var cn = navigator.connection; lite = !!cn && (cn.saveData || /^(slow-2g|2g)$/.test(cn.effectiveType)); } catch (e) {}
         if (!lite) {
           var vd = document.createElement('video'), sc = document.createElement('source');
           vd.muted = true; vd.defaultMuted = true; vd.playsInline = true; vd.preload = 'auto'; vd.setAttribute('muted', ''); vd.setAttribute('playsinline', '');
           /* 기본 영상(4.00s, H.264, faststart). 가로 화면: u4(1080p 3.6MB), downlink < 5Mbps면 u4-m(720p 1.3MB).
-             세로 화면(폭 ≤1100px): 카메라 이동을 구워 넣은 세로 영상 — 폭 <600px은 u4-v(996×2160 2.4MB), 그 위(태블릿)는 u4-t(1248×1664 2.5MB).
-             connection 정보가 없으면(Safari·Firefox) 빠른 회선으로 본다. 2g/3g·saveData는 영상 없음. poster = 각 영상의 첫 프레임.
+             세로 화면(폭 ≤1100px): 카메라 이동을 구워 넣은 세로 영상 — 폭 <600px은 u4-v(886×1920 2.3MB), 그 위(태블릿)는 u4-t(1248×1664 2.3MB). 세로 둘은 H.264 High L4.0·yuv420p(tv)로 인코딩 — 긴 변 2160·L4.2·풀레인지(yuvj)는 일부 안드로이드 하드웨어 디코더가 거부한다.
+             connection 정보가 없으면(Safari·Firefox) 빠른 회선으로 본다. 2g·saveData는 영상 없음. 자동재생이 막히면(iOS 저전력 모드) 포스터 위로 연출(js/intro-earth.js). poster = 각 영상의 첫 프레임.
              비교용 ?introv=1 → 예전 u(720p), ?introv=2 → 예전 u2(1080p HEVC, 못 디코드하면 <source type>(codecs)로 u) */
           var fast = true;
           try { var cx = navigator.connection; if (cx && typeof cx.downlink === 'number' && cx.downlink > 0) fast = cx.downlink >= 5; } catch (e) {}
@@ -96,11 +97,11 @@
   <meta name="twitter:image:alt" content="UPICK 젤리 U와 로고, 글로벌 팬덤 플랫폼 UPICK, New world created by the choice U make">
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">   <!-- 둥근 모서리(지원 브라우저). Safari는 위 webp -->
-  <!-- jsdelivr 연결 2벌: crossorigin(폰트 파일·GSAP·three 모듈) / 익명 아님(Pretendard CSS = no-cors 요청은 다른 연결 풀을 쓴다) -->
+  <!-- jsdelivr 연결(crossorigin: GSAP·three 모듈) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <!-- 렌더 차단 폰트 CSS를 GSAP 미리받기보다 먼저 요청 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 본문 글꼴 Pretendard Variable 자체 호스팅 1파일(css/fonts.css · assets/fonts) — 스크롤 도중 조각 폰트 도착 → 문서 전체 재배치 제거 -->
+  <link rel="preload" href="assets/fonts/PretendardVariable-ksx.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <!-- 히어로 제목 전용 디스플레이 폰트 Nunito 800(css/hero.css .c-hero__title). text= 로 제목 글자+공백만 서브셋(수 KB) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -667,6 +668,8 @@
               <defs><clipPath id="reward-shape"><path d="M18.6353 543.38C60.8854 397.409 187.636 378.202 260.613 232.23C372 13.2725 571.728 -36.6651 759.932 28.638C940.456 86.2584 1044.16 136.196 1228.52 67.0516C1428.25 -25.1411 1578.05 28.638 1647.18 182.292C1739.37 370.519 1716.32 593.318 1631.82 739.29C1535.8 912.151 1355.27 1012.03 1151.71 942.882C963.501 873.738 832.91 816.117 613.978 885.262C379.682 962.089 122.34 915.993 41.6808 823.8C-4.41019 766.18 -7.91036 635.08 18.6353 543.38Z" data-d-m="M64 0H836A64 64 0 0 1 900 64V1136A64 64 0 0 1 836 1200H64A64 64 0 0 1 0 1136V64A64 64 0 0 1 64 0Z"/></clipPath></defs>
               <image data-billboard-img x="0" y="0" width="1709" height="967" preserveAspectRatio="xMidYMid slice"/>
             </svg>
+            <!-- 폰(≤767) 풀백 사진: 합성 전용(js/dock.js가 창·사진 transform만 쓴다, css/dock.css). SVG <image>는 데스크톱만 — 폰은 아래 스크립트가 이 img에 src를 준다 -->
+            <div class="c-reward__pan" aria-hidden="true"><div class="c-reward__pan-win"><img class="c-reward__pan-img" alt="" width="2560" height="1440" decoding="async"></div></div>
             <span class="c-reward__chip" aria-hidden="true">뉴욕 타임스퀘어</span>
             <!-- 모바일(≤767px)은 둥근 사각 세로 카드: viewBox 900×1200 라운드 사각(data-viewbox-m · data-d-m)으로 바꾼다. 리본 접점·리빌은 같은 경로 코드가 이 윤곽을 읽는다.
                              SVG viewBox/d는 CSS로 못 바꿔 여기서 1회 + 브레이크포인트 넘을 때 교체(데스크톱은 마크업 값 그대로).
@@ -675,6 +678,7 @@
                              리워드 근처(화면 2장 앞)에 오면 받는다 — 인트로 중 선다운로드 방지 -->
             <script>(() => {
               const img = document.querySelector('[data-billboard-img]'), svg = img && img.ownerSVGElement, path = svg && svg.querySelector('#reward-shape path');
+              const pic = document.querySelector('.c-reward__pan-img');   // 폰: 사진은 HTML img(합성 레이어) · SVG image는 비운다(이중 디코드 없음)
               if (!path) return;
               const mq = matchMedia('(max-width: 767px)');
               const desk = { vb: svg.getAttribute('viewBox'), d: path.getAttribute('d'), src: 'assets/img/home/main-reward-new-york-times-square.webp' };
@@ -688,7 +692,11 @@
                   const [, , w, h] = v.vb.split(/[\s,]+/);
                   img.setAttribute('width', v.iw || w); img.setAttribute('height', v.ih || h);
                 }
-                if (loaded && img.getAttribute('href') !== v.src) img.setAttribute('href', v.src);
+                if (!loaded) return;
+                if (mq.matches && pic) {
+                  if (img.hasAttribute('href')) img.removeAttribute('href');
+                  if (pic.getAttribute('src') !== v.src) pic.setAttribute('src', v.src);
+                } else if (img.getAttribute('href') !== v.src) img.setAttribute('href', v.src);
               };
               const load = () => { loaded = true; apply(); };
               apply();
@@ -726,7 +734,7 @@
     <!-- 5 벤토: iframe(assets/bento-reference.html)이 전부 그린다. 높이 맞춤은 js/bento-frame.js -->
     <section class="c-bento-frame" aria-label="UPICK 벤토 그리드">
       <!-- src는 js/bento-frame.js가 첫 화면이 끝난 뒤 유휴 시간에 넣는다(스크롤 도중 iframe 첫 Layout이 long task가 되지 않게) -->
-      <iframe data-src="assets/bento-reference.html?v=1228-r14" title="UPICK 벤토 그리드" data-bento-frame></iframe>
+      <iframe data-src="assets/bento-reference.html?v=1229-r15" title="UPICK 벤토 그리드" data-bento-frame></iframe>
       <noscript><iframe src="assets/bento-reference.html" title="UPICK 벤토 그리드" loading="lazy"></iframe></noscript>
     </section>
     <!-- 7 다운로드 리본과 앱 아이콘 + 제목 + 스토어 알약. 스타일 css/sections.css 4 · 진입 모션·OS 버튼 순서 js/get-motion.js

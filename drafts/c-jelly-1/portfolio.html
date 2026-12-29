@@ -31,7 +31,15 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="modulepreload" href="js/showcase/portfolio-hero.js">   <!-- 히어로 릴(LCP) 모듈을 미리 받는다(page.js의 동적 import 한 왕복 단축). youtube-ads.js는 FCP를 늦춰 미리 받지 않는다 -->
   <link rel="preconnect" href="https://i.ytimg.com">   <!-- 히어로 릴 썸네일(LCP)·리스트 썸네일 도메인. 이미지라 crossorigin 없음 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 히어로 릴 첫 줄 썸네일(LCP = 모바일 첫 줄 2번째 타일) 미리 받기. 릴은 youtube-ads.js(163KB)를 받은 뒤에야 주소를 알아 4G에서 요청이 ~4.7s로 밀렸다.
+       = js/showcase/portfolio-hero.js pick() 첫 4개(최신순·아티스트 중복 제외). 광고 데이터 순서가 바뀌면 여기 id도 바꾼다 — 어긋나면 로컬에서 portfolio-hero.js가 console.warn -->
+  <link rel="preload" as="image" href="https://i.ytimg.com/vi/b5ARjMz33ks/mqdefault.jpg" fetchpriority="high" data-reel-preload>
+  <link rel="preload" as="image" href="https://i.ytimg.com/vi/7Vdn56bk7Ik/mqdefault.jpg" fetchpriority="high" data-reel-preload>
+  <link rel="preload" as="image" href="https://i.ytimg.com/vi/z_a21nWEmnE/mqdefault.jpg" fetchpriority="high" data-reel-preload>
+  <link rel="preload" as="image" href="https://i.ytimg.com/vi/PDZ-l2UIwCk/mqdefault.jpg" fetchpriority="high" data-reel-preload>
+  <!-- 본문 글꼴 Pretendard Variable 자체 호스팅 1파일(css/fonts.css · assets/fonts) — 스크롤 도중 조각 폰트 도착 → 문서 전체 재배치 제거 -->
+  <link rel="preload" href="assets/fonts/PretendardVariable-ksx.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">

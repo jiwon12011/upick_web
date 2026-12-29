@@ -138,6 +138,7 @@ function portfolio(){
   if(featured){
     const screen=$('#feature-screen');
     const image=element('img');
+    image.loading='lazy';image.decoding='async';   // 히어로 아래 — 첫 화면 릴 썸네일(LCP)과 대역폭을 나누지 않게
     image.src=featured.poster;
     image.onerror=()=>{image.onerror=null;image.src='https://i.ytimg.com/vi/dnXXkReib34/hqdefault.jpg'};
     image.alt=featured.artist;
@@ -237,7 +238,8 @@ function portfolio(){
     const query=search.value.trim();
     const key=items.length?'c:'+pageItems.map(item=>cases.indexOf(item)).join():'e:'+selected+':'+query;
     // 옛 카드가 흐려지는 동안 새 사진을 미리 받아 둔다(교체 순간 빈 칸이 덜 보이게)
-    if(items.length)pageItems.forEach(item=>{new Image().src=ytPoster(item.poster)});
+    // 첫 그리기(seq 1)는 카드 img가 lazy로 알아서 받는다 — 여기서 미리 받으면 화면 밖 9장(모바일 sddefault ≈ 600KB)이 히어로 썸네일(LCP)과 겹쳤다
+    if(items.length&&seq>1)pageItems.forEach(item=>{new Image().src=ytPoster(item.poster)});
     swapList(grid,key,()=>{
       grid.replaceChildren(...(items.length?pageItems.map(caseCard):[emptyState(query)]));
       count.classList.toggle('sr-only',!items.length);   // 결과 없음 = 아래 빈 상태 블록이 보이는 안내, 이 줄은 낭독(aria-live)만

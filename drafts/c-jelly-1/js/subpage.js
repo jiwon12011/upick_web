@@ -6,6 +6,10 @@ import './subnav.js';   // 오른쪽 사이드 레일([data-subnav] 대상 2개 
 import { dev } from './dev.js';
 import { markOffscreen } from './inview.js';   // 푸터 빛줄기: 화면 밖 표시(모바일은 진입 때 1회 재생, css/footer-b.css)
 
+// iOS Safari는 문서에 touchstart 리스너가 하나도 없으면 :active를 적용하지 않는다 → 버튼·카드 누름 피드백(:active scale 등)이 안 보임.
+// 빈 passive 리스너 하나로 켠다(스크롤 성능 영향 없음)
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 // 필요할 때만 불러오기: 아래 둘은 첫 화면에 필요 없어서 이 진입점의 정적 의존에서 뺐다
 // → nav 등 첫 화면 모듈이 37KB 푸터 물리보다 먼저 받아지고 먼저 돈다.
 

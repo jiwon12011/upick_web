@@ -471,3 +471,32 @@ html.has-cursor #poll-detail .vote-app-link {cursor:pointer!important}
   .vote-page .podium-list.is-swap .place-1::before { animation: vote-crown .32s both, crown-breathe 3s .9s ease-in-out 1; }
 }
 @keyframes podium-swap { from { opacity: .4; translate: 0 calc(8 * var(--px)); } }
+
+/* =================== 카드 상태 한눈에: 썸네일 뱃지 · 종료 채도 · 넓은 화면 3열 =================== */
+/* 뱃지 = 썸네일 왼쪽 위 불투명 알약(어떤 배너 위에서도 읽히게 블러 없이 면 + 그림자). 진행 = 핑크 면 흰 글자(5.3:1) · 종료 = 흰 면 보조 글자 */
+.poll-badge {
+  position:absolute;z-index:1;top:calc(14 * var(--px));left:calc(14 * var(--px));
+  display:inline-flex;align-items:center;gap:.4em;box-sizing:border-box;height:2.4em;padding:0 .95em 0 .75em;
+  border-radius:calc(99 * var(--px));font-size:max(calc(12 * var(--px)),.74em);font-weight:720;line-height:1;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;
+  background:#fffffff2;color:var(--ab-ink-sub);box-shadow:0 calc(6 * var(--px)) calc(14 * var(--px)) calc(-6 * var(--px)) #2a143066;
+}
+.poll-badge[data-status=open] {background:var(--pink-ink,#C22A68);color:#fff}
+.poll-badge .vote-mark {width:1.15em;height:1.15em}
+.poll-banner.pv-src ~ .poll-badge {visibility:hidden}   /* 포스터 릴레이 중엔 배너와 함께 비운다 */
+/* 종료 투표: 글자·1위 아티스트 사진(.poll-avatar)은 그대로, 배너 사진만 거의 무채색 + 아주 살짝 밝게(어둡게 하지 않는다).
+   img에 걸어 호버 광택 애니메이션의 filter와 겹치지 않게. 모바일 목록 썸네일도 같은 배너라 같이 적용 */
+.poll-card[data-status=closed] .poll-banner > img {filter:saturate(.18) brightness(1.04)}
+/* 기간 줄 상태 아이콘은 모바일 목록 전용 — ≥768은 썸네일 뱃지가 대신한다 */
+@media(min-width:768px){ .poll-meta .poll-state {display:none} }
+/* 모바일 썸네일(128×72): 진행 중만 "D-n" 작은 알약(글줄을 늘리지 않게). 종료는 채도 + 기간 줄 체크로 충분 */
+@media(max-width:767px){
+  #poll-list .poll-badge {top:calc(5 * var(--px));left:calc(5 * var(--px));height:calc(20 * var(--px));padding:0 calc(7 * var(--px));font-size:calc(12 * var(--px));font-weight:750}
+  #poll-list .poll-badge[data-status=closed],#poll-list .poll-badge :is(.vote-mark,.poll-badge__state) {display:none}
+}
+/* ≥1280: 3열. 카드 폭 ≈ 350~520 — 제목은 두 줄까지 자연 줄바꿈, 1위 줄은 한 줄 유지 */
+@media(min-width:1280px){
+  .vote-grid {grid-template-columns:repeat(3,minmax(0,1fr));column-gap:2.6%}
+  .poll-summary strong {font-size:clamp(calc(18 * var(--px)),.8rem + .55vw,calc(24 * var(--px)));word-break:keep-all;text-wrap:balance}
+  .poll-badge {top:calc(12 * var(--px));left:calc(12 * var(--px))}
+}

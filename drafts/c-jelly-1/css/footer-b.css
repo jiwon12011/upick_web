@@ -218,3 +218,47 @@
 .upf2-mark, .upf2-mark svg { pointer-events: none; }
 .upf2-mark svg * { pointer-events: visiblePainted; }
 @media (min-width: 1024px) { .upf2-head { pointer-events: none; } }   /* 같은 이유: 내려 앉힌 워드마크 칸(z3) 자체도 통과 — 글자 path는 위 규칙으로 계속 받음 */
+
+/* =====================================================================
+   모바일(≤767) 콤팩트 푸터 — 한 화면 안에서 훑어지게 4묶음으로:
+   ① 워드마크(작게) ② SNS 7개 한 줄(360도) ③ 메뉴 한 줄 ④ 약관 링크 + 사업자 정보(2단 표, 12px) → 더미 띠(낮게).
+   더미 물리 세계·별 스티커·빛줄기는 그대로(캔버스가 푸터 전체를 덮어 아이템이 글씨 영역까지 튀어 겹치는 콘셉트 유지).
+   묶음 안 간격 4~8, 묶음 사이 14~16 → 위계가 간격으로 읽힌다. 터치 타깃: SNS·메뉴 44, 약관 링크는 줄 32 + 히트 44(위아래 빈 여백으로 확장)
+   ===================================================================== */
+@media (max-width: 767px) {
+  .upf2-inner { grid-template-columns: minmax(0, 1fr); gap: calc(16 * var(--px)); padding-top: calc(32 * var(--px)); }
+  .upf2-logo { max-width: calc(128 * var(--px)); }
+  .upf2-side { gap: 0; justify-items: stretch; padding-bottom: 0; }
+
+  /* ② SNS: 7개를 줄 폭에 고르게(양 끝 = 콘텐츠 여백). 지름 40~46(390 = 44 · 360 = 40), 원 사이 ≥6 → 히트 44(::after)가 이웃과 겹치지 않는다 */
+  .upf2-sns { flex-wrap: nowrap; justify-content: space-between; gap: 0; max-width: calc(7 * 46px + 6 * 12px); }   /* 600~767에서 원이 넓게 흩어지지 않게 */
+  .upf2-sns::before { display: none; }
+  .upf2-sns li { flex: 0 0 auto; width: clamp(36px, (100% - 6 * 6px) / 7, 46px); min-width: 0; }
+
+  /* ③ 메뉴: 한 줄 · ④ 약관: 가는 선 아래 작은 링크 — 사업자 정보와 한 묶음 */
+  .upf2-nav { display: block; margin: calc(4 * var(--px)) 0 0; }
+  .upf2-nav ul.upf2-menu { gap: 0 calc(18 * var(--px)); }
+  .upf2-nav ul.upf2-policy {
+    gap: 0 calc(14 * var(--px)); margin-top: calc(10 * var(--px)); padding: calc(6 * var(--px)) 0 0;
+    border-top: calc(1 * var(--px)) solid color-mix(in srgb, var(--ink) 12%, transparent); border-left: 0;   /* 600~767에 남는 데스크톱 세로 구분선 제거 */
+  }
+  .upf2-nav .upf2-policy a { position: relative; min-height: calc(32 * var(--px)); color: var(--sub); font-size: calc(13 * var(--px)); font-weight: 650; }
+  .upf2-nav .upf2-policy a::before { content: ""; position: absolute; inset: calc(-6 * var(--px)) 0; }   /* 히트 32 → 44 */
+  .upf2-nav .upf2-policy li + li a::after {   /* 구분점 */
+    content: ""; position: absolute; left: calc(-1 * var(--px));   /* 링크 상자는 글자보다 6 앞(패딩) → 간격 14의 가운데 */
+    top: 50%; width: calc(3 * var(--px)); height: calc(3 * var(--px));
+    border-radius: 50%; background: color-mix(in srgb, var(--ink) 30%, transparent); translate: -50% -50%;
+  }
+
+  /* 사업자 정보: 라벨 | 값 2단 표 — 줄마다 같은 시작선이라 훑기 쉽다 */
+  .upf2-legal { margin-top: calc(4 * var(--px)); font-size: calc(12 * var(--px)); line-height: 1.5; }
+  .upf2-company { margin: 0 0 calc(4 * var(--px)); color: var(--ink); }
+  .upf2-company span { margin-left: calc(6 * var(--px)); color: var(--sub); }
+  .upf2-biz { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: calc(1 * var(--px)) calc(12 * var(--px)); }
+  .upf2-biz div { display: contents; }
+  .upf2-biz dt { font-weight: 600; color: color-mix(in srgb, var(--sub) 80%, transparent); }
+  .upf2-biz dd { word-break: keep-all; text-wrap: balance; }   /* 360에서 주소가 '9층'만 다음 줄로 떨어지지 않게 */
+
+  /* 더미 띠: 낮게(더미는 바닥에서 봉긋하게 쌓이고, 튀면 위 글씨 영역까지 올라간다) */
+  .upf2-pit { height: calc(128 * var(--px)); }
+}

@@ -23,6 +23,14 @@ export function mark(name, cls = '') {
 
 export const statusLabel = poll => poll.status === 'open' ? '진행 중' : '종료';
 
+/** 남은 기간 표기: 진행 중이면 D-n / 오늘 마감, 종료면 '종료'. 남은 시간이 아니라 한국 날짜 차이로 센다(카드 뱃지·상세 공용) */
+const koreaDay = time => Math.floor((+new Date(time) + 9 * 3600000) / 86400000);
+export function dday(poll) {
+  if (poll.status !== 'open') return '종료';
+  const left = koreaDay(poll.end) - koreaDay(Date.now());
+  return left <= 0 ? '오늘 마감' : 'D-' + left;
+}
+
 /** 상태 표시: 진행 = 시계, 종료 = 체크. text가 있으면 아이콘 옆에 보인다(팝업의 D-n) */
 export function stateMark(poll, text) {
   const el = node('span', 'poll-state' + (text ? ' poll-state--text' : ''));

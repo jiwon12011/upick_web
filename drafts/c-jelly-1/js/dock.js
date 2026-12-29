@@ -57,7 +57,12 @@ const SWAP_ON = .95, SWAP_OFF = .93, SWAP_MS = 250, SWAP_BACK_MS = 120;   // 되
 // 사진 창 = 원본(정규화 0..1) 위 사각형 R을 보간. R0 = U 전광판 중심(가로 36%·세로 40%)의 3:4 · R1 = 사진 전체(카드 비율로 자름).
 // SVG 사용자 단위: 이미지 상자 2133.33×1200(style.css ≤767, viewBox 900×1200). 창 위쪽은 viewBox y 0에 붙는다(clip은 아래만).
 const PULL_R0 = { x: .20625, y: 1 / 30, w: .3125 };   // 높이는 창 비율에서 계산(3:4 → .7407)
-const IMG_W = 2133.33, IMG_H = 1200, VB_W = 900;
+// perf: 풀백은 합성만 — HTML <img>(.c-reward__pan-img, 기본 상자 = R0 클로즈업 크기, css/dock.css)의 transform과
+//   창(.c-reward__pan-win)의 세로 이동(+ 사진은 그만큼 반대로)만 매 프레임 쓴다. clip-path·SVG <image> transform(매 프레임 다시 그리기·디코드) 없음.
+//   창 아랫변 = 창 상자를 위로 e만큼 올리고(overflow 잘림이 같이 올라감) 사진을 e만큼 내린다. 윗변은 바깥 상자(.c-reward__pan)가 잡는다.
+// 교체(폰): 착지 순간 카드를 프레임 밑에 바로 깔고(전환 없음) 프레임만 짧게 걷는다 → 배경이 비치는 반투명 겹침 없음
+const PAN_SWAP_MS = 160, PAN_BACK_MS = 120;
+const FAN_IDLE_MS = 150;   // 폰: 착지 뒤 스크롤이 이만큼 멈춰야 부채를 편다(손가락이 움직이는 동안 카드가 흔들리지 않게)
 // 머묾 처음(위 섹션 1위 폰이 제목 자리를 비우기 전, pull.tm)은 리본만 걷히고 → 제목이 오른 뒤 풀백 → .75 끝 · .7~T_MOVE 착지(카드 폭으로 축소)
 const T_PULL = .75, T_LAND = .7;
 const LEAD_ON = .74, LEAD_OFF = .68, CHIP_ON = .8, CHIP_OFF = .7;   // 리드 줄 마스크 · 칩(풀백 진행 k 기준) 히스테리시스
@@ -93,7 +98,9 @@ export function mountDock({ scroll, ribbon } = {}) {
   const reduceMq = matchMedia('(prefers-reduced-motion: reduce)');
   const compactMq = matchMedia('(pointer: coarse), (max-width: 767px)');
   const phoneMq = matchMedia('(max-width: 767px)');
-  const panImg = frame.querySelector('.c-reward__vector image');   // 폰 풀백 대상(SVG <image>)
+  const panBox = frame.querySelector('.c-reward__pan');             // 폰 풀백(합성 전용): 바깥 상자 · 창 · 사진
+  const panWin = panBox?.querySelector('.c-reward__pan-win');
+  const panImg = panBox?.querySelector('.c-reward__pan-img');
   const chip = frame.querySelector('.c-reward__chip');               // 폰 풀백 끝 장소 칩(없어도 동작)
   if (reduceMq.matches) { reveal(); return; }   // 정적 최종 상태(CSS 기본값)
 
@@ -103,7 +110,8 @@ export function mountDock({ scroll, ribbon } = {}) {
   let fanned = false, fanDone = false, token = 0, anims = [];
   let lastT = 0, shapeT = null, lastY = 0, warm = false;
   let pins = [], pinKey = '', pinH = 0;   // 화면 고정 애니메이션 · 마지막 apply에서 그 몫으로 뺀 px
-  const last = { tf: null, op: null, zoom: null, will: null, tile: null, tileTf: null, wait: null, clip: null, swap: null, pan: null, pin: null, chipTf: null };
+  let fanTimer = 0, n0Top = null;         // 폰 부채 유휴 대기 · 되감기 재무장 판정용 제목 문서 y(소비 뒤 1회 읽어 캐시)
+  const last = { tf: null, op: null, zoom: null, will: null, tile: null, tileTf: null, wait: null, clip: null, swap: null, pan: null, pin: null, chipTf: null, win: null, rad: null };
 
   // #fans 실제 제목을 두 덩어리(앞 절반 단어 · 뒤 절반)로 나눈다. 글자는 그대로(textContent 동일 → 낭독·흐름 표시 이름 불변).
   // 다른 모듈이 이미 제목을 쪼갰으면(자식 요소 있음) 건드리지 않고 이 연출만 뺀다(축소·도킹은 그대로)
@@ -135,13 +143,15 @@ export function mountDock({ scroll, ribbon } = {}) {
 
   // 폰 풀백 인라인 상태 비우기(경로 전환·연출 끝)
   function clearPull() {
-    if (panImg) panImg.style.transform = '';
+    if (panImg) { panImg.style.transform = ''; panImg.style.willChange = ''; }
+    if (panWin) { panWin.style.transform = ''; panWin.style.willChange = ''; panWin.style.borderRadius = ''; }
+    if (panBox) panBox.style.borderRadius = '';
     if (head && (pinDy || head.style.transform)) { head.style.transform = ''; head.style.position = ''; head.style.zIndex = ''; }
     pinDy = 0; leadOn = false; chipOn = false;
     frame.classList.remove('is-chip');
     if (chip) chip.style.transform = '';
     section.classList.remove('is-lead-wait', 'is-ctl-wait');
-    last.pan = last.pin = last.chipTf = null;
+    last.pan = last.pin = last.chipTf = last.win = last.rad = null;
   }
 
   // ---------- 화면 고정(스크롤 타임라인) ----------
@@ -195,7 +205,7 @@ export function mountDock({ scroll, ribbon } = {}) {
       const phase = clamp(-x / loop, 0, .9999);
 
       const compact = compactMq.matches;
-      const pan = phoneMq.matches && !!panImg && !!hr;   // 폰: 풀백 리빌 + 카드 착지. 터치 태블릿은 크로스페이드
+      const pan = phoneMq.matches && !!panImg && !!panWin && !!hr;   // 폰: 풀백 리빌 + 카드 착지. 터치 태블릿은 크로스페이드
       const W = sr.width, H = sr.height;
       const cx = sr.left + W / 2, cy = sr.top + sy + H / 2;
       const tileCx = st.left + st.width / 2, tileCy = st.top + sy + padTop + th / 2;
@@ -309,6 +319,7 @@ export function mountDock({ scroll, ribbon } = {}) {
   function finish() {
     consumed = true;
     token++;
+    clearTimeout(fanTimer); fanTimer = 0; n0Top = null;
     anims.forEach((a) => a.cancel());
     anims = [];
     unpin();
@@ -347,11 +358,17 @@ export function mountDock({ scroll, ribbon } = {}) {
       const P = m.pull, k = easePull(clamp((t - P.tm) / (T_PULL - P.tm)));
       const rx = lerp(P.R0.x, P.R1.x, k), ry = lerp(P.R0.y, P.R1.y, k), rw = lerp(P.R0.w, P.R1.w, k), rh = lerp(P.R0.h, P.R1.h, k);
       const wh = m.W * (rh * 9) / (rw * 16);                     // 창 높이(스케일 전 px) — 비율이 R과 같다
-      const sg = VB_W / (rw * IMG_W);
-      const it = `translate(${(-rx * IMG_W * sg).toFixed(2)}px,${(-ry * IMG_H * sg).toFixed(2)}px) scale(${sg.toFixed(5)})`;
+      // 사진: 기본 상자(폭 W / R0.w, 16:9) 기준 배율 kk ≤ 1 → 클로즈업이 원래 크기라 축소만(합성 텍스처 확대 흐림 없음)
+      const e = Math.max(0, m.H - wh), Wb = m.W / PULL_R0.w, kk = PULL_R0.w / rw;
+      const wt = e > .01 ? `translate3d(0,${(-e).toFixed(2)}px,0)` : '';
+      if (wt !== last.win) { panWin.style.transform = wt; last.win = wt; }
+      const it = `translate3d(${(-rx * Wb * kk).toFixed(2)}px,${(-ry * Wb * 9 / 16 * kk + e).toFixed(2)}px,0) scale(${kk.toFixed(5)})`;
       if (it !== last.pan) { panImg.style.transform = it; last.pan = it; }
       const L = easeLand(clamp((t - T_LAND) / (T_MOVE - T_LAND)));
       const s = lerp(1, m.sEnd, L);
+      // 모서리: 프레임이 s배로 줄어도 화면 반경 = 카드 반경(스케일 전 값 tileR / s). 착지 구간에서만 바뀌고 .5px 단위로만 쓴다
+      const rad = t > 0 ? Math.round(m.tileR / s * 2) / 2 : null;
+      if (rad !== last.rad) { const v = rad === null ? '' : `${rad}px`; panBox.style.borderRadius = v; panWin.style.borderRadius = v; last.rad = rad; }
       // 창 윗변(화면) = 묶음 윗변 + G. 묶음은 지금 보이는 창 높이(wh × s)로 가운데 정렬 · 리본 대기로 머묾이 늦게 시작했으면(P0 ≠ g0 + G) 풀백 동안 그 차이를 걷는다
       // 착지 구간(w)에서 카드 윗변으로 옮겨 붙는다 → 교체 순간 사진과 카드가 같은 자리(어긋난 이중 노출 없음), 그 뒤로는 카드와 함께 올라간다
       const w = clamp((t - T_LAND) / (T_MOVE - T_LAND)) ** 2;
@@ -360,7 +377,6 @@ export function mountDock({ scroll, ribbon } = {}) {
         const tx = L * (m.tileCx - m.cx);
         const ty = Yw - (m.cy - y) + s * m.H / 2 - pinH;
         tf = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
-        clip = `inset(0 0 ${Math.max(0, m.H - wh).toFixed(2)}px round ${(m.tileR / s).toFixed(2)}px)`;
         swap = last.swap ? t >= SWAP_OFF : t >= SWAP_ON;
         op = swap ? '0' : '';
         tile = swap ? '1' : '0';
@@ -429,13 +445,24 @@ export function mountDock({ scroll, ribbon } = {}) {
     if (op !== last.op) { frame.style.opacity = op; last.op = op; }
     if (clip !== last.clip) { frame.style.clipPath = clip; last.clip = clip; }
     if (zoom !== last.zoom) { frame.classList.toggle('is-zooming', zoom); last.zoom = zoom; }
-    if (will !== last.will) { frame.style.willChange = will ? 'transform, opacity' : ''; last.will = will; }
+    if (will !== last.will) {
+      frame.style.willChange = will ? 'transform, opacity' : '';
+      // 폰 풀백 레이어: 클로즈업(배율 1)에서 레이어가 잡히도록 머묾 전부터 · 끝나면 풀어 최종 크기로 다시 선명하게 래스터
+      if (m.pan) { panWin.style.willChange = will ? 'transform' : ''; panImg.style.willChange = will ? 'transform' : ''; }
+      last.will = will;
+    }
     if (swap !== last.swap) {
       // 교체 방식일 때만 시간 전환을 건다(터치 태블릿 크로스페이드는 스크롤 직결 그대로)
       const z = !m.compact || m.pan;
       const ms = swap ? SWAP_MS : SWAP_BACK_MS;
-      frame.style.transition = z ? `opacity ${ms}ms var(--ease-flow) ${swap ? 60 : 0}ms` : '';
-      dockSlide.style.transition = z ? `opacity ${ms}ms var(--ease-flow) ${swap ? 0 : 40}ms` : '';
+      if (m.pan) {
+        // 폰: 카드는 즉시 깔고(밑) 프레임만 160ms 걷는다 / 되감기: 프레임이 120ms에 다 덮은 뒤 카드를 뺀다
+        frame.style.transition = `opacity ${swap ? PAN_SWAP_MS : PAN_BACK_MS}ms var(--ease-flow)`;
+        dockSlide.style.transition = swap ? 'none' : `opacity 0s linear ${PAN_BACK_MS}ms`;
+      } else {
+        frame.style.transition = z ? `opacity ${ms}ms var(--ease-flow) ${swap ? 60 : 0}ms` : '';
+        dockSlide.style.transition = z ? `opacity ${ms}ms var(--ease-flow) ${swap ? 0 : 40}ms` : '';
+      }
       last.swap = swap;
     }
     if (tile !== last.tile) { dockSlide.style.opacity = tile; last.tile = tile; }
@@ -570,15 +597,16 @@ export function mountDock({ scroll, ribbon } = {}) {
   function canRearm(t, y) {
     if (!rlBase || !m || t > 0 || (revealState.on && revealState.rv > 0)) return false;
     if (carousel.querySelector('video') || carousel.contains(document.activeElement)) return false;
-    const n0 = rlBase.parts[0].getBoundingClientRect();
-    if (n0.top < m.vh) return false;   // 원래 제목이 아직 화면 안
+    // perf: 제목 자리는 소비 뒤 처음 필요할 때 한 번만 읽는다(매 프레임 rect 읽기 = 리본·폰 쓰기 뒤 강제 레이아웃). 소비 뒤엔 변형이 없어 문서 y가 고정
+    if (!n0Top) { const r = rlBase.parts[0].getBoundingClientRect(); n0Top = { top: r.top + window.scrollY, h: r.height }; }
+    if (n0Top.top - y < m.vh) return false;   // 원래 제목이 아직 화면 안
     const oy = revealState.on ? revealState.oy : .1;
-    return (m.cy - y) - m.H / 2 + m.H * oy - n0.height * 3 > m.vh;   // 쌓인 덩어리 1(배율 포함 여유)도 화면 아래 밖
+    return (m.cy - y) - m.H / 2 + m.H * oy - n0Top.h * 3 > m.vh;   // 쌓인 덩어리 1(배율 포함 여유)도 화면 아래 밖
   }
   function rearm() {
     awayIo?.disconnect(); awayIo = null;
     frame.style.opacity = ''; frame.style.transition = '';
-    consumed = false; primed = true; inited = false; fanned = false; fanDone = false; lastT = 0; shapeT = null; warm = false; token++;
+    consumed = false; primed = true; inited = false; fanned = false; fanDone = false; lastT = 0; shapeT = null; warm = false; token++; n0Top = null;
     Object.keys(last).forEach((k) => { last[k] = null; });
     rl = makeRl();
     layout();
@@ -641,9 +669,19 @@ export function mountDock({ scroll, ribbon } = {}) {
       if (s >= 1 && !fanned) {
         // 빠른 스크롤·점프로 스테이지 절반 이상이 이미 화면 위로 지나갔으면 펼침은 아무도 못 본다 → 최종 상태
         if (y > m.stageMid) { finish(); return; }
-        fan();
+        if (m.pan) {
+          // 폰: 스크롤이 FAN_IDLE_MS 멈춘 뒤 편다(스크롤마다 다시 잰다). 그 사이 되감으면(s < 1) 취소
+          clearTimeout(fanTimer);
+          fanTimer = setTimeout(() => {
+            fanTimer = 0;
+            if (consumed || fanned || lastT < 1 || !m) return;
+            if (lastY > m.stageMid) { finish(); return; }
+            fan();
+          }, FAN_IDLE_MS);
+        } else fan();
       } else if (fanned && !fanDone && y > m.stageMid + m.vh * .5) { finish(); return; }   // 펼치는 중 스테이지를 지나쳐 버림
       else if (fanned && s < T_MOVE) unfan();   // 프레임이 다시 타일 위를 완전히 덮는 지점까지 되감으면 덱으로
+      if (fanTimer && s < 1) { clearTimeout(fanTimer); fanTimer = 0; }   // 폰 부채 대기 중 되감음
       settle();
       return !consumed && s !== t ? 'again' : undefined;
     } catch {

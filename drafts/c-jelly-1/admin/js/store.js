@@ -6,7 +6,7 @@ import { RESOURCES, SETTINGS, TEXT_PAGES, settingFields, textItems, validate } f
 const clone = (v) => structuredClone(v);
 // 비교할 때는 빈 값과 자동으로 만들어지는 값을 빼고 본다(썼다가 지운 칸이 "수정"으로 남지 않게)
 const core = (v, skip) => (Array.isArray(v) ? v.map((x) => core(x, skip)) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => !skip.has(k)).map((k) => [k, core(v[k], skip)]).filter(([, x]) => !(x === undefined || x === null || x === '' || x === false || (Array.isArray(x) && !x.length)))) : v);
-export const same = (a, b, name) => { const skip = new Set(name && RESOURCES[name] ? ['uid', 'posterLarge', ...RESOURCES[name].fields.filter((f) => f.auto).map((f) => f.key)] : []); return JSON.stringify(core(a, skip)) === JSON.stringify(core(b, skip)); };
+export const same = (a, b, name) => { const skip = new Set(name && RESOURCES[name] ? ['uid', 'posterLarge', 'posterMid', ...RESOURCES[name].fields.filter((f) => f.auto).map((f) => f.key)] : []); return JSON.stringify(core(a, skip)) === JSON.stringify(core(b, skip)); };
 
 export const live = {};    // 지금 사이트에 나가 있는 내용
 export const data = {};    // 고치는 중인 내용
@@ -72,7 +72,7 @@ export function importDraft(file) {
   if (!file || typeof file !== 'object' || Array.isArray(file)) throw new Error('관리자에서 받은 파일이 아니에요');
   const next = {};
   for (const [n, r] of Object.entries(RESOURCES)) if (Array.isArray(file[n])) {
-    const keys = new Set(['id', 'posterLarge', ...r.fields.map((f) => f.key)]);
+    const keys = new Set(['id', 'posterLarge', 'posterMid', ...r.fields.map((f) => f.key)]);
     next[n] = file[n].filter((x) => x && typeof x === 'object' && typeof x.id === 'string').map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => keys.has(k))));
   }
   if (file.settings) next.settings = { ...live.settings, ...text(file.settings, Object.keys(live.settings)) };

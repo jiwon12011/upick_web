@@ -564,8 +564,8 @@
 @media (max-width: 767px) {
   /* 낮은 화면(320×568~640)에서 제목이 화면 아래(안전 영역 포함)에 붙지 않게 아래 한도: 간격 ≥ 28px.
        제목 높이 = 2줄 × 1.05 × 글자 크기 */
-  /* 모바일 제목 30–36px. 카피·U 홈을 68%로(js/jelly-hero.js 홈 .65와 짝) */
-  .c-hero__copy { --copy-max: calc(100% - calc(28 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)) - 2.1 * clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px)))); top: min(68%, var(--copy-max)); padding: 0 max(calc(10 * var(--px)), 3.5vw); }   /* 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
+  /* 모바일 제목 30–36px. 카피 69% · U 홈 .62H(js/jelly-hero.js) → U와 제목 사이 6.5% H 간격(U와 글자가 붙어 보이지 않게) */
+  .c-hero__copy { --copy-max: calc(100% - calc(28 * var(--px)) - max(calc(12 * var(--px)), env(safe-area-inset-bottom)) - 2.1 * clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px)))); top: min(69%, var(--copy-max)); padding: 0 max(calc(10 * var(--px)), 3.5vw); }   /* 좌우 3.5vw: 320에서 30px 둘째 줄(≈295px)이 들어가 2줄 유지(6vw면 3줄) */
   .c-hero__title { font-size: calc(clamp(calc(30 * var(--px)), 8.4vw, calc(36 * var(--px))) * min(var(--tk), 1)); }   /* 배율 >1 폰트도 모바일은 원래 크기 한도(아래 --copy-max 계산과 같은 값) */
   .c-hero__orb { top: 36%; width: 130vw; margin: -65vw 0 0 -65vw; }
   /* 모바일: 원판·카드 덱·응원색 칩·pin 없이 '소개 한 장'. 일반 흐름(height auto) — 스크롤 연출 없음.

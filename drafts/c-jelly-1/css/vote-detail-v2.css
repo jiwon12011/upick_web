@@ -102,25 +102,166 @@
 .vd2-board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; margin: calc(4 * var(--px)) 0 calc(16 * var(--px)) }
 #poll-detail.vd2-on .vd2-board-head h3 { margin: 0; font-size: 1.12em; letter-spacing: -.03em }
 .vd2-asof { font-size: max(calc(12 * var(--px)), .78em); color: var(--ab-ink-sub); font-variant-numeric: tabular-nums }
-/* 앱 투표 화면과 같은 한 줄 목록: 순위 · 링 사진 · 뱃지+이름+그룹 / 득표수. 하트(투표 버튼)는 웹에서 투표할 수 없어 넣지 않는다 */
+/* 현황 크기 변수. 기본(모바일 시트·768~1023 한 단)은 고정값,
+   ≥1024 2단에서는 오른쪽 단 높이(container cqh)에 맞춰 줄고 늘어 단 안에서 스크롤 없이 다 들어간다(아래 ≥1024 블록) */
+.vd2-board {
+  --head-gap: calc(16 * var(--px));
+  --lead-ring: calc(84 * var(--px)); --lead-pad: calc(16 * var(--px)); --lead-gap: calc(10 * var(--px));
+  --row-ring: calc(44 * var(--px)); --row-pad: calc(6 * var(--px));
+  --face-1: calc(96 * var(--px)); --face: calc(72 * var(--px)); --pod-top: calc(30 * var(--px)); --pod-ring-gap: calc(10 * var(--px));
+  --step-1: calc(62 * var(--px)); --step-2: calc(40 * var(--px)); --step-3: calc(28 * var(--px)); --step-gap: calc(12 * var(--px));
+  --t-face: calc(40 * var(--px)); --t-pad: calc(10 * var(--px)); --t-gap: calc(20 * var(--px)); --note-gap: calc(18 * var(--px));
+}
+.vd2-board-head { margin-bottom: var(--head-gap) }
+/* 2위부터: 앱 투표 화면과 같은 한 줄 목록(1위 카드 아래라 얇고 촘촘하게): 순위 · 링 사진 · 뱃지+이름+그룹 / 득표수. 하트(투표 버튼)는 웹에서 투표할 수 없어 넣지 않는다 */
 .vd2-list { list-style: none; margin: 0; padding: 0 }
 .vd2-row {
-  --ring: calc(56 * var(--px));
-  display: grid; align-items: center; grid-template-columns: calc(32 * var(--px)) auto minmax(0, 1fr); gap: calc(2 * var(--px)) calc(14 * var(--px));
-  padding: calc(8 * var(--px)) 0; border-top: calc(1 * var(--px)) solid var(--ab-rule);
+  --ring: var(--row-ring);
+  display: grid; align-items: center; grid-template-columns: calc(28 * var(--px)) auto minmax(0, 1fr); gap: 0 calc(12 * var(--px));
+  padding: var(--row-pad) 0; border-top: calc(1 * var(--px)) solid var(--ab-rule);
 }
 .vd2-rank { grid-row: 1 / 3; position: relative; display: grid; place-items: center; font-variant-numeric: tabular-nums }
-.vd2-rank b { display: grid; place-items: center; width: calc(28 * var(--px)); height: calc(28 * var(--px)); border-radius: 50%; font-size: calc(14 * var(--px)); font-weight: 760; color: var(--ab-ink-sub) }
+.vd2-rank b { display: grid; place-items: center; width: calc(26 * var(--px)); height: calc(26 * var(--px)); border-radius: 50%; font-size: calc(13 * var(--px)); font-weight: 760; color: var(--ab-ink-sub) }
 .vd2-row[data-rank] .vd2-rank b { background: var(--ab-lav); color: var(--ab-ink) }
 .vd2-row[data-rank="1"] .vd2-rank b { background: var(--ab-accent-ink); color: #fff }
 .vd2-rank .vote-mark--crown { position: absolute; bottom: calc(50% + calc(16 * var(--px))); width: calc(19 * var(--px)); height: calc(16 * var(--px)) }
 .vd2-row .vote-ring { grid-row: 1 / 3 }
 .vd2-who { align-self: end; display: flex; align-items: center; gap: .4em; min-width: 0 }
 .vd2-who > * { flex: none }
-.vd2-who strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.06em; font-weight: 700; letter-spacing: -.03em }
+.vd2-who strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1em; font-weight: 700; letter-spacing: -.03em }
 .vd2-who .vote-group { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .vd2-who .vote-mark--badge { width: calc(19 * var(--px)); height: calc(21 * var(--px)) }
-.vd2-votes { grid-column: 3; align-self: start; font-size: .92em; font-variant-numeric: tabular-nums; color: var(--ab-ink-sub) }
+.vd2-votes { grid-column: 3; align-self: start; font-size: .88em; font-variant-numeric: tabular-nums; color: var(--ab-ink-sub) }
+/* 윗순위와 차이(진행 중만): 득표수 옆 작은 보조 숫자. 좁으면 득표수 아래로 내려간다(inline-block 줄바꿈) */
+.vd2-gap { display: inline-block; margin-left: .6em; font-size: .8em; font-weight: 400; letter-spacing: -.01em; white-space: nowrap; color: #928682 }   /* 득표수(--ab-ink-sub)보다 한 톤 흐리게 — 흰 바탕 3.5:1 · 크림 3.3:1 */
+/* 1위 글자 그라데이션(진행 중 1위 줄 · 종료 시상대 1위 공용): 진한 핑크 → 보라. 파스텔 아님 —
+   양 끝 모두 흰 바탕 5:1 이상(#C22A68 · #7E3DBF), 1위 줄 옅은 바탕 위에서도 4.5 이상.
+   background-clip:text 미지원이면 단색 --pink-ink. 투표별 색(--poll-color)은 너무 옅은 경우가 있어 쓰지 않는다 */
+#poll-detail.vd2-on { --vd2-top-grad: linear-gradient(100deg, var(--pink-ink, #C22A68) 10%, #7E3DBF 90%) }
+:is(.vd2-lead-who strong, .vd2-lead-votes, .vd2-row[data-rank="1"] .vd2-who strong, .vd2-row[data-rank="1"] .vd2-votes, .vd2-place[data-place="1"] .vd2-place-who strong, .vd2-place[data-place="1"] .vd2-place-votes) { color: var(--pink-ink, #C22A68) }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  :is(.vd2-lead-who strong, .vd2-lead-votes, .vd2-row[data-rank="1"] .vd2-who strong, .vd2-row[data-rank="1"] .vd2-votes, .vd2-place[data-place="1"] .vd2-place-who strong, .vd2-place[data-place="1"] .vd2-place-votes) {
+    background: var(--vd2-top-grad); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  }
+}
+/* 진행 중 1위 카드(js leadCard): 핑크→라벤더 옅은 면 + 큰 링 사진(왕관·순위 표식·반짝임) + 큰 그라데이션 이름·득표수.
+   종료 시상대 1위와 같은 말투(같은 그라데이션 글자 · 핑크 그림자 링 · 금색 왕관) */
+.vd2-lead {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(20 * var(--px));
+  margin: 0 0 var(--lead-gap); padding: var(--lead-pad) calc(20 * var(--px)) var(--lead-pad) calc(18 * var(--px));
+  border-radius: calc(22 * var(--px));
+  background: radial-gradient(90% 130% at 0% 0%, #FFE2EC 0, transparent 60%), linear-gradient(110deg, #FFF1F5 0%, #F3ECFC 100%);
+  box-shadow: 0 0 0 calc(1 * var(--px)) #F4D5E3 inset, 0 calc(14 * var(--px)) calc(30 * var(--px)) calc(-20 * var(--px)) rgb(194 42 104 / .32);
+}
+.vd2-lead .vote-ring { --ring: var(--lead-ring); flex: none; filter: drop-shadow(0 calc(8 * var(--px)) calc(14 * var(--px)) rgb(194 42 104 / .22)) }
+.vd2-lead .vote-face .vote-art-label { font-size: calc(var(--lead-ring) * .3) }
+/* 왕관은 링 위 가운데에 반쯤 걸치고, 순위 '1'은 링 오른쪽 아래 메달(흰 테두리로 사진과 분리) */
+/* 링 안 svg 공용 규칙(.vote-ring svg: 꽉 채움 + -90° 회전)을 끊는다 */
+.vd2-lead .vote-ring .vd2-lead-crown { inset: auto; transform: none; position: absolute; z-index: 3; top: calc(var(--lead-ring) * -.17); left: 50%; translate: -50% 0; width: calc(var(--lead-ring) * .34); height: calc(var(--lead-ring) * .283); filter: drop-shadow(0 calc(2 * var(--px)) calc(3 * var(--px)) rgb(120 70 0 / .25)) }
+.vd2-lead-rank { position: absolute; z-index: 3; right: -3%; bottom: -3%; display: grid; place-items: center; width: 32%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--vd2-top-grad); color: #fff; box-shadow: 0 0 0 calc(3 * var(--px)) #fff, 0 calc(4 * var(--px)) calc(10 * var(--px)) rgb(126 61 191 / .3);
+  font-size: calc(var(--lead-ring) * .17); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
+.vd2-lead-info { display: flex; flex-direction: column; gap: calc(4 * var(--px)); min-width: 0 }
+.vd2-lead-eyebrow { display: inline-flex; align-self: flex-start; align-items: center; gap: .35em; margin-bottom: calc(2 * var(--px)); padding: .28em .75em; border-radius: calc(99 * var(--px));
+  background: rgb(255 255 255 / .72); box-shadow: 0 0 0 calc(1 * var(--px)) #F1CFE0 inset;
+  font-size: max(calc(12 * var(--px)), .74em); font-weight: 750; letter-spacing: .02em; line-height: 1.2; color: var(--pink-ink, #C22A68) }
+.vd2-lead-eyebrow::before { content: ""; width: .5em; height: .5em; border-radius: 50%; background: var(--vd2-top-grad) }
+@media (prefers-reduced-motion: no-preference) { .vd2-lead-eyebrow::before { animation: vd2-live 1.6s ease-in-out 3 } }
+@keyframes vd2-live { 50% { opacity: .25 } }
+.vd2-lead-who { display: flex; flex-wrap: wrap; align-items: center; gap: calc(2 * var(--px)) .4em; min-width: 0 }
+.vd2-lead-who > * { flex: none }
+.vd2-lead-who strong { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 1.55em; font-weight: 800; letter-spacing: -.04em; line-height: 1.2; padding-bottom: .04em }
+.vd2-lead-who .vote-mark--badge { width: calc(21 * var(--px)); height: calc(23 * var(--px)) }
+.vd2-lead-who .vote-group { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9em; color: var(--ab-ink-sub) }
+.vd2-lead-votes { font-size: 1.3em; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; justify-self: start; width: fit-content }
+.vd2-lead + .vd2-row { border-top-color: transparent }
+
+/* 동률 1위가 둘 이상일 때 카드 아래 남는 1위 줄: 둥근 핑크→라벤더 옅은 면 + 이름·득표수 그라데이션 글자.
+   줄 높이·칸은 다른 줄과 같게 — 면만 좌우로 10px 내밀고(음수 여백 + 같은 안쪽 여백) 위아래 구분선은 감춘다 */
+.vd2-row[data-rank="1"] {
+  margin-inline: calc(-10 * var(--px)); padding-inline: calc(10 * var(--px));
+  border-radius: calc(16 * var(--px)); border-top-color: transparent;
+  background: linear-gradient(100deg, #FFF1F5, #F4EEFC);
+  box-shadow: 0 0 0 calc(1 * var(--px)) #F6D9E6 inset;
+}
+.vd2-row[data-rank="1"] + .vd2-row { border-top-color: transparent }
+.vd2-row[data-rank="1"] .vd2-who strong { font-weight: 800 }
+.vd2-row[data-rank="1"] .vd2-votes { font-weight: 750 }
+.vd2-row[data-rank="1"] .vote-ring { filter: drop-shadow(0 calc(4 * var(--px)) calc(8 * var(--px)) rgb(194 42 104 / .18)) }
+
+/* 1위 사진 반짝임(js shine): 사진 위 사선 빛 띠 2번 + 링 둘레 4꼭지 별 3개가 3번 반짝이고 멈춘다(무한 반복 없음).
+   transform·opacity만, 띠는 사진 원(.vote-face overflow:hidden) 안에서만. 모션 끔이면 정적(별·띠 없음) */
+.vd2-shine { position: relative }
+.vd2-shine .vote-face::after { content: ""; position: absolute; inset: -20%; z-index: 2; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .35) 42%, rgb(255 255 255 / .9) 50%, rgb(255 255 255 / .35) 58%, transparent 70%); transform: translateX(-110%) }
+.vd2-glint { position: absolute; inset: 0; pointer-events: none }
+.vd2-glint i { position: absolute; width: 26%; aspect-ratio: 1; opacity: 0; transform: scale(0);
+  background: radial-gradient(circle, #fff 0 18%, #FFD36B 30%, #FF6F8E 62%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%) }
+.vd2-glint i:nth-child(1) { top: -10%; right: -4% }
+.vd2-glint i:nth-child(2) { bottom: 0; left: -12%; width: 19% }
+.vd2-glint i:nth-child(3) { top: 34%; right: -17%; width: 15% }
+@media (prefers-reduced-motion: no-preference) {
+  .vd2-shine .vote-face::after { animation: vd2-sweep 1.6s .6s cubic-bezier(.4, 0, .2, 1) 2 }
+  .vd2-glint i { animation: vd2-twinkle 1.4s .8s ease-in-out 3 }
+  .vd2-glint i:nth-child(2) { animation-delay: 1.15s }
+  .vd2-glint i:nth-child(3) { animation-delay: 1.45s }
+}
+@media (prefers-reduced-motion: reduce) { .vd2-glint { display: none } }
+@keyframes vd2-sweep { 0% { opacity: 1; transform: translateX(-110%) } 70%, 100% { opacity: 1; transform: translateX(110%) } }
+@keyframes vd2-twinkle { 0%, 100% { opacity: 0; transform: scale(0) rotate(0) } 45% { opacity: 1; transform: scale(1.15) rotate(45deg) } 70% { opacity: .6; transform: scale(.7) rotate(70deg) } }
+
+/* ── 종료 투표: 시상대(2·1·3) + 4위부터 표 ── js/vote/detail-v2.js finalResult
+   DOM 순서 1·2·3, 보이는 칸은 grid-column으로 2·1·3. 결과 페이지 시상대(css/vote.css .podium-list)의 말투 — 가운데 1위가 크고 높게, 금색 왕관 */
+.vd2-podium {
+  list-style: none; margin: calc(8 * var(--px)) 0 0; padding: var(--pod-top) 0 0;
+  display: grid; grid-template-columns: 1fr 1.18fr 1fr; gap: calc(8 * var(--px)); align-items: end;
+}
+.vd2-place { grid-row: 1; position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center }
+.vd2-place[data-place="1"] { grid-column: 2 }
+.vd2-place[data-place="2"] { grid-column: 1 }
+.vd2-place[data-place="3"] { grid-column: 3 }
+.vd2-podium[data-count="1"] .vd2-place { grid-column: 2 }   /* 혼자면 가운데 */
+.vd2-place .vote-ring { --ring: var(--face); margin-bottom: var(--pod-ring-gap) }
+.vd2-place[data-place="1"] .vote-ring { --ring: var(--face-1); filter: drop-shadow(0 calc(8 * var(--px)) calc(14 * var(--px)) rgb(194 42 104 / .22)) }
+.vd2-place .vote-face .vote-art-label { font-size: calc(22 * var(--px)) }
+.vd2-place[data-place="1"] .vote-face .vote-art-label { font-size: calc(28 * var(--px)) }
+.vd2-crown { position: absolute; top: calc(-28 * var(--px)); width: calc(30 * var(--px)); height: calc(25 * var(--px)) }
+.vd2-place-who { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--px)); max-width: 100%; min-width: 0 }
+.vd2-place-who strong { max-width: 100%; font-size: 1.02em; font-weight: 750; letter-spacing: -.03em; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere }
+.vd2-place-who .vote-mark--badge { width: calc(17 * var(--px)); height: calc(19 * var(--px)); margin-bottom: calc(2 * var(--px)) }
+.vd2-place-who .vote-group { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vd2-place[data-place="1"] .vd2-place-who strong { font-size: 1.14em; font-weight: 800 }
+.vd2-place-votes { margin-top: calc(4 * var(--px)); font-size: .9em; font-weight: 650; color: var(--ab-ink-sub); font-variant-numeric: tabular-nums }
+.vd2-place[data-place="1"] .vd2-place-votes { font-weight: 750 }
+/* 단: 높이 1위 > 2위 > 3위. 순위 숫자는 단 위에 새긴다 */
+.vd2-step {
+  align-self: stretch; display: grid; place-items: start center; margin-top: var(--step-gap); padding-top: calc(8 * var(--px));
+  height: var(--step-2); box-sizing: border-box; border-radius: calc(14 * var(--px)) calc(14 * var(--px)) calc(4 * var(--px)) calc(4 * var(--px));
+  background: linear-gradient(180deg, var(--ab-lav), color-mix(in srgb, var(--ab-lav) 30%, transparent));
+  font-size: calc(17 * var(--px)); font-weight: 800; color: var(--ab-ink-sub); font-variant-numeric: tabular-nums;
+}
+.vd2-place[data-place="1"] .vd2-step { height: var(--step-1); background: linear-gradient(180deg, #FCE3EC, color-mix(in srgb, #EFE4FB 40%, transparent)); color: var(--pink-ink, #C22A68); font-size: calc(22 * var(--px)) }
+.vd2-place[data-place="3"] .vd2-step { height: var(--step-3); padding-top: calc(4 * var(--px)) }
+
+/* 4위부터: 순위 | 아티스트(작은 사진·이름·그룹) | 득표수 */
+.vd2-table { width: 100%; margin: var(--t-gap) 0 0; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums }
+.vd2-table thead th { padding: 0 0 calc(8 * var(--px)); font-size: max(calc(12 * var(--px)), .78em); font-weight: 600; color: var(--ab-ink-sub); text-align: left }
+.vd2-table :is(td, tbody th) { padding: var(--t-pad) 0; border-top: calc(1 * var(--px)) solid var(--ab-rule); vertical-align: middle; text-align: left; font-weight: inherit }
+.vd2-table .vd2-t-rank { width: calc(44 * var(--px)); text-align: center }
+.vd2-table td.vd2-t-rank { font-size: calc(14 * var(--px)); font-weight: 760; color: var(--ab-ink-sub) }
+.vd2-table .vd2-t-votes { width: 7.5em; text-align: right; white-space: nowrap; padding-left: calc(8 * var(--px)) }
+.vd2-table td.vd2-t-votes { font-size: .92em; color: var(--ab-ink-sub) }
+.vd2-table .vd2-t-who { padding-left: calc(6 * var(--px)) }
+.vd2-t-cell { display: flex; align-items: center; gap: calc(12 * var(--px)); min-width: 0 }
+.vd2-table .vote-face { flex: none; width: var(--t-face) }
+.vd2-table .vote-face .vote-art-label { font-size: calc(15 * var(--px)) }
+.vd2-t-name { display: flex; align-items: center; gap: .4em; min-width: 0 }
+.vd2-t-name > * { flex: none }
+.vd2-t-name strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; letter-spacing: -.03em }
+.vd2-t-name .vote-group { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vd2-t-name .vote-mark--badge { width: calc(17 * var(--px)); height: calc(19 * var(--px)) }
 .vd2-note, .vd2-empty { margin: calc(18 * var(--px)) 0 0; font-size: .8em; color: var(--ab-ink-sub); line-height: 1.6 }
 
 /* ── CTA: 공유(보조) + 앱에서 투표하기(주) ── */
@@ -154,6 +295,13 @@
   }
   .vd2-grab { display: block; position: absolute; top: calc(7 * var(--px)); left: 50%; translate: -50% 0; width: calc(40 * var(--px)); height: calc(5 * var(--px)); border-radius: calc(9 * var(--px)); background: #d9cfe0 }
   #poll-detail.vd2-on .vd2-title { font-size: calc(22 * var(--px)) }
+  .vd2-board { --face-1: calc(84 * var(--px)); --face: calc(62 * var(--px)); --lead-ring: calc(76 * var(--px)) }
+  .vd2-podium { gap: calc(6 * var(--px)) }
+  .vd2-lead { gap: calc(16 * var(--px)); padding-inline: calc(16 * var(--px)) }
+  .vd2-lead-who strong { font-size: 1.42em }
+  .vd2-place-who strong { font-size: .98em }
+  .vd2-place[data-place="1"] .vd2-place-who strong { font-size: 1.06em }
+  .vd2-place-votes { font-size: .86em }
 
   .vd2-actions {
     padding: calc(12 * var(--px)) var(--vd2-pad) calc(calc(12 * var(--px)) + env(safe-area-inset-bottom));
@@ -198,7 +346,30 @@
 @media (min-width: 1024px) {
   #poll-detail.vd2-on .vd2-board { display: flex; flex-direction: column }
   #poll-detail.vd2-on .vd2-board > * { flex-shrink: 0 }
-  #poll-detail.vd2-on .vd2-note { margin-top: auto; padding-top: calc(18 * var(--px)) }
+  #poll-detail.vd2-on .vd2-note { margin-top: auto; padding-top: var(--note-gap) }
+  /* 오른쪽 단 = 크기 컨테이너: 단 높이(cqh)에 맞춰 사진·여백·단 높이·표 줄 높이를 나눠 줘서 스크롤 없이 다 들어간다
+     (1280×720 ~ 2560×1440). 단 크기는 그리드가 정하므로 size 컨테이너여도 안전. overflow:auto는 서버가 7위 이상을 줄 때의 안전망 */
+  #poll-detail.vd2-on .vd2-board {
+    container-type: size;
+    --head-gap: clamp(calc(8 * var(--px)), 2.2cqh, calc(18 * var(--px)));
+    --lead-ring: clamp(calc(68 * var(--px)), 15.5cqh, calc(116 * var(--px)));
+    --lead-pad: clamp(calc(12 * var(--px)), 2.8cqh, calc(22 * var(--px)));
+    --lead-gap: clamp(calc(6 * var(--px)), 1.6cqh, calc(14 * var(--px)));
+    --row-ring: clamp(calc(36 * var(--px)), 7.4cqh, calc(54 * var(--px)));
+    --row-pad: clamp(calc(2 * var(--px)), 1cqh, calc(8 * var(--px)));
+    --face-1: clamp(calc(64 * var(--px)), 15cqh, calc(104 * var(--px)));
+    --face: clamp(calc(48 * var(--px)), 11cqh, calc(78 * var(--px)));
+    --pod-top: clamp(calc(20 * var(--px)), 4.6cqh, calc(32 * var(--px)));
+    --pod-ring-gap: clamp(calc(4 * var(--px)), 1.3cqh, calc(10 * var(--px)));
+    --step-1: clamp(calc(38 * var(--px)), 9cqh, calc(64 * var(--px)));
+    --step-2: clamp(calc(28 * var(--px)), 6cqh, calc(42 * var(--px)));
+    --step-3: clamp(calc(22 * var(--px)), 4.2cqh, calc(30 * var(--px)));
+    --step-gap: clamp(calc(6 * var(--px)), 1.5cqh, calc(12 * var(--px)));
+    --t-face: clamp(calc(30 * var(--px)), 5.8cqh, calc(42 * var(--px)));
+    --t-pad: clamp(calc(4 * var(--px)), 1.3cqh, calc(10 * var(--px)));
+    --t-gap: clamp(calc(8 * var(--px)), 2.4cqh, calc(20 * var(--px)));
+    --note-gap: clamp(calc(10 * var(--px)), 2.2cqh, calc(18 * var(--px)));
+  }
 }
 
 /* 모바일 가로(높이 ≤500, 667×375·844×390): 머리·하단 CTA가 화면을 다 먹지 않게

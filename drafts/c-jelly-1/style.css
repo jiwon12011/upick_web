@@ -22,7 +22,7 @@
   --ribbon-w: clamp(calc(210 * var(--px)), 21vw, calc(490 * var(--px)));   /* 1440=302px, 1920=403px(화면 비율 유지). js/ribbon.js desktopGeometry stroke와 동일 */
   --ribbon-c0: #FF9B63; /* 리본 시작색 = 전환 화면 첫 색 */
 
-  --font-body: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Pretendard Variable", Pretendard, "Pretendard Fallback", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 @supports not (animation-timing-function: linear(0, 1)) {
   :root { --ease-jelly: cubic-bezier(.34, 1.56, .64, 1); }
@@ -627,8 +627,8 @@ html.no-upattern .c-flow {
     --phone-h: calc(var(--phone-w) * 2.0992);   /* 폰 높이 = 폭 × 713.74/340 */
     /* 아래 20%는 레이아웃에서 빼고 마스크로 녹인다(세 폰 공통, 페이드 = 폰 높이 12%). 02 화면 안 Join·시트는 페이드 위로 올려 둔다(css/uplay-demo.css) */
     --phone-crop: .2;
-    --box-pb: 0px;   /* 1위 폰 잘림선 = 박스 바닥(리워드가 바로 이어 올라온다) */
-    --a-win-x: 56%;
+    --box-pb: calc(16 * var(--px));   /* 1위 폰 잘림선 아래 16 → 리워드(마진 24 + 패딩 24)까지 64: 폰 페이드와 전광판 사이 숨 쉴 자리 */
+    --a-win-x: 50%;   /* 1위 폰도 가운데(아래 .c-phone--win) */
     --a-win-y: calc(100% - var(--box-pb) - var(--phone-h) * (.5 - var(--phone-crop)));
     aspect-ratio: auto;
     display: flex;
@@ -636,7 +636,7 @@ html.no-upattern .c-flow {
     padding: calc(24 * var(--px)) 0 var(--box-pb);
   }
   .c-part { display: flex; flex-direction: column; }
-  .c-part + .c-part { margin-top: calc(20 * var(--px)); }
+  .c-part + .c-part { margin-top: calc(32 * var(--px)); }   /* 폰 페이드 끝 → 다음 카드 32(카드 → 폰 16의 2배: 단계끼리 묶임이 읽힌다) */
 
   /* 단계 설명: 흐름 속 카드. 배지·제목 한 줄, 본문 아래(빈 min-height 제거 — 글자는 opacity만 바뀌어 높이 불변) */
   .c-step {
@@ -651,10 +651,11 @@ html.no-upattern .c-flow {
     max-width: none;
     margin: 0 calc(20 * var(--px));   /* 화면 좌우 20px 고정 */
     padding: calc(14 * var(--px)) calc(18 * var(--px)) calc(16 * var(--px));
-    border: calc(1 * var(--px)) solid rgba(255, 255, 255, .7);
+    border: calc(1 * var(--px)) solid rgba(255, 255, 255, .78);
     border-radius: calc(22 * var(--px));
-    background: rgba(255, 251, 227, .62);   /* 반투명: 불투명하면 리본이 잘린 것처럼 보인다(배지는 크림 테로 분리) */
-    box-shadow: 0 calc(8 * var(--px)) calc(24 * var(--px)) calc(-14 * var(--px)) rgb(45 27 58 / .25);
+    /* 반투명 유지(불투명하면 리본이 잘린 것처럼 보인다). 글자가 놓이는 위쪽은 .8, 아래로 .7 → 리본이 비치되 글자 뒤에서는 한 톤 눌린다 */
+    background: linear-gradient(170deg, rgba(255, 251, 227, .82), rgba(255, 251, 227, .7));
+    box-shadow: inset 0 calc(1 * var(--px)) 0 rgba(255, 255, 255, .9), 0 calc(10 * var(--px)) calc(28 * var(--px)) calc(-16 * var(--px)) rgb(45 27 58 / .28);
     /* backdrop-filter 생략: 아래 리본이 스크롤마다 다시 그려져 blur 재계산이 매 프레임 생긴다 */
   }
   .c-step > :not(.c-step__badge, .c-step__title) { grid-column: 1 / -1; }
@@ -675,7 +676,7 @@ html.no-upattern .c-flow {
     position: relative;
     left: auto; top: auto;
     flex: none;
-    margin: calc(12 * var(--px)) auto calc(var(--phone-h) * var(--phone-crop) * -1);
+    margin: calc(16 * var(--px)) auto calc(var(--phone-h) * var(--phone-crop) * -1);
   }
   /* 아래 20% 페이드: 기울어진 폰 테두리가 상자 밖으로 나가므로, 원근 상자(.phone-wrap)를 위 6%·양옆 15% 넓히고 거기에 마스크를 건다
        (상자 폭에 걸면 양옆 테두리가 잘린다). .phone은 원래 자리로 되돌려 크기·원근은 그대로 */
@@ -687,7 +688,8 @@ html.no-upattern .c-flow {
             mask: var(--fade);
   }
   .c-flow .c-phone .phone { top: 5.6604%; left: 11.5385%; right: 11.5385%; bottom: 0; }
-  .c-flow .c-phone--win { left: 6%; }
+  /* 세 폰 같은 세로축(화면 가운데) + 기울기 좌우 대칭(01 −4° · 02 +4° · 03 −4°) → 지그재그가 아니라 한 줄로 흔들리는 리듬 */
+  .c-flow .c-phone--win { --rz: -4deg; }
   .c-flow .c-phone .phone__shadow { display: none; }   /* 잘린 아래쪽이라 보이지 않는다 */
 }
 
@@ -743,11 +745,34 @@ html.no-upattern .c-flow {
 
 /* 메인 flow 링크·긴 제목 */
 .c-step--vote .c-step__title { white-space: normal; }
-.c-step__link { display: inline-flex; align-items: center; gap: .8em; min-height: calc(48 * var(--px)); padding: .65em 1.2em; border: calc(1 * var(--px)) solid #ce4686; border-radius: calc(999 * var(--px)); color: var(--pink-ink-deep, #A9355A); font-size: clamp(calc(14 * var(--px)), 1.05vw, calc(20 * var(--px))); font-weight: 700; text-decoration: none; background: #fff; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 바탕 불투명(반투명이면 아래 리본이 비친다) */
-.c-step__link:focus-visible { background: var(--pink-ink-deep, #A9355A); color: white; } @media (hover: hover) { .c-step__link:hover { background: var(--pink-ink-deep, #A9355A); color: white; } }
-/* 눌림 = 스토어 버튼과 같은 결(scale, .12s), 놓으면 젤리 복귀. reduced-motion은 크기 변화 없음 */
-.c-step__link:active { scale: .97; transition-duration: .2s, .2s, .12s; }
-@media (prefers-reduced-motion: reduce) { .c-step__link:active { scale: none; } }
+/* 01 버튼: 흰 알약 대신 브랜드 틴트 알약 + 배지와 같은 분홍 원 화살표(카드의 01 배지와 짝).
+   바탕은 크림에 분홍 12%를 섞은 불투명색 — 반투명 카드·데스크톱 크림 어디서나 같은 색, 아래 리본이 비치지 않는다. 글자 #A9355A ≈ 5.6:1 */
+.c-step__link {
+  --tint: color-mix(in srgb, #CE4686 12%, #FFFBE3);
+  display: inline-flex; align-items: center; gap: .7em;
+  min-height: calc(48 * var(--px)); padding: .3em .35em .3em 1.15em;
+  border: calc(1 * var(--px)) solid color-mix(in srgb, #CE4686 22%, transparent); border-radius: calc(999 * var(--px));
+  color: var(--pink-ink-deep, #A9355A); background: var(--tint);
+  font-size: clamp(calc(14 * var(--px)), 1.05vw, calc(20 * var(--px))); font-weight: 700; letter-spacing: -.01em; text-decoration: none;
+  transition: background-color .2s var(--ease-out), color .2s var(--ease-out), border-color .2s var(--ease-out), scale .6s var(--ease-jelly);
+}
+.c-step__link > span {
+  display: grid; place-items: center; flex: none;
+  width: 2.3em; aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(145deg, #D9478F, #B82E76); color: #fff;
+  box-shadow: 0 calc(4 * var(--px)) calc(10 * var(--px)) calc(-4 * var(--px)) rgba(184, 46, 118, .55);
+  font-weight: 800; line-height: 1;
+  transition: translate .45s var(--ease-jelly), background .2s var(--ease-out), color .2s var(--ease-out);
+}
+.c-step__link:focus-visible { background: var(--pink-ink-deep, #A9355A); border-color: transparent; color: #fff; }
+.c-step__link:focus-visible > span { background: #fff; color: var(--pink-ink-deep, #A9355A); translate: calc(3 * var(--px)) 0; }
+@media (hover: hover) {
+  .c-step__link:hover { background: var(--pink-ink-deep, #A9355A); border-color: transparent; color: #fff; }
+  .c-step__link:hover > span { background: #fff; color: var(--pink-ink-deep, #A9355A); translate: calc(3 * var(--px)) 0; }
+}
+/* 눌림 = 스토어 버튼과 같은 결(scale, .12s), 놓으면 젤리 복귀. 터치는 눌린 동안 틴트가 한 단계 진해진다. reduced-motion은 크기·화살표 이동 없음 */
+.c-step__link:active { scale: .97; background: color-mix(in srgb, #CE4686 22%, #FFFBE3); transition-duration: .2s, .2s, .2s, .12s; }
+@media (prefers-reduced-motion: reduce) { .c-step__link:active { scale: none; } .c-step__link > span { transition: none; translate: none !important; } }
 /* ≥1024 설명은 <br>로 항상 2줄 → 최소 높이도 2줄(3줄이면 빈 줄이 끼어 글이 폰 중심보다 뜬다). 버튼은 설명에 붙되 행 간격 + 8.
    768~1023은 좁은 폭에서 3줄로 꺾이므로 3줄 유지 */
 @media (min-width: 1024px) {

@@ -1,4 +1,5 @@
 import {externalAwards} from './award-data.js';
+import {posterSrcset} from './poster-srcset.js';
 import '../focus.js';   // Tab 중 포커스가 화면 밖에 머물지 않게
 
 /* award-detail.html
@@ -57,14 +58,7 @@ function pending(){
  return sec;
 }
 
-// 큰 원본을 줄인 포스터(-1000h: 카드용)는 상세 히어로에서 -1600h도 후보로(레티나 데스크톱 464px 표시 → 약 930px 필요)
-// posterLarge: [경로, 폭] — -1600h가 없는 포스터(원본이 그보다 작음)는 데이터에서 큰 후보를 직접 준다
-function posterSrcset(award){
- const src=award.poster;
- if(!/-1000h\.webp$/.test(src))return {};
- const [big,bigW]=award.posterLarge||[src.replace('-1000h.webp','-1600h.webp'),1132];
- return {srcset:src+' 708w, '+big+' '+bigW+'w',sizes:'(max-width:767px) 90vw, 33vw'};
-}
+// 포스터 srcset·sizes는 head preload와 같은 계산을 쓴다(js/showcase/poster-srcset.js)
 
 function hero(award){
  const poster=h('figure',{class:'ad-poster'},
@@ -80,7 +74,10 @@ function hero(award){
    ['시상식',[award.nameKo||award.name,award.edition&&award.nameKo?' '+award.edition:''].join('')],
    ['투표 기간',period],
    ['투표 플랫폼','UPICK 앱'],
-   ['수상 부문',award.winners.length?award.winners.length+'개 부문':'발표 예정']
+   // 발표 뒤엔 수상자 섹션으로 바로 가는 링크(발표 전 '발표 예정'은 글자만)
+   ['수상 부문',award.winners.length
+     ?h('a',{class:'ad-facts__link',href:'#winners'},award.winners.length+'개 부문',h('span',{'aria-hidden':'true'},' ↓'))
+     :'발표 예정']
  ];
  const info=h('div',{class:'ad-hero__info'},
    h('a',{class:'ab-chip ad-back',href:'projects.html#awards'},'← 시상식 목록'),
@@ -115,7 +112,7 @@ function placeRows(list,perRow){
 }
 
 function winners(award){
- const sec=h('section',{class:'ad-sec','aria-labelledby':'ad-winners-h'});
+ const sec=h('section',{class:'ad-sec',id:award.winners.length?'winners':null,'aria-labelledby':'ad-winners-h'});
  const head=sectionHead('Winners','부문별 수상자',award.winners.length?'총 '+award.winners.length+'개 부문':null);
  head.querySelector('h2').id='ad-winners-h';
  sec.append(head);

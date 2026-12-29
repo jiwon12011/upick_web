@@ -170,7 +170,7 @@
     }
     .bento-item.is-dragging .blob-ring, .bento-item:focus-within .blob-ring { stroke-dashoffset:0; opacity:1; }
     /* 터치: 카드를 한 번 탭하면 PC 호버와 같은 모션(아이콘 펼침 + 테두리)을 잠깐 보여 주고 돌아온다(js: is-tapped) */
-    .bento-item.is-tapped .blob-ring { stroke-dashoffset:0; opacity:1; transition: stroke-dashoffset .75s cubic-bezier(.65,0,.35,1), opacity .12s ease; }
+    .bento-item:is(.is-tapped, .is-open) .blob-ring { stroke-dashoffset:0; opacity:1; transition: stroke-dashoffset .75s cubic-bezier(.65,0,.35,1), opacity .12s ease; }
     @media (prefers-reduced-motion: reduce) { .blob-ring { transition: opacity .2s ease !important; } }
 
     /* 카드 모서리 링크 알약 */
@@ -286,7 +286,7 @@
     @media (hover:hover) and (pointer:fine) {
       .bento-item:hover:not(.is-dragging) .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
     }
-    .bento-item:focus-within .motion-art .piece, .bento-item.is-tapped .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
+    .bento-item:focus-within .motion-art .piece, .bento-item:is(.is-tapped, .is-open) .motion-art .piece { transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--hr,0deg)) scale(var(--hs,1)); }
     .social-content, .wide-content { position:relative; z-index:2; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:calc(24 * var(--px)); }
     .card-top { display:flex; align-items:center;   /* 왼쪽 아이콘·오른쪽 버튼·점 세로 중심 맞춤 */ justify-content:space-between; gap:calc(6 * var(--px)); position:relative; z-index:4; }
     .card-actions { display:flex; gap:calc(8 * var(--px)); align-items:center; flex-shrink:0; }
@@ -413,6 +413,34 @@
     }
     @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
       .bento-item .corner-pill:active { scale: none; }
+    }
+    /* 터치 탭 = 링크 알약 펼침(js: is-open). 카드 전체를 링크로 만들면 스크롤하다 잘못 열리므로,
+           카드를 탭하면 모서리 ↗ 원이 가로로 늘어나 'Visit ↗' 같은 알약이 되고, 그 알약을 다시 탭해야 열린다.
+           다른 곳 탭·다른 카드·스크롤 → 접힘. 펼친 알약: 보이는 높이 44(손가락 크기), 위아래 음수 여백으로 윗줄 높이는 그대로(아이콘이 안 밀림).
+           배경은 잉크(어두운 카드는 흰색) — 반투명 원과 확실히 구분되는 '누를 수 있는 버튼' */
+    .bento-item.is-open .corner-pill {
+      --ph: calc(44 * var(--px));
+      height: var(--ph); min-width: var(--ph);
+      margin-block: calc((var(--pl) - var(--ph)) / 2);
+      padding: 0 calc(16 * var(--px));
+      background: #111318; border-color: #111318; color: #fff;
+      box-shadow: 0 calc(6 * var(--px)) calc(16 * var(--px)) rgba(15, 23, 42, .22);
+      transition: height .3s var(--ease-jelly), min-width .3s var(--ease-jelly), margin .3s var(--ease-jelly), padding .3s var(--ease-jelly),
+                  background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .3s ease;
+    }
+    .bento-item.dark-card.is-open .corner-pill { background: #fff; border-color: #fff; color: #111318; }
+    /* 라벨 폭은 js가 잰 실제 글자 폭(--lw)으로 — max-width 큰 값으로 두면 젤리 튐이 잘려 밋밋해진다 */
+    .bento-item.is-open .corner-pill-label {
+      max-width: var(--lw, calc(84 * var(--px))); opacity: 1; margin-right: calc(6 * var(--px));
+      font-size: calc(14 * var(--px));
+      transition: max-width .3s var(--ease-jelly), margin-right .3s var(--ease-jelly), opacity .18s ease .08s;
+    }
+    .bento-item.is-open .corner-pill svg { transform: translate(calc(1 * var(--px)), calc(-1 * var(--px))); }
+    /* 누름 피드백: 손가락을 대면 .98(120ms), 떼면 기존 젤리 복귀(.bento-card-inner transition). 8px 넘게 움직이면(스크롤) 바로 풀림 */
+    .bento-item.is-pressed .bento-card-inner { transform: scale(.98); transition: transform .12s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .bento-item.is-open .corner-pill, .bento-item.is-open .corner-pill-label { transition: none !important; }
+      .bento-item.is-pressed .bento-card-inner { transform: none; }
     }
 
       /* 메인 하단 섹션과 같은 표제, 설명 크기와 간격 */
@@ -1135,6 +1163,36 @@
          * 포인터 진입·이탈 때 한 번만 모핑. 숨쉬기 루프·커서 틸트 없음.
          * 다음 상태 변화까지 최종 윤곽은 그대로다.
          */
+    // 터치에서 펼친 링크 알약은 한 번에 하나. 다른 곳 탭·스크롤(이 문서든 상위 페이지든)·회전·Esc → 접힘
+    let openItem = null, openScrollY = 0;
+    const parentWin = (() => { try { return window.parent !== window && window.parent.document ? window.parent : null; } catch { return null; } })();
+    const scrollYNow = () => (parentWin ? parentWin.scrollY : 0) + window.scrollY;
+    function closeOpenPill() {
+      if (!openItem) return;
+      openItem.classList.remove('is-open');
+      openItem = null;
+    }
+    function openPill(item, pill) {
+      closeOpenPill();
+      const label = pill.querySelector('.corner-pill-label');
+      item.style.setProperty('--lw', '0px');   // 측정 동안 폭 0 유지(펼침 전환은 아래 실제 폭으로 한 번만)
+      item.classList.add('is-open');
+      // 펼친 글자 크기로 잰 실제 폭. max-width로 잘려 있어도 scrollWidth = 글자 전체 폭
+      if (label) item.style.setProperty('--lw', `${Math.ceil(label.scrollWidth) + 1}px`);
+      openItem = item;
+      openScrollY = scrollYNow();
+    }
+    const outside = (e) => { if (openItem && !(e.target instanceof Node && openItem.contains(e.target))) closeOpenPill(); };
+    const onScroll = () => { if (openItem && Math.abs(scrollYNow() - openScrollY) > 24) closeOpenPill(); };   // 손떨림 정도는 무시
+    document.addEventListener('pointerdown', outside, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', closeOpenPill, { passive: true });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOpenPill(); });
+    if (parentWin) {
+      parentWin.addEventListener('scroll', onScroll, { passive: true });
+      parentWin.document.addEventListener('pointerdown', closeOpenPill, { passive: true });   // iframe 밖(상위 페이지) 탭
+    }
+
     function bindCardInteractions(item, card) {
       const inner = item.querySelector('.bento-card-inner');
       const pathEl = item.querySelector('.blob-path');
@@ -1217,14 +1275,33 @@
         if (!item.classList.contains('is-dragging')) startMorph(false);
       });
 
-      // 터치 탭: 드래그 재배치는 막혀 있으니, 한 번 탭하면 PC 호버 모션을 재생하고 잠시 뒤 제자리로(다시 탭하면 바로 복귀).
-      // iOS Safari는 합성 pointerup 대신 click이 가장 확실하다(탭 = click, 스크롤로 움직이면 click 없음).
-      let tapTimer = 0, lastType = '';
+      // 터치 탭 ------------------------------------------------------------
+      // 카드 전체를 링크로 두면 스크롤하다 잘못 열린다 → 카드 탭 = 모서리 알약 펼침(is-open), 펼친 알약을 탭해야 연다.
+      // 알약이 없는 카드(다운로드)는 예전처럼 호버 모션만 잠깐(is-tapped).
+      // 탭 판정: iOS Safari는 합성 pointerup보다 click이 확실(스크롤하면 click 없음) + 움직임 8px 미만만 탭으로 친다.
+      const pill = item.querySelector('.corner-pill');
+      let tapTimer = 0, lastType = '', downX = 0, downY = 0, moved = false;
       const untap = () => { clearTimeout(tapTimer); item.classList.remove('is-tapped'); };
-      item.addEventListener('pointerdown', (e) => { lastType = e.pointerType; }, { passive: true });
+      const unpress = () => item.classList.remove('is-pressed');
+      item.addEventListener('pointerdown', (e) => {
+        lastType = e.pointerType;
+        if (e.pointerType !== 'touch') return;
+        downX = e.clientX; downY = e.clientY; moved = false;
+        if (!e.target.closest('a, button')) item.classList.add('is-pressed');
+      }, { passive: true });
+      item.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'touch' || moved) return;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) { moved = true; unpress(); }
+      }, { passive: true });
+      ['pointerup', 'pointercancel'].forEach((t) => item.addEventListener(t, unpress, { passive: true }));
       item.addEventListener('click', (e) => {
         const touch = lastType === 'touch' || (lastType === '' && matchMedia('(hover: none)').matches);
-        if (!touch || e.target.closest('a, button')) return;
+        if (!touch || moved || e.target.closest('a, button')) return;
+        if (pill) {
+          if (item.classList.contains('is-open')) { closeOpenPill(); return; }
+          openPill(item, pill);
+          return;
+        }
         if (item.classList.contains('is-tapped')) { untap(); return; }
         document.querySelectorAll('.bento-item.is-tapped').forEach((el) => el.classList.remove('is-tapped'));
         item.classList.add('is-tapped');

@@ -9,6 +9,15 @@ const root = document.documentElement;
 const mobile = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 
 const HIDE_AFTER = 120;   // 이 위(히어로 상단)에서는 늘 보인다
+// 메인(히어로 있음) 세로 폰: 히어로를 다 지나기 전엔 숨기지 않는다(히어로 높이 − 15%H 뒤부터). 가로 폰·서브페이지는 HIDE_AFTER 그대로
+const portrait = matchMedia('(max-width: 767px)');
+const hero = document.querySelector('.c-hero');
+// perf: 히어로 높이는 ResizeObserver로만 받아 둔다 — onScroll은 scroll.js 틱(리본·폰 쓰기 뒤)에서 불려 offsetHeight를 읽으면 매 프레임 강제 스타일·레이아웃이 돌았다
+//   (innerHeight도 강제 계산 대상이라 resize에서만 읽는다)
+let heroH = 0, winH = innerHeight;
+if (hero && typeof ResizeObserver === 'function') new ResizeObserver(([e]) => { heroH = e.borderBoxSize?.[0]?.blockSize ?? e.target.offsetHeight; }).observe(hero);
+addEventListener('resize', () => { winH = innerHeight; }, { passive: true });
+const hideAfter = () => (hero && portrait.matches ? Math.max(HIDE_AFTER, (heroH || hero.offsetHeight) - winH * 0.15) : HIDE_AFTER);
 const TRAVEL = 24;        // 방향 전환 뒤 이만큼 움직여야 숨김/표시(손떨림·관성 끝 흔들림 무시)
 const CLOSE_ON_SCROLL = 48;
 
@@ -76,7 +85,7 @@ export function mountNav() {
     if (open) { if (Math.abs(y - openY) > CLOSE_ON_SCROLL) setOpen(false); return; }
     const d = y > prev ? 1 : y < prev ? -1 : 0;
     if (d && d !== dir) { dir = d; anchorY = prev; }
-    if (y < HIDE_AFTER) root.classList.remove('is-nav-hidden');
+    if (y < hideAfter()) root.classList.remove('is-nav-hidden');
     else if (dir > 0 && y - anchorY > TRAVEL) root.classList.add('is-nav-hidden');
     else if (dir < 0 && anchorY - y > TRAVEL) root.classList.remove('is-nav-hidden');
   }

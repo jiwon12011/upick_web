@@ -62,8 +62,13 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   ribbon && (ribbon.onVisible = () => requestTick());
   ribbon && (ribbon.onContact = () => requestTick());   // 접점이 유휴 시간에 계산되면 리워드 리빌을 무장(renderDock)
 
+  // perf: 실제 scrollY는 passive scroll 리스너(그리고 틱 밖의 진입점)에서만 읽어 둔다.
+  //   window.scrollY 읽기는 스타일·레이아웃을 강제한다 → 틱(rAF) 안에서 읽으면 앞서 돈 다른 rAF 콜백들의 스타일 쓰기를 그 자리에서 한 번 더 계산했다.
+  //   scroll 이벤트는 같은 프레임의 rAF보다 먼저 오므로 틱이 보는 값은 같다.
+  let liveY = window.scrollY;
+  function readScroll() { liveY = window.scrollY; return scrollNow(); }   // 틱 밖(초기·복귀·딥링크 정착): 지금 값을 새로 읽는다
   function scrollNow() {
-    if (!dbg) return window.scrollY;
+    if (!dbg) return liveY;
     // hp: 핀 진행 p를 직접 지정(1 초과분은 핀 해제 후 스크롤 vh 단위), vscroll: 문서 비율
     if (Number.isFinite(dbg.hp)) return wrapTop + Math.min(dbg.hp, 1) * pinLen + Math.max(0, dbg.hp - 1) * viewportHeight;
     return dbg.frac * Math.max(0, documentHeight - viewportHeight);
@@ -71,7 +76,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
 
   function measure() {
     viewportHeight = dbg && dbg.h ? dbg.h : innerHeight;
-    const actualY = window.scrollY;
+    const actualY = liveY = window.scrollY;   // 측정 패스는 어차피 레이아웃을 읽는다 → 캐시도 여기서 맞춘다
     const flowRect = flow.getBoundingClientRect();
     flowTop = flowRect.top + actualY;
     flowHeight = flowRect.height;
@@ -196,7 +201,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
       if (Math.abs(target - drawn) < 0.1) drawn = target;
     }
     ribbon.setDrawn(drawn);
-    renderDock();
+    if (nearFlow || wasNear) renderDock();
     return target === drawn;
   }
 
@@ -273,15 +278,22 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
     if (heroWrap) heroOnScroll?.(sy ?? window.scrollY);
   }
 
+  // perf: 흐름(리본·단계)~리워드 구간에서 두 화면 넘게 떨어져 있으면 리빌·단계 반응을 건너뛴다.
+  //   경계를 넘는 첫 프레임은 한 번 더 그려 최종 상태(완성/대기)에 맞춰 둔다(wasNear). 측정 전(rewardTop 0)엔 늘 그린다
+  let nearFlow = true, wasNear = true;
   function render(dt, sy) {
+    wasNear = nearFlow;
+    const vh2 = viewportHeight * 2, endY = Math.max(flowTop + flowHeight, rewardTop + rewardH);
+    nearFlow = !rewardTop || (targetY + vh2 > flowTop && targetY - vh2 < endY);
     const ribbonDone = renderRibbon(dt);
-    if (reaches.length) { const ty = tipScreenY(); reaches.forEach(item => fireReach(item, ty)); }
+    if (reaches.length && (nearFlow || wasNear)) { const ty = tipScreenY(); reaches.forEach(item => fireReach(item, ty)); }
     renderHero(sy);
     sections.forEach(item => fireSection(item, dt));
     phoneItems.forEach(item => {
       if (reduced) { item.setPose(item.base); return; }
-      // 화면 위아래 한 화면 밖이면 자세 갱신을 건너뛴다
-      if (item.top > currentY + viewportHeight * 2 || item.top + item.height < currentY - viewportHeight) return;
+      // 화면 밖(위아래 .15화면 여유)이면 자세 갱신을 건너뛴다 — 들어오는 프레임에 이 루프가 다시 돌아 바로 맞춰진다.
+      // perf: 전광판 머묾(바로 위 1위 폰이 막 화면 위로 빠진 구간)에 보이지 않는 폰의 자세·글레어·림을 매 프레임 다시 그리던 비용 제거
+      if (item.top > currentY + viewportHeight * 1.15 || item.top + item.height < currentY - viewportHeight * .15) return;
       // 자세 곡선: 들어올 때(p 0 -> .5) 기울어 있다가 화면 중앙에서 base로 안착(ease-out), 떠날 때(.5 -> 1) 반대로 살짝만 기운다. currentY의 순수 함수.
       const lin = clamp((currentY + viewportHeight - item.top) / Math.max(1, viewportHeight + item.height));
       const enter = 1 - Math.pow(1 - clamp(lin / 0.5), 3);   // 0 -> 1 (ease-out cubic, 중앙에서 정착)
@@ -319,22 +331,22 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   function requestTick() {
     if (!dead && !document.hidden && !frame) frame = requestAnimationFrame(tick);
   }
-  function onScroll() { requestTick(); }
+  function onScroll() { liveY = window.scrollY; requestTick(); }
   function refresh() { needsMeasure = true; requestTick(); }
   function onMotionChange() {
     reduced = preference.matches;
-    currentY = targetY = scrollNow();
+    currentY = targetY = readScroll();
     refresh();
   }
   function onVisibility() {
     if (document.hidden) {
       cancelAnimationFrame(frame); frame = 0; lastTime = 0;
     } else {
-      currentY = targetY = scrollNow();
+      currentY = targetY = readScroll();
       refresh();
     }
   }
-  function onPageShow() { currentY = targetY = scrollNow(); refresh(); }
+  function onPageShow() { currentY = targetY = readScroll(); refresh(); }
   function onPageHide(event) { if (!event.persisted) destroy(); else onVisibility(); }
   // 폭이 바뀔 때만 다시 측정한다. flow 높이 변화(폰트 등)는 ResizeObserver가 잡는다.
   // (flow 안 이미지 load 리스너는 두지 않는다: 이미지는 width/height로 자리를 예약하고,
@@ -401,7 +413,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
   }
   // 초기 딥링크와 복원된 스크롤 위치를 첫 화면부터 그대로 사용한다.
   measure();
-  currentY = targetY = prevScroll = scrollNow();
+  currentY = targetY = prevScroll = readScroll();
   drawn = reduced || forceFull ? ribbon?.total ?? 0 : (ribbon ? ribbonTarget() : 0);   // 첫 프레임은 점프, 이후부터 lerp
   render(1 / 60, dbg ? undefined : targetY);   // perf: 방금 읽은 scrollY를 넘긴다(리본 쓰기 뒤 window.scrollY 재읽기 = 강제 스타일 재계산)
 
@@ -423,7 +435,7 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
       measure();
       settling = false;
       deepTarget.scrollIntoView({ behavior: 'instant', block: 'start' });   // scroll-margin 존중, CSS smooth 무시
-      currentY = targetY = prevScroll = scrollNow();
+      currentY = targetY = prevScroll = readScroll();
       requestTick();
     };
     // 등록 즉시 1회(= 위 첫 measure 뒤) 다음 프레임에 정착, 이후 pin 스페이서·GSAP 주입·폰트 등으로 measure가 다시 돌면 다시 맞춘다

@@ -30,7 +30,9 @@
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 본문 글꼴 Pretendard Variable 자체 호스팅 1파일(css/fonts.css · assets/fonts) — 스크롤 도중 조각 폰트 도착 → 문서 전체 재배치 제거 -->
+  <link rel="preload" href="assets/fonts/PretendardVariable-ksx.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">
@@ -42,6 +44,18 @@
   <script type="module" src="js/lang.js"></script>
   <!-- H1을 그리는 상세 모듈을 subpage.js(내비·푸터 그래프)보다 먼저 — 모듈은 문서 순서로 실행돼서 뒤에 두면 footer.js 도착까지 H1이 밀린다 -->
   <link rel="modulepreload" href="js/showcase/award-data.js">
+  <!-- LCP = 히어로 포스터. 상세 모듈이 그리기 전에(≈1.5s, 4G) ?id의 포스터를 같은 srcset·sizes로 미리 받는다(async 모듈 = CSS를 기다리지 않고 데이터 9KB 도착 즉시) -->
+  <script type="module" async>
+    import {externalAwards} from './js/showcase/award-data.js';
+    import {posterSrcset} from './js/showcase/poster-srcset.js';
+    const award = externalAwards.find((a) => a.id === new URLSearchParams(location.search).get('id'));
+    if (award?.poster) {
+      const {srcset, sizes} = posterSrcset(award);
+      const link = Object.assign(document.createElement('link'), {rel: 'preload', as: 'image', href: award.poster, fetchPriority: 'high'});
+      if (srcset) { link.imageSrcset = srcset; link.imageSizes = sizes; }
+      document.head.append(link);
+    }
+  </script>
   <script type="module" src="js/showcase/award-detail.js"></script>
   <script type="module" src="js/subpage.js"></script>
   <link rel="stylesheet" href="css/sections.css">

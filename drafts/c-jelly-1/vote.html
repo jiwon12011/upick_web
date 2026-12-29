@@ -29,7 +29,9 @@
   <link rel="icon" href="../../images/upick-app-icon.webp" type="image/webp">
   <link rel="icon" href="../../images/upick-favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 본문 글꼴 Pretendard Variable 자체 호스팅 1파일(css/fonts.css · assets/fonts) — 스크롤 도중 조각 폰트 도착 → 문서 전체 재배치 제거 -->
+  <link rel="preload" href="assets/fonts/PretendardVariable-ksx.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="style.css">
@@ -149,7 +151,7 @@
           <h1 class="ab-hero__eyebrow">투표 <span lang="en">Vote</span></h1>
           <h2 id="monthly-title" lang="en"><span><b>MONTHLY</b></span><span><b>PICK</b></span></h2>   <!-- <b> = 줄 마스크 상승 대상. 마크업에 미리 넣어 JS(hero.js) 로드 전 첫 프레임부터 오른다 -->
           <p>팬들이 직접 뽑은 <strong>이달의 픽</strong></p>
-          <a href="#polls" class="ab-chip vote-jump">진행 중인 투표 <span aria-hidden="true">→</span></a>
+          <a href="vote.html?status=open#polls" class="ab-chip vote-jump">진행 중인 투표 <span aria-hidden="true">→</span></a>
         </div>
         <div class="vote-stage">
           <!-- CLS 0: 데이터가 오기 전 빈 단상(같은 구조·보이지 않음)으로 높이를 예약 — js/vote/page.js render()가 통째로 바꾼다 -->

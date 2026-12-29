@@ -1,7 +1,7 @@
 import { EASE } from '../ease.js';   // 등장 이징 공용(EASE.out = CSS --ease-out)
 import { mountHero, glassTilt } from './hero.js';
 import { getMonthlyResults, getGrandPick, getPolls, getPoll, isDemo, POLL_WINDOW_DAYS, APP_VOTE_URL } from './data.js';
-import { node, mark, stateMark } from './marks.js';
+import { node, mark, stateMark, dday } from './marks.js';
 import { setupDetailV2, closeAnimated, relayOpen } from './detail-v2.js';
 import { mountGrandPick } from './grand-pick.js';
 import { revealCards } from '../reveal.js';   // 섹션 머리(투표 목록)·카드 등장 공용(M4)
@@ -173,19 +173,37 @@ async function grandPick() {
   } catch { retry(box,grandPick); }
 }
 
+// 썸네일 왼쪽 위 상태 뱃지: "진행 중 · D-n" / "종료"(모바일 작은 썸네일은 진행 중의 "D-n"만 — css).
+// 배너 형제라 포스터 릴레이 스냅숏에 끼지 않는다
+// 화면 읽기는 기간 줄의 sr-only 한 번만(폭과 상관없이 같게) → 뱃지는 장식으로 숨긴다
+function badge(poll) {
+  const el = node('span','poll-badge');
+  el.setAttribute('aria-hidden','true');
+  el.dataset.status = poll.status;
+  el.append(mark(poll.status==='open' ? 'clock' : 'check'));
+  if (poll.status==='open') el.append(node('span','poll-badge__state','진행 중 · '));
+  el.append(node('span',null,dday(poll)));
+  return el;
+}
+
 function card(poll, i = 0) {
   const link = node('a','poll-card');
   link.href = '#vote/'+encodeURIComponent(poll.id);
+  link.dataset.status = poll.status;
   const banner = media('poll-banner',poll.banner,poll.color,poll.bannerText,{lazy:i>=2});
   const face = media('poll-avatar',poll.leader?.image,poll.leader?.color,poll.leader?.name?.slice(-1));
   face.querySelector('.vote-art-label')?.setAttribute('aria-hidden','true');
   const top = node('span','poll-art');
-  top.append(banner,face);
+  top.append(banner,badge(poll),face);
   const info = node('span','poll-info');
   const summary = node('span','poll-summary');
-  // 상태칩은 배너 밖 — 기간 줄 맨 앞(상세 팝업 .vd2-meta와 같은 방식). 배너 속 글자를 가리지 않게
+  // 기간 줄 맨 앞 상태 아이콘 = 모바일 목록용. ≥768은 썸네일 뱃지가 대신하고 숨긴다
   const meta = node('span','poll-meta');
-  meta.append(stateMark(poll),node('span',null,'투표기간 '+period(poll)));
+  // 상태는 sr-only 한 줄로만 읽는다("진행 중 D-2," / "종료,"). 아이콘(stateMark)은 보이는 표시만
+  const state = stateMark(poll);
+  state.setAttribute('aria-hidden','true');
+  const left = dday(poll);
+  meta.append(state,node('span','sr-only',(poll.status==='open' ? '진행 중 '+left : left)+', '),node('span',null,'투표기간 '+period(poll)));
   summary.append(node('strong',null,poll.title),meta);
   info.append(summary);
   if (poll.leader) {
@@ -205,11 +223,21 @@ async function catalogue() {
   const buttons = document.querySelectorAll('.vote-filter button');
   try {
     // 최근 한 달(오늘 포함 POLL_WINDOW_DAYS일) 안에 열려 있던 투표 전체. 시작 전(upcoming)은 제외.
+    // 순서: 진행 중 먼저(마감 임박 순) → 종료(최근 시작 순). '전체'의 첫 카드가 지금 참여할 수 있는 투표가 되게
     const to = new Date();
     const from = new Date(+to - POLL_WINDOW_DAYS*86400000);
+    const time = value => new Date(value).getTime();
     const polls = (await getPolls({from,to}))
       .filter(poll => poll.status!=='upcoming')
-      .sort((a,b)=>new Date(b.start)-new Date(a.start));
+      .sort((a,b) => (b.status==='open') - (a.status==='open')
+        || (a.status==='open' ? time(a.end)-time(b.end) : 0)
+        || time(b.start)-time(a.start));
+    // 지금 필터를 주소(?status)에 남긴다 → 새로고침·공유해도 같은 목록. 홈의 vote.html?status=open#polls와 같은 형식
+    function remember(key) {
+      const url = new URL(location.href);
+      if (key==='all') url.searchParams.delete('status'); else url.searchParams.set('status',key);
+      history.replaceState(history.state,'',url);
+    }
     function filter(key) {
       buttons.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.status===key)));
       const visible = polls.filter(poll => key==='all'||poll.status===key);
@@ -220,10 +248,18 @@ async function catalogue() {
         revealCards(list.querySelectorAll(':scope > a'));
       });
     }
-    buttons.forEach(b => { b.onclick=()=>filter(b.dataset.status); });
+    buttons.forEach(b => { b.onclick=()=>{ filter(b.dataset.status); remember(b.dataset.status); }; });
     const initialStatus = new URLSearchParams(location.search).get('status');
     filter(['all', 'open', 'closed'].includes(initialStatus) ? initialStatus : 'all');
-    document.querySelector('.vote-jump').onclick=()=>filter('open');
+    // 히어로 칩: href(?status=open#polls)는 JS 전·실패용. 여기선 다시 불러오지 않고 필터만 바꿔 목록으로 내려간다(스크롤 방식은 CSS scroll-behavior)
+    document.querySelector('.vote-jump').onclick = event => {
+      if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+      event.preventDefault();
+      filter('open');
+      remember('open');
+      history.replaceState(history.state,'',location.pathname+location.search+'#polls');
+      $('#polls').scrollIntoView({block:'start'});
+    };
   } catch { retry(list,catalogue); }
 }
 
@@ -246,7 +282,7 @@ dialog.onclick = event => {
 
 // 상세 팝업 → 앱 투표 화면 바로가기. 주소는 data.js의 APP_VOTE_URL 한 곳에서 관리.
 function appLink(poll) {
-  const link = node('a','vote-app-link','앱에서 투표하기');
+  const link = node('a','vote-app-link', poll.status==='open' ? '앱에서 투표하기' : '앱에서 보기');
   link.append(node('span',null,'↗'));
   link.lastChild.setAttribute('aria-hidden','true');
   const url = APP_VOTE_URL.replace('{id}',encodeURIComponent(poll.id));

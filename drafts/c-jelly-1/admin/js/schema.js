@@ -38,7 +38,7 @@ export const RESOURCES = {
       if (r.sortDate && !r.year) r.year = r.sortDate.slice(0, 4);
       if (!r.posterAlt && r.name) r.posterAlt = `${r.name} 포스터`;
     },
-    changed(r, key) { if (key === 'poster') delete r.posterLarge; if (key === 'name' || key === 'poster') r.posterAlt = r.name ? `${r.name} 포스터` : ''; },
+    changed(r, key) { if (key === 'poster') { delete r.posterLarge; delete r.posterMid; }   // 포스터를 바꾸면 옛 큰본·중간본(poster-srcset.js)을 버린다 if (key === 'name' || key === 'poster') r.posterAlt = r.name ? `${r.name} 포스터` : ''; },
     checks: (r) => [
       !r.poster && '포스터가 없어요',
       r.sortDate && r.sortDate < today() && !r.winners?.length && '끝난 시상식인데 수상자가 비어 있어요',

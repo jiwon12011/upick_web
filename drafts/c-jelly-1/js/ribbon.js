@@ -363,9 +363,80 @@ function mobileGeometry(root, origin, W, H) {
 let blobMemo = { d: '', points: null };
 let blobWork = null;   // 진행 중 샘플링 { d, path(분리된 path), L, pts }
 const BLOB_N = 240;
+// perf(모바일): 직선·원호만으로 된 윤곽(모바일 둥근 사각 M/H/V/L/A/Z, 절대 좌표)은 SVG 없이 JS로 잰다 —
+//   getPointAtLength 241회·isPointInFill(문서에 붙인 SVG → 강제 스타일·레이아웃)이 리워드 직전 동기 경로에서 빠진다.
+//   곡선(C 등)이 섞인 데스크톱 블롭은 null → 기존 SVG 경로 그대로(결과 불변).
+//   반환: 평탄화한 꼭짓점 배열(원호는 1/4바퀴당 64조각, 오차 < 0.01 단위) + 누적 길이
+const flatMemo = new Map();
+function flatPath(d) {
+  if (flatMemo.has(d)) return flatMemo.get(d);
+  let out = null;
+  const tk = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+)(?:e-?\d+)?/g) || [];
+  if (tk.every((t) => !/[a-zA-Z]/.test(t) || /[MLHVAZ]/.test(t))) {
+    const P = []; let x = 0, y = 0, sx = 0, sy = 0, i = 0, cmd = '';
+    const num = () => +tk[i++];
+    const push = (px, py) => { P.push({ x: px, y: py }); x = px; y = py; };
+    try {
+      while (i < tk.length) {
+        if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++];
+        if (cmd === 'M') { push(num(), num()); sx = x; sy = y; cmd = 'L'; }
+        else if (cmd === 'L') push(num(), num());
+        else if (cmd === 'H') push(num(), y);
+        else if (cmd === 'V') push(x, num());
+        else if (cmd === 'Z') { push(sx, sy); if (i < tk.length && !/[a-zA-Z]/.test(tk[i])) throw 0; }
+        else if (cmd === 'A') {
+          const rx = Math.abs(num()), ry = Math.abs(num()), rot = num(), la = num(), sw = num(), x2 = num(), y2 = num();
+          if (rx !== ry || !rx || rot % 360) throw 0;   // 원호만(타원·회전은 SVG 경로로)
+          // 끝점 → 중심 변환(SVG 명세 F.6.5, 원 r)
+          let r = rx;
+          const mx = (x - x2) / 2, my = (y - y2) / 2, q = Math.hypot(mx, my);
+          if (q > r) r = q;
+          const k = (la === sw ? -1 : 1) * Math.sqrt(Math.max(0, (r * r - q * q) / (q * q || 1)));
+          const cx = (x + x2) / 2 + k * my, cy = (y + y2) / 2 - k * mx;
+          let a0 = Math.atan2(y - cy, x - cx), a1 = Math.atan2(y2 - cy, x2 - cx), da = a1 - a0;
+          if (sw && da < 0) da += 2 * Math.PI; else if (!sw && da > 0) da -= 2 * Math.PI;
+          const n = Math.max(2, Math.ceil(Math.abs(da) / (Math.PI / 2) * 64));
+          for (let j = 1; j < n; j++) push(cx + r * Math.cos(a0 + da * j / n), cy + r * Math.sin(a0 + da * j / n));
+          push(x2, y2);
+        } else throw 0;
+      }
+      const L = [0];
+      for (let j = 1; j < P.length; j++) L.push(L[j - 1] + Math.hypot(P[j].x - P[j - 1].x, P[j].y - P[j - 1].y));
+      if (P.length > 2 && L[L.length - 1] > 0) out = { P, L };
+    } catch { out = null; }
+  }
+  flatMemo.set(d, out);
+  return out;
+}
+// 평탄화 윤곽 위 길이 len의 점(= getPointAtLength)
+function flatPointAt(f, len) {
+  const { P, L } = f;
+  let lo = 0, hi = L.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= len) lo = m; else hi = m; }
+  const u = (len - L[lo]) / ((L[hi] - L[lo]) || 1);
+  return { x: P[lo].x + (P[hi].x - P[lo].x) * u, y: P[lo].y + (P[hi].y - P[lo].y) * u };
+}
+// 점이 평탄화 윤곽 안인가(짝수-홀수 규칙 = 단순 닫힌 윤곽에서 isPointInFill nonzero와 같다)
+function flatInside(f, px, py) {
+  const P = f.P; let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const a = P[i], b = P[j];
+    if ((a.y > py) !== (b.y > py) && px < (b.x - a.x) * (py - a.y) / (b.y - a.y) + a.x) c = !c;
+  }
+  return c;
+}
+
 // budget: 유휴 deadline(시간이 떨어지면 null 반환) | 숫자(이번에 채울 최대 점 수) | 없음(끝까지 동기)
 function blobPoints(d, budget) {
   if (blobMemo.d === d) return blobMemo.points;
+  const f = flatPath(d);
+  if (f) {
+    const total = f.L[f.L.length - 1], pts = [];
+    for (let j = 0; j <= BLOB_N; j++) pts.push(flatPointAt(f, total * j / BLOB_N));
+    blobMemo = { d, points: pts };
+    blobWork = null;
+    return pts;
+  }
   if (!blobWork || blobWork.d !== d) {
     const path = el('path', { d });
     blobWork = { d, path, L: path.getTotalLength(), pts: [] };
@@ -404,15 +475,23 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
   // 활성 viewBox(데스크톱 1709×967 / 모바일 세로 900×1200 — index.html이 브레이크포인트에서 viewBox·d를 함께 바꾼다)
   const vb = shape.ownerSVGElement?.viewBox?.baseVal;
   const VW = vb && vb.width || 1709, VH = vb && vb.height || 967;
-  const svg = el('svg', { viewBox: `0 0 ${VW} ${VH}`, width: 1, height: 1, 'aria-hidden': 'true' });
-  svg.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
   const blobD = shape.getAttribute('d');
-  const blob = el('path', { d: blobD });
-  svg.append(blob);
-  document.body.append(svg);
+  // 직선·원호 윤곽(모바일)은 JS 판정 — 문서에 SVG를 붙이지 않는다(강제 스타일·레이아웃 없음). 곡선 블롭(데스크톱)은 기존 isPointInFill
+  const flat = flatPath(blobD);
+  let svg = null, blob = null;
+  if (!flat) {
+    svg = el('svg', { viewBox: `0 0 ${VW} ${VH}`, width: 1, height: 1, 'aria-hidden': 'true' });
+    svg.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+    blob = el('path', { d: blobD });
+    svg.append(blob);
+    document.body.append(svg);
+  }
   let found = null;
   try {
-    const inside = (l) => { const p = pointAt(l); return blob.isPointInFill(new DOMPoint((p.x - sx) / sw * VW, (p.y - sy) / sh * VH)); };
+    const inside = (l) => {
+      const p = pointAt(l), vx = (p.x - sx) / sw * VW, vy = (p.y - sy) / sh * VH;
+      return flat ? flatInside(flat, vx, vy) : blob.isPointInFill(new DOMPoint(vx, vy));
+    };
     // 16px로 성기게 찾고, 직전 칸을 4px로 다시 훑는다(블롭은 16px보다 훨씬 크므로 4px 전수 탐색과 같은 결과)
     let hit = -1;
     for (let l = 0; l <= total; l += 16) if (inside(l)) { hit = l; break; }
@@ -453,7 +532,7 @@ function findContact(geo, root, origin, pointAt, total, box = sceneBox(root, ori
       }
     }
   } catch { /* isPointInFill 미지원 -> 연출 없이 완성 상태 */ }
-  svg.remove();
+  svg?.remove();
   return found;
 }
 

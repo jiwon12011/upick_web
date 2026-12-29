@@ -62,6 +62,12 @@ function mountReel(art){
   const mobile=matchMedia('(max-width: 767px)').matches;
   const ROWS=mobile?3:4,PER_ROW=mobile?4:7,SLOW=mobile?1.3:1;
   const items=pick(ROWS*PER_ROW);
+  // portfolio.html head의 첫 줄 썸네일 preload(LCP)가 데이터와 어긋났는지 — 어긋나면 헛받기만 하고 LCP가 다시 늦어진다(로컬에서만 알림)
+  if(/^(localhost|127\.)/.test(location.hostname)){
+    const want=items.slice(0,4).map(item=>thumb(item.id));
+    const have=[...document.querySelectorAll('link[data-reel-preload]')].map(l=>l.href);
+    if(want.join()!==have.join())console.warn('[portfolio-hero] portfolio.html preload 썸네일을 이 id로 바꾸세요:',items.slice(0,4).map(item=>item.id));
+  }
   const reel=document.createElement('div');
   reel.className='sc-reel';
   reel.setAttribute('aria-hidden','true');

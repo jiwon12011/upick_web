@@ -13,7 +13,10 @@
 //   (head가 고르고 html[data-intro-cut] = v(휴대폰)·t(태블릿)). JS는 영상을 움직이지 않으므로 메인 스레드가 막혀도 화면이 튀지 않는다.
 // 기본 = 휘리릭: 안개 시작에서 영상 U가 빛나는 U가 되어 휘리릭 → 점 → 글자(js/intro-earth-spin.js, 글자 팝 b+0.84 = 아래 시각표보다 +0.44s). 영상이 CUE까지 못 오거나 비교용 ?intro=plain이면 아래 시각표 그대로.
 // 비교용 예전 인트로(?intro=1&introv=1|2 → html[data-intro-old]): 예전 영상 u(720p)·u2(1080p HEVC) 5.0s, CUE 4.55s, 글자 팝 b+0.30(Tc = b+1.41), 안개 0.5s·히어로색 단색.
-// 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g/3g(head가 video를 안 만든다), play() reject, error,
+// 재생이 막히면(iOS 저전력 모드 등 자동재생 차단: play() reject, 또는 play() 뒤 600ms에도 paused) = '정지 화면' 경로: 영상을 지우지 않고
+//   포스터(첫 프레임 = 지구 + U)를 그대로 둔 채 바로(다음 프레임) 그 위로 안개·빛 번짐·당김 → 글자. 포스터가 뚝 끊기고 빈 그라데이션이 비치던 것 대신.
+//   번짐 중심은 첫 프레임의 U 자리(VID_U0). 다운로드는 영상을 숨길 때(b+0.6) 끊는다.
+// 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g(head가 video를 안 만든다), error,
 //   source 전부 실패(404 등, networkState=NO_SOURCE), 첫 프레임을 START_WAIT(4s) 넘게 못 받음, 장면 시계가 HARD_CUE(5.4s · 예전 6.2s)를 넘도록 CUE 미도달(안전장치).
 // 버퍼링 = 기다린다(인트로가 짧아지지 않게): 영상 currentTime이 STALL_HOLD(0.2s) 넘게 안 움직이면 shell.hold(true)로
 //   장면 시계를 멈추고, 다시 움직이면 푼다 → 영상이 중간에 잘리지 않고 CUE까지 전부 + 연출이 끝까지 나온다(멈춘 시간은 셸 cap에서도 빠짐).
@@ -27,7 +30,7 @@ const V = OLD
   ? { dur: 7.8, cue: 4.55, hard: 6.2, lead: 0.3, fog: 0.5, u: { x: 0.495, y: 0.61 } }
   : { dur: 8.4, cue: 3.72, hard: 5.4, lead: 0.4, fog: 0.42, u: { x: 0.497, y: 0.622 } };
 // 세로 파일(head가 골랐을 때만): 화면비와 U 중심이 가로 영상과 다르다
-const CUT = { v: { ar: 996 / 2160, x: 0.494 }, t: { ar: 1248 / 1664, x: 0.494 } }[document.documentElement.dataset.introCut];
+const CUT = { v: { ar: 886 / 1920, x: 0.494 }, t: { ar: 1248 / 1664, x: 0.494 } }[document.documentElement.dataset.introCut];
 const SPIN = !OLD && !['plain', 'new'].includes(new URLSearchParams(location.search).get('intro'));
 export const DURATION = V.dur + (SPIN ? 0.46 : 0);   // 휘리릭은 글자 팝이 0.44s 늦다
 const CUE = V.cue, START_WAIT = 4, HARD_CUE = V.hard, FALLBACK_B = 0.35, STALL_HOLD = 0.2, HOLD_MAX = 6;   // 초. HARD_CUE는 hold로 멈춘 시간을 뺀 장면 시계
@@ -35,6 +38,8 @@ const LOGO = { x: 11, w: 626, y: 5 };
 const U_GLYPH = { cx: 76.85, bottom: 220.05, h: 165.65 };
 const U_FIT = { k: 0.93, x: -0.009 };
 const VID_U = CUT ? { x: CUT.x, y: V.u.y } : V.u, VID_AR = CUT ? CUT.ar : 16 / 9;
+// 첫 프레임(포스터)의 U 중심(영상 비율) — 재생이 막혀 포스터 위로 연출할 때의 번짐 중심
+const VID_U0 = { v: { x: 0.477, y: 0.51 }, t: { x: 0.47, y: 0.5 } }[document.documentElement.dataset.introCut] || { x: 0.47, y: 0.47 };
 const ORG = ['10.4% 70%', '34.2% 70%', '51.4% 70%', '71.2% 70%', '91.2% 70%'];
 const PRE = 0.3, XFADE = 0.09, SPIN_K = 0.8, KICK = 0.55, HOLD = 0.35;
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -76,7 +81,7 @@ export function run(shell) {
 
   // ---------- 영상(head가 미리 만들어 받기 시작한 것을 인수. 없으면 = 데이터 절약·느린 망·실패 → 폴백) ----------
   const vid = window.__upickIntroVideo || null;
-  let novid = !vid, b = null, uCx = 0.5, uCy = 0.6, killVid = null, slow = false;
+  let novid = !vid, b = null, uCx = 0.5, uCy = 0.6, killVid = null, slow = false, onPoster = false, vu = VID_U;
   // 프레임이 연달아 12번 40ms 안에 오고(최소 0.5s) DOMContentLoaded가 지나면(= 무거운 초기화·래스터가 끝남) resolve. cap(ms)은 상한
   let warming = false, warmed = !SPIN;   // warmed: 휘리릭 그림까지 미리 그렸는가
   const settle = (cap) => new Promise((res) => {
@@ -98,7 +103,8 @@ export function run(shell) {
     const kill = killVid = () => { try { vid.pause(); } catch {} vid.querySelectorAll('source').forEach((s) => s.remove()); vid.removeAttribute('src'); try { vid.load(); } catch {} vid.remove(); };
     const abandon = () => { if (novid) return; novid = true; kill(); };
     vid.addEventListener('error', () => { if (b === null) abandon(); });
-    vid.addEventListener('stalled', () => { if (vid.currentTime < 0.1 && b === null) abandon(); });
+    // 재생 차단(저전력 모드 등): 포스터 위로 바로 연출(위 머리말 '정지 화면'). 아직 첫 프레임 전이면 이것, 재생 중 막힘은 hold/HOLD_MAX가 맡는다
+    const blocked = () => { if (novid || b !== null || vid.currentTime > 0.05) return; onPoster = slow = true; vu = VID_U0; };
     // 첫 화면 준비(가벼워진 main.js 마운트 + 장면 층의 첫 래스터)가 끝난 뒤 재생한다 → 영상이 0초부터 끊김 없이. 그동안은 포스터(첫 프레임), 상한 2s.
     // 안개·빛·글자 층은 1% 불투명으로 미리 한 번 그려 둔다(CUE 순간의 첫 래스터·셰이더 컴파일이 안개 시작을 멈추지 않게)
     const still = [wash, ...chars, glow];
@@ -114,7 +120,11 @@ export function run(shell) {
       if (shell.ended) return;
       shell.hold(false);
       lastProg = performance.now();
-      if (!novid && b === null) vid.play()?.catch?.(() => { if (b === null) abandon(); });
+      if (novid || b !== null) return;
+      const pr = vid.play();
+      pr?.catch?.((e) => { if (b === null) (e?.name === 'NotAllowedError' ? blocked() : abandon()); });
+      // reject 없이 조용히 멈춰 있는 경우(일부 저전력·절전 브라우저): 버퍼링이면 paused=false라 구분된다
+      setTimeout(() => { if (b === null && !shell.ended && !document.hidden && vid.paused) blocked(); }, 600);
     });
     const onVis = () => { lastProg = prevNow = 0; if (warming || novid || b !== null && vid.ended) return; document.hidden ? vid.pause() : vid.play()?.catch?.(() => {}); };
     document.addEventListener('visibilitychange', onVis, { signal: shell.signal });
@@ -126,7 +136,7 @@ export function run(shell) {
     // 인트로 도중 가로로 돌리면 세로 영상은 위아래가 크게 잘린다 → U가 남도록 아래쪽을 보여 준다
     const py = CUT && W > H ? 0.65 : 0.5;
     if (vid && CUT) vid.style.objectPosition = `50% ${py * 100}%`;
-    uCx = (W - vw) / 2 + VID_U.x * vw; uCy = (H - vh) * py + VID_U.y * vh;
+    uCx = (W - vw) / 2 + vu.x * vw; uCy = (H - vh) * py + vu.y * vh;
     burst.style.left = uCx + 'px'; burst.style.top = uCy + 'px';
     bg.style.setProperty('--ox', uCx + 'px'); bg.style.setProperty('--oy', uCy + 'px');
   }
@@ -247,6 +257,7 @@ export function run(shell) {
       prevNow = now;
     }
     if (novid) { b = Math.max(t, FALLBACK_B); }
+    else if (onPoster) b = t;   // 재생 차단 → 포스터 위로 바로
     else if (vid.currentTime >= CUE || vid.ended) b = t;
     else if (lastCT < 0.1 && waited > START_WAIT) { novid = true; killVid?.(); b = t; }   // 첫 프레임을 끝내 못 받음 → 영상 없는 연출
     else if (t > HARD_CUE || waited > HOLD_MAX) { slow = true; b = t; }   // 대기 예산 초과 → 멈춘 프레임 위로 안개

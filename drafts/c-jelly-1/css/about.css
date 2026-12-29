@@ -707,9 +707,10 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
           mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
 }
-.ab-mq__track { display: flex; width: max-content; }
-/* 2줄: 반 칸 어긋남 → 위아래 칸이 엇갈리는 지그재그 배열 */
-.ab-mq__row--2 .ab-mq__track { margin-left: calc((var(--w) + var(--gap)) / -2); }
+.ab-mq__track { display: flex; width: max-content; --off: 0px; transform: translate3d(var(--off), 0, 0); }
+/* 2줄: 반 칸 어긋남 → 위아래 칸이 엇갈리는 지그재그 배열.
+   음수 margin 대신 transform으로 민다 — iOS Safari가 줄 밖으로 나간 레이어 타일을 잘못 합성해 칸이 겹쳐 보인다 */
+.ab-mq__row--2 .ab-mq__track { --off: calc((var(--w) + var(--gap)) / -2); }
 /* 한 벌 오른쪽에도 gap을 둬야 두 벌 이음매 간격이 같고 -50%가 정확히 한 벌이 된다 */
 .ab-mq__set { display: flex; gap: var(--gap); margin: 0; padding: 0 var(--gap) 0 0; list-style: none; }
 
@@ -747,7 +748,7 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
 
 @media (prefers-reduced-motion: no-preference) {
   /* 흐름 = 교차: 2줄만 반대 방향 · 줄마다 속도 64 / 76 / 88s */
-  .ab-mq__track { animation: ab-mq calc(var(--dur, 72s) * var(--t)) linear infinite; }
+  .ab-mq__track { animation: ab-mq calc(var(--dur, 72s) * var(--t)) linear infinite; will-change: transform; backface-visibility: hidden; }
   .ab-mq__row--1 { --dur: 64s; }
   .ab-mq__row--2 { --dur: 76s; }
   .ab-mq__row--2 .ab-mq__track { animation-direction: reverse; }
@@ -755,7 +756,7 @@ html.ab-motion .ab-tl__node:not(.is-active, .is-past) ~ .ab-tl__yh > span[lang]:
   /* 멈춤: 캐러셀 호버 · 포커스 · 화면 밖(js/about.js → .is-paused). 줄 하나만 멈추면 캐러셀 리듬이 어긋나므로 3줄 함께 */
   .ab-mq:focus-within .ab-mq__track, .ab-mq.is-paused .ab-mq__track { animation-play-state: paused; } @media (hover: hover) { .ab-mq:hover .ab-mq__track { animation-play-state: paused; } }
 }
-@keyframes ab-mq { to { transform: translateX(-50%); } }
+@keyframes ab-mq { from { transform: translate3d(var(--off), 0, 0); } to { transform: translate3d(calc(-50% + var(--off)), 0, 0); } }
 @media (hover: hover) and (pointer: fine) {   /* 칸 살짝 상승(캐러셀은 호버 동안 멈춰 있다) */
   .ab-logo:hover { --e: 70%; transform: translateY(calc(-3 * var(--px))); box-shadow: inset 0 calc(1 * var(--px)) 0 var(--ab-surface), 0 calc(1 * var(--px)) calc(2 * var(--px)) color-mix(in srgb, var(--ab-ink) 4%, transparent), 0 calc(20 * var(--px)) calc(30 * var(--px)) calc(-20 * var(--px)) color-mix(in srgb, var(--ab-shade) 42%, transparent); }
 }

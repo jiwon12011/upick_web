@@ -9,6 +9,7 @@
    voteStart/voteEnd  투표 기간 ISO 날짜. 해를 넘기는 기간도 정확히 표기하려고 따로 둔다
                       (예: 제2회 디 어워즈 = 2025-12-26 ~ 2026-01-29, 시상식은 2026년)
    posterAlt    포스터 대체 텍스트
+   posterMid    상세 히어로용 800w 중간본 경로(-1130h, 선택). 휴대폰 3x가 1132w 대신 받는다(js/showcase/poster-srcset.js). 없으면 생략
    source       시상식 정보 출처 링크(참고용 기록 — 화면에는 쓰지 않음)
    winners      [{ category, name, group?, photo, wide?, pos? }]
                   name  = 수상자 이름(개인 수상이면 멤버명, 그룹 수상이면 그룹명)
@@ -37,6 +38,7 @@ export const externalAwards = [
     voteStart: '2026-11-19',
     voteEnd: '2026-12-15',
     poster: 'assets/img/awards/apan-star-awards-2026-1000h.webp',
+    posterMid: 'assets/img/awards/apan-star-awards-2026-1130h.webp',
     posterAlt: '2026 APAN STAR AWARDS 포스터',
     sortDate: '2026-12-23',
     source: 'https://sports.khan.co.kr/article/202611192203003/',
@@ -52,6 +54,7 @@ export const externalAwards = [
     voteStart: '2026-05-06',
     voteEnd: '2026-07-06',
     poster: 'assets/img/awards/km-chart-awards-2026-1000h.webp',
+    posterMid: 'assets/img/awards/km-chart-awards-2026-1130h.webp',
     posterAlt: '2026 KMA 포스터',
     sortDate: '2026-07-25',
     source: 'https://namu.wiki/w/KM차트%20어워즈',
@@ -77,6 +80,7 @@ export const externalAwards = [
     voteEnd: '2026-01-29',
     poster: 'assets/img/awards/d-awards-2026-1000h.webp',   // 카드용 축소본(707×1000 q70, 165→63KB). 원본이 1390h라 -1600h 대신 원본을 상세용 큰 후보로
     posterLarge: ['assets/img/awards/d-awards-2026.webp', 983],
+    posterMid: 'assets/img/awards/d-awards-2026-1130h.webp',
     posterAlt: '제2회 디 어워즈 포스터',
     sortDate: '2026-02-11',
     source: 'https://namu.wiki/w/디%20어워즈',

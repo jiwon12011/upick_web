@@ -273,16 +273,20 @@ main:has(> .award-detail){min-height:100svh}
 @media (pointer:coarse) and (max-height:500px){.ad .ad-others li{flex-basis:min(calc((100% - 2 * calc(14 * var(--px))) / 2.3),calc((100svh - 190 * var(--px)) * 2 / 3))}}
 
 /* =================== 모바일 서브 히어로 — ≤767 전용 ===================
-   읽는 순서: 뒤로 → 키커 → 제목 → (한글 이름) → 상태 → 포스터 → 정보표 → 시상식 정보 링크.
-   마크업·스크린리더 순서는 그대로 두고, 정보 묶음을 display:contents로 풀어 order만 바꾼다(포스터 1 · 정보표 2 · 링크 3).
-   포스터 높이 ≤ 52svh(3:4) → 제목·상태와 함께 첫 화면 안. 간격은 8 배수(제목 묶음 → 포스터 24 · 포스터 → 정보표 24) */
+   읽는 순서: 뒤로 → 키커 → 제목 → (한글 이름) → 정보표 → 포스터. 핵심 정보(기간·부문)가 첫 화면에 먼저 들어오고 포스터는 그 아래.
+   마크업·스크린리더 순서는 그대로 두고, 정보 묶음을 display:contents로 풀어 order만 바꾼다(정보표 1 · 포스터 2).
+   포스터 높이 ≤ 52svh(3:4). 간격은 8 배수(제목 묶음 → 정보표 24 · 정보표 → 포스터 32) */
 @media (max-width: 767px) {
   .ad .ad-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
   .ad .ad-hero__info { display: contents; }
+  .ad .ad-hero .ad-facts { order: 1; margin-top: calc(24 * var(--px)); }
   .ad .ad-hero .ad-poster {
-    order: 1; align-self: center;
+    order: 2; align-self: center;
     width: min(100%, 52svh * 3 / 4); max-width: none;
-    margin-top: calc(24 * var(--px));
+    margin-top: calc(32 * var(--px));
   }
-  .ad .ad-hero .ad-facts { order: 2; margin-top: calc(24 * var(--px)); }
 }
+
+/* 정보표 '수상 부문' → 수상자 섹션 링크. 도착 위치는 고정 내비 아래(css/about.css .ab [id] scroll-margin-top) */
+.ad .ad-facts__link{color:var(--ab-accent-ink);text-decoration:underline;text-decoration-thickness:calc(1 * var(--px));text-underline-offset:.25em;text-decoration-color:color-mix(in srgb,var(--ab-accent-ink) 45%,transparent)}
+@media (hover:hover){.ad .ad-facts__link:hover{text-decoration-color:currentColor}}
