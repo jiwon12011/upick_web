@@ -38,16 +38,20 @@
         if (!lite) {
           var vd = document.createElement('video'), sc = document.createElement('source');
           vd.muted = true; vd.defaultMuted = true; vd.playsInline = true; vd.preload = 'auto'; vd.setAttribute('muted', ''); vd.setAttribute('playsinline', '');
-          /* 기본 영상(4.00s, H.264, faststart). 가로 화면: u4(1080p 3.6MB), downlink < 5Mbps면 u4-m(720p 1.3MB).
+          /* 기본 영상(4.00s, H.264, faststart). PC(마우스, 세로로 돌린 큰 모니터 포함): u5(1440p 8.1MB), 물리 폭 3000px 이상 + downlink 10 이상이면 u5-4k(2160p 12.9MB), 3g로 잡히면 u4-m.
+             PC는 downlink로 낮추지 않는다: Chrome은 측정 전(첫 방문)이면 빠른 회선도 1.6 안팎으로 알려 줘 큰 화면에 720p가 늘어나 깨져 보인다. 대신 intro-earth.js가 재생 직전에 실제로 받은 양으로 속도를 재서, 멈출 것 같으면 가벼운 파일로 바꾼다.
+             터치 가로(태블릿·폰): u4(1080p 3.6MB), downlink < 5Mbps면 u4-m(720p 1.3MB).
              세로 화면(폭 ≤1100px): 카메라 이동을 구워 넣은 세로 영상 — 폭 <600px은 u4-v(886×1920 2.3MB), 그 위(태블릿)는 u4-t(1248×1664 2.3MB). 세로 둘은 H.264 High L4.0·yuv420p(tv)로 인코딩 — 긴 변 2160·L4.2·풀레인지(yuvj)는 일부 안드로이드 하드웨어 디코더가 거부한다.
              connection 정보가 없으면(Safari·Firefox) 빠른 회선으로 본다. 2g·saveData는 영상 없음. 자동재생이 막히면(iOS 저전력 모드) 포스터 위로 연출(js/intro-earth.js). poster = 각 영상의 첫 프레임.
              비교용 ?introv=1 → 예전 u(720p), ?introv=2 → 예전 u2(1080p HEVC, 못 디코드하면 <source type>(codecs)로 u) */
-          var fast = true;
-          try { var cx = navigator.connection; if (cx && typeof cx.downlink === 'number' && cx.downlink > 0) fast = cx.downlink >= 5; } catch (e) {}
+          var fast = true, dl = 0, g3 = false;
+          try { var cx = navigator.connection; if (cx) { dl = cx.downlink || 0; g3 = cx.effectiveType === '3g'; if (dl > 0) fast = dl >= 5; } } catch (e) {}
+          var desk = matchMedia('(hover:hover) and (pointer:fine)').matches;
+          var pw = Math.max(innerWidth, innerHeight * 16 / 9) * (devicePixelRatio || 1);   /* cover로 채울 때 영상의 물리 폭 */
           var cut = !old && matchMedia('(orientation: portrait) and (max-width:1100px)').matches ? (matchMedia('(max-width:599px)').matches ? 'v' : 't') : '';
           if (cut) d.dataset.introCut = cut;
           var hi = old === '2';
-          var name = 'assets/video/intro-earth-' + (old ? (hi ? 'u2' : 'u') : cut ? 'u4-' + cut : fast ? 'u4' : 'u4-m');
+          var name = 'assets/video/intro-earth-' + (old ? (hi ? 'u2' : 'u') : cut ? 'u4-' + cut : desk && !g3 ? (pw >= 3000 && dl >= 10 ? 'u5-4k' : 'u5') : fast && !(desk && g3) ? 'u4' : 'u4-m');
           vd.poster = name + '-poster.webp';
           if (old && hi) { sc.src = name + '.mp4'; sc.type = 'video/mp4; codecs="hvc1.2.4.L120.90"'; vd.appendChild(sc); sc = document.createElement('source'); name = 'assets/video/intro-earth-u'; }
           sc.src = name + '.mp4'; sc.type = 'video/mp4';

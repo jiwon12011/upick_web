@@ -1,4 +1,4 @@
-// 인트로 "earth"(기본) — 지구U 영상(assets/video/intro-earth-u4*.mp4, H.264 4.00s, U만 나오고 글자 없음) → 히어로.
+// 인트로 "earth"(기본) — 지구U 영상(assets/video/intro-earth-u5*.mp4(PC)·u4*.mp4(모바일·느린 회선), H.264 4.00s, U만 나오고 글자 없음) → 히어로.
 // 영상 끝(U가 서울 구름 위에 앉는 순간)에서 U 자리에 빛 번짐 + 안개가 번지고(안개 = 영상 노을 → 히어로 배경색),
 // sky안과 같은 "UPICK 글자 팝 → PICK 흩어짐 → u 가운데로 → 3D 젤리 U 휘리릭(회전) 탁(elastic 착지)"로 히어로가 된다.
 // 연출 값(poseAt·글자 팝·핸드오프)은 js/intro.js(sky안)와 같다. 장면 계약은 js/intro-variant.js 머리말.
@@ -18,6 +18,7 @@
 //   번짐 중심은 첫 프레임의 U 자리(VID_U0). 다운로드는 영상을 숨길 때(b+0.6) 끊는다.
 // 폴백(영상을 못 쓰면): 시작 직후 b = 0.35 → 위 연출만(첫 프레임 색 배경). 조건: saveData·2g(head가 video를 안 만든다), error,
 //   source 전부 실패(404 등, networkState=NO_SOURCE), 첫 프레임을 START_WAIT(4s) 넘게 못 받음, 장면 시계가 HARD_CUE(5.4s · 예전 6.2s)를 넘도록 CUE 미도달(안전장치).
+// PC용 큰 파일(u5*)은 재생 직전에 실측 속도로 한 번 거른다: 멈출 것 같으면 가벼운 파일로 바꿔 재생한다(fitSpeed).
 // 버퍼링 = 기다린다(인트로가 짧아지지 않게): 영상 currentTime이 STALL_HOLD(0.2s) 넘게 안 움직이면 shell.hold(true)로
 //   장면 시계를 멈추고, 다시 움직이면 푼다 → 영상이 중간에 잘리지 않고 CUE까지 전부 + 연출이 끝까지 나온다(멈춘 시간은 셸 cap에서도 빠짐).
 //   상한: 누적 대기 HOLD_MAX(6s)를 넘기면 그때만 멈춘 프레임 위로 안개(느린 경로, 다운로드도 끊음). 데스크톱·빠른 회선은 대기 0 → 동작 동일.
@@ -105,6 +106,21 @@ export function run(shell) {
     vid.addEventListener('error', () => { if (b === null) abandon(); });
     // 재생 차단(저전력 모드 등): 포스터 위로 바로 연출(위 머리말 '정지 화면'). 아직 첫 프레임 전이면 이것, 재생 중 막힘은 hold/HOLD_MAX가 맡는다
     const blocked = () => { if (novid || b !== null || vid.currentTime > 0.05) return; onPoster = slow = true; vu = VID_U0; };
+    // 재생 전 한 번: 지금 속도로 CUE까지 끊김 없이 못 틀면 가벼운 파일로 바꾼다. play() 뒤에 바꾸면 AbortError로 폴백에 빠진다.
+    // 속도 = 페이지가 지금까지 받은 양 전부 ÷ 걸린 시간(초반엔 CSS·JS와 회선을 나눠 써서 영상 몫만 재면 실제보다 느리게 나온다)
+    const fitSpeed = () => {
+      const src = vid.querySelector('source'), mbps = { 'u5-4k': 25.8, u5: 16.3 }[src?.src.match(/intro-earth-([\w-]+)\.mp4/)?.[1]];
+      if (!mbps || vid.networkState !== HTMLMediaElement.NETWORK_LOADING) return;   // 다 받았거나 브라우저가 충분하다고 멈춘 상태(Safari)면 그대로
+      const got = vid.buffered.length ? vid.buffered.end(0) : 0;
+      const bytes = performance.getEntries().reduce((n, e) => n + (/\.mp4/.test(e.name) ? 0 : e.transferSize || 0), 0);
+      const sec = (performance.now() - (performance.getEntriesByType('navigation')[0]?.responseStart || 0)) / 1000;
+      const speed = (bytes * 8e-6 + got * mbps) / sec;   // Mbps
+      if ((CUE - got) * mbps <= speed * CUE) return;
+      // u4 = 7.5Mbps, u4-m = 2.7Mbps. connection이 없는 브라우저(Safari·Firefox)는 버퍼 보고가 달라 u4 아래로는 내리지 않는다
+      const name = speed >= 18 ? 'u5' : speed >= 6 || !navigator.connection ? 'u4' : 'u4-m';
+      src.src = `assets/video/intro-earth-${name}.mp4`;
+      vid.load();   // 받던 큰 파일의 요청도 여기서 끊긴다. 포스터는 그대로(화면이 같다)
+    };
     // 첫 화면 준비(가벼워진 main.js 마운트 + 장면 층의 첫 래스터)가 끝난 뒤 재생한다 → 영상이 0초부터 끊김 없이. 그동안은 포스터(첫 프레임), 상한 2s.
     // 안개·빛·글자 층은 1% 불투명으로 미리 한 번 그려 둔다(CUE 순간의 첫 래스터·셰이더 컴파일이 안개 시작을 멈추지 않게)
     const still = [wash, ...chars, glow];
@@ -119,8 +135,9 @@ export function run(shell) {
       warming = false;
       if (shell.ended) return;
       shell.hold(false);
-      lastProg = performance.now();
       if (novid || b !== null) return;
+      fitSpeed();
+      lastProg = performance.now();
       const pr = vid.play();
       pr?.catch?.((e) => { if (b === null) (e?.name === 'NotAllowedError' ? blocked() : abandon()); });
       // reject 없이 조용히 멈춰 있는 경우(일부 저전력·절전 브라우저): 버퍼링이면 paused=false라 구분된다
