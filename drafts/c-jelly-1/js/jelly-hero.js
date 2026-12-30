@@ -167,6 +167,8 @@ export function mountJellyHero({ stage, ribbon }) {
 
   const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileMq = matchMedia('(max-width: 767px)');
+  // 태블릿 세로처럼 긴 화면: U를 키우고 올린다. css/hero.css의 같은 미디어쿼리(카피 top·폴백 U)와 문자열이 같아야 한다
+  const tallMq = matchMedia('(min-width: 768px) and (max-aspect-ratio: 10/11)');
   const coarse = matchMedia('(pointer: coarse)').matches;
   const lowGpu = coarse || mobileMq.matches;   // 렌더러 품질 분기(antialias·DPR 상한). 부팅 시 1회 판정
   let interactionReady = false, pendingPointerTap = null;
@@ -247,13 +249,15 @@ export function mountJellyHero({ stage, ribbon }) {
     W = stage.clientWidth; H = stage.clientHeight;
     if (!W || !H) return;
     mobile = mobileMq.matches;
+    const tall = tallMq.matches;
     if (breath) {
       breathTop = breath.getBoundingClientRect().top + window.scrollY;
       breathSpan = Math.max(H * 0.72, breath.offsetHeight - H);   // = pin 길이(sticky stage 100svh, 데스크톱)
     }
     const aspect = U_SIZE.w / U_SIZE.h;
-    stroke = ribbon?.stroke || (mobile ? W * 0.26 : clamp(W * 0.24, 240, 560));
-    UhH = mobile ? Math.min(W * 0.70, H * 0.40) : Math.min(W * 0.34, H * 0.54);   // 히어로의 젤리 U를 키우되 카피·네비와의 안전 간격으로 최종 제한
+    const px = Math.max(1, innerWidth / 1920);   // css --px: 1920 넘는 화면은 리본 상한도 폭에 비례(js/ribbon.js)
+    stroke = ribbon?.stroke || (mobile ? W * 0.26 : clamp(W * 0.24, 240 * px, 560 * px));
+    UhH = mobile ? Math.min(W * 0.70, H * 0.40) : tall ? Math.min(W * 0.55, H * 0.40) : Math.min(W * 0.34, H * 0.54);   // 히어로의 젤리 U를 키우되 카피·네비와의 안전 간격으로 최종 제한
     UhF = stroke * 0.92 / aspect;                                                // 원판 U 크기 기준: 외곽 폭 = 리본 굵기 × 0.92
     measureCopy();
     // 홈 U는 제목과 고정 내비 사이에 놓는다. 낮은 가로 화면에서도 실루엣 상단을 확보한다.
@@ -261,7 +265,7 @@ export function mountJellyHero({ stage, ribbon }) {
     copyY0 = copyTop;
     // 모바일: U 바닥과 제목 사이 숨 쉴 간격 6.5% H(28~64px, 그림자 포함 보이는 틈 ≈ 제목 한 줄 높이). 홈 .62(카피 69%와 짝, css/hero.css ≤767)
     const gapU = mobile ? clamp(H * 0.065, 28, 64) : 18;
-    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.62 : 0.73), copyTop - gapU) };
+    const home = { x: W * 0.5, g: Math.min(H * (mobile ? 0.62 : tall ? 0.66 : 0.73), copyTop - gapU) };
     const navBottom = document.querySelector('.c-nav')?.getBoundingClientRect().bottom || 0;
     UhH = Math.max(1, Math.min(UhH, home.g - navBottom - 20));
     Ubase = Math.max(UhH, UhF);
@@ -825,6 +829,7 @@ export function mountJellyHero({ stage, ribbon }) {
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(relayout); }) : null;
   ro?.observe(stage);
   mobileMq.addEventListener?.('change', relayout);
+  tallMq.addEventListener?.('change', relayout);
   reducedMq.addEventListener?.('change', () => { relayout(); wake(); });
 
   layout();

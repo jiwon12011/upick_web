@@ -72,8 +72,8 @@ const easePull = bezier(.4, 0, .6, 1);   // 스크롤 1px당 이동량이 고르
 const FAN_MS = 650, FAN_STAGGER = 55, FAN_BACK = .6;
 // 제목 덩어리(1920 기준 px, 실제 값은 × px = 1920 초과 비례 · css --px와 같은 규칙):
 //  GAP_T·GAP = 위·아래 덩어리와 사진 가장자리 간격(위는 디센더 p가 사진에 붙어 보여 더 띄운다 → 글자 기준 위 18 / 아래 24) · SIDE = 화면 좌우 최소 여백 · DODGE = 아래 덩어리가 줄어드는 사진 오른쪽을 비켜 갈 간격
-//  NAV = 위 덩어리 윗변 최소 화면 y(고정 내비 아래) · FOOT = 아래 덩어리 아랫변 최소 화면 아래 여백 · BIG = 큰 상태 목표 글자 크기 [최소, 최대]
-const RL = { GAP_T: 16, GAP: 10, SIDE: 16, DODGE: 14, NAV: 88, FOOT: 16, BIG: [72, 136] };
+//  NAV = 큰 상태 배율을 정할 때 위 덩어리 윗변의 기준 화면 y · CLEAR = 실제 고정 내비 아랫변과의 최소 간격(모자라면 머묾 자리를 그만큼 내린다) · FOOT = 아래 덩어리 아랫변 최소 화면 아래 여백 · BIG = 큰 상태 목표 글자 크기 [최소, 최대]
+const RL = { GAP_T: 16, GAP: 10, SIDE: 16, DODGE: 14, NAV: 88, CLEAR: 6, FOOT: 16, BIG: [72, 136] };
 // 모바일 줄 마스크: 크로스페이드 진행 t가 이 값을 넘으면 제목이 오르고(타일은 t .75에 다 깔리고 사진은 .9에 다 걷힌다 → 그 사이),
 // 되감아 MASK_OFF 아래로 내려가면 다시 숨는다(문턱 사이는 그대로 → 경계에서 들락날락 없음)
 const MASK_ON = .8, MASK_OFF = .74;
@@ -90,6 +90,7 @@ export function mountDock({ scroll, ribbon } = {}) {
   const track = carousel?.querySelector('[data-reel-track]');
   const head = section?.querySelector('.c-sec__head');
   const main = document.getElementById('main');
+  const nav = document.querySelector('.c-nav');   // 고정 내비: 머묾 제목이 비켜설 아랫변
   if (!scene || !frame || !section || !carousel || !stage || !track || !main) { reveal(); return; }
   if (typeof scroll?.onSection !== 'function' || typeof scroll?.onMeasure !== 'function') { reveal(); return; }
   const slides = [...track.children];
@@ -222,6 +223,21 @@ export function mountDock({ scroll, ribbon } = {}) {
       let yS = Math.max(cy - vh * .5, dockY);
       let yE = Math.max(tileCy - vh * .56, yS + vh * .5);
       let pull = null;
+      // 갈라진 제목(≥768): 머묾 상태의 큰 배율을 먼저 정하고, 위 덩어리가 고정 내비에 걸리면 머묾 자리(프레임)를 아래 빈 칸만큼 내린다.
+      // 내려도 모자라면 배율을 줄인다(1배 자리는 style.css --fit-w가 확보). 넉넉한 화면은 그대로
+      let bigS = 1;
+      if (!phoneMq.matches && rl && hr) {
+        const [a, b] = rl.parts.map((p) => ({ w: p.offsetWidth, h: p.offsetHeight }));
+        const fs = parseFloat(getComputedStyle(rlTitle).fontSize) || 48;
+        const big = clamp(cw * .075, RL.BIG[0] * px, RL.BIG[1] * px);
+        const top = (nav ? nav.offsetTop + nav.offsetHeight : 0) + (RL.CLEAR + RL.GAP_T) * px;   // 위 덩어리 아래로 필요한 프레임 윗변 최소 y
+        const foot = vh - (RL.FOOT + RL.GAP) * px;
+        const T0 = cy - yS - H / 2;
+        const want = Math.min(big / fs, (T0 - (RL.GAP_T + RL.NAV) * px) / a.h, (foot - T0 - H) / b.h, W / Math.max(a.w, b.w));
+        bigS = Math.max(1, Math.min(want, (foot - H - top) / (a.h + b.h)));
+        const shift = clamp(top + a.h * bigS - T0, 0, Math.max(0, foot - b.h * bigS - T0 - H));
+        if (shift > 0) yS = Math.max(cy - H / 2 - T0 - shift, dockY);
+      }
       const headOff = pinDy + (pan && pins.length ? pinAt(sy) - pinH : 0);   // 지금 제목에 걸린 이동량(transform + 고정 translate)
       if (pan && hr) {
         // 폰 풀백: 제목 묶음(제목 윗변 ~ 보이는 창 아랫변, 높이 G + 창)을 화면 세로 가운데(GROUP_Y)에 둔다 — 창이 아래부터 줄어드는 만큼 묶음이 함께 내려와
@@ -283,14 +299,10 @@ export function mountDock({ scroll, ribbon } = {}) {
       m = { touch: touchMq.matches, headTop: pull ? hr.top + sy - headOff : 0, pinLen: pan ? yE - yS : Math.max(1, yE - yS) * T_MOVE, cw, vh, px, W, H, cut, cx, cy, tileCx, tileCy, tw, th, tileR, stageMid, sEnd, yS, yE, R: Math.max(1, yE - yS), compact, relay, k, phase, items, aMax, pan, pull, hold: pan ? T_LAND : T_HOLD };
       last.wait = null;   // 좌표가 바뀌었으니 대기 판정 다시
       if (relay && hr) {
-        // 덩어리의 원래 자리(문서 좌표, transform 무관한 offset*) · 큰 배율 S(머묾 상태 프레임 위·아래 빈 칸과 내비에 맞춘다)
+        // 덩어리의 원래 자리(문서 좌표, transform 무관한 offset*) · 큰 배율 S(위에서 머묾 상태 프레임 위·아래 빈 칸과 내비에 맞춰 정했다)
         const hx = hr.left, hy0 = hr.top + sy;
         rl.nat = rl.parts.map((p) => ({ x: hx + p.offsetLeft, y: hy0 + p.offsetTop, w: p.offsetWidth, h: p.offsetHeight }));
-        const fs = parseFloat(getComputedStyle(rlTitle).fontSize) || 48;
-        const T0 = cy - yS - H / 2, B0 = T0 + H;   // 머묾 상태 프레임 위·아래(화면)
-        const [a, b] = rl.nat;
-        const big = clamp(cw * .075, RL.BIG[0] * px, RL.BIG[1] * px);
-        rl.S = Math.max(1, Math.min(big / fs, (T0 - (RL.GAP_T + RL.NAV) * px) / a.h, (vh - (RL.FOOT + RL.GAP) * px - B0) / b.h, W / Math.max(a.w, b.w)));
+        rl.S = bigS;
       }
 
       // 마퀴 시작 위상(아직 안 돌고 있을 때만). 일시정지 중에도 currentTime 설정은 유지된다.

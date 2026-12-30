@@ -23,14 +23,14 @@ export function mountUplayDemo() {
   if (!join || !sheet || !amount || !all || !cancel || !confirm || !total) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // iOS는 글자 16px 미만 입력칸에 포커스하면 화면을 확대한다. 폰 목업 글자는 7~13px라
-  // 실제 입력 글자는 16px로 두고 감싼 칸(.updemo__field) 크기로 transform 축소해 보이게 한다 — --k = 목업 글자 / 16
+  // 실제 입력 글자는 16px로 두고 감싼 칸(.updemo__field) 크기로 transform 축소해 보이게 한다 — --k = 목업 글자 / 16(목업이 커지는 2560 이상은 1을 넘어 확대)
   const field = document.createElement('span');
   field.className = 'updemo__field';
   amount.before(field);
   field.append(amount);
   const fitField = () => {
     const size = parseFloat(getComputedStyle(field).fontSize);
-    if (size) field.style.setProperty('--k', String(Math.min(1, size / 16)));
+    if (size) field.style.setProperty('--k', String(size / 16));
   };
   fitField();
   if ('ResizeObserver' in window) new ResizeObserver(fitField).observe(field);

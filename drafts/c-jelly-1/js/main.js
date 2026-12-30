@@ -11,7 +11,7 @@ const run = (fn) => { try { return fn(); } catch (err) { reportError(err); retur
 
 const [
   ribbonM, phoneM, , scrollM, devM, sectionsM, dockM, jellyM, introM, breathM, adM, inviewM,
-  diagM, decorM, getMotionM, cursorM, uplayM, , navM, gsapM,
+  diagM, decorM, getMotionM, cursorM, uplayM, , navM, gsapM, toTopM,
 ] = await Promise.all([
   './ribbon.js', './phone.js', './phone-screen.js', // 폰 화면 HTML 목업: 링 --p 계산 + 모션 핸들(screens) 노출
   './scroll.js', './dev.js', './sections.js', './dock.js', './jelly-hero.js', './intro.js', './breath.js',
@@ -23,6 +23,7 @@ const [
   './footer.js',     // 푸터 UPICK 더미(잼·아이템) 물리
   './nav.js',        // 모바일 내비: index.html이 먼저 붙인 같은 인스턴스(틱 훅은 아래 hero.onScroll)
   './gsap-load.js',  // GSAP URL 단일 출처(같은 모듈 캐시 인스턴스)
+  './to-top.js',     // 맨 위로 버튼 + 로고(#top) 이동(틱 훅은 아래 hero.onScroll)
 ].map(load));
 
 const dev = devM?.dev ?? new URLSearchParams();
@@ -39,6 +40,7 @@ const phones = run(() => phoneM?.mountPhones(document.querySelectorAll('[data-ph
 const heroWrap = document.querySelector('[data-hero]');
 const heroStage = document.querySelector('[data-hero-stage]');
 const nav = run(() => navM?.mountNav());
+const toTop = run(() => toTopM?.mountToTop({ cut: true }));   // cut: 핀 연출이 긴 랜딩은 부드러운 스크롤 대신 덮개 뒤 바로 이동
 run(() => uplayM?.mountUplayDemo());
 
 // 히어로는 핀 없이 일반 스크롤. 젤리 U는 fixed 캔버스가 실제 scrollY를 따라 내려온다(scroll.js의 onScroll 훅, 새 scroll 리스너 없음).
@@ -47,7 +49,7 @@ if (heroStage && !jelly) root.classList.add('no-jelly');   // 정지 폴백 U(cs
 // 인트로(sky안): html.intro-on일 때만 재생, 스킵 없음. 끝나면 done이 풀린다. 스크롤바 드래그로 y가 바뀌어도 인트로는 계속(젤리 U 포즈는 인트로가 소유)
 const intro = run(() => (IV ? IV.mountIntroVariant({ jelly, kind }) : introM?.mountIntro({ jelly }))) ?? skipIntro();
 let flushOnScroll = null;   // 지연 마운트 훅(아래). mountScroll의 첫 render가 부를 때는 아직 null
-const onHeroScroll = (y) => { if (y > 0) flushOnScroll?.(); jelly?.setScroll(y); nav?.onScroll(y); };
+const onHeroScroll = (y) => { if (y > 0) flushOnScroll?.(); jelly?.setScroll(y); nav?.onScroll(y); toTop?.onScroll(y); };
 const scroll = run(() => scrollM?.mountScroll({
   flow: document.querySelector('.c-flow'), ribbon, phones,
   // onScroll = scroll.js 틱(실제 scrollY). 첫 스크롤이면 지연 마운트를 이 프레임 안에서 먼저 끝낸다(새 scroll 리스너 없음)

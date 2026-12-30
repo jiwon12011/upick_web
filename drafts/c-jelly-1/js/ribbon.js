@@ -5,6 +5,7 @@ import { BRAND_STOPS, brandVar } from './brand.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TILE_DESKTOP = 560;   // 타일 높이(px): 모바일은 DPR3라 300으로 더 작게
 const TILE_MOBILE = 300;
+const LAYER_MIN_W = 3000;   // 이 폭부터 화면 근처 타일을 합성 레이어로
 const SAMPLE = 10;          // lengthAtY 샘플 간격(px)
 // progressAt: 스크롤 1px당 선단 진행(경로 px) 상한. 가로로 긴 구간에서 선단이 튀지 않게 누르고, 밀린 만큼 세로 구간에서 따라잡는다.
 // 하한은 자연히 ~1(경로 길이 >= y 변화). 조정: ribbon.setFlowLimit(k)
@@ -93,13 +94,15 @@ function smoothSegments(points, tension = 0.5, lean = {}) {
 //  - 자연 끝(끝에서 2차 도함수 0) → 시작·끝 곡률 0, 블롭으로 곧게 들어간다
 //  - 좌표는 소수 둘째 자리(0.1px 반올림 자체가 곡률 잡음을 만든다)
 // resize/geometry 변경 때만 돈다(1440 기준 수 ms).
-const FAIR_STEP = 6;        // 샘플 간격(px)
+const FAIR_STEP = 6;        // 샘플 간격(px, 1920 기준 × pxScale — 큰 화면에서 띠가 굵어진 만큼 간격도 같이)
 const FAIR_SIGMA = 0.64;    // ① 평활 폭(반폭 배수)
 const FAIR_RATIO = 1.75;    // ② 목표 최소 곡률반경(반폭 배수). 요구 1.3 + 여유
 const FAIR_TAPER = 1.5;     // ② 가중 창 반폭(반폭 배수) — 코사인으로 0까지
 const FAIR_POST = 0.52;      // ③ 마무리 평활 폭(반폭 배수)
-const FAIR_KNOT = 40;       // 출력 매듭 간격 목표(px). 실제 간격 = 전체 길이 / round(길이 / FAIR_KNOT)
+const FAIR_KNOT = 40;       // 출력 매듭 간격 목표(px, 1920 기준 × pxScale). 실제 간격 = 전체 길이 / round(길이 / 목표 간격)
 const r2 = (v) => Math.round(v * 100) / 100;
+// css --px = max(1px, 100vw / 1920): 1920 이하는 1, 넓으면 폭에 비례. 창 크기가 바뀌므로 상수로 두지 않고 계산할 때 읽는다
+const pxScale = () => Math.max(1, innerWidth / 1920);
 
 function sampleSegments(segs) {
   const out = [segs[0][0].slice()];
@@ -148,7 +151,7 @@ function relax(P, w, lam = 0.5) {
   return P;
 }
 // n회 라플라시안(λ=.5)의 분산 = n·λ·h² -> σ(px)에 맞춘 횟수
-const relaxCount = (sigma) => Math.ceil((sigma / FAIR_STEP) ** 2 / 0.5);
+const relaxCount = (sigma, step) => Math.ceil((sigma / step) ** 2 / 0.5);
 // 폴리라인 P(호 길이 등간격 h)를 n등분한 매듭 위치를 4점 Catmull-Rom(균일)으로 보간 — 선형 보간의 현 처짐(곡률 잡음) 없이
 function knotsAlong(P, n) {
   const last = P.length - 1, cum = new Float64Array(P.length);
@@ -185,14 +188,15 @@ function naturalSpline(K) {
   }
   return D;
 }
-function fairCenterline(segs, hw) {
-  let P = resample(sampleSegments(segs), FAIR_STEP);
+function fairCenterline(segs, hw, px) {
+  const step = FAIR_STEP * px, knot = FAIR_KNOT * px;
+  let P = resample(sampleSegments(segs), step);
   // ① 전역
-  const n1 = relaxCount(FAIR_SIGMA * hw);
-  for (let it = 1; it <= n1; it++) { P = relax(P); if (it % 40 === 0) P = resample(P, FAIR_STEP); }
-  P = resample(P, FAIR_STEP);
+  const n1 = relaxCount(FAIR_SIGMA * hw, step);
+  for (let it = 1; it <= n1; it++) { P = relax(P); if (it % 40 === 0) P = resample(P, step); }
+  P = resample(P, step);
   // ② 국소: 반경 부족 점 둘레(±FAIR_TAPER·반폭)를 코사인 가중으로 평활. 곡률은 ±m 샘플 외접원으로 잰다(샘플 잡음 억제)
-  const m = 3, kMax = 1 / (FAIR_RATIO * hw), S = Math.ceil(FAIR_TAPER * hw / FAIR_STEP);
+  const m = 3, kMax = 1 / (FAIR_RATIO * hw), S = Math.ceil(FAIR_TAPER * hw / step);
   const taper = Float32Array.from({ length: S + 1 }, (_, d) => 0.5 + 0.5 * Math.cos(Math.PI * d / (S + 1)));
   let worst = 0;
   for (let it = 0; it < 1500; it++) {
@@ -205,19 +209,19 @@ function fairCenterline(segs, hw) {
     }
     if (worst <= kMax) break;
     for (let r = 0; r < 4; r++) P = relax(P, w);
-    if (it % 5 === 4) P = resample(P, FAIR_STEP);
+    if (it % 5 === 4) P = resample(P, step);
   }
   // ③ 마무리 전역 평활 + 최종 반경 재측정
-  const n3 = relaxCount(FAIR_POST * hw);
+  const n3 = relaxCount(FAIR_POST * hw, step);
   for (let it = 0; it < n3; it++) P = relax(P);
-  P = resample(P, FAIR_STEP);
+  P = resample(P, step);
   worst = 0;
   for (let i = m; i < P.length - m; i++) worst = Math.max(worst, curvature(P[i - m], P[i], P[i + m]));
   // 호 길이 등간격 매듭 -> C2 자연 스플라인 베지어.
   // cubics: d와 같은(반올림된) 제어점 — 길이·좌표 룩업을 SVG getPointAtLength 없이 JS로 만든다
   let len = 0;
   for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-  const K = knotsAlong(P, Math.max(1, Math.round(len / FAIR_KNOT))), D = naturalSpline(K);
+  const K = knotsAlong(P, Math.max(1, Math.round(len / knot))), D = naturalSpline(K);
   const cubics = new Float64Array((K.length - 1) * 8);
   let d = `M${r2(K[0][0])} ${r2(K[0][1])}`;
   for (let i = 0; i < K.length - 1; i++) {
@@ -279,15 +283,17 @@ function boxOf(node, origin, layout = false) {
 // 측정 패스(resize)는 자주 돌지만 입력 점이 같으면 결과도 같다 -> 마지막 결과를 재사용
 let fairMemo = { key: '', val: null };
 function finish(points, segs, extra) {
-  const key = `${extra.stroke}|${segs.flat(2).map(round).join(',')}`;
-  if (fairMemo.key !== key) { const t0 = performance.now(); fairMemo = { key, val: fairCenterline(segs, extra.stroke / 2) }; fairMemo.val.ms = performance.now() - t0; }
+  const px = pxScale();
+  const key = `${extra.stroke}|${px}|${segs.flat(2).map(round).join(',')}`;
+  if (fairMemo.key !== key) { const t0 = performance.now(); fairMemo = { key, val: fairCenterline(segs, extra.stroke / 2, px) }; fairMemo.val.ms = performance.now() - t0; }
   const fair = fairMemo.val;
   const ys = fair.samples.map((p) => p[1]);
   return { d: fair.d, cubics: fair.cubics, fairRatio: fair.minRatio, fairMs: fair.ms, start: points[0], end: points[points.length - 1], minY: Math.min(...ys), maxY: Math.max(...ys), ...extra };
 }
 
 function desktopGeometry(root, origin, W, H) {
-  const stroke = clamp(W * 0.21, 210, 490);   // style.css --ribbon-w 와 동일
+  const px = pxScale();
+  const stroke = clamp(W * 0.21, 210 * px, 490 * px);   // style.css --ribbon-w 와 동일
   const flow = boxOf(root.querySelector('.c-flow__box'), origin);
   const reward = boxOf(root.querySelector('[data-reward]') || root.querySelector('[data-reward-frame]'), origin);   // 씬 기준(프레임은 진입 변형이 걸려 측정 부적합)
   const win = boxOf(root.querySelector('.c-phone--win'), origin, true);
@@ -552,6 +558,7 @@ export function mountRibbon(container) {
   let tiles = [], total = 1, drawn = 0, cap = Infinity, fadeS = 0, written = -1, key = '';
   let ys = [], lens = [], rys = [], boxTop = 0, visible = true, reach = 0;
   let onVisible = null;
+  let layerIo = null;   // 초대형 화면: 화면 근처 타일만 합성 레이어로(watchLayers)
   let pxs = [], pys = [], strokeW = 0;   // 중심선 샘플(좌표·접선 룩업)
   let contact = null;   // 리본이 전광판 블롭 가장자리에 닿는 지점 { len, ox, oy(씬 기준 0~1) }
   let boxLeft = 0;      // 박스(컨테이너) 왼쪽의 문서 x
@@ -660,6 +667,20 @@ export function mountRibbon(container) {
       return makeTile(geo, { x0: -pad, top, width: W + pad * 2, span, gid: `c-rg-${group}-${i}`, bleed: 2, lead });   // 위아래 2px 겹침(타일 경계 가는 선 제거)
     });
     container.replaceChildren(...tiles.map((t) => t.svg));
+    watchLayers();
+  }
+
+  // 폭 3000px 이상(4K): 타일이 한 레이어에 같이 그려지면 선단 dash를 쓸 때마다 큰 면적을 다시 래스터해 스크롤이 끊긴다
+  // → 화면 근처 타일만 will-change: transform으로 따로 올리고, 벗어나면 바로 푼다(GPU 메모리). 그 아래 폭은 아무것도 하지 않는다.
+  // 타일을 새로 만들 때마다 옵저버도 새로(옛 노드를 붙잡지 않게 먼저 끊는다)
+  function watchLayers() {
+    layerIo?.disconnect();
+    layerIo = null;
+    if (innerWidth < LAYER_MIN_W || typeof IntersectionObserver !== 'function') return;
+    layerIo = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.style.willChange = e.isIntersecting ? 'transform' : '';
+    }, { rootMargin: '200px 0px' });
+    tiles.forEach((t) => layerIo.observe(t.svg));
   }
 
   function buildLookup(geo, H) {
@@ -913,7 +934,7 @@ export function mountRibbon(container) {
     : null;
   io?.observe(container);
   // 리사이즈는 scroll.js의 측정 패스 한 곳에서만 수행(중복 ResizeObserver 제거).
-  function destroy() { io?.disconnect(); if (contactTask) cancelIdle(contactTask); contactTask = 0; }
+  function destroy() { io?.disconnect(); layerIo?.disconnect(); if (contactTask) cancelIdle(contactTask); contactTask = 0; }
   resize();
   return api;
 }

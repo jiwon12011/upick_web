@@ -82,10 +82,12 @@
 .c-reel__close:focus-visible { outline: var(--focus-w) solid #fff; outline-offset: calc(2 * var(--px)); box-shadow: none; }   /* 영상 위(어두운 면) 예외 = 흰 링 */
 /* 마퀴 아래 한 줄: 정지/재생 토글(WCAG 2.2.2, js/reel.js가 켤 때만 보임) + YouTube 텍스트 링크 */
 .c-reel__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: max(calc(8 * var(--px)), calc(.83 * var(--vw))) max(calc(12 * var(--px)), calc(1.39 * var(--vw))); max-width: var(--s-max); margin: clamp(calc(20 * var(--px)), calc(1.8 * var(--vw)), calc(32 * var(--px))) auto 0; }
-.c-reel__more { display: inline-block; padding-block: calc(12 * var(--px)); margin-block: calc(-12 * var(--px)); color: var(--s-ink-sub); font-size: clamp(calc(14 * var(--px)), calc(1 * var(--vw)), calc(16 * var(--px))); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(74, 58, 92, .35); text-underline-offset: calc(4 * var(--px)); transition: color .2s var(--ease-out), text-decoration-color .2s var(--ease-out), scale .6s var(--ease-jelly); }   /* 클릭 높이 ≥ 44px, 줄 높이는 그대로 */
-.c-reel__more:active { scale: .97; transition-duration: .2s, .2s, .12s; }   /* 눌림(스텝 01 버튼과 같은 값) */
-@media (hover: hover) { .c-reel__more:hover { color: var(--s-ink); text-decoration-color: currentColor; } }
-.c-reel__more:focus-visible { border-radius: calc(6 * var(--px)); }   /* 링도 둥글게 */
+/* 알약 = 01 단계 버튼(.c-step__link, style.css) 재사용. 안쪽 span에 거는 이유: 관리자 글 편집이 `.c-reel__more > span`의 글을 고친다.
+   호버·누름은 안쪽 그대로, 키보드 포커스만 링크(a)가 받으므로 여기서 이어 준다(값은 .c-step__link:focus-visible과 같게) */
+.c-reel__more { display: inline-flex; border-radius: calc(999 * var(--px)); text-decoration: none; }
+.c-reel__more > .c-step__link { margin-top: 0; white-space: nowrap; }   /* 스텝 카드 전용 위 여백 제거 */
+.c-reel__more:focus-visible > .c-step__link { background: var(--pink-ink-deep, #A9355A); border-color: transparent; color: #fff; }
+.c-reel__more:focus-visible > .c-step__link > span { background: #fff; color: var(--pink-ink-deep, #A9355A); translate: calc(3 * var(--px)) 0; }
 @media (max-width: 767px) {
   .c-reel { padding-top: var(--s-sec-y); padding-bottom: calc(48 * var(--px)); } /* 위: 공통 섹션 여백(390 ≈ 72 = 고정 UI 한 줄 높이). 아래 48 + 벤토 iframe 위 16 = 섹션 사이 64 */
   /* 모바일 = 자동 마퀴 대신 손가락으로 넘기는 가로 스크롤(스냅 가운데). 타일 76vw → 가운데 1장 + 양옆 살짝(≈1.2장).
@@ -99,7 +101,6 @@
      모바일은 기울기가 작아(3°·호 4px) 위아래 padding-block(12px) 안에 들어가므로 스크롤을 유지한다 */
   .c-reel.is-fanning .c-reel__carousel .c-reel__stage { overflow-x: auto; overflow-y: hidden; }
   .c-reel__tile-caption { font-size: calc(13 * var(--px)); }
-  .c-reel__more { font-size: calc(15 * var(--px)); }
 }
 /* 데스크톱: 도킹 직후 카드가 작아 보이지 않게 카드를 키우고 마퀴 속도(px/s)는 비슷하게 유지 */
 @media (min-width: 768px) {
@@ -164,8 +165,7 @@
 
 /* =================== reduced-motion: 전환 제거 =================== */
 @media (prefers-reduced-motion: reduce) {
-  .c-reel__slide, .c-reel__tile img, .c-reel__more, .c-get__btn { transition: none; }
-  .c-reel__more:active { scale: none; }
+  .c-reel__slide, .c-reel__tile img, .c-get__btn { transition: none; }
 }
 
 /* 모바일 앵커 이동(#fans·#download, 벤토 ↓): 고정 UI 높이만큼 띄워서 멈춘다 */

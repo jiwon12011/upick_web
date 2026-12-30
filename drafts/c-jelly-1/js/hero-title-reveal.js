@@ -1,8 +1,8 @@
 // 히어로 제목 "New world created by the choice U make" 등장 — 랜덤 순서 글자 페이드인.
 // 이미 마크업에서 글자 단위(.c-hero__ch)로 나뉘어 있다(라이브러리 없음). 글자마다 0.22s 공용 ease-out 페이드, 시작 시각은 0~0.45s 무작위(전체 ≈0.67s).
 // 첫 페인트 전 숨김은 CSS(index.html head가 html.hero-tr → css/hero.css). 여기서 인라인 숨김으로 넘겨받고 클래스를 뗀다.
-// - 제목 위쪽이 화면 90% 선에 들어오면 재생, 위로 스크롤해 제목이 화면 아래로 빠지면 리셋(다음 진입 때 다시).
-//   히어로는 맨 위라 실제로는 "로드 때 한 번"이다.
+// - 제목 위쪽이 화면 90% 선에 처음 들어올 때 한 번만 재생(shown). 스크롤로 떠났다 돌아와도 다시 지우지 않는다. 다시 트는 길은 hide() 뒤뿐.
+//   중간 위치에서 새로고침하면 숨긴 채 기다렸다가 처음 맨 위로 올라올 때 재생한다.
 // - 인트로가 재생되는 로드(html.intro-on)에서는 인트로 핸드오프가 제목 글자 팝을 맡으므로 건드리지 않는다(이중 등장 방지).
 // - 모바일(≤767): 무작위 순서 대신 읽는 순서 물결 — 글자가 젤리 U 그라데이션 자리 색으로 나타나 잉크로 식는다(인트로 뒤 등장과 같은 언어, js/hero-title-tint.js).
 //   두 줄에 33글자라 무작위면 "by t e cho"처럼 이가 빠져 보였다.
@@ -20,9 +20,11 @@ const M_SPREAD = 520, M_FADE = 300, M_TINT = 1000;   // ms: 모바일 물결 길
 
 if (title && !html.classList.contains('intro-on') && !reduce.matches && 'IntersectionObserver' in window && title.animate) {
   const chars = [...title.querySelectorAll('.c-hero__ch')];
-  let anims = [];
-  const hide = () => { anims.forEach((a) => a.cancel()); anims = []; chars.forEach((c) => { c.style.opacity = '0'; }); };
+  let anims = [], shown = false;   // shown = 이번 숨김 뒤로 이미 재생함
+  const hide = () => { shown = false; anims.forEach((a) => a.cancel()); anims = []; chars.forEach((c) => { c.style.opacity = '0'; }); };
   const play = () => {
+    if (shown) return;
+    shown = true;
     anims.forEach((a) => a.cancel());
     chars.forEach((c) => { c.style.opacity = ''; });
     if (mobileMq.matches) {
@@ -47,7 +49,6 @@ if (title && !html.classList.contains('intro-on') && !reduce.matches && 'Interse
   const io = new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
     if (e.isIntersecting) fontReady.then(() => { if (inView) play(); });
-    else if (e.boundingClientRect.top > (e.rootBounds?.bottom ?? innerHeight)) hide();   // 화면 아래로 빠졌을 때만 리셋(위로 지나간 건 그대로)
   }, { rootMargin: '0px 0px -10% 0px' });
   io.observe(title.parentElement);
   reduce.addEventListener?.('change', () => { if (reduce.matches) { io.disconnect(); anims.forEach((a) => a.cancel()); chars.forEach((c) => { c.style.opacity = ''; }); } });

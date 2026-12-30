@@ -552,7 +552,12 @@ html.no-upattern .c-flow {
 /* 리워드 끝 장면: 전광판은 직사각형 프레임으로 펼쳐진다 */
 /* 데스크톱은 화면 폭의 62%(1440·1920 같은 비율). 태블릿은 780px 아래로 줄지 않되 92vw를 넘지 않고, 낮은 화면은 높이(78svh)로 멈춘다.
    리본·윤곽 경로는 JS가 씬 박스를 실측하므로 크기만 바꿔도 따라온다 */
-.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; width: min(92vw, max(calc(780 * var(--px)), 62vw), 78svh * 1709 / 967); }
+.c-reward__scene { --frame-h: 100%; aspect-ratio: 1709 / 967; width: min(92vw, max(calc(780 * var(--px)), 62vw), 78svh * 1709 / 967, var(--fit-w, 100vw)); }
+/* 머무는 동안 갈라진 제목(js/dock.js)이 전광판 위·아래에 한 줄씩 선다 → 그 자리(내비 아랫변 + 제목 두 줄(--s-h2 × 1.08) + 간격 6·16·10·16)를
+   뺀 높이로 폭을 더 제한한다(낮고 넓은 화면만 걸린다). 40svh는 아주 낮은 창의 하한. 가로 폰은 css/dock.css가 따로 정한다 */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .c-reward__scene { --fit-w: calc(max(40svh, 100svh - var(--nav-top) - var(--nav-h) - 2.16 * var(--s-h2) - 48 * var(--px)) * 1709 / 967); }
+}
 .c-reward__frame {
   padding: 0;
   border-radius: 0;

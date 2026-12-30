@@ -1,0 +1,68 @@
+/* 맨 위로 버튼(js/to-top.js가 만든다). 이 파일을 링크한 페이지에만 뜬다. 언제 보이는지는 js, 여기는 모양·자리만.
+   면 = 상단 네비(.c-nav)와 같은 유리(흰 .74 + blur 14 + 같은 테·그림자). 오른쪽 선 = 사이드 레일(css/subnav.css)과 같은 식.
+   층: 레일(40) < 버튼(45) < 덮개(48) < 메뉴 스크림(49)·네비(50) < 인트로(60). 다이얼로그는 top layer라 늘 위 */
+.to-top {
+  --size: calc(56 * var(--px));
+  position: fixed;
+  z-index: 45;
+  right: max(calc(16 * var(--px)), 1.39vw, env(safe-area-inset-right, 0px));
+  bottom: calc(24 * var(--px) + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: calc(1 * var(--px)) solid rgba(255, 255, 255, .7);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .74);
+  -webkit-backdrop-filter: blur(calc(14 * var(--px))) saturate(1.4);
+  backdrop-filter: blur(calc(14 * var(--px))) saturate(1.4);
+  box-shadow: 0 calc(8 * var(--px)) calc(24 * var(--px)) calc(-8 * var(--px)) rgba(27, 16, 48, .18), inset 0 calc(1 * var(--px)) 0 rgba(255, 255, 255, .8);
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* 숨김: visibility라 클릭·Tab에서도 빠진다. 등장·퇴장은 translate(개별 속성), 호버·누름은 transform → 서로 안 겹친다 */
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 calc(12 * var(--px));
+  transition: opacity .2s ease, translate .3s var(--ease-out), visibility 0s linear .2s, transform .6s var(--ease-jelly), background-color .2s ease;
+}
+.to-top.is-on {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 var(--dodge, 0px);   /* 좁은 폰 푸터에서만 js가 채운다: SNS 원·주소 줄이 지나는 동안 위로 */
+  transition-delay: 0s;
+}
+.to-top svg { width: 42%; height: 42%; }
+
+/* 호버 -2 · 누름 .97(.12s) = 스토어 버튼(css/press.css)과 같은 손맛. 누른 자리 링은 js/micro.js PULSE_TARGETS */
+@media (hover: hover) and (pointer: fine) {
+  .to-top:hover { transform: translateY(calc(-2 * var(--px))); background: rgba(255, 255, 255, .92); }
+}
+.to-top:active { transform: scale(.97); transition-duration: .2s, .3s, 0s, .12s, .2s; }
+
+/* 랜딩: 맨 위로 바로 옮기는 동안 화면을 덮는 면(히어로 하단 톤). 네비는 페이지 전환 때처럼 그대로 보인다 */
+.to-top-cover { position: fixed; inset: 0; z-index: 48; background: var(--paper-lo); }
+
+/* 맨 위로 온 뒤 포커스를 받는 네비(js가 tabindex="-1") — 컨테이너라 링을 그리지 않는다 */
+.c-nav[tabindex="-1"]:focus { outline: none; }
+
+/* 모바일(세로 폰 · 휴대폰 가로): 48 · blur 없이 거의 불투명한 면(네비와 같은 이유 — style.css) */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  .to-top {
+    --size: calc(48 * var(--px));
+    right: calc(16 * var(--px) + env(safe-area-inset-right, 0px));
+    bottom: calc(16 * var(--px) + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, .9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .to-top { background: rgba(255, 255, 255, .92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-top { translate: none; transition: none; }
+  .to-top:hover, .to-top:active { transform: none; }
+}
+@media (forced-colors: active) { .to-top { border-color: ButtonText; } }

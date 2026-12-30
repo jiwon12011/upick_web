@@ -775,7 +775,7 @@
     function generateSculpturalBlobPaths(W, H, variant = 0) {
       const m = Math.min(W, H);
       const k = 0.5522847498;
-      const r = Math.min(matchMedia('(max-width: 767px)').matches ? 22 : 28, m * 0.18);   // 쉬는 모서리: 모바일 22px = 상위 페이지 카드 반경(--s-r-card)과 한 벌
+      const r = Math.min(matchMedia('(max-width: 767px)').matches ? 22 : 28 * Math.max(1, innerWidth / 1920), m * 0.18);   // 쉬는 모서리: 모바일 22px = 상위 페이지 카드 반경(--s-r-card)과 한 벌 · 데스크톱 28 * --px(.dl__clip 반경과 같은 배율)
       const c = Math.min(42, m * 0.15);
       const e = 1.5;
       const shapes = [

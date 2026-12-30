@@ -7,10 +7,12 @@ optional('./card-light.js');   // 카드 등장 빛 쓸기 — 호버가 아니�
 optional('./subnav.js');       // 오른쪽 사이드 레일([data-subnav] 대상 2개 이상일 때만 생성)
 
 const nav = mountNav();
+let toTop = null;   // 맨 위로 버튼(css/to-top.css를 링크한 페이지만)
+optional('./to-top.js').then((m) => { toTop = m.mountToTop?.(); toTop?.onScroll(window.scrollY); });
 
 // nav.js는 자체 scroll 리스너가 없다(랜딩은 scroll.js 틱이 y를 넘김) → 여기서 rAF로 한 프레임에 한 번만 넘긴다
 let raf = 0;
-const tick = () => { raf = 0; nav.onScroll(window.scrollY); };
+const tick = () => { raf = 0; const y = window.scrollY; nav.onScroll(y); toTop?.onScroll(y); };
 window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
 tick();
 

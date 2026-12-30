@@ -127,11 +127,13 @@ export function createSpin({ root, before, sky, video, screenBox, mobile, dpr })
     sky.append(clouds);
   }
 
+  // 캔버스 픽셀 예산 ≈3.2MP(js/footer.js와 같은 방식): 큰 화면(2560@2·4K)에서만 DPR을 낮춘다. 1440@1·1920@1·모바일은 그대로
+  const PX_BUDGET = 3.2e6;
   let W = 0, H = 0, D = 1;
   function size() {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight;
     if (w === W && h === H) return;
-    W = w; H = h; D = Math.min(devicePixelRatio || 1, dpr);
+    W = w; H = h; D = Math.min(devicePixelRatio || 1, dpr, Math.sqrt(PX_BUDGET / (w * h)));
     cv.width = Math.round(W * D); cv.height = Math.round(H * D);
   }
   const blob = (img, cx, cy, rx, ry, a) => { if (a <= 0 || rx <= 0) return; ctx.globalAlpha = a; ctx.drawImage(img, cx - rx, cy - ry, rx * 2, ry * 2); };

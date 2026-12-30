@@ -57,8 +57,8 @@
 .upf2-side { display: grid; gap: calc(18 * var(--px)); justify-items: start; padding-bottom: calc(6 * var(--px)); }
 /* SNS: 7개 채널을 같은 크기의 큰 동그라미 한 줄로 — 위계 없이 깔끔하게, 줄 폭에 맞춰 자동으로 줄어듦 */
 .upf2-sns {
-  --sns: calc(52 * var(--px));
-  display: flex; flex-wrap: wrap; align-items: center; gap: calc(10 * var(--px));
+  --sns: calc(52 * var(--px)); --sns-gap: calc(10 * var(--px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sns-gap);
   margin: 0; padding: 0; list-style: none;
 }
 .upf2-sns::before {
@@ -67,8 +67,12 @@
   color: var(--sub); font: 700 calc(12 * var(--px))/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase;
 }
 .upf2-sns li { flex: 0 1 var(--sns); min-width: calc(40 * var(--px)); }
-/* ≥1024 SNS 7개는 한 줄 — 줄 폭에 맞춰 지름만 줄인다(1024 ≈ 50) */
-@media (min-width: 1024px) { .upf2-sns li { flex-basis: min(var(--sns), calc((100% - calc(60 * var(--px))) / 7)); } }
+/* ≥1024 SNS 7개는 한 줄 — 줄 폭에 맞춰 지름만 줄인다(1024 ≈ 50).
+   목록은 칸 전체 폭으로 늘린다: 내용 폭에 딱 맞으면(여유 0) 큰 화면에서 소수점 오차로 7번째가 다음 줄로 떨어진다 */
+@media (min-width: 1024px) {
+  .upf2-sns { justify-self: stretch; }
+  .upf2-sns li { flex-basis: min(var(--sns), calc((100% - 6 * var(--sns-gap)) / 7)); }
+}
 .upf2-sns a {
   position: relative; display: grid; place-items: center;
   width: 100%; aspect-ratio: 1;
@@ -149,7 +153,7 @@
   .upf2-inner {column-gap:calc(81 * var(--fu));padding-top:calc(92 * var(--fu))}
   .upf2-logo {max-width:calc(440 * var(--fu))}
   .upf2-side {gap:calc(18 * var(--fu))}
-  .upf2-sns {--sns:calc(52 * var(--fu));gap:calc(10 * var(--fu))}
+  .upf2-sns {--sns:calc(52 * var(--fu));--sns-gap:calc(10 * var(--fu))}
   .upf2-sns::before {font-size:calc(12 * var(--fu))}
   .upf2-nav,.upf2-nav ul {column-gap:calc(20 * var(--fu))}
   .upf2-nav .upf2-policy {padding-left:calc(20 * var(--fu))}

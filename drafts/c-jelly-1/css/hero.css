@@ -177,6 +177,10 @@
   text-align: center;
   transform: translate3d(0, var(--h-y), 0);   /* 커튼: 카피가 먼저 위로 빠진다(opacity 페이드는 JS 인라인) */
 }
+/* 태블릿 세로(긴 화면): 커진 U(바닥 .66H, js/jelly-hero.js tallMq — 쿼리 문자열 동일)에 맞춰 카피도 올린다 */
+@media (min-width: 768px) and (max-aspect-ratio: 10/11) {
+  .c-hero__copy { top: 70%; }
+}
 /* 제목 디스플레이 폰트 Nunito 800(index.html head #title-font, 제목 글자 서브셋). 못 받으면 Pretendard.
    --tk는 폰트 글자 폭 배율(같은 줄 길이 ≈ 데스크톱 한 줄 / 모바일 두 줄 유지) */
 /* 인트로 없는 로드의 제목 글자 숨김(첫 페인트 전, index.html head). 등장은 js/hero-title-reveal.js */
@@ -287,6 +291,9 @@
    U 높이 = min(52svh, 67vw) = 폴백 높이(.725 × --jw). 위치·크기는 정상 첫 화면의 U와 같은 자리 */
 .no-jelly .c-jelly { position: absolute; left: 50%; top: 46.5svh; --jw: calc(min(52svh, 67vw) / .725); }
 .no-jelly .c-jelly__body { transform: translate(-50%, -50%); }
+@media (min-width: 768px) and (max-aspect-ratio: 10/11) {   /* 긴 화면: 폴백 U도 정상 U와 같은 크기·바닥(.66) */
+  .no-jelly .c-jelly { top: calc(66svh - min(55vw, 40svh) / 2); --jw: calc(min(55vw, 40svh) / .725); }
+}
 /* 바닥 그림자: 거리(높이)에 맞춰 opacity·scale만 바뀐다 */
 .c-jelly__shadow {
   position: absolute;
