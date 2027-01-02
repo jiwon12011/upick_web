@@ -73,7 +73,7 @@ const FAN_MS = 650, FAN_STAGGER = 55, FAN_BACK = .6;
 // 제목 덩어리(1920 기준 px, 실제 값은 × px = 1920 초과 비례 · css --px와 같은 규칙):
 //  GAP_T·GAP = 위·아래 덩어리와 사진 가장자리 간격(위는 디센더 p가 사진에 붙어 보여 더 띄운다 → 글자 기준 위 18 / 아래 24) · SIDE = 화면 좌우 최소 여백 · DODGE = 아래 덩어리가 줄어드는 사진 오른쪽을 비켜 갈 간격
 //  NAV = 큰 상태 배율을 정할 때 위 덩어리 윗변의 기준 화면 y · CLEAR = 실제 고정 내비 아랫변과의 최소 간격(모자라면 머묾 자리를 그만큼 내린다) · FOOT = 아래 덩어리 아랫변 최소 화면 아래 여백 · BIG = 큰 상태 목표 글자 크기 [최소, 최대]
-const RL = { GAP_T: 16, GAP: 10, SIDE: 16, DODGE: 14, NAV: 88, CLEAR: 6, FOOT: 16, BIG: [72, 136] };
+const RL = { GAP_T: 16, GAP: 10, SIDE: 16, DODGE: 14, NAV: 88, CLEAR: 24, FOOT: 16, BIG: [72, 136] };
 // 모바일 줄 마스크: 크로스페이드 진행 t가 이 값을 넘으면 제목이 오르고(타일은 t .75에 다 깔리고 사진은 .9에 다 걷힌다 → 그 사이),
 // 되감아 MASK_OFF 아래로 내려가면 다시 숨는다(문턱 사이는 그대로 → 경계에서 들락날락 없음)
 const MASK_ON = .8, MASK_OFF = .74;
@@ -236,7 +236,8 @@ export function mountDock({ scroll, ribbon } = {}) {
         const want = Math.min(big / fs, (T0 - (RL.GAP_T + RL.NAV) * px) / a.h, (foot - T0 - H) / b.h, W / Math.max(a.w, b.w));
         bigS = Math.max(1, Math.min(want, (foot - H - top) / (a.h + b.h)));
         const shift = clamp(top + a.h * bigS - T0, 0, Math.max(0, foot - b.h * bigS - T0 - H));
-        if (shift > 0) yS = Math.max(cy - H / 2 - T0 - shift, dockY);
+        // 리본 끝이 늦게 도착해도 제목이 내비 아래에서 먼저 멈춘다.
+        yS -= shift;
       }
       const headOff = pinDy + (pan && pins.length ? pinAt(sy) - pinH : 0);   // 지금 제목에 걸린 이동량(transform + 고정 translate)
       if (pan && hr) {
@@ -673,6 +674,8 @@ export function mountDock({ scroll, ribbon } = {}) {
         if (t >= 1) s = y > m.stageMid - m.vh * .15 ? 1 : Math.min(1, Math.max(s, shapeT + (info.dt || 1 / 60) * 2.5));
         if (Math.abs(t - s) < .001) s = t;
       }
+      // 빠른 스크롤에서도 고정 구간을 지나기 전에 사진 축소가 따라붙도록 한다.
+      if (m.relay) s = clamp(s, t - .055, t + .055);
       shapeT = s; lastY = y; lastT = s;
       // 덱 카드 미리 그리기(css/dock.css .is-warm): opacity 0인 카드는 래스터가 미뤄져 부채 첫 프레임이 끊긴다
       if (!warm && y > m.yS - m.vh) { warm = true; section.classList.add('is-warm'); }

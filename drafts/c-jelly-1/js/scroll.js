@@ -197,7 +197,9 @@ export function mountScroll({ flow, ribbon, phones = [], hero = null } = {}) {
       const tau = coarse.matches ? TAU.coarse : TAU.fine;
       drawn += (target - drawn) * (1 - Math.exp(-dt / tau));
       const lead = viewportHeight * LEAD * (ribbon.flowLimit || 1.6);   // 길이 단위
-      drawn = clamp(drawn, target - lead, target + lead);
+      // 전광판 접점에서 리본 지연을 없애 사진이 열린 다음 카드로 축소되게 한다.
+      const lag = mobileQuery.matches || !ribbon.contact ? lead : lead * smoothstep((ribbon.total - target) / viewportHeight);
+      drawn = clamp(drawn, target - lag, target + lead);
       if (Math.abs(target - drawn) < 0.1) drawn = target;
     }
     ribbon.setDrawn(drawn);
